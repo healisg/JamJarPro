@@ -5,6 +5,7 @@ import { UpcomingGigs } from "@/components/dashboard/upcoming-gigs";
 import { MonthlyCalendar } from "@/components/dashboard/monthly-calendar";
 import { RecentExpenses } from "@/components/dashboard/recent-expenses";
 import { ExpenseCategories } from "@/components/dashboard/expense-categories";
+import { ActionCards } from "@/components/dashboard/action-cards";
 import { PendingPayments } from "@/components/dashboard/pending-payments";
 import { RecentActivity } from "@/components/dashboard/recent-activity";
 import { useState } from "react";
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GigForm } from "@/components/gigs/gig-form";
 import { useAuth } from "@/hooks/use-auth";
+import { motion } from "framer-motion";
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
@@ -42,72 +44,100 @@ export default function HomePage() {
   
   return (
     <DashboardLayout title="Dashboard">
-      {/* Welcome & Date Banner */}
-      <div className="mb-6">
+      {/* Welcome & Date Banner with Animation */}
+      <motion.div 
+        className="mb-8"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+      >
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
-          <div>
-            <h2 className="text-2xl font-semibold">
-              {getGreeting()}, {userName}
+          <motion.div
+            initial={{ x: -20 }}
+            animate={{ x: 0 }}
+            transition={{ delay: 0.2, type: "spring", stiffness: 100 }}
+          >
+            <h2 className="text-2xl font-semibold text-gray-800">
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                {getGreeting()},
+              </span>{" "}
+              {userName}
             </h2>
-            <p className="text-muted-foreground mt-1">{formatCurrentDate()}</p>
-          </div>
-          <div className="mt-4 md:mt-0">
+            <p className="text-gray-500 mt-1">{formatCurrentDate()}</p>
+          </motion.div>
+          <motion.div 
+            className="mt-4 md:mt-0"
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ delay: 0.3, duration: 0.4 }}
+            whileHover={{ scale: 1.05 }}
+          >
             <Button 
-              className="flex items-center" 
+              className="flex items-center bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-all duration-300 shadow-md" 
               onClick={() => setIsAddGigModalOpen(true)}
             >
-              <Plus className="mr-2 h-4 w-4" /> Add New Gig
+              <Plus className="mr-2 h-4 w-4 animate-pulse" /> Add New Gig
             </Button>
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
       
-      {/* Stats Overview */}
-      <StatsOverview />
+      {/* Interactive Action Cards with Animations */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <ActionCards />
+      </motion.div>
       
-      {/* Main Content Grid - First Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Main Content Grid - First Row with Motion */}
+      <motion.div 
+        className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3, duration: 0.5 }}
+      >
         {/* Financial Overview Chart */}
-        <div className="lg:col-span-2">
+        <motion.div 
+          className="lg:col-span-2 transition-all duration-300 hover:shadow-md"
+          whileHover={{ y: -5, transition: { duration: 0.2 } }}
+        >
           <FinancialOverview />
-        </div>
+        </motion.div>
         
         {/* Upcoming Gigs */}
-        <div>
+        <motion.div 
+          className="transition-all duration-300 hover:shadow-md"
+          whileHover={{ y: -5, transition: { duration: 0.2 } }}
+        >
           <UpcomingGigs />
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
       
-      {/* Second Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+      {/* Second Row with Motion */}
+      <motion.div 
+        className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6"
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4, duration: 0.5 }}
+      >
         {/* Monthly Calendar */}
-        <div className="lg:col-span-2">
+        <motion.div 
+          className="lg:col-span-2 transition-all duration-300 hover:shadow-md"
+          whileHover={{ y: -5, transition: { duration: 0.2 } }}
+        >
           <MonthlyCalendar />
-        </div>
+        </motion.div>
         
         {/* Recent Expenses */}
-        <div>
+        <motion.div 
+          className="transition-all duration-300 hover:shadow-md"
+          whileHover={{ y: -5, transition: { duration: 0.2 } }}
+        >
           <RecentExpenses />
-        </div>
-      </div>
-      
-      {/* Third Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-        {/* Expense Categories */}
-        <div>
-          <ExpenseCategories />
-        </div>
-        
-        {/* Pending Payments */}
-        <div>
-          <PendingPayments />
-        </div>
-        
-        {/* Recent Activity */}
-        <div>
-          <RecentActivity />
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
       
       {/* Add Gig Modal */}
       <Dialog open={isAddGigModalOpen} onOpenChange={setIsAddGigModalOpen}>
