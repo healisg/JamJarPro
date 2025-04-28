@@ -35,49 +35,55 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       {/* Mobile overlay */}
       <div 
         className={cn(
-          "fixed inset-0 z-40 bg-background/80 backdrop-blur-sm transition-opacity lg:hidden",
+          "fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity lg:hidden",
           open ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
         onClick={onClose}
       />
       
-      {/* Sidebar */}
+      {/* Sidebar - Updated to match Wise clean UI */}
       <aside className={cn(
-        "bg-sidebar-background text-sidebar-foreground flex flex-col w-64 h-full fixed z-50 transition-all duration-300 shadow-md",
-        open ? "left-0" : "-left-64 lg:left-0"
+        "bg-white text-gray-800 flex flex-col w-[280px] h-full fixed z-50 transition-all duration-300 border-r border-gray-100",
+        open ? "left-0" : "-left-[280px] lg:left-0"
       )}>
-        {/* Logo and close button */}
-        <div className="p-6 border-b border-sidebar-border flex justify-between items-center">
+        {/* Logo and close button - Simplified Wise-style */}
+        <div className="p-5 flex justify-between items-center">
           <Link href="/" className="flex items-center">
-            <JamJarLogo variant="light" size={32} />
-            <span className="ml-3 text-xl font-semibold text-sidebar-foreground">JamJar</span>
+            <JamJarLogo variant="color" size={30} />
+            <span className="ml-2 text-lg font-semibold text-gray-800">JamJar</span>
           </Link>
           <button 
             onClick={onClose} 
-            className="text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors lg:hidden"
+            className="text-gray-400 hover:text-gray-600 transition-colors lg:hidden"
           >
             <XIcon className="h-5 w-5" />
           </button>
         </div>
         
-        {/* Navigation */}
-        <nav className="py-4 flex-1 overflow-y-auto">
-          <ul className="space-y-1">
+        {/* Navigation - Simplified Wise-style menu */}
+        <nav className="py-6 flex-1 overflow-y-auto">
+          <ul className="space-y-4">
             <li>
               <Link 
                 href="/" 
-                className={cn("sidebar-link", location === "/" && "active")}
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/" && "text-primary font-medium bg-primary/5"
+                )}
                 onClick={onClose}
               >
                 <LayoutDashboard className="h-5 w-5 mr-3" />
-                <span>Dashboard</span>
+                <span>Home</span>
               </Link>
             </li>
             
             <li>
               <Link 
                 href="/gigs" 
-                className={cn("sidebar-link", location === "/gigs" && "active")}
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/gigs" && "text-primary font-medium bg-primary/5"
+                )}
                 onClick={onClose}
               >
                 <CalendarDays className="h-5 w-5 mr-3" />
@@ -88,7 +94,10 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <li>
               <Link 
                 href="/expenses" 
-                className={cn("sidebar-link", location === "/expenses" && "active")}
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/expenses" && "text-primary font-medium bg-primary/5"
+                )}
                 onClick={onClose}
               >
                 <DollarSign className="h-5 w-5 mr-3" />
@@ -98,41 +107,25 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             
             <li>
               <Link 
-                href="/invoices" 
-                className={cn("sidebar-link", location === "/invoices" && "active")}
-                onClick={onClose}
-              >
-                <FileText className="h-5 w-5 mr-3" />
-                <span>Invoices</span>
-              </Link>
-            </li>
-            
-            <li>
-              <Link 
                 href="/stats" 
-                className={cn("sidebar-link", location === "/stats" && "active")}
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/stats" && "text-primary font-medium bg-primary/5"
+                )}
                 onClick={onClose}
               >
                 <PieChart className="h-5 w-5 mr-3" />
-                <span>Statistics</span>
-              </Link>
-            </li>
-            
-            <li>
-              <Link 
-                href="/contacts" 
-                className={cn("sidebar-link", location === "/contacts" && "active")}
-                onClick={onClose}
-              >
-                <Users className="h-5 w-5 mr-3" />
-                <span>Contacts</span>
+                <span>Reports</span>
               </Link>
             </li>
             
             <li>
               <Link 
                 href="/settings" 
-                className={cn("sidebar-link", location === "/settings" && "active")}
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/settings" && "text-primary font-medium bg-primary/5"
+                )}
                 onClick={onClose}
               >
                 <Settings className="h-5 w-5 mr-3" />
@@ -142,33 +135,27 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </ul>
         </nav>
         
-        {/* Subscription Status */}
-        <div className="p-6 border-t border-sidebar-border mt-auto">
-          <div className="bg-sidebar-primary/10 rounded-lg p-4">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="text-sm font-medium text-sidebar-primary">
-                  {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
-                </p>
-                {isSubscriptionTrial && (
-                  <p className="text-xs text-sidebar-foreground/70 mt-1">
-                    {trialDaysRemaining} days remaining
-                  </p>
-                )}
-              </div>
-              {isSubscriptionTrial && (
-                <Badge variant="secondary" className="bg-accent text-accent-foreground">Trial</Badge>
-              )}
-            </div>
-            <Link href="/subscription" onClick={onClose}>
-              <Button 
-                className="mt-3 w-full bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90" 
-                size="sm"
-              >
-                {isSubscriptionTrial ? 'Upgrade Plan' : 'Manage Subscription'}
-              </Button>
-            </Link>
+        {/* Subscription Status - Simplified */}
+        <div className="px-4 py-3 mt-auto border-t border-gray-100">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-gray-900">
+              {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
+            </p>
+            {isSubscriptionTrial && (
+              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                {trialDaysRemaining} days left
+              </Badge>
+            )}
           </div>
+          <Link href="/subscription" onClick={onClose}>
+            <Button 
+              variant="outline"
+              className="w-full text-sm" 
+              size="sm"
+            >
+              {isSubscriptionTrial ? 'Upgrade Now' : 'Manage Plan'}
+            </Button>
+          </Link>
         </div>
       </aside>
     </>

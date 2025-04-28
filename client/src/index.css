@@ -4,19 +4,19 @@
 @tailwind utilities;
 
 :root {
-  --background: 220 33% 98%;
-  --foreground: 215 28% 17%;
+  --background: 0 0% 100%;
+  --foreground: 222 47% 11%;
   --card: 0 0% 100%;
-  --card-foreground: 215 28% 17%;
+  --card-foreground: 222 47% 11%;
   --popover: 0 0% 100%;
-  --popover-foreground: 215 28% 17%;
-  --sidebar-background: 247 47% 35%;
-  --sidebar-foreground: 0 0% 100%; 
-  --sidebar-primary: 0 0% 100%;
-  --sidebar-primary-foreground: 247 47% 35%;
+  --popover-foreground: 222 47% 11%;
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 222 47% 11%; 
+  --sidebar-primary: 247 47% 35%;
+  --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 355 84% 62%;
   --sidebar-accent-foreground: 0 0% 100%;
-  --sidebar-border: 247 35% 45%;
+  --sidebar-border: 220 13% 91%;
   --sidebar-ring: 247 35% 45%;
   --primary: 247 47% 35%;
   --primary-foreground: 0 0% 100%;
@@ -28,8 +28,8 @@
   --destructive-foreground: 0 0% 100%;
   --muted: 213 20% 95%;
   --muted-foreground: 215 20% 50%;
-  --border: 215 25% 90%;
-  --input: 215 25% 90%;
+  --border: 220 13% 91%;
+  --input: 220 13% 91%;
   --ring: 247 47% 35%;
   --radius: 0.5rem;
   --chart-1: 247 47% 35%;
@@ -126,12 +126,13 @@
     @apply bg-card rounded-xl shadow-sm p-6 hover:shadow-md transition-all duration-200;
   }
   
+  /* Updated sidebar styling to match Wise-style UI */
   .sidebar-link {
-    @apply flex items-center text-sidebar-foreground/80 font-medium hover:text-sidebar-foreground transition-colors duration-200 px-6 py-2;
+    @apply flex items-center text-gray-700 font-medium hover:text-primary hover:bg-primary/5 rounded-lg transition-colors duration-200 px-4 py-2;
   }
   
   .sidebar-link.active {
-    @apply text-sidebar-foreground bg-primary/20;
+    @apply text-primary font-medium bg-primary/5;
   }
   
   .content-card {
