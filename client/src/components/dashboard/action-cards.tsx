@@ -37,6 +37,7 @@ const ActionCard = ({ title, description, icon, bgClass, iconClass, link }: Acti
                   <path d="M90 60V140H110V60H90Z" fill="#4CAF50" />
                   <path d="M60 80V140H80V80H60Z" fill="#81C784" />
                   <path d="M120 100V140H140V100H120Z" fill="#2E7D32" />
+                  <text x="100" y="40" fontSize="24" fill="#2E7D32" textAnchor="middle" fontWeight="bold">£</text>
                 </svg>
               )}
               
@@ -44,6 +45,7 @@ const ActionCard = ({ title, description, icon, bgClass, iconClass, link }: Acti
                 <svg width="80" height="80" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="100" cy="100" r="80" fill="#E3F2FD" />
                   <path d="M100 60L140 100H115V140H85V100H60L100 60Z" fill="#2196F3" />
+                  <text x="100" y="40" fontSize="24" fill="#2196F3" textAnchor="middle" fontWeight="bold">£</text>
                 </svg>
               )}
               
@@ -51,6 +53,7 @@ const ActionCard = ({ title, description, icon, bgClass, iconClass, link }: Acti
                 <svg width="80" height="80" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="100" cy="100" r="80" fill="#FFEBEE" />
                   <path d="M100 140L60 100H85V60H115V100H140L100 140Z" fill="#F44336" />
+                  <text x="100" y="40" fontSize="24" fill="#F44336" textAnchor="middle" fontWeight="bold">£</text>
                 </svg>
               )}
               
