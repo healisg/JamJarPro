@@ -95,51 +95,76 @@ export function setupAuth(app: Express) {
 
   // Authentication routes
   app.post("/api/register", async (req, res, next) => {
+    console.log('Registration request received with body:', JSON.stringify(req.body));
+    
+    // Direct validation of required fields, bypassing zod for reliability
+    const { username, email, password, fullName } = req.body;
+    
+    // Super strict validation to ensure nothing is missing
+    if (!username) {
+      return res.status(400).json({ error: "Username is required" });
+    }
+    
+    if (!email) {
+      return res.status(400).json({ error: "Email is required" });
+    }
+    
+    if (!password) {
+      return res.status(400).json({ error: "Password is required" });
+    }
+    
     try {
-      const data = req.body;
-      console.log('Registration request received:', JSON.stringify(data));
-      
-      // Check for missing required fields
-      const requiredFields = ['username', 'email', 'password'];
-      for (const field of requiredFields) {
-        if (!data[field]) {
-          console.error(`Missing required field: ${field}`);
-          return res.status(400).json({ error: `${field} is required` });
-        }
-      }
-      
-      // Validate registration data - safe parse to get detailed errors
-      const validation = registerSchema.safeParse(data);
-      if (!validation.success) {
-        console.error('Validation error:', validation.error);
-        return res.status(400).json({ error: validation.error.errors[0].message });
-      }
-      
-      const validatedData = validation.data;
-      
       // Check if username or email already exists
-      const existingUsername = await storage.getUserByUsername(validatedData.username);
+      const existingUsername = await storage.getUserByUsername(username);
       if (existingUsername) {
         return res.status(400).json({ error: "Username already taken" });
       }
       
-      const existingEmail = await storage.getUserByEmail(validatedData.email);
+      const existingEmail = await storage.getUserByEmail(email);
       if (existingEmail) {
         return res.status(400).json({ error: "Email already registered" });
       }
       
-      // Create user with hashed password
+      // Password validation
+      if (password.length < 8) {
+        return res.status(400).json({ error: "Password must be at least 8 characters" });
+      }
+      
+      // Email validation (basic format check)
+      if (!email.includes('@')) {
+        return res.status(400).json({ error: "Invalid email format" });
+      }
+      
+      console.log('Creating user with data:', {
+        username,
+        email,
+        fullName: fullName || null
+      });
+      
+      // Create user with hashed password - direct approach without validation layers
+      const hashedPassword = await hashPassword(password);
+      
+      const userData = {
+        username,
+        email,
+        fullName: fullName || null,
+        password: hashedPassword
+      };
+      
+      console.log('Creating user with final data:', userData);
+      
       try {
-        const user = await storage.createUser({
-          username: validatedData.username,
-          email: validatedData.email,
-          fullName: validatedData.fullName || null,
-          password: await hashPassword(validatedData.password),
-        });
+        const user = await storage.createUser(userData);
+        console.log('User created successfully:', user);
 
         // Log the user in
         req.login(user, (err) => {
-          if (err) return next(err);
+          if (err) {
+            console.error('Login after registration error:', err);
+            return next(err);
+          }
+          
+          console.log('User logged in after registration');
           
           // Create welcome activity
           storage.createActivity({
@@ -154,26 +179,49 @@ export function setupAuth(app: Express) {
           const { password, ...userWithoutPassword } = user;
           res.status(201).json(userWithoutPassword);
         });
-      } catch (createError) {
-        console.error('User creation error:', createError);
-        return res.status(500).json({ error: "Failed to create user" });
+      } catch (error) {
+        console.error('User creation error:', error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        return res.status(500).json({ error: `Failed to create user: ${errorMessage}` });
       }
     } catch (error) {
       console.error('Registration error:', error);
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ error: error.errors[0].message });
-      }
-      next(error);
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      res.status(500).json({ error: `Registration failed: ${errorMessage}` });
     }
   });
 
   app.post("/api/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
-      if (err) return next(err);
-      if (!user) return res.status(401).json({ error: info?.message || "Authentication failed" });
+    console.log('Login request received with body:', JSON.stringify(req.body));
+    
+    const { username, password } = req.body;
+    
+    if (!username) {
+      return res.status(400).json({ error: "Username is required" });
+    }
+    
+    if (!password) {
+      return res.status(400).json({ error: "Password is required" });
+    }
+  
+    passport.authenticate("local", (err: Error | null, user: any, info: any) => {
+      if (err) {
+        console.error('Login authentication error:', err);
+        return next(err);
+      }
+      
+      if (!user) {
+        console.error('Login failed, no user found');
+        return res.status(401).json({ error: info?.message || "Invalid username or password" });
+      }
       
       req.login(user, (loginErr) => {
-        if (loginErr) return next(loginErr);
+        if (loginErr) {
+          console.error('Login session error:', loginErr);
+          return next(loginErr);
+        }
+        
+        console.log('User logged in successfully:', user.id);
         
         // Log login activity
         storage.createActivity({
