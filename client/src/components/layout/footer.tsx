@@ -5,39 +5,39 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto border-t border-border py-6 px-6">
+    <footer className="mt-auto border-t border-gray-100 py-4 px-8">
       <div className="flex flex-col lg:flex-row justify-between items-center">
         <div className="flex items-center mb-4 lg:mb-0">
-          <JamJarLogo size={24} />
-          <span className="ml-2 text-sm text-muted-foreground">
+          <JamJarLogo size={20} />
+          <span className="ml-2 text-xs text-gray-500">
             © {currentYear} JamJar. All rights reserved.
           </span>
         </div>
         
-        <div className="flex flex-wrap justify-center space-x-4">
+        <div className="flex flex-wrap justify-center space-x-5">
           <Link 
             href="/privacy" 
-            className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200"
+            className="text-xs text-gray-500 hover:text-primary transition-colors duration-200"
           >
-            Privacy Policy
+            Privacy
           </Link>
           <Link 
             href="/terms" 
-            className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200"
+            className="text-xs text-gray-500 hover:text-primary transition-colors duration-200"
           >
-            Terms of Service
+            Terms
           </Link>
           <Link 
             href="/help" 
-            className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200"
+            className="text-xs text-gray-500 hover:text-primary transition-colors duration-200"
           >
-            Help Center
+            Help
           </Link>
           <Link 
             href="/contact" 
-            className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200"
+            className="text-xs text-gray-500 hover:text-primary transition-colors duration-200"
           >
-            Contact Us
+            Contact
           </Link>
         </div>
       </div>
