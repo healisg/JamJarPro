@@ -9,10 +9,15 @@ import {
   Activity,
   InsertActivity
 } from "@shared/schema";
-import session from "express-session";
+import * as session from "express-session";
+import { db } from "./db";
+import { eq, and, desc } from "drizzle-orm";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 import createMemoryStore from "memorystore";
 
 const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
 
 // Storage interface
 export interface IStorage {
@@ -309,5 +314,186 @@ export class MemStorage implements IStorage {
   }
 }
 
+// Database Storage Implementation
+export class DatabaseStorage implements IStorage {
+  sessionStore: session.SessionStore;
+
+  constructor() {
+    this.sessionStore = new PostgresSessionStore({
+      pool,
+      createTableIfMissing: true
+    });
+  }
+
+  // User Methods
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(userData: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values({
+      ...userData,
+      subscriptionStatus: 'free_trial'
+    }).returning();
+    return user;
+  }
+
+  async updateUser(id: number, data: Partial<InsertUser>): Promise<User> {
+    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async updateStripeCustomerId(id: number, customerId: string): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ stripeCustomerId: customerId })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserStripeInfo(id: number, data: {
+    stripeCustomerId?: string,
+    stripeSubscriptionId?: string,
+    subscriptionStatus?: string,
+    subscriptionEndDate?: Date
+  }): Promise<User> {
+    const [user] = await db.update(users)
+      .set(data)
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  // Gig Methods
+  async getGigById(id: number): Promise<Gig | undefined> {
+    const [gig] = await db.select().from(gigs).where(eq(gigs.id, id));
+    return gig;
+  }
+
+  async getGigsByUserId(userId: number): Promise<Gig[]> {
+    return db.select().from(gigs).where(eq(gigs.userId, userId));
+  }
+
+  async createGig(gigData: InsertGig & { userId: number }): Promise<Gig> {
+    const [gig] = await db.insert(gigs).values(gigData).returning();
+    return gig;
+  }
+
+  async updateGig(id: number, data: Partial<InsertGig>): Promise<Gig> {
+    const [gig] = await db.update(gigs).set(data).where(eq(gigs.id, id)).returning();
+    return gig;
+  }
+
+  async deleteGig(id: number): Promise<void> {
+    // Delete associated expenses first
+    await db.delete(expenses).where(eq(expenses.gigId, id));
+    // Delete the gig
+    await db.delete(gigs).where(eq(gigs.id, id));
+  }
+
+  async getPendingGigCount(userId: number): Promise<number> {
+    const result = await db.select({ count: db.fn.count() })
+      .from(gigs)
+      .where(and(
+        eq(gigs.userId, userId),
+        eq(gigs.status, 'pending')
+      ));
+    return Number(result[0]?.count || 0);
+  }
+
+  async getGigCount(userId: number): Promise<number> {
+    const result = await db.select({ count: db.fn.count() })
+      .from(gigs)
+      .where(eq(gigs.userId, userId));
+    return Number(result[0]?.count || 0);
+  }
+
+  async getPendingPayments(userId: number): Promise<number> {
+    const pendingGigs = await db.select()
+      .from(gigs)
+      .where(and(
+        eq(gigs.userId, userId),
+        eq(gigs.paymentStatus, 'not_paid')
+      ));
+    
+    return pendingGigs.reduce((total, gig) => {
+      return total + Number(gig.amount || 0);
+    }, 0);
+  }
+
+  // Expense Methods
+  async getExpenseById(id: number): Promise<Expense | undefined> {
+    const [expense] = await db.select().from(expenses).where(eq(expenses.id, id));
+    return expense;
+  }
+
+  async getExpensesByUserId(userId: number): Promise<Expense[]> {
+    return db.select().from(expenses).where(eq(expenses.userId, userId));
+  }
+
+  async getExpensesByGigId(gigId: number): Promise<Expense[]> {
+    return db.select().from(expenses).where(eq(expenses.gigId, gigId));
+  }
+
+  async createExpense(expenseData: InsertExpense & { userId: number }): Promise<Expense> {
+    const [expense] = await db.insert(expenses).values(expenseData).returning();
+    return expense;
+  }
+
+  async updateExpense(id: number, data: Partial<InsertExpense>): Promise<Expense> {
+    const [expense] = await db.update(expenses).set(data).where(eq(expenses.id, id)).returning();
+    return expense;
+  }
+
+  async deleteExpense(id: number): Promise<void> {
+    await db.delete(expenses).where(eq(expenses.id, id));
+  }
+
+  async getTotalExpenses(userId: number): Promise<number> {
+    const userExpenses = await this.getExpensesByUserId(userId);
+    return userExpenses.reduce((total, expense) => {
+      return total + Number(expense.amount || 0);
+    }, 0);
+  }
+
+  // Activity Methods
+  async createActivity(activityData: InsertActivity & { userId: number }): Promise<Activity> {
+    const [activity] = await db.insert(activities).values(activityData).returning();
+    return activity;
+  }
+
+  async getActivitiesByUserId(userId: number): Promise<Activity[]> {
+    return db.select()
+      .from(activities)
+      .where(eq(activities.userId, userId))
+      .orderBy(desc(activities.createdAt));
+  }
+
+  // Financial Methods
+  async getTotalIncome(userId: number): Promise<number> {
+    const confirmedGigs = await db.select()
+      .from(gigs)
+      .where(and(
+        eq(gigs.userId, userId),
+        eq(gigs.status, 'confirmed')
+      ));
+    
+    return confirmedGigs.reduce((total, gig) => {
+      return total + Number(gig.amount || 0);
+    }, 0);
+  }
+}
+
 // Create and export a storage instance
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
