@@ -1,0 +1,346 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { GigForm } from "@/components/gigs/gig-form";
+import { Button } from "@/components/ui/button";
+import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit } from "lucide-react";
+import { Gig } from "@shared/schema";
+import { formatDate } from "@/lib/utils/date-utils";
+import { formatCurrency } from "@/lib/utils/currency-utils";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+export default function GigsPage() {
+  const { toast } = useToast();
+  const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
+  const [editingGig, setEditingGig] = useState<Gig | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterDate, setFilterDate] = useState("all");
+
+  // Fetch gigs
+  const { data: gigs, isLoading, isError } = useQuery<Gig[]>({
+    queryKey: ["/api/gigs"],
+  });
+
+  // Delete gig mutation
+  const deleteGigMutation = useMutation({
+    mutationFn: async (gigId: number) => {
+      await apiRequest("DELETE", `/api/gigs/${gigId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      toast({
+        title: "Gig deleted",
+        description: "The gig has been deleted successfully.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to delete gig: ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle gig deletion
+  const handleDeleteGig = (gigId: number) => {
+    if (confirm("Are you sure you want to delete this gig?")) {
+      deleteGigMutation.mutate(gigId);
+    }
+  };
+
+  // Filter gigs
+  const filteredGigs = gigs?.filter(gig => {
+    // Search filter
+    const matchesSearch = 
+      searchQuery === "" || 
+      gig.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      gig.venueName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (gig.city && gig.city.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    // Status filter
+    const matchesStatus = 
+      filterStatus === "all" || 
+      gig.status === filterStatus;
+    
+    // Date filter
+    let matchesDate = true;
+    const gigDate = new Date(gig.date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    if (filterDate === "upcoming") {
+      matchesDate = gigDate >= today;
+    } else if (filterDate === "past") {
+      matchesDate = gigDate < today;
+    } else if (filterDate === "thisMonth") {
+      const currentMonth = today.getMonth();
+      const currentYear = today.getFullYear();
+      matchesDate = 
+        gigDate.getMonth() === currentMonth && 
+        gigDate.getFullYear() === currentYear;
+    }
+    
+    return matchesSearch && matchesStatus && matchesDate;
+  });
+
+  // Process gigs into upcoming, pending, and past
+  const upcomingGigs = filteredGigs?.filter(gig => new Date(gig.date) >= new Date()) || [];
+  const pastGigs = filteredGigs?.filter(gig => new Date(gig.date) < new Date()) || [];
+
+  // Sort gigs by date
+  upcomingGigs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  pastGigs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  // Render a gig card
+  const renderGigCard = (gig: Gig) => {
+    // Determine status badge color
+    const statusColor = 
+      gig.status === 'confirmed' ? 'success' :
+      gig.status === 'pending' ? 'warning' : 'destructive';
+    
+    // Determine payment status display
+    const paymentStatusDisplay = 
+      gig.paymentStatus === 'fully_paid' ? 'Paid' :
+      gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
+    
+    return (
+      <Card key={gig.id} className="hover:shadow-md transition-shadow">
+        <CardContent className="p-6">
+          <div className="flex flex-col md:flex-row justify-between">
+            <div className="space-y-2">
+              <h3 className="text-lg font-medium">{gig.title}</h3>
+              
+              <div className="flex flex-wrap gap-y-2">
+                <div className="flex items-center text-muted-foreground text-sm mr-4">
+                  <Calendar className="h-4 w-4 mr-1" />
+                  {formatDate(gig.date)}
+                </div>
+                
+                {gig.time && (
+                  <div className="flex items-center text-muted-foreground text-sm mr-4">
+                    <Clock className="h-4 w-4 mr-1" />
+                    {gig.time}
+                  </div>
+                )}
+                
+                <div className="flex items-center text-muted-foreground text-sm">
+                  <MapPin className="h-4 w-4 mr-1" />
+                  {gig.city ? `${gig.city}, ${gig.country}` : gig.venueName}
+                </div>
+                
+                {gig.amount && (
+                  <div className="flex items-center text-muted-foreground text-sm ml-4">
+                    <DollarSign className="h-4 w-4 mr-1" />
+                    {formatCurrency(Number(gig.amount))}
+                  </div>
+                )}
+              </div>
+              
+              <div className="flex flex-wrap gap-2 mt-2">
+                <Badge 
+                  variant={statusColor === 'success' ? 'default' : statusColor}
+                  className={statusColor === 'success' ? 'bg-green-500' : ''}
+                >
+                  {gig.status.charAt(0).toUpperCase() + gig.status.slice(1)}
+                </Badge>
+                
+                <Badge variant="outline">
+                  {paymentStatusDisplay}
+                </Badge>
+              </div>
+            </div>
+            
+            <div className="mt-4 md:mt-0">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon">
+                    <MoreHorizontal className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setEditingGig(gig)}>
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDeleteGig(gig.id)} className="text-destructive">
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
+  return (
+    <DashboardLayout title="Gigs">
+      {/* Header section with Add Gig button */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+        <h1 className="text-2xl font-semibold">Manage Your Gigs</h1>
+        <Button 
+          className="mt-4 md:mt-0" 
+          onClick={() => setIsAddGigModalOpen(true)}
+        >
+          <Plus className="mr-2 h-4 w-4" /> Add New Gig
+        </Button>
+      </div>
+      
+      {/* Filters and Search */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input 
+            placeholder="Search gigs..." 
+            className="pl-9"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        
+        <Select 
+          value={filterStatus} 
+          onValueChange={setFilterStatus}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="confirmed">Confirmed</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="cancelled">Cancelled</SelectItem>
+          </SelectContent>
+        </Select>
+        
+        <Select 
+          value={filterDate} 
+          onValueChange={setFilterDate}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Filter by date" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Dates</SelectItem>
+            <SelectItem value="upcoming">Upcoming</SelectItem>
+            <SelectItem value="past">Past</SelectItem>
+            <SelectItem value="thisMonth">This Month</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      
+      {/* Gigs Tabs */}
+      <Tabs defaultValue="upcoming" className="mt-6">
+        <TabsList className="mb-4">
+          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+          <TabsTrigger value="past">Past</TabsTrigger>
+        </TabsList>
+        
+        {/* Loading State */}
+        {isLoading && (
+          <div className="space-y-4">
+            {[...Array(3)].map((_, i) => (
+              <Card key={i}>
+                <CardContent className="p-6">
+                  <div className="flex justify-between">
+                    <div className="space-y-2 w-full">
+                      <Skeleton className="h-6 w-64" />
+                      <div className="flex gap-4">
+                        <Skeleton className="h-4 w-32" />
+                        <Skeleton className="h-4 w-32" />
+                      </div>
+                      <div className="flex gap-2 mt-2">
+                        <Skeleton className="h-5 w-20 rounded-full" />
+                        <Skeleton className="h-5 w-24 rounded-full" />
+                      </div>
+                    </div>
+                    <Skeleton className="h-10 w-10 rounded-md" />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+        
+        {/* Error State */}
+        {isError && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertDescription>
+              There was an error loading your gigs. Please try again later.
+            </AlertDescription>
+          </Alert>
+        )}
+        
+        {/* Upcoming Gigs */}
+        <TabsContent value="upcoming" className="space-y-4">
+          {!isLoading && upcomingGigs.length === 0 && (
+            <div className="text-center py-12 bg-muted/30 rounded-lg">
+              <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">No upcoming gigs</h3>
+              <p className="text-muted-foreground mb-4">You don't have any upcoming gigs scheduled.</p>
+              <Button onClick={() => setIsAddGigModalOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" /> Add Your First Gig
+              </Button>
+            </div>
+          )}
+          
+          {!isLoading && upcomingGigs.map(renderGigCard)}
+        </TabsContent>
+        
+        {/* Past Gigs */}
+        <TabsContent value="past" className="space-y-4">
+          {!isLoading && pastGigs.length === 0 && (
+            <div className="text-center py-12 bg-muted/30 rounded-lg">
+              <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">No past gigs</h3>
+              <p className="text-muted-foreground mb-4">You don't have any past gigs recorded.</p>
+            </div>
+          )}
+          
+          {!isLoading && pastGigs.map(renderGigCard)}
+        </TabsContent>
+      </Tabs>
+      
+      {/* Add Gig Modal */}
+      <Dialog open={isAddGigModalOpen} onOpenChange={setIsAddGigModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold">Add New Gig</DialogTitle>
+          </DialogHeader>
+          <GigForm 
+            onSuccess={() => setIsAddGigModalOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
+      
+      {/* Edit Gig Modal */}
+      <Dialog open={Boolean(editingGig)} onOpenChange={(open) => !open && setEditingGig(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-semibold">Edit Gig</DialogTitle>
+          </DialogHeader>
+          {editingGig && (
+            <GigForm 
+              gig={editingGig}
+              onSuccess={() => setEditingGig(null)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </DashboardLayout>
+  );
+}

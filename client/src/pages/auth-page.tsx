@@ -1,0 +1,302 @@
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { useAuth } from "@/hooks/use-auth";
+import { JamJarLogo } from "@/components/ui/jamjar-logo";
+import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Loader2, Music, DollarSign, Calendar, PieChart } from "lucide-react";
+
+// Login form schema
+const loginSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+// Registration form schema
+const registerSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  fullName: z.string().optional(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string(),
+}).refine(data => data.password === data.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
+});
+
+export default function AuthPage() {
+  const [isLogin, setIsLogin] = useState(true);
+  const [location, navigate] = useLocation();
+  const { user, loginMutation, registerMutation, isLoading } = useAuth();
+  
+  // Create login form
+  const loginForm = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      username: "",
+      password: "",
+    },
+  });
+  
+  // Create registration form
+  const registerForm = useForm<z.infer<typeof registerSchema>>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      username: "",
+      email: "",
+      fullName: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
+  
+  // Handle login form submission
+  const onLoginSubmit = (data: z.infer<typeof loginSchema>) => {
+    loginMutation.mutate(data);
+  };
+  
+  // Handle registration form submission
+  const onRegisterSubmit = (data: z.infer<typeof registerSchema>) => {
+    registerMutation.mutate(data);
+  };
+  
+  // Redirect to home if user is already logged in
+  useEffect(() => {
+    if (user) {
+      navigate("/");
+    }
+  }, [user, navigate]);
+  
+  // Don't render the form if being redirected
+  if (user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
+  return (
+    <div className="min-h-screen bg-background flex flex-col md:flex-row">
+      {/* Left Section: Hero/Info */}
+      <div className="w-full md:w-1/2 bg-primary text-primary-foreground p-8 flex flex-col justify-center">
+        <div className="max-w-md mx-auto py-12">
+          <JamJarLogo size={64} variant="light" className="mb-8" />
+          <h1 className="text-4xl font-bold mb-4">Manage your music career in one place</h1>
+          <p className="text-lg mb-8 text-primary-foreground/90">
+            JamJar helps musicians track gigs, manage expenses, and gain financial insights to grow their career.
+          </p>
+          
+          <div className="space-y-6">
+            <div className="flex items-start space-x-4">
+              <div className="bg-white/10 p-3 rounded-lg">
+                <Calendar className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">Gig Management</h3>
+                <p className="text-primary-foreground/80">Schedule and organize all your performances in one place</p>
+              </div>
+            </div>
+            
+            <div className="flex items-start space-x-4">
+              <div className="bg-white/10 p-3 rounded-lg">
+                <DollarSign className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">Expense Tracking</h3>
+                <p className="text-primary-foreground/80">Track and categorize all your music-related expenses</p>
+              </div>
+            </div>
+            
+            <div className="flex items-start space-x-4">
+              <div className="bg-white/10 p-3 rounded-lg">
+                <PieChart className="h-6 w-6" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">Financial Insights</h3>
+                <p className="text-primary-foreground/80">Powerful charts and analytics to understand your finances</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Right Section: Auth Forms */}
+      <div className="w-full md:w-1/2 flex items-center justify-center p-8">
+        <Card className="w-full max-w-md">
+          <Tabs defaultValue="login" onValueChange={(val) => setIsLogin(val === "login")}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="login">Login</TabsTrigger>
+              <TabsTrigger value="register">Register</TabsTrigger>
+            </TabsList>
+            
+            {/* Login Form */}
+            <TabsContent value="login">
+              <CardHeader>
+                <CardTitle>Welcome back</CardTitle>
+                <CardDescription>
+                  Sign in to your JamJar account to continue
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...loginForm}>
+                  <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                    <FormField
+                      control={loginForm.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username or Email</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter username or email" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={loginForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <Button 
+                      type="submit" 
+                      className="w-full" 
+                      disabled={loginMutation.isPending}
+                    >
+                      {loginMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : null}
+                      Sign In
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </TabsContent>
+            
+            {/* Registration Form */}
+            <TabsContent value="register">
+              <CardHeader>
+                <CardTitle>Create an account</CardTitle>
+                <CardDescription>
+                  Get started with JamJar today
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...registerForm}>
+                  <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                    <FormField
+                      control={registerForm.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Choose a username" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={registerForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input type="email" placeholder="your@email.com" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={registerForm.control}
+                      name="fullName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Your full name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={registerForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={registerForm.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirm Password</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="••••••••" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <Button 
+                      type="submit" 
+                      className="w-full" 
+                      disabled={registerMutation.isPending}
+                    >
+                      {registerMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      ) : null}
+                      Create Account
+                    </Button>
+                  </form>
+                </Form>
+              </CardContent>
+            </TabsContent>
+          </Tabs>
+          
+          <CardFooter className="flex justify-center border-t p-4">
+            <p className="text-sm text-muted-foreground">
+              By continuing, you agree to JamJar's{" "}
+              <a href="/terms" className="text-primary hover:underline">Terms of Service</a>
+              {" "}and{" "}
+              <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>
+            </p>
+          </CardFooter>
+        </Card>
+      </div>
+    </div>
+  );
+}

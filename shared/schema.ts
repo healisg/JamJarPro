@@ -1,0 +1,121 @@
+import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Enums
+export const gigStatusEnum = pgEnum('gig_status', ['confirmed', 'pending', 'cancelled']);
+export const expenseCategoryEnum = pgEnum('expense_category', [
+  'travel', 'equipment', 'lodging', 'food', 'marketing', 'transportation', 'merchandise', 'other'
+]);
+export const paymentStatusEnum = pgEnum('payment_status', ['not_paid', 'deposit_paid', 'fully_paid']);
+export const subscriptionStatusEnum = pgEnum('subscription_status', ['free_trial', 'active', 'past_due', 'cancelled']);
+
+// Users table
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  email: text("email").notNull().unique(),
+  fullName: text("full_name"),
+  profileImage: text("profile_image"),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  subscriptionStatus: subscriptionStatusEnum("subscription_status").default('free_trial'),
+  subscriptionEndDate: date("subscription_end_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Gigs table
+export const gigs = pgTable("gigs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  venueName: text("venue_name").notNull(),
+  venueAddress: text("venue_address"),
+  city: text("city"),
+  country: text("country"),
+  date: date("date").notNull(),
+  time: text("time"),
+  amount: numeric("amount"),
+  status: gigStatusEnum("status").default('pending'),
+  paymentStatus: paymentStatusEnum("payment_status").default('not_paid'),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Expenses table
+export const expenses = pgTable("expenses", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  gigId: integer("gig_id").references(() => gigs.id),
+  title: text("title").notNull(),
+  amount: numeric("amount").notNull(),
+  date: date("date").notNull(),
+  category: expenseCategoryEnum("category").default('other'),
+  receipt: text("receipt"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Activities table
+export const activities = pgTable("activities", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  action: text("action").notNull(),
+  entityType: text("entity_type"),
+  entityId: integer("entity_id"),
+  details: text("details"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Schemas for API validation
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+  email: true,
+  fullName: true,
+});
+
+export const insertGigSchema = createInsertSchema(gigs).pick({
+  title: true,
+  venueName: true,
+  venueAddress: true,
+  city: true,
+  country: true,
+  date: true,
+  time: true,
+  amount: true,
+  status: true,
+  paymentStatus: true,
+  notes: true,
+});
+
+export const insertExpenseSchema = createInsertSchema(expenses).pick({
+  title: true,
+  amount: true,
+  date: true,
+  category: true,
+  gigId: true,
+  receipt: true,
+  notes: true,
+});
+
+export const insertActivitySchema = createInsertSchema(activities).pick({
+  action: true,
+  entityType: true,
+  entityId: true,
+  details: true,
+});
+
+// Types for usage in the application
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Gig = typeof gigs.$inferSelect;
+export type InsertGig = z.infer<typeof insertGigSchema>;
+
+export type Expense = typeof expenses.$inferSelect;
+export type InsertExpense = z.infer<typeof insertExpenseSchema>;
+
+export type Activity = typeof activities.$inferSelect;
+export type InsertActivity = z.infer<typeof insertActivitySchema>;
