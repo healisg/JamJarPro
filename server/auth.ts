@@ -99,6 +99,15 @@ export function setupAuth(app: Express) {
       const data = req.body;
       console.log('Registration request received:', JSON.stringify(data));
       
+      // Check for missing required fields
+      const requiredFields = ['username', 'email', 'password'];
+      for (const field of requiredFields) {
+        if (!data[field]) {
+          console.error(`Missing required field: ${field}`);
+          return res.status(400).json({ error: `${field} is required` });
+        }
+      }
+      
       // Validate registration data - safe parse to get detailed errors
       const validation = registerSchema.safeParse(data);
       if (!validation.success) {

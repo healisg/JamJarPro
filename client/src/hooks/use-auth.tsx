@@ -71,7 +71,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async (data: RegisterData) => {
       // Remove confirmPassword before sending to server
       const { confirmPassword, ...userData } = data;
+      console.log("Sending registration data:", userData);
       const res = await apiRequest("POST", "/api/register", userData);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Registration failed");
+      }
       return await res.json();
     },
     onSuccess: (user: User) => {

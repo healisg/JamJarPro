@@ -2,8 +2,21 @@ import { QueryClient, QueryFunction } from "@tanstack/react-query";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+    let errorText = res.statusText;
+    try {
+      // Try to parse the response as JSON
+      const contentType = res.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const errorData = await res.clone().json();
+        errorText = errorData.error || errorData.message || JSON.stringify(errorData);
+      } else {
+        errorText = await res.clone().text() || res.statusText;
+      }
+    } catch (e) {
+      console.error("Error parsing error response:", e);
+      errorText = await res.text() || res.statusText;
+    }
+    throw new Error(`${res.status}: ${errorText}`);
   }
 }
 
@@ -12,15 +25,28 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
-    method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
-  });
-
-  await throwIfResNotOk(res);
-  return res;
+  console.log(`API Request: ${method} ${url}`, data);
+  
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: data ? { "Content-Type": "application/json" } : {},
+      body: data ? JSON.stringify(data) : undefined,
+      credentials: "include",
+    });
+    
+    // We don't await throwIfResNotOk here so that the caller can handle the error
+    // and parse the response if needed
+    if (!res.ok) {
+      console.error(`API error: ${method} ${url} returned ${res.status}`);
+      // Don't throw here to allow caller to handle the error/read the response
+    }
+    
+    return res;
+  } catch (error) {
+    console.error(`Network error in ${method} ${url}:`, error);
+    throw error;
+  }
 }
 
 type UnauthorizedBehavior = "returnNull" | "throw";
