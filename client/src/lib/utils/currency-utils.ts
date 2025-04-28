@@ -1,18 +1,18 @@
 /**
  * Format a number as currency
  * @param amount - The amount to format
- * @param currency - The currency code (default: USD)
- * @param locale - The locale (default: en-US)
+ * @param currency - The currency code (default: GBP)
+ * @param locale - The locale (default: en-GB)
  * @returns Formatted currency string
  */
 export function formatCurrency(
   amount: number, 
-  currency: string = 'USD', 
-  locale: string = 'en-US'
+  currency: string = 'GBP', 
+  locale: string = 'en-GB'
 ): string {
   // Handle NaN, null, or undefined
   if (amount === null || amount === undefined || isNaN(amount)) {
-    return '$0.00';
+    return '£0.00';
   }
   
   return new Intl.NumberFormat(locale, {
