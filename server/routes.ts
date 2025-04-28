@@ -22,8 +22,19 @@ const stripe = process.env.STRIPE_SECRET_KEY
   : null;
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Set up authentication routes
+  // Set up authentication routes (keeping for backwards compatibility)
   setupAuth(app);
+  
+  // Add user endpoint for Supabase auth
+  app.get("/api/user/supabase", (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    // Return user without sensitive information
+    const { password, ...userWithoutPassword } = req.user;
+    res.json(userWithoutPassword);
+  });
 
   // Gigs endpoints
   app.get("/api/gigs", async (req, res) => {
