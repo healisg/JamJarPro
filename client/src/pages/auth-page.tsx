@@ -63,6 +63,7 @@ export default function AuthPage() {
   
   // Handle registration form submission
   const onRegisterSubmit = async (data: z.infer<typeof registerSchema>) => {
+    console.log("Form submission data:", data);
     registerMutation.mutate(data);
   };
   
