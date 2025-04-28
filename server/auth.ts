@@ -97,9 +97,16 @@ export function setupAuth(app: Express) {
   app.post("/api/register", async (req, res, next) => {
     try {
       const data = req.body;
+      console.log('Registration request received:', JSON.stringify(data));
       
-      // Validate registration data
-      const validatedData = registerSchema.parse(data);
+      // Validate registration data - safe parse to get detailed errors
+      const validation = registerSchema.safeParse(data);
+      if (!validation.success) {
+        console.error('Validation error:', validation.error);
+        return res.status(400).json({ error: validation.error.errors[0].message });
+      }
+      
+      const validatedData = validation.data;
       
       // Check if username or email already exists
       const existingUsername = await storage.getUserByUsername(validatedData.username);
@@ -113,31 +120,37 @@ export function setupAuth(app: Express) {
       }
       
       // Create user with hashed password
-      const user = await storage.createUser({
-        username: validatedData.username,
-        email: validatedData.email,
-        fullName: validatedData.fullName,
-        password: await hashPassword(validatedData.password),
-      });
-
-      // Log the user in
-      req.login(user, (err) => {
-        if (err) return next(err);
-        
-        // Create welcome activity
-        storage.createActivity({
-          userId: user.id,
-          action: "registered",
-          entityType: "user",
-          entityId: user.id,
-          details: "Welcome to JamJar!"
+      try {
+        const user = await storage.createUser({
+          username: validatedData.username,
+          email: validatedData.email,
+          fullName: validatedData.fullName || null,
+          password: await hashPassword(validatedData.password),
         });
-        
-        // Return user without password
-        const { password, ...userWithoutPassword } = user;
-        res.status(201).json(userWithoutPassword);
-      });
+
+        // Log the user in
+        req.login(user, (err) => {
+          if (err) return next(err);
+          
+          // Create welcome activity
+          storage.createActivity({
+            userId: user.id,
+            action: "registered",
+            entityType: "user",
+            entityId: user.id,
+            details: "Welcome to JamJar!"
+          });
+          
+          // Return user without password
+          const { password, ...userWithoutPassword } = user;
+          res.status(201).json(userWithoutPassword);
+        });
+      } catch (createError) {
+        console.error('User creation error:', createError);
+        return res.status(500).json({ error: "Failed to create user" });
+      }
     } catch (error) {
+      console.error('Registration error:', error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: error.errors[0].message });
       }

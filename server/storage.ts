@@ -365,7 +365,7 @@ export class DatabaseStorage implements IStorage {
   async updateUserStripeInfo(id: number, data: {
     stripeCustomerId?: string,
     stripeSubscriptionId?: string,
-    subscriptionStatus?: string,
+    subscriptionStatus?: 'free_trial' | 'active' | 'past_due' | 'cancelled',
     subscriptionEndDate?: Date
   }): Promise<User> {
     const [user] = await db.update(users)
@@ -403,20 +403,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPendingGigCount(userId: number): Promise<number> {
-    const result = await db.select({ count: db.fn.count() })
+    const pendingGigs = await db.select()
       .from(gigs)
       .where(and(
         eq(gigs.userId, userId),
         eq(gigs.status, 'pending')
       ));
-    return Number(result[0]?.count || 0);
+    return pendingGigs.length;
   }
 
   async getGigCount(userId: number): Promise<number> {
-    const result = await db.select({ count: db.fn.count() })
+    const userGigs = await db.select()
       .from(gigs)
       .where(eq(gigs.userId, userId));
-    return Number(result[0]?.count || 0);
+    return userGigs.length;
   }
 
   async getPendingPayments(userId: number): Promise<number> {
