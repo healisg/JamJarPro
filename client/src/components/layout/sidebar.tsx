@@ -147,9 +147,9 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               </Badge>
             )}
           </div>
-          <Link href="/subscription" onClick={onClose}>
+          <Link href="/pricing" onClick={onClose}>
             <Button 
-              variant="outline"
+              variant={isSubscriptionTrial ? "default" : "outline"}
               className="w-full text-sm" 
               size="sm"
             >

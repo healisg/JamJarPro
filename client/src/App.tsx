@@ -9,6 +9,8 @@ import HomePage from "@/pages/home-page";
 import GigsPage from "@/pages/gigs-page";
 import ExpensesPage from "@/pages/expenses-page";
 import SubscriptionPage from "@/pages/subscription-page";
+// Temporarily comment out PricingPage until it's fixed
+// import PricingPage from "@/pages/pricing-page";
 import AuthPage from "@/pages/auth-page";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -20,6 +22,8 @@ function Router() {
       <ProtectedRoute path="/gigs" component={GigsPage} />
       <ProtectedRoute path="/expenses" component={ExpensesPage} />
       <ProtectedRoute path="/subscription" component={SubscriptionPage} />
+      {/* Temporarily comment out Pricing page route 
+      <ProtectedRoute path="/pricing" component={PricingPage} /> */}
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>
