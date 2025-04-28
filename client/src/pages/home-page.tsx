@@ -1,15 +1,13 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { StatsOverview } from "@/components/dashboard/stats-overview";
 import { FinancialOverview } from "@/components/dashboard/financial-overview";
 import { UpcomingGigs } from "@/components/dashboard/upcoming-gigs";
 import { MonthlyCalendar } from "@/components/dashboard/monthly-calendar";
 import { RecentExpenses } from "@/components/dashboard/recent-expenses";
-import { ExpenseCategories } from "@/components/dashboard/expense-categories";
 import { ActionCards } from "@/components/dashboard/action-cards";
-import { PendingPayments } from "@/components/dashboard/pending-payments";
-import { RecentActivity } from "@/components/dashboard/recent-activity";
+import { WelcomeCard } from "@/components/dashboard/welcome-card";
+import { QuickStats } from "@/components/dashboard/quick-stats";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { GigForm } from "@/components/gigs/gig-form";
@@ -82,25 +80,41 @@ export default function HomePage() {
         </div>
       </motion.div>
       
+      {/* Interactive Welcome Card with Animation - New Component */}
+      <div className="mb-8">
+        <WelcomeCard />
+      </div>
+      
+      {/* Colorful QuickStats with Animation - New Component */}
+      <motion.div
+        className="mb-8"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2, duration: 0.4 }}
+      >
+        <QuickStats />
+      </motion.div>
+      
       {/* Interactive Action Cards with Animations */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ delay: 0.3, duration: 0.5 }}
+        className="mb-8"
       >
         <ActionCards />
       </motion.div>
       
       {/* Main Content Grid - First Row with Motion */}
       <motion.div 
-        className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8"
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.5 }}
+        transition={{ delay: 0.4, duration: 0.5 }}
       >
         {/* Financial Overview Chart */}
         <motion.div 
-          className="lg:col-span-2 transition-all duration-300 hover:shadow-md"
+          className="lg:col-span-2 transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <FinancialOverview />
@@ -108,7 +122,7 @@ export default function HomePage() {
         
         {/* Upcoming Gigs */}
         <motion.div 
-          className="transition-all duration-300 hover:shadow-md"
+          className="transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <UpcomingGigs />
@@ -117,14 +131,14 @@ export default function HomePage() {
       
       {/* Second Row with Motion */}
       <motion.div 
-        className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6"
+        className="grid grid-cols-1 lg:grid-cols-3 gap-6"
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, duration: 0.5 }}
+        transition={{ delay: 0.5, duration: 0.5 }}
       >
         {/* Monthly Calendar */}
         <motion.div 
-          className="lg:col-span-2 transition-all duration-300 hover:shadow-md"
+          className="lg:col-span-2 transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <MonthlyCalendar />
@@ -132,7 +146,7 @@ export default function HomePage() {
         
         {/* Recent Expenses */}
         <motion.div 
-          className="transition-all duration-300 hover:shadow-md"
+          className="transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <RecentExpenses />
