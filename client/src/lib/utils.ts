@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { format, isToday, isTomorrow, isYesterday, formatDistanceToNow } from 'date-fns';
+import React from 'react';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -103,6 +104,18 @@ export function validateEmail(email: string): boolean {
   return re.test(email);
 }
 
-export const ThemeProvider = ({ children, defaultTheme = "system", storageKey = "vite-ui-theme", ...props }) => {
+interface ThemeProviderProps {
+  children: React.ReactNode;
+  defaultTheme?: string;
+  storageKey?: string;
+  [key: string]: any;
+}
+
+export const ThemeProvider = ({ 
+  children, 
+  defaultTheme = "system", 
+  storageKey = "vite-ui-theme", 
+  ...props 
+}: ThemeProviderProps) => {
   return children;
 };
