@@ -100,11 +100,27 @@ export function WelcomeCard() {
           </div>
         </motion.div>
         
+        {/* 
+          This button encourages users to complete their profile for a better experience.
+          It links to the profile page where users can:
+          1. Add their profile picture
+          2. Update contact information
+          3. Add tax/payment details 
+          4. Set notification preferences
+          5. Complete their musician/band bio that venues will see
+        */}
         <motion.div variants={itemVariants} className="mt-4">
-          <Button variant="ghost" className="text-primary hover:text-primary/80 hover:bg-primary/5 p-0 font-medium flex items-center">
+          <Button 
+            variant="ghost" 
+            className="text-primary hover:text-primary/80 hover:bg-primary/5 p-0 font-medium flex items-center"
+            onClick={() => window.location.href = '/profile'}
+          >
             Complete your profile
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
+          <p className="mt-1 text-xs text-gray-500">
+            Fill out your profile to help venues find you and streamline payments
+          </p>
         </motion.div>
       </motion.div>
     </motion.div>

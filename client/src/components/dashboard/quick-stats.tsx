@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { 
-  LucideDollarSign, 
+  LucidePoundSterling, 
   LucideCalendar,
   LucideReceipt,
   LucideTrendingUp
