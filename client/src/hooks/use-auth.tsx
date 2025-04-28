@@ -70,16 +70,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterData) => {
       // Remove confirmPassword before sending to server
-      const { confirmPassword, ...userData } = data;
-      console.log("Sending registration data:", userData);
-      const res = await apiRequest("POST", "/api/register", userData);
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || "Registration failed");
+      const { confirmPassword, ...registerData } = data;
+      console.log("Sending registration data:", registerData);
+      
+      try {
+        const response = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(registerData),
+          credentials: "include"
+        });
+        
+        console.log('Registration response status:', response.status);
+        
+        let errorText = '';
+        if (!response.ok) {
+          try {
+            const errorData = await response.json();
+            console.log('Registration error response:', errorData);
+            errorText = errorData.error || "Unknown error";
+          } catch (e) {
+            console.error('Error parsing registration error response', e);
+            errorText = await response.text() || "Unknown error";
+          }
+          
+          throw new Error(errorText);
+        }
+        
+        const userResponse = await response.json();
+        console.log('Registration successful, received user data:', userResponse);
+        return userResponse;
+      } catch (error) {
+        console.error('Registration request error:', error);
+        throw error;
       }
-      return await res.json();
     },
     onSuccess: (user: User) => {
+      console.log('Registration mutation success, updating user data');
       queryClient.setQueryData(["/api/user"], user);
       toast({
         title: "Registration successful",
@@ -87,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     },
     onError: (error: Error) => {
+      console.error('Registration mutation error:', error);
       toast({
         title: "Registration failed",
         description: error.message,
