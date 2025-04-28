@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { LucideCreditCard, LucideDollarSign, LucidePiggyBank, LucideMusic } from "lucide-react";
+import { LucideCreditCard, LucidePoundSterling, LucidePiggyBank, LucideMusic } from "lucide-react";
 
 interface ActionCardProps {
   title: string;
@@ -91,7 +91,7 @@ export function ActionCards() {
     {
       title: "Income",
       description: "Track your earnings",
-      icon: <LucideDollarSign className="h-6 w-6 text-blue-600" />,
+      icon: <LucidePoundSterling className="h-6 w-6 text-blue-600" />,
       bgClass: "bg-gradient-to-br from-blue-50 to-indigo-50",
       iconClass: "bg-blue-100",
       link: "/income"

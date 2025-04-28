@@ -33,7 +33,7 @@ export function QuickStats() {
     {
       title: "Total Income",
       value: formatCurrency(totalIncome),
-      icon: <LucideDollarSign />,
+      icon: <LucidePoundSterling />,
       color: 'emerald' as ColorKey,
       delay: 0.1
     },
