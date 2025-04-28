@@ -11,7 +11,7 @@ import ExpensesPage from "@/pages/expenses-page";
 import SubscriptionPage from "@/pages/subscription-page";
 import AuthPage from "@/pages/auth-page";
 import { ProtectedRoute } from "@/lib/protected-route";
-import { SupabaseAuthProvider } from "@/hooks/use-supabase-auth";
+import { AuthProvider } from "@/hooks/use-auth";
 
 function Router() {
   return (
@@ -30,12 +30,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="light">
-        <SupabaseAuthProvider>
+        <AuthProvider>
           <TooltipProvider>
             <Toaster />
             <Router />
           </TooltipProvider>
-        </SupabaseAuthProvider>
+        </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

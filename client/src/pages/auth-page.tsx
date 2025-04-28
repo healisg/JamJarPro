@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { useSupabaseAuth } from "@/hooks/use-supabase-auth";
+import { useAuth } from "@/hooks/use-auth";
 import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -33,8 +33,7 @@ const registerSchema = z.object({
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [location, navigate] = useLocation();
-  const { user, signIn, signUp, isLoading } = useSupabaseAuth();
-  const [isPending, setIsPending] = useState(false);
+  const { user, isLoading, loginMutation, registerMutation } = useAuth();
   
   // Create login form
   const loginForm = useForm<z.infer<typeof loginSchema>>({
@@ -59,26 +58,12 @@ export default function AuthPage() {
   
   // Handle login form submission
   const onLoginSubmit = async (data: z.infer<typeof loginSchema>) => {
-    setIsPending(true);
-    try {
-      await signIn(data.username, data.password);
-    } finally {
-      setIsPending(false);
-    }
+    loginMutation.mutate(data);
   };
   
   // Handle registration form submission
   const onRegisterSubmit = async (data: z.infer<typeof registerSchema>) => {
-    setIsPending(true);
-    try {
-      const userData = {
-        fullName: data.fullName || '',
-        username: data.username
-      };
-      await signUp(data.email, data.password, userData);
-    } finally {
-      setIsPending(false);
-    }
+    registerMutation.mutate(data);
   };
   
   // Redirect to home if user is already logged in
@@ -193,9 +178,9 @@ export default function AuthPage() {
                     <Button 
                       type="submit" 
                       className="w-full" 
-                      disabled={isPending}
+                      disabled={loginMutation.isPending}
                     >
-                      {isPending ? (
+                      {loginMutation.isPending ? (
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                       ) : null}
                       Sign In
@@ -289,9 +274,9 @@ export default function AuthPage() {
                     <Button 
                       type="submit" 
                       className="w-full" 
-                      disabled={isPending}
+                      disabled={registerMutation.isPending}
                     >
-                      {isPending ? (
+                      {registerMutation.isPending ? (
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                       ) : null}
                       Create Account

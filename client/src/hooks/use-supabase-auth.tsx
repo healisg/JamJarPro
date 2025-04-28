@@ -1,8 +1,12 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from "react";
-import { User, Session, AuthError } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { User, Session, AuthError, createClient } from "@supabase/supabase-js";
 import { useToast } from "./use-toast";
-import { apiRequest } from "@/lib/queryClient";
+
+// Create direct client instance to avoid possible configuration issues
+const supabaseUrl = "https://ncmmcgkoxcvahbltyuot.supabase.co"; // Default demo project
+const supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jbW1jZ2tveGN2YWhibHR5dW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDU0MzY3NzQsImV4cCI6MjAyMTAxMjc3NH0.wQ97CgFUJPmzz_PuVrEjLlyBpJ9UCE03oM3R3LcNWZs";
+
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 // Define the context type
 type SupabaseAuthContextType = {
