@@ -1,0 +1,180 @@
+import { useState, useEffect } from "react";
+import { useLocation, Link } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
+import { cn, formatTimeAgo } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import Logo from "@/components/logo";
+import {
+  LayoutDashboard,
+  Calendar,
+  DollarSign,
+  FileText,
+  Users,
+  Settings,
+  Menu,
+  X,
+  LogOut,
+} from "lucide-react";
+
+interface SidebarProps {
+  className?: string;
+}
+
+export default function Sidebar({ className }: SidebarProps) {
+  const [location] = useLocation();
+  const { user, logoutMutation } = useAuth();
+  const { toast } = useToast();
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+
+  // Close sidebar on location change for mobile
+  useEffect(() => {
+    setIsMobileOpen(false);
+  }, [location]);
+
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
+
+  // Navigation items
+  const navItems = [
+    {
+      title: "Dashboard",
+      href: "/",
+      icon: <LayoutDashboard className="h-5 w-5" />,
+    },
+    {
+      title: "Gigs",
+      href: "/gigs",
+      icon: <Calendar className="h-5 w-5" />,
+    },
+    {
+      title: "Expenses",
+      href: "/expenses",
+      icon: <DollarSign className="h-5 w-5" />,
+    },
+    {
+      title: "Invoices",
+      href: "/invoices",
+      icon: <FileText className="h-5 w-5" />,
+    },
+    {
+      title: "Contacts",
+      href: "/contacts",
+      icon: <Users className="h-5 w-5" />,
+    },
+    {
+      title: "Settings",
+      href: "/settings",
+      icon: <Settings className="h-5 w-5" />,
+    },
+  ];
+
+  return (
+    <>
+      {/* Mobile menu trigger */}
+      <div className="fixed bottom-6 right-6 z-50 lg:hidden">
+        <Button
+          onClick={() => setIsMobileOpen(!isMobileOpen)}
+          className="h-12 w-12 rounded-full p-0"
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+      </div>
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "bg-white dark:bg-sidebar-background border-r border-border w-64 fixed h-full z-40 transition-all duration-300",
+          isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          className
+        )}
+      >
+        {/* Close button for mobile */}
+        <div className="lg:hidden absolute top-4 right-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setIsMobileOpen(false)}
+          >
+            <X className="h-5 w-5" />
+          </Button>
+        </div>
+
+        {/* Logo and product name */}
+        <div className="p-6 border-b border-border">
+          <div className="flex items-center">
+            <Logo width={32} height={32} />
+            <span className="ml-3 text-xl font-semibold text-foreground">JamJar</span>
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="py-4">
+          <ul>
+            {navItems.map((item, index) => (
+              <li key={index} className="px-4 py-1">
+                <Link href={item.href}>
+                  <a
+                    className={cn(
+                      "flex items-center text-muted-foreground hover:text-primary font-medium px-2 py-2 rounded-md transition-colors duration-200",
+                      location === item.href &&
+                        "text-primary bg-primary/10 dark:bg-primary/20"
+                    )}
+                  >
+                    {item.icon}
+                    <span className="ml-3">{item.title}</span>
+                  </a>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* Subscription status */}
+        <div className="absolute bottom-20 w-full p-6 border-t border-border">
+          <div className="bg-primary/10 dark:bg-primary/20 rounded-lg p-4">
+            <p className="text-sm font-medium text-primary">
+              {user?.subscriptionStatus === "active"
+                ? "Premium Plan"
+                : "Free Trial"}
+            </p>
+            {user?.subscriptionStatus === "free_trial" && user?.trialEndsAt && (
+              <p className="text-xs text-muted-foreground mt-1">
+                {new Date(user.trialEndsAt) > new Date()
+                  ? `Expires ${formatTimeAgo(user.trialEndsAt)}`
+                  : "Trial expired"}
+              </p>
+            )}
+            <Link href="/pricing">
+              <a>
+                <Button
+                  className="mt-3 w-full"
+                  size="sm"
+                  variant={user?.subscriptionStatus === "active" ? "outline" : "default"}
+                >
+                  {user?.subscriptionStatus === "active"
+                    ? "Manage Subscription"
+                    : "Upgrade Plan"}
+                </Button>
+              </a>
+            </Link>
+          </div>
+        </div>
+        
+        {/* Logout button */}
+        <div className="absolute bottom-0 w-full p-6 border-t border-border">
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-muted-foreground hover:text-destructive"
+            onClick={handleLogout}
+            disabled={logoutMutation.isPending}
+          >
+            <LogOut className="h-5 w-5 mr-2" />
+            {logoutMutation.isPending ? "Logging out..." : "Logout"}
+          </Button>
+        </div>
+      </aside>
+    </>
+  );
+}

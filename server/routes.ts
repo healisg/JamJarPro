@@ -1,0 +1,357 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth } from "./auth";
+import { 
+  insertGigSchema, 
+  insertExpenseSchema,
+  insertActivitySchema,
+  Gig,
+  Expense,
+  Activity
+} from "@shared/schema";
+import Stripe from "stripe";
+
+if (!process.env.STRIPE_SECRET_KEY) {
+  console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
+}
+
+// Initialize Stripe with API key if available
+const stripe = process.env.STRIPE_SECRET_KEY 
+  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2023-10-16" })
+  : null;
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Set up authentication routes
+  setupAuth(app);
+
+  // Gigs endpoints
+  app.get("/api/gigs", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const userGigs = await storage.getGigsByUserId(req.user.id);
+    res.json(userGigs);
+  });
+
+  app.post("/api/gigs", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const validatedData = insertGigSchema.parse(req.body);
+      const gig = await storage.createGig({ ...validatedData, userId: req.user.id });
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "created",
+        entityType: "gig",
+        entityId: gig.id,
+        details: `Created gig: ${gig.title}`
+      });
+      
+      res.status(201).json(gig);
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/gigs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+    
+    const gig = await storage.getGigById(id);
+    if (!gig) return res.status(404).json({ error: "Gig not found" });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+    
+    res.json(gig);
+  });
+
+  app.put("/api/gigs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+    
+    const gig = await storage.getGigById(id);
+    if (!gig) return res.status(404).json({ error: "Gig not found" });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+    
+    try {
+      const validatedData = insertGigSchema.parse(req.body);
+      const updatedGig = await storage.updateGig(id, validatedData);
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "gig",
+        entityId: id,
+        details: `Updated gig: ${updatedGig.title}`
+      });
+      
+      res.json(updatedGig);
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+    
+    const gig = await storage.getGigById(id);
+    if (!gig) return res.status(404).json({ error: "Gig not found" });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+    
+    await storage.deleteGig(id);
+    
+    // Create activity entry
+    await storage.createActivity({
+      userId: req.user.id,
+      action: "deleted",
+      entityType: "gig",
+      entityId: id,
+      details: `Deleted gig: ${gig.title}`
+    });
+    
+    res.sendStatus(204);
+  });
+
+  // Expenses endpoints
+  app.get("/api/expenses", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const userExpenses = await storage.getExpensesByUserId(req.user.id);
+    res.json(userExpenses);
+  });
+
+  app.post("/api/expenses", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const validatedData = insertExpenseSchema.parse(req.body);
+      
+      // If gigId is provided, ensure it belongs to the user
+      if (validatedData.gigId) {
+        const gig = await storage.getGigById(validatedData.gigId);
+        if (!gig || gig.userId !== req.user.id) {
+          return res.status(403).json({ error: "Unauthorized access to this gig" });
+        }
+      }
+      
+      const expense = await storage.createExpense({ ...validatedData, userId: req.user.id });
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "created",
+        entityType: "expense",
+        entityId: expense.id,
+        details: `Added expense: ${expense.title} ($${expense.amount})`
+      });
+      
+      res.status(201).json(expense);
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/expenses/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+    
+    const expense = await storage.getExpenseById(id);
+    if (!expense) return res.status(404).json({ error: "Expense not found" });
+    if (expense.userId !== req.user.id) return res.sendStatus(403);
+    
+    res.json(expense);
+  });
+
+  app.put("/api/expenses/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+    
+    const expense = await storage.getExpenseById(id);
+    if (!expense) return res.status(404).json({ error: "Expense not found" });
+    if (expense.userId !== req.user.id) return res.sendStatus(403);
+    
+    try {
+      const validatedData = insertExpenseSchema.parse(req.body);
+      
+      // If gigId is provided, ensure it belongs to the user
+      if (validatedData.gigId) {
+        const gig = await storage.getGigById(validatedData.gigId);
+        if (!gig || gig.userId !== req.user.id) {
+          return res.status(403).json({ error: "Unauthorized access to this gig" });
+        }
+      }
+      
+      const updatedExpense = await storage.updateExpense(id, validatedData);
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "expense",
+        entityId: id,
+        details: `Updated expense: ${updatedExpense.title}`
+      });
+      
+      res.json(updatedExpense);
+    } catch (error) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/expenses/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+    
+    const expense = await storage.getExpenseById(id);
+    if (!expense) return res.status(404).json({ error: "Expense not found" });
+    if (expense.userId !== req.user.id) return res.sendStatus(403);
+    
+    await storage.deleteExpense(id);
+    
+    // Create activity entry
+    await storage.createActivity({
+      userId: req.user.id,
+      action: "deleted",
+      entityType: "expense",
+      entityId: id,
+      details: `Deleted expense: ${expense.title}`
+    });
+    
+    res.sendStatus(204);
+  });
+
+  // Activities endpoints
+  app.get("/api/activities", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const userActivities = await storage.getActivitiesByUserId(req.user.id);
+    res.json(userActivities);
+  });
+
+  // Statistics endpoints
+  app.get("/api/stats", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const userId = req.user.id;
+    const gigCount = await storage.getGigCount(userId);
+    const pendingGigs = await storage.getPendingGigCount(userId);
+    const totalIncome = await storage.getTotalIncome(userId);
+    const totalExpenses = await storage.getTotalExpenses(userId);
+    const pendingPayments = await storage.getPendingPayments(userId);
+    
+    res.json({
+      gigCount,
+      pendingGigs,
+      totalIncome,
+      totalExpenses,
+      pendingPayments
+    });
+  });
+
+  // Stripe Subscription Integration
+  if (stripe) {
+    app.post('/api/create-subscription', async (req, res) => {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+  
+      const user = req.user;
+  
+      if (user.stripeSubscriptionId) {
+        try {
+          const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
+          
+          res.send({
+            subscriptionId: subscription.id,
+            clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+          });
+        } catch (error) {
+          return res.status(400).json({ error: { message: error.message } });
+        }
+        return;
+      }
+      
+      if (!user.email) {
+        return res.status(400).json({ error: { message: 'No user email on file' } });
+      }
+  
+      try {
+        // Create Stripe customer
+        const customer = await stripe.customers.create({
+          email: user.email,
+          name: user.fullName || user.username,
+        });
+  
+        await storage.updateStripeCustomerId(user.id, customer.id);
+  
+        // Create subscription with 14-day trial
+        const subscription = await stripe.subscriptions.create({
+          customer: customer.id,
+          items: [{
+            price: process.env.STRIPE_PRICE_ID || 'price_1OuvA6AX1FpLIWwXqNvgyCfm', // Use a default price if not set
+          }],
+          payment_behavior: 'default_incomplete',
+          expand: ['latest_invoice.payment_intent'],
+          trial_period_days: 14,
+        });
+  
+        await storage.updateUserStripeInfo(user.id, {
+          stripeCustomerId: customer.id,
+          stripeSubscriptionId: subscription.id,
+          subscriptionStatus: 'free_trial',
+          subscriptionEndDate: new Date(subscription.trial_end * 1000)
+        });
+    
+        res.send({
+          subscriptionId: subscription.id,
+          clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+        });
+      } catch (error) {
+        return res.status(400).json({ error: { message: error.message } });
+      }
+    });
+  
+    app.post('/api/cancel-subscription', async (req, res) => {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+  
+      const user = req.user;
+  
+      if (!user.stripeSubscriptionId) {
+        return res.status(400).json({ error: { message: 'No active subscription found' } });
+      }
+  
+      try {
+        const subscription = await stripe.subscriptions.del(user.stripeSubscriptionId);
+        
+        await storage.updateUserStripeInfo(user.id, {
+          subscriptionStatus: 'cancelled',
+          subscriptionEndDate: new Date(subscription.current_period_end * 1000)
+        });
+  
+        res.json({ success: true, message: 'Subscription cancelled' });
+      } catch (error) {
+        return res.status(400).json({ error: { message: error.message } });
+      }
+    });
+  }
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
