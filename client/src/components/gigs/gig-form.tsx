@@ -69,17 +69,9 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   // Create gig mutation
   const createGigMutation = useMutation({
     mutationFn: async (data: GigFormValues) => {
-      // Convert amount from string to number if provided, clean it first
-      let amount = null;
-      if (data.amount) {
-        // Remove any non-numeric characters except decimal point
-        const cleanAmount = data.amount.replace(/[^0-9.]/g, '');
-        amount = cleanAmount ? parseFloat(cleanAmount) : null;
-      }
-      
+      // The amount conversion is now handled by the schema
       const gigData = {
         ...data,
-        amount,
         venueAddress: data.venueAddress || null,
         city: data.city || null,
         country: data.country || null,
@@ -116,17 +108,9 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     mutationFn: async (data: GigFormValues) => {
       if (!gig) throw new Error("No gig to update");
       
-      // Convert amount from string to number if provided, clean it first
-      let amount = null;
-      if (data.amount) {
-        // Remove any non-numeric characters except decimal point
-        const cleanAmount = data.amount.replace(/[^0-9.]/g, '');
-        amount = cleanAmount ? parseFloat(cleanAmount) : null;
-      }
-      
+      // The amount conversion is now handled by the schema
       const gigData = {
         ...data,
-        amount,
         venueAddress: data.venueAddress || null,
         city: data.city || null,
         country: data.country || null,

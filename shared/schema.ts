@@ -76,7 +76,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
   fullName: true,
 });
 
-export const insertGigSchema = createInsertSchema(gigs).pick({
+const baseGigSchema = createInsertSchema(gigs).pick({
   title: true,
   venueName: true,
   venueAddress: true,
@@ -84,20 +84,44 @@ export const insertGigSchema = createInsertSchema(gigs).pick({
   country: true,
   date: true,
   time: true,
-  amount: true,
   status: true,
   paymentStatus: true,
   notes: true,
 });
 
-export const insertExpenseSchema = createInsertSchema(expenses).pick({
+// Create a custom schema for gigs that transforms the amount to a number or null
+export const insertGigSchema = baseGigSchema.extend({
+  // Handle amount as either a number, string that can be parsed to number, or null
+  amount: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? null : parsed;
+    }),
+    z.null()
+  ]).optional().nullable(),
+});
+
+const baseExpenseSchema = createInsertSchema(expenses).pick({
   title: true,
-  amount: true,
   date: true,
   category: true,
   gigId: true,
   receipt: true,
   notes: true,
+});
+
+// Create a custom schema for expenses that transforms the amount to a number
+export const insertExpenseSchema = baseExpenseSchema.extend({
+  // Handle amount as either a number, string that can be parsed to number, or null
+  amount: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0 : parsed; // Use 0 as default for expenses
+    }),
+    z.null()
+  ]).transform(val => val === null ? 0 : val), // Expenses always need an amount
 });
 
 export const insertActivitySchema = createInsertSchema(activities).pick({
