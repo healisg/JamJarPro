@@ -49,8 +49,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         {/* Logo and close button - Simplified Wise-style */}
         <div className="p-5 flex justify-between items-center">
           <Link href="/" className="flex items-center">
-            <JamJarLogo variant="default" size={30} />
-            <span className="ml-2 text-lg font-semibold text-gray-800">JamJar Pro</span>
+            <span className="text-xl font-bold text-primary">JamJar Pro</span>
           </Link>
           <button 
             onClick={onClose} 
