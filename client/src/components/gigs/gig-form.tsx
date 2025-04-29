@@ -69,8 +69,13 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   // Create gig mutation
   const createGigMutation = useMutation({
     mutationFn: async (data: GigFormValues) => {
-      // Convert amount from string to number if provided
-      const amount = data.amount ? parseFloat(data.amount) : null;
+      // Convert amount from string to number if provided, clean it first
+      let amount = null;
+      if (data.amount) {
+        // Remove any non-numeric characters except decimal point
+        const cleanAmount = data.amount.replace(/[^0-9.]/g, '');
+        amount = cleanAmount ? parseFloat(cleanAmount) : null;
+      }
       
       const gigData = {
         ...data,
@@ -111,8 +116,13 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     mutationFn: async (data: GigFormValues) => {
       if (!gig) throw new Error("No gig to update");
       
-      // Convert amount from string to number if provided
-      const amount = data.amount ? parseFloat(data.amount) : null;
+      // Convert amount from string to number if provided, clean it first
+      let amount = null;
+      if (data.amount) {
+        // Remove any non-numeric characters except decimal point
+        const cleanAmount = data.amount.replace(/[^0-9.]/g, '');
+        amount = cleanAmount ? parseFloat(cleanAmount) : null;
+      }
       
       const gigData = {
         ...data,
@@ -343,7 +353,21 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                   <FormControl>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">£</span>
-                      <Input placeholder="0.00" className="pl-7" {...field} />
+                      <Input 
+                        placeholder="0.00" 
+                        className="pl-7" 
+                        {...field}
+                        onChange={(e) => {
+                          // Allow only digits and one decimal point
+                          const value = e.target.value.replace(/[^0-9.]/g, '');
+                          // Ensure only one decimal point
+                          const parts = value.split('.');
+                          const formatted = parts.length > 2 
+                            ? `${parts[0]}.${parts.slice(1).join('')}` 
+                            : value;
+                          field.onChange(formatted);
+                        }}
+                      />
                     </div>
                   </FormControl>
                   <FormMessage />
