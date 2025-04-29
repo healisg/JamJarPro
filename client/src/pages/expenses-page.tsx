@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Plus, DollarSign, Filter, Search, Download, ChevronDown,
-  Receipt, Calendar, Tag, Trash2, Edit, FileText, AlertCircle
+  Receipt, Calendar, Tag, Trash2, Edit, FileText, AlertCircle,
+  Loader2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -32,7 +33,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 
 // Category colors for icons
-const categoryColors = {
+const categoryColors: Record<string, string> = {
   travel: "text-primary bg-primary/10",
   lodging: "text-destructive bg-destructive/10",
   equipment: "text-amber-500 bg-amber-500/10",
@@ -276,19 +277,19 @@ export default function ExpensesPage() {
   const totalExpenses = filteredExpenses?.reduce((sum, expense) => sum + Number(expense.amount), 0) || 0;
   
   // Get expenses by category for the chart
-  const expensesByCategory = filteredExpenses?.reduce((acc, expense) => {
+  const expensesByCategory = filteredExpenses?.reduce((acc: Record<string, number>, expense) => {
     const category = expense.category || 'other';
     acc[category] = (acc[category] || 0) + Number(expense.amount);
     return acc;
-  }, {}) || {};
+  }, {} as Record<string, number>) || {};
   
   // Group expenses by month for the chart
-  const expensesByMonth = filteredExpenses?.reduce((acc, expense) => {
+  const expensesByMonth = filteredExpenses?.reduce((acc: Record<string, number>, expense) => {
     const date = new Date(expense.date);
     const monthYear = `${date.toLocaleString('default', { month: 'short' })} ${date.getFullYear()}`;
     acc[monthYear] = (acc[monthYear] || 0) + Number(expense.amount);
     return acc;
-  }, {}) || {};
+  }, {} as Record<string, number>) || {};
   
   return (
     <DashboardLayout title="Expenses">
@@ -630,8 +631,8 @@ export default function ExpensesPage() {
                   <FormItem>
                     <FormLabel>Associated Gig (Optional)</FormLabel>
                     <Select
-                      value={field.value?.toString() || ""}
-                      onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
+                      value={field.value?.toString() || "none"}
+                      onValueChange={(value) => field.onChange(value !== "none" ? parseInt(value) : null)}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -639,7 +640,7 @@ export default function ExpensesPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="">None</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
                         {gigs?.map((gig) => (
                           <SelectItem key={gig.id} value={gig.id.toString()}>
                             {gig.title}
