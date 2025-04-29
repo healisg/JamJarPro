@@ -7,9 +7,8 @@ interface JamJarLogoProps {
 }
 
 export function JamJarLogo({ className, size = 40, variant = "default" }: JamJarLogoProps) {
-  // Define colors based on variant
+  // Colors based on the provided image
   const jarColor = variant === "light" ? "#FFFFFF" : variant === "dark" ? "#2D3436" : "#461959";
-  const accentColor = variant === "light" ? "#FFFFFF" : variant === "dark" ? "#2D3436" : "#FF4B8C";
   const noteColor = variant === "light" ? "#2D3436" : variant === "dark" ? "#FFFFFF" : "#FF9B50";
   
   return (
@@ -20,22 +19,26 @@ export function JamJarLogo({ className, size = 40, variant = "default" }: JamJar
       xmlns="http://www.w3.org/2000/svg"
       className={cn("", className)}
     >
-      {/* Jar Body */}
-      <rect x="20" y="35" width="60" height="60" rx="10" fill={jarColor} />
+      {/* Jar Body - Rounded square with rounded corners */}
+      <rect x="25" y="35" width="50" height="50" rx="12" fill={jarColor} />
       
-      {/* Jar Lid */}
-      <rect x="20" y="25" width="60" height="10" fill={noteColor} />
-      <path d="M20 35 L15 30 L85 30 L80 35 Z" fill={noteColor} />
-      <rect x="25" y="20" width="50" height="5" rx="2" fill={noteColor} />
+      {/* Jar Lid - Curved top */}
+      <rect x="25" y="24" width="50" height="8" rx="4" fill={noteColor} />
       
-      {/* Music Note */}
-      <path
-        d="M55 50 Q65 45 65 65 Q65 75 55 75 Q45 75 45 65 Q45 55 55 55 L55 50"
-        fill={noteColor}
-        stroke={noteColor}
-        strokeWidth="2"
+      {/* Lid seal/rim - thin dark strip between lid and jar */}
+      <rect x="25" y="32" width="50" height="3" fill="#2D2D2D" />
+      
+      {/* Jar Lid Flap - Wavy bottom */}
+      <path 
+        d="M25 38 C30 42 35 38 40 42 C45 46 50 42 55 46 C60 50 65 46 75 42 L75 36 C65 40 60 44 55 40 C50 36 45 40 40 36 C35 32 30 36 25 32 Z" 
+        fill={noteColor} 
       />
-      <circle cx="50" cy="65" r="5" fill={noteColor} />
+      
+      {/* Music Note - Based on the provided image */}
+      <path
+        d="M50 58 L50 45 Q65 45 65 58 Q65 65 50 65 Q35 65 35 58 Q35 51 50 51 Z"
+        fill={noteColor}
+      />
     </svg>
   );
 }
