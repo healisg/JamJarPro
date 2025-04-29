@@ -20,66 +20,51 @@ export function JamJarLogo({ className, size = 40, variant = "default" }: JamJar
   return (
     <svg
       width={size}
-      height={size}
-      viewBox="0 0 100 100"
+      height={size * 1.2}
+      viewBox="0 0 100 120"
       xmlns="http://www.w3.org/2000/svg"
       className={cn("", className)}
     >
-      {/* Modern Jar Shape */}
-      <defs>
-        <linearGradient id="jarGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={variant === "light" ? "#FFFFFF" : "#6B48FF"} />
-          <stop offset="100%" stopColor={variant === "light" ? "#F0F0F0" : "#8A70FF"} />
-        </linearGradient>
-      </defs>
-
-      {/* Jar Body */}
-      <path 
-        d="M25 35 C25 30 28 28 33 28 L67 28 C72 28 75 30 75 35 L72 75 C72 80 70 82 65 82 L35 82 C30 82 28 80 28 75 L25 35Z" 
-        fill="url(#jarGradient)"
-        stroke={variant === "light" ? "#E0E0E0" : "#5A3FD6"}
-        strokeWidth="1"
-      />
-      
-      {/* Jar Lid */}
-      <path 
-        d="M30 28 L70 28 L72 23 C72 20 70 18 67 18 L33 18 C30 18 28 20 28 23 L30 28Z" 
-        fill={lidColor}
-        stroke={variant === "light" ? "#D0D0D0" : "#4A2FC0"}
-        strokeWidth="1"
-      />
-      
-      {/* Music Notes */}
-      <g transform="translate(38, 45)">
-        <path 
-          d="M5 20 L5 5 C7 3 12 4 12 7 L12 22 C10 20 5 19 5 22 Z" 
+      <g>
+        {/* Main jar body */}
+        <path
+          d="M35 35 L30 80 C30 82 32 85 35 85 L65 85 C68 85 70 82 70 80 L65 35 L35 35"
+          fill={variant === "light" ? "#FFFFFF" : "#6B48FF"}
+          stroke={variant === "dark" ? "#FFFFFF" : "#2D3436"}
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+        
+        {/* Jar lid */}
+        <path
+          d="M30 35 L70 35 L67 25 C67 23 65 22 62 22 L38 22 C35 22 33 23 33 25 L30 35"
           fill={variant === "light" ? "#2D3436" : "#FF4B8C"}
+          stroke={variant === "dark" ? "#FFFFFF" : "#2D3436"}
+          strokeWidth="3"
+          strokeLinejoin="round"
         />
-        <circle cx="5" cy="22" r="4" fill={variant === "light" ? "#2D3436" : "#FF4B8C"} />
-      </g>
-      
-      <g transform="translate(53, 40)">
-        <path 
-          d="M5 20 L5 5 C7 3 12 4 12 7 L12 22 C10 20 5 19 5 22 Z" 
+        
+        {/* Music note */}
+        <path
+          d="M45 65 L45 45 L55 45 L55 65 Q55 75 45 75 Q35 75 35 65 Q35 55 45 55"
           fill={variant === "light" ? "#2D3436" : "#1ED760"}
+          stroke={variant === "dark" ? "#FFFFFF" : "#2D3436"}
+          strokeWidth="2"
         />
-        <circle cx="5" cy="22" r="4" fill={variant === "light" ? "#2D3436" : "#1ED760"} />
+        
+        {/* Text: JamJar Pro */}
+        <text
+          x="50"
+          y="110"
+          fontFamily="Arial, sans-serif"
+          fontSize="16"
+          fontWeight="bold"
+          textAnchor="middle"
+          fill={variant === "dark" ? "#FFFFFF" : "#2D3436"}
+        >
+          JamJar Pro
+        </text>
       </g>
-      
-      {/* Sound Waves */}
-      <path 
-        d="M18 50 Q22 45 18 40 M14 55 Q20 45 14 35" 
-        stroke={variant === "light" ? "#2D3436" : "#FF4B8C"}
-        strokeWidth="2"
-        fill="none"
-      />
-      
-      <path 
-        d="M82 50 Q78 45 82 40 M86 55 Q80 45 86 35" 
-        stroke={variant === "light" ? "#2D3436" : "#1ED760"}
-        strokeWidth="2"
-        fill="none"
-      />
     </svg>
   );
 }
