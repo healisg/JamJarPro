@@ -7,9 +7,12 @@ interface JamJarLogoProps {
 }
 
 export function JamJarLogo({ className, size = 40, variant = "default" }: JamJarLogoProps) {
-  // Colors based on the provided image
-  const jarColor = variant === "light" ? "#FFFFFF" : variant === "dark" ? "#2D3436" : "#461959";
-  const noteColor = variant === "light" ? "#2D3436" : variant === "dark" ? "#FFFFFF" : "#FF9B50";
+  // Exact colors from the provided image
+  const bgColor = "#FBF0D9";
+  const jarColor = variant === "light" ? "#FFFFFF" : variant === "dark" ? "#2D3436" : "#461959"; 
+  const lidColor = variant === "light" ? "#2D3436" : variant === "dark" ? "#FFFFFF" : "#F7943D";
+  const rimColor = "#2A1A2F";
+  const noteColor = variant === "light" ? "#2D3436" : variant === "dark" ? "#FFFFFF" : "#F7943D";
   
   return (
     <svg
@@ -22,23 +25,28 @@ export function JamJarLogo({ className, size = 40, variant = "default" }: JamJar
       {/* Jar Body - Rounded square with rounded corners */}
       <rect x="25" y="35" width="50" height="50" rx="12" fill={jarColor} />
       
-      {/* Jar Lid - Curved top */}
-      <rect x="25" y="24" width="50" height="8" rx="4" fill={noteColor} />
+      {/* Jar Lid - Top curved part */}
+      <rect x="25" y="16" width="50" height="10" rx="5" fill={lidColor} />
       
-      {/* Lid seal/rim - thin dark strip between lid and jar */}
-      <rect x="25" y="32" width="50" height="3" fill="#2D2D2D" />
+      {/* Lid rim - The dark strip between the lid and jar */}
+      <rect x="25" y="26" width="50" height="4" fill={rimColor} />
       
-      {/* Jar Lid Flap - Wavy bottom */}
+      {/* Lid flap with waves */}
       <path 
-        d="M25 38 C30 42 35 38 40 42 C45 46 50 42 55 46 C60 50 65 46 75 42 L75 36 C65 40 60 44 55 40 C50 36 45 40 40 36 C35 32 30 36 25 32 Z" 
-        fill={noteColor} 
+        d="M25 35 C30 32 33 38 37.5 35 C42 32 45.5 38 50 35 C54.5 32 58 38 62.5 35 C67 32 70 38 75 35 L75 30 L25 30 Z" 
+        fill={lidColor} 
       />
       
-      {/* Music Note - Based on the provided image */}
+      {/* Music Note - Exactly matching the image */}
       <path
-        d="M50 58 L50 45 Q65 45 65 58 Q65 65 50 65 Q35 65 35 58 Q35 51 50 51 Z"
+        d="M46 65 C46 68 50 71 55 68 C60 65 60 60 56 57 C53 55 46 55 46 59 L46 47 C46 45 54 45 57 50 C59 53 57 55 54 54" 
         fill={noteColor}
+        stroke={noteColor}
+        strokeWidth="0.5"
       />
+      
+      {/* Note head */}
+      <ellipse cx="46" cy="62" rx="8" ry="6" fill={noteColor} />
     </svg>
   );
 }
