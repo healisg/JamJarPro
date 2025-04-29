@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
@@ -11,6 +11,9 @@ import {
   Activity
 } from "@shared/schema";
 import Stripe from "stripe";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -21,9 +24,50 @@ const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2023-10-16" })
   : null;
 
+// Set up multer storage for file uploads
+const invoiceStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadDir = path.join(process.cwd(), 'uploads/invoices');
+    // Ensure the directory exists
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: function (req, file, cb) {
+    // Create a unique filename with original extension
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, uniqueSuffix + ext);
+  }
+});
+
+// File filter to allow only PDF and DOCX files
+const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowedFileTypes = ['.pdf', '.docx'];
+  const ext = path.extname(file.originalname).toLowerCase();
+  
+  if (allowedFileTypes.includes(ext)) {
+    return cb(null, true);
+  }
+  
+  cb(new Error('Only PDF and DOCX files are allowed'));
+};
+
+const upload = multer({ 
+  storage: invoiceStorage,
+  fileFilter: fileFilter,
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB max file size
+  }
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication routes (keeping for backwards compatibility)
   setupAuth(app);
+  
+  // Serve static files from uploads directory
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
   
   // Add user endpoint for Supabase auth
   app.get("/api/user/supabase", (req, res) => {

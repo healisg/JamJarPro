@@ -39,6 +39,7 @@ export const gigs = pgTable("gigs", {
   amount: numeric("amount"),
   status: gigStatusEnum("status").default('pending'),
   paymentStatus: paymentStatusEnum("payment_status").default('not_paid'),
+  invoice: text("invoice"), // Store the file path or URL to the invoice document
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -86,6 +87,7 @@ const baseGigSchema = createInsertSchema(gigs).pick({
   time: true,
   status: true,
   paymentStatus: true,
+  invoice: true,
   notes: true,
 });
 
