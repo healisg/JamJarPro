@@ -89,8 +89,7 @@ export default function AuthPage() {
       <div className="w-full md:w-1/2 bg-primary text-primary-foreground p-8 flex flex-col justify-center">
         <div className="max-w-md mx-auto py-12">
           <div className="flex flex-col items-center mb-8">
-            <JamJarLogo size={80} variant="light" className="mb-3" />
-            <h2 className="text-3xl font-bold tracking-wide">JamJar Pro</h2>
+            <h2 className="text-5xl font-bold tracking-tight text-white">JamJar Pro</h2>
           </div>
           <h1 className="text-4xl font-bold mb-4">Manage your music career in one place</h1>
           <p className="text-lg mb-8 text-primary-foreground/90">
