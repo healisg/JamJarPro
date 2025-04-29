@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link, useLocation } from "wouter";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { GigForm } from "@/components/gigs/gig-form";
 import { Button } from "@/components/ui/button";
-import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit } from "lucide-react";
+import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit, ExternalLink } from "lucide-react";
 import { Gig } from "@shared/schema";
 import { formatDate } from "@/lib/utils/date-utils";
 import { formatCurrency } from "@/lib/utils/currency-utils";
@@ -105,22 +106,51 @@ export default function GigsPage() {
 
   // Render a gig card
   const renderGigCard = (gig: Gig) => {
-    // Determine status badge color
-    const statusColor = 
-      gig.status === 'confirmed' ? 'success' :
-      gig.status === 'pending' ? 'warning' : 'destructive';
+    // Determine status badge styling
+    const getBadgeVariant = () => {
+      if (gig.status === 'confirmed') return 'default';
+      if (gig.status === 'pending') return 'outline'; // We'll customize this with a class
+      return 'destructive';
+    };
+    
+    const getBadgeClass = () => {
+      if (gig.status === 'confirmed') return 'bg-green-500';
+      if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-600 border-yellow-200';
+      return '';
+    };
     
     // Determine payment status display
     const paymentStatusDisplay = 
       gig.paymentStatus === 'fully_paid' ? 'Paid' :
       gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
     
+    const handleCardClick = (e: React.MouseEvent, gigId: number) => {
+      // Don't navigate if clicking on the dropdown menu or its children
+      if ((e.target as HTMLElement).closest('.dropdown-menu-area')) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      
+      // Navigate to gig detail page
+      window.location.href = `/gigs/${gigId}`;
+    };
+    
     return (
-      <Card key={gig.id} className="hover:shadow-md transition-shadow">
+      <Card 
+        key={gig.id} 
+        className="hover:shadow-md transition-shadow cursor-pointer" 
+        onClick={(e) => handleCardClick(e, gig.id)}
+      >
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row justify-between">
             <div className="space-y-2">
-              <h3 className="text-lg font-medium">{gig.title}</h3>
+              <div className="flex items-center">
+                <h3 className="text-lg font-medium">{gig.title}</h3>
+                <Link href={`/gigs/${gig.id}`} className="ml-2 text-primary hover:underline">
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              </div>
               
               <div className="flex flex-wrap gap-y-2">
                 <div className="flex items-center text-muted-foreground text-sm mr-4">
@@ -150,22 +180,28 @@ export default function GigsPage() {
               
               <div className="flex flex-wrap gap-2 mt-2">
                 <Badge 
-                  variant={statusColor === 'success' ? 'default' : statusColor}
-                  className={statusColor === 'success' ? 'bg-green-500' : ''}
+                  variant={getBadgeVariant()}
+                  className={getBadgeClass()}
                 >
-                  {gig.status.charAt(0).toUpperCase() + gig.status.slice(1)}
+                  {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
                 </Badge>
                 
                 <Badge variant="outline">
                   {paymentStatusDisplay}
                 </Badge>
+                
+                {gig.invoice && (
+                  <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200">
+                    Invoice Attached
+                  </Badge>
+                )}
               </div>
             </div>
             
-            <div className="mt-4 md:mt-0">
+            <div className="mt-4 md:mt-0 dropdown-menu-area">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" className="dropdown-menu-area">
                     <MoreHorizontal className="h-5 w-5" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -173,6 +209,12 @@ export default function GigsPage() {
                   <DropdownMenuItem onClick={() => setEditingGig(gig)}>
                     <Edit className="h-4 w-4 mr-2" />
                     Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={`/gigs/${gig.id}`}>
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      View Details
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleDeleteGig(gig.id)} className="text-destructive">
                     <Trash2 className="h-4 w-4 mr-2" />

@@ -152,9 +152,10 @@ export default function GigDetailPage() {
                   <div>
                     <p className="font-medium">{gig.amount ? formatCurrency(Number(gig.amount)) : 'Not specified'}</p>
                     <div className="flex items-center">
-                      <Badge variant="outline" className={getPaymentStatusColor(gig.paymentStatus)}>
+                      <Badge variant="outline" className={gig.paymentStatus ? getPaymentStatusColor(gig.paymentStatus) : ''}>
                         {gig.paymentStatus === 'not_paid' ? 'Not Paid' : 
-                         gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Fully Paid'}
+                         gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 
+                         gig.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Unknown'}
                       </Badge>
                     </div>
                   </div>
@@ -164,9 +165,10 @@ export default function GigDetailPage() {
                   <ClockIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
                     <p className="font-medium">Status</p>
-                    <Badge variant="outline" className={getStatusColor(gig.status)}>
+                    <Badge variant="outline" className={gig.status ? getStatusColor(gig.status) : ''}>
                       {gig.status === 'pending' ? 'Pending' : 
-                       gig.status === 'confirmed' ? 'Confirmed' : 'Canceled'}
+                       gig.status === 'confirmed' ? 'Confirmed' : 
+                       gig.status === 'cancelled' ? 'Canceled' : 'Unknown'}
                     </Badge>
                   </div>
                 </div>

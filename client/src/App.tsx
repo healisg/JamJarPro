@@ -7,6 +7,7 @@ import { ThemeProvider } from "next-themes";
 import NotFound from "@/pages/not-found";
 import HomePage from "@/pages/home-page";
 import GigsPage from "@/pages/gigs-page";
+import GigDetailPage from "@/pages/gig-detail";
 import ExpensesPage from "@/pages/expenses-page";
 import SubscriptionPage from "@/pages/subscription-page";
 // Temporarily comment out PricingPage until it's fixed
@@ -20,6 +21,7 @@ function Router() {
     <Switch>
       <ProtectedRoute path="/" component={HomePage} />
       <ProtectedRoute path="/gigs" component={GigsPage} />
+      <ProtectedRoute path="/gigs/:id" component={GigDetailPage} />
       <ProtectedRoute path="/expenses" component={ExpensesPage} />
       <ProtectedRoute path="/subscription" component={SubscriptionPage} />
       {/* Temporarily comment out Pricing page route 
