@@ -122,6 +122,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     res.json(gig);
   });
+  
+  // File upload endpoint for gig invoices
+  app.post("/api/gigs/:id/invoice", upload.single('invoice'), async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+      
+      const gig = await storage.getGigById(id);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+      
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      // Get the file path relative to uploads directory
+      const filePath = `/uploads/invoices/${path.basename(req.file.path)}`;
+      
+      // If there's an existing invoice, delete it
+      if (gig.invoice) {
+        try {
+          const oldFilePath = path.join(process.cwd(), gig.invoice.replace(/^\//, ''));
+          if (fs.existsSync(oldFilePath)) {
+            fs.unlinkSync(oldFilePath);
+          }
+        } catch (err) {
+          console.error('Error deleting old invoice file:', err);
+          // Continue with the upload even if deletion fails
+        }
+      }
+      
+      // Update the gig with the invoice path
+      const updatedGig = await storage.updateGig(id, { invoice: filePath });
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "gig",
+        entityId: id,
+        details: `Added invoice to gig: ${gig.title}`
+      });
+      
+      res.json(updatedGig);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Delete invoice endpoint
+  app.delete("/api/gigs/:id/invoice", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+      
+      const gig = await storage.getGigById(id);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+      
+      if (!gig.invoice) {
+        return res.status(404).json({ error: "No invoice found for this gig" });
+      }
+      
+      // Delete the file
+      try {
+        const filePath = path.join(process.cwd(), gig.invoice.replace(/^\//, ''));
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      } catch (err) {
+        console.error('Error deleting invoice file:', err);
+        // Continue with the database update even if file deletion fails
+      }
+      
+      // Update the gig to remove invoice reference
+      const updatedGig = await storage.updateGig(id, { invoice: null });
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "gig",
+        entityId: id,
+        details: `Removed invoice from gig: ${gig.title}`
+      });
+      
+      res.json(updatedGig);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   app.put("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
