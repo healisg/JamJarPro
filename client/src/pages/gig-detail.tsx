@@ -98,6 +98,13 @@ export default function GigDetailPage() {
     gig.city,
     gig.country
   ].filter(Boolean).join(', ');
+  
+  // Safely format the date without time to avoid Invalid time value errors
+  const formattedDate = gig.date ? new Date(gig.date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  }) : 'Date not specified';
 
   return (
     <Layout pageTitle={gig.title}>
@@ -136,7 +143,7 @@ export default function GigDetailPage() {
                 <div className="flex items-start">
                   <CalendarIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
-                    <p className="font-medium">{formatDateShort(gig.date)}</p>
+                    <p className="font-medium">{formattedDate}</p>
                     <p className="text-sm text-gray-500">
                       {gig.time || 'Time not specified'}
                     </p>
@@ -213,7 +220,7 @@ export default function GigDetailPage() {
             address: gig.venueAddress || '',
             city: gig.city || '',
             country: gig.country || '',
-            date: new Date(gig.date),
+            date: gig.date ? new Date(gig.date) : new Date(),
             status: gig.status as any,
             amount: Number(gig.amount) || 0,
             paymentStatus: gig.paymentStatus as any,
