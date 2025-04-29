@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle2, XCircle, Clock, CreditCard, Music, Calendar, PieChart, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, CreditCard, Music, Calendar, PieChart, AlertCircle, Loader2, PoundSterling } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { Elements } from "@stripe/react-stripe-js";
@@ -295,7 +295,7 @@ export default function SubscriptionPage() {
                     <CardTitle>Free</CardTitle>
                     <CardDescription>Basic features for music professionals</CardDescription>
                     <div className="mt-4">
-                      <span className="text-3xl font-bold">$0</span>
+                      <span className="text-3xl font-bold">£0</span>
                       <span className="text-muted-foreground"> / month</span>
                     </div>
                   </CardHeader>
@@ -345,7 +345,7 @@ export default function SubscriptionPage() {
                       <Badge>Recommended</Badge>
                     </div>
                     <div className="mt-4">
-                      <span className="text-3xl font-bold">$9.99</span>
+                      <span className="text-3xl font-bold">£9.99</span>
                       <span className="text-muted-foreground"> / month</span>
                     </div>
                   </CardHeader>
@@ -402,7 +402,7 @@ export default function SubscriptionPage() {
                     <CardTitle>Free</CardTitle>
                     <CardDescription>Basic features for music professionals</CardDescription>
                     <div className="mt-4">
-                      <span className="text-3xl font-bold">$0</span>
+                      <span className="text-3xl font-bold">£0</span>
                       <span className="text-muted-foreground"> / year</span>
                     </div>
                   </CardHeader>
@@ -452,9 +452,9 @@ export default function SubscriptionPage() {
                       <Badge>Save 20%</Badge>
                     </div>
                     <div className="mt-4">
-                      <span className="text-3xl font-bold">$95.88</span>
+                      <span className="text-3xl font-bold">£95.88</span>
                       <span className="text-muted-foreground"> / year</span>
-                      <p className="text-sm text-muted-foreground mt-1">Equivalent to $7.99/month</p>
+                      <p className="text-sm text-muted-foreground mt-1">Equivalent to £7.99/month</p>
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -539,7 +539,7 @@ export default function SubscriptionPage() {
               <CardContent className="pt-6">
                 <div className="flex flex-col items-center text-center">
                   <div className="bg-secondary/10 p-3 rounded-full mb-4">
-                    <DollarSign className="h-6 w-6 text-secondary" />
+                    <PoundSterling className="h-6 w-6 text-secondary" />
                   </div>
                   <h3 className="font-semibold mb-2">Financial Clarity</h3>
                   <p className="text-muted-foreground">Detailed expense tracking and income management for tax season.</p>
