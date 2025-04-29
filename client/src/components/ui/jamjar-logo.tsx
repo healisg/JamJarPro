@@ -7,12 +7,15 @@ interface JamJarLogoProps {
 }
 
 export function JamJarLogo({ className, size = 40, variant = "default" }: JamJarLogoProps) {
-  // Exact colors from the provided image
-  const bgColor = "#FBF0D9";
-  const jarColor = variant === "light" ? "#FFFFFF" : variant === "dark" ? "#2D3436" : "#461959"; 
-  const lidColor = variant === "light" ? "#2D3436" : variant === "dark" ? "#FFFFFF" : "#F7943D";
-  const rimColor = "#2A1A2F";
-  const noteColor = variant === "light" ? "#2D3436" : variant === "dark" ? "#FFFFFF" : "#F7943D";
+  // Exact colors from the provided image - using exact color codes
+  const purple = "#461959"; // Dark purple for jar body
+  const orange = "#F7943D"; // Orange for lid and notes
+  const darkPurple = "#2A1A2F"; // Very dark purple for the rim
+  
+  // Set colors based on variant
+  const jarColor = variant === "light" ? "#FFFFFF" : variant === "dark" ? "#2D3436" : purple;
+  const lidColor = variant === "light" ? "#2D3436" : variant === "dark" ? "#FFFFFF" : orange;
+  const rimColor = variant === "light" ? "#888888" : variant === "dark" ? "#000000" : darkPurple;
   
   return (
     <svg
@@ -22,31 +25,26 @@ export function JamJarLogo({ className, size = 40, variant = "default" }: JamJar
       xmlns="http://www.w3.org/2000/svg"
       className={cn("", className)}
     >
-      {/* Jar Body - Rounded square with rounded corners */}
-      <rect x="25" y="35" width="50" height="50" rx="12" fill={jarColor} />
+      {/* Jar Body - matching the exact rounded square shape */}
+      <rect x="30" y="30" width="40" height="40" rx="8" fill={jarColor} />
       
-      {/* Jar Lid - Top curved part */}
-      <rect x="25" y="16" width="50" height="10" rx="5" fill={lidColor} />
+      {/* Jar Lid - Top rounded part */}
+      <rect x="30" y="18" width="40" height="8" rx="4" fill={lidColor} />
       
-      {/* Lid rim - The dark strip between the lid and jar */}
-      <rect x="25" y="26" width="50" height="4" fill={rimColor} />
+      {/* Dark rim between lid and jar */}
+      <rect x="30" y="26" width="40" height="4" fill={rimColor} />
       
-      {/* Lid flap with waves */}
+      {/* Wavy bottom part of the lid */}
       <path 
-        d="M25 35 C30 32 33 38 37.5 35 C42 32 45.5 38 50 35 C54.5 32 58 38 62.5 35 C67 32 70 38 75 35 L75 30 L25 30 Z" 
+        d="M30 34 C33 36 36 34 40 36 C44 38 47 36 50 38 C53 36 56 38 60 36 C64 34 67 36 70 34 L70 30 L30 30 Z" 
         fill={lidColor} 
       />
       
-      {/* Music Note - Exactly matching the image */}
-      <path
-        d="M46 65 C46 68 50 71 55 68 C60 65 60 60 56 57 C53 55 46 55 46 59 L46 47 C46 45 54 45 57 50 C59 53 57 55 54 54" 
-        fill={noteColor}
-        stroke={noteColor}
-        strokeWidth="0.5"
-      />
-      
-      {/* Note head */}
-      <ellipse cx="46" cy="62" rx="8" ry="6" fill={noteColor} />
+      {/* Music Note - single eighth note with stem and flag */}
+      <g transform="translate(40, 40) scale(0.2)">
+        <ellipse cx="50" cy="70" rx="30" ry="22" fill={lidColor} />
+        <path d="M80 70 L80 0 C90 10 100 5 110 -5" stroke={lidColor} strokeWidth="12" fill="none" />
+      </g>
     </svg>
   );
 }
