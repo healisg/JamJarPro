@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useRoute } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { getQueryFn } from '@/lib/queryClient';
-import { formatCurrency, formatDate, getStatusColor, getPaymentStatusColor } from '@/lib/utils';
+import { formatCurrency, formatDate, formatDateShort, getStatusColor, getPaymentStatusColor } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -136,7 +136,7 @@ export default function GigDetailPage() {
                 <div className="flex items-start">
                   <CalendarIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
-                    <p className="font-medium">{formatDate(gig.date)}</p>
+                    <p className="font-medium">{formatDateShort(gig.date)}</p>
                     <p className="text-sm text-gray-500">
                       {gig.time || 'Time not specified'}
                     </p>
