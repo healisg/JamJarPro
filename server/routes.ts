@@ -339,6 +339,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     res.json(expense);
   });
+  
+  // File upload endpoint for expense receipts
+  app.post("/api/expenses/:id/receipt", upload.single('receipt'), async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+      
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+      
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      // Get the file path relative to uploads directory
+      const filePath = `/uploads/receipts/${path.basename(req.file.path)}`;
+      
+      // If there's an existing receipt, delete it
+      if (expense.receipt) {
+        try {
+          const oldFilePath = path.join(process.cwd(), expense.receipt.replace(/^\//, ''));
+          if (fs.existsSync(oldFilePath)) {
+            fs.unlinkSync(oldFilePath);
+          }
+        } catch (err) {
+          console.error('Error deleting old receipt file:', err);
+          // Continue with the upload even if deletion fails
+        }
+      }
+      
+      // Update the expense with the receipt path
+      const updatedExpense = await storage.updateExpense(id, { receipt: filePath });
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "expense",
+        entityId: id,
+        details: `Added receipt to expense: ${expense.title}`
+      });
+      
+      res.json(updatedExpense);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Delete receipt endpoint
+  app.delete("/api/expenses/:id/receipt", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+      
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+      
+      if (!expense.receipt) {
+        return res.status(404).json({ error: "No receipt found for this expense" });
+      }
+      
+      // Delete the file
+      try {
+        const filePath = path.join(process.cwd(), expense.receipt.replace(/^\//, ''));
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      } catch (err) {
+        console.error('Error deleting receipt file:', err);
+        // Continue with the database update even if file deletion fails
+      }
+      
+      // Update the expense to remove receipt reference
+      const updatedExpense = await storage.updateExpense(id, { receipt: null });
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "expense",
+        entityId: id,
+        details: `Removed receipt from expense: ${expense.title}`
+      });
+      
+      res.json(updatedExpense);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   app.put("/api/expenses/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
