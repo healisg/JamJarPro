@@ -9,6 +9,7 @@ import HomePage from "@/pages/home-page";
 import GigsPage from "@/pages/gigs-page";
 import GigDetailPage from "@/pages/gig-detail";
 import ExpensesPage from "@/pages/expenses-page";
+import ExpenseDetailPage from "@/pages/expense-detail";
 import SubscriptionPage from "@/pages/subscription-page";
 // Temporarily comment out PricingPage until it's fixed
 // import PricingPage from "@/pages/pricing-page";
@@ -23,6 +24,7 @@ function Router() {
       <ProtectedRoute path="/gigs" component={GigsPage} />
       <ProtectedRoute path="/gigs/:id" component={GigDetailPage} />
       <ProtectedRoute path="/expenses" component={ExpensesPage} />
+      <ProtectedRoute path="/expenses/:id" component={ExpenseDetailPage} />
       <ProtectedRoute path="/subscription" component={SubscriptionPage} />
       {/* Temporarily comment out Pricing page route 
       <ProtectedRoute path="/pricing" component={PricingPage} /> */}

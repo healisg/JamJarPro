@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Button } from "@/components/ui/button";
@@ -473,7 +474,11 @@ export default function ExpensesPage() {
                 return (
                   <div 
                     key={expense.id} 
-                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border-b hover:bg-muted/30 transition-colors"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border-b hover:bg-muted/30 transition-colors cursor-pointer"
+                    onClick={() => {
+                      // Navigate to the expense detail page
+                      window.location.href = `/expenses/${expense.id}`;
+                    }}
                   >
                     <div className="flex items-start sm:items-center space-x-4">
                       <div className={`p-3 rounded-full ${colorClass}`}>
@@ -503,16 +508,28 @@ export default function ExpensesPage() {
                       <span className="font-semibold text-destructive mr-4">{amount}</span>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation(); // Prevent navigation when clicking the dropdown
+                            }}
+                          >
                             <ChevronDown className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEditExpense(expense)}>
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation(); // Prevent navigation when clicking menu items
+                            handleEditExpense(expense);
+                          }}>
                             <Edit className="h-4 w-4 mr-2" />
                             Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDeleteExpense(expense.id)} className="text-destructive">
+                          <DropdownMenuItem onClick={(e) => {
+                            e.stopPropagation(); // Prevent navigation when clicking menu items
+                            handleDeleteExpense(expense.id);
+                          }} className="text-destructive">
                             <Trash2 className="h-4 w-4 mr-2" />
                             Delete
                           </DropdownMenuItem>
