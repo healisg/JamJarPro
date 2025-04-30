@@ -151,7 +151,9 @@ export default function ExpenseDetailPage() {
                   <div>
                     <p className="font-medium">Category</p>
                     <Badge variant="outline">
-                      {expense.category.charAt(0).toUpperCase() + expense.category.slice(1).replace('_', ' ')}
+                      {expense.category
+                        ? expense.category.charAt(0).toUpperCase() + expense.category.slice(1)
+                        : 'Other'}
                     </Badge>
                   </div>
                 </div>

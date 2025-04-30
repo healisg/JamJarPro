@@ -105,7 +105,7 @@ export default function ReceiptUploader({ expenseId, existingReceiptPath }: Rece
       toast({
         title: 'Receipt deleted',
         description: 'Your receipt has been successfully deleted.',
-        variant: 'success',
+        variant: 'default',
       });
     } catch (err: any) {
       console.error('Error deleting receipt:', err);
