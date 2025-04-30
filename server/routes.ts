@@ -87,6 +87,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const userGigs = await storage.getGigsByUserId(req.user.id);
     res.json(userGigs);
   });
+  
+  // Get a specific gig by ID
+  app.get("/api/gigs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const gigId = parseInt(req.params.id);
+      if (isNaN(gigId)) {
+        return res.status(400).json({ error: "Invalid gig ID" });
+      }
+      
+      const gig = await storage.getGigById(gigId);
+      
+      if (!gig) {
+        return res.status(404).json({ error: "Gig not found" });
+      }
+      
+      // Make sure the user owns this gig
+      if (gig.userId !== req.user.id) {
+        return res.status(403).json({ error: "You don't have permission to view this gig" });
+      }
+      
+      res.json(gig);
+    } catch (error) {
+      console.error("Error fetching gig:", error);
+      res.status(500).json({ error: "Failed to fetch gig details" });
+    }
+  });
 
   app.post("/api/gigs", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
@@ -110,18 +138,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/gigs/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-    
-    const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
-    
-    const gig = await storage.getGigById(id);
-    if (!gig) return res.status(404).json({ error: "Gig not found" });
-    if (gig.userId !== req.user.id) return res.sendStatus(403);
-    
-    res.json(gig);
-  });
+
   
   // File upload endpoint for gig invoices
   app.post("/api/gigs/:id/invoice", upload.single('invoice'), async (req, res) => {
