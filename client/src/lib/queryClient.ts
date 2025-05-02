@@ -35,6 +35,9 @@ export async function apiRequest(
       credentials: "include",
     });
     
+    // Log response status for debugging
+    console.log(`API Response: ${method} ${url} returned ${res.status}`);
+    
     // We don't await throwIfResNotOk here so that the caller can handle the error
     // and parse the response if needed
     if (!res.ok) {
@@ -81,12 +84,13 @@ export const queryClient = new QueryClient({
     queries: {
       queryFn: getQueryFn({ on401: "throw" }),
       refetchInterval: false,
-      refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
+      refetchOnWindowFocus: true,
+      staleTime: 30000, // 30 seconds
+      retry: 1,
+      retryDelay: 1000,
     },
     mutations: {
-      retry: false,
+      retry: 0,
     },
   },
 });
