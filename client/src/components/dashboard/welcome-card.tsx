@@ -3,12 +3,14 @@ import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocation } from "wouter";
 
 export function WelcomeCard() {
   const { user } = useAuth();
   const userName = user?.fullName?.split(" ")[0] || user?.username || "there";
   const [randomTip, setRandomTip] = useState<string>("");
   const [showSparkle, setShowSparkle] = useState(false);
+  const [_, setLocation] = useLocation();
 
   const musicianTips = [
     "Track your travel expenses for tax deductions",
@@ -113,7 +115,7 @@ export function WelcomeCard() {
           <Button 
             variant="ghost" 
             className="text-primary hover:text-primary/80 hover:bg-primary/5 p-0 font-medium flex items-center"
-            onClick={() => window.location.href = '/profile'}
+            onClick={() => setLocation('/profile')}
           >
             Complete your profile
             <ArrowRight className="ml-2 h-4 w-4" />
