@@ -22,7 +22,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ open, onClose }: SidebarProps) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const { user } = useAuth();
   
   const isSubscriptionTrial = user?.subscriptionStatus === 'free_trial';
@@ -146,15 +146,17 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               </Badge>
             )}
           </div>
-          <Link href="/pricing" onClick={onClose}>
-            <Button 
-              variant={isSubscriptionTrial ? "default" : "outline"}
-              className="w-full text-sm" 
-              size="sm"
-            >
-              {isSubscriptionTrial ? 'Upgrade Now' : 'Manage Plan'}
-            </Button>
-          </Link>
+          <Button 
+            variant={isSubscriptionTrial ? "default" : "outline"}
+            className="w-full text-sm" 
+            size="sm"
+            onClick={() => {
+              onClose();
+              navigate('/subscription');
+            }}
+          >
+            {isSubscriptionTrial ? 'Upgrade Now' : 'Manage Plan'}
+          </Button>
         </div>
       </aside>
     </>
