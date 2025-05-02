@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Expense, Gig } from "@shared/schema";
-import Layout from "@/components/layout";
+import Sidebar from "@/components/sidebar";
 import ExpenseForm from "@/components/expense-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

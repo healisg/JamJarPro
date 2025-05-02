@@ -660,7 +660,7 @@ export default function ExpensesPage() {
                         <SelectItem value="none">None</SelectItem>
                         {gigs?.map((gig) => (
                           <SelectItem key={gig.id} value={gig.id.toString()}>
-                            {gig.title}
+                            {gig.title} {gig.date && `(${formatDate(gig.date)})`}
                           </SelectItem>
                         ))}
                       </SelectContent>
