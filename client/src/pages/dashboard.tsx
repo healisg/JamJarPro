@@ -113,7 +113,7 @@ export default function Dashboard() {
               name: "Income",
             },
             {
-              dataKey: "expenses",
+              dataKey: "expenses-profile-completion",
               stroke: "hsl(var(--chart-2))",
               name: "Expenses",
             },
