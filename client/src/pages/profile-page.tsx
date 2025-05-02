@@ -194,7 +194,7 @@ export default function ProfilePage() {
   // Loading state
   if (userLoading) {
     return (
-      <DashboardLayout title="Profile" pageTitle="Profile Settings">
+      <DashboardLayout title="Profile">
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -205,7 +205,7 @@ export default function ProfilePage() {
   // Error state
   if (userError) {
     return (
-      <DashboardLayout title="Profile" pageTitle="Profile Settings">
+      <DashboardLayout title="Profile">
         <Alert variant="destructive" className="mb-6">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
@@ -218,7 +218,7 @@ export default function ProfilePage() {
   }
   
   return (
-    <DashboardLayout title="Profile" pageTitle="Profile Settings">
+    <DashboardLayout title="Profile">
       <div className="max-w-5xl mx-auto">
         <div className="mb-8">
           <h1 className="text-2xl font-bold">Profile Settings</h1>
@@ -725,6 +725,6 @@ export default function ProfilePage() {
           </TabsContent>
         </Tabs>
       </div>
-    </Layout>
+    </DashboardLayout>
   );
 }

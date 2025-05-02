@@ -79,6 +79,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const { password, ...userWithoutPassword } = req.user;
     res.json(userWithoutPassword);
   });
+  
+  // User profile update endpoint
+  app.put("/api/user", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
+    
+    try {
+      // Use updateUserProfileSchema to validate the data if needed
+      
+      // Remove password field if present in the request
+      const { password, ...updateData } = req.body;
+      
+      // Update the user
+      const updatedUser = await storage.updateUser(req.user.id, updateData);
+      
+      // Return user without sensitive information
+      const { password: _, ...userWithoutPassword } = updatedUser;
+      
+      // Create activity for profile update
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "profile",
+        entityId: req.user.id,
+        details: "Updated profile information"
+      });
+      
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error updating user profile:", error);
+      res.status(400).json({ error: error.message || "Failed to update profile" });
+    }
+  });
 
   // Gigs endpoints
   app.get("/api/gigs", async (req, res) => {
