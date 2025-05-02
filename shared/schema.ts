@@ -9,6 +9,7 @@ export const expenseCategoryEnum = pgEnum('expense_category', [
 ]);
 export const paymentStatusEnum = pgEnum('payment_status', ['not_paid', 'deposit_paid', 'fully_paid']);
 export const subscriptionStatusEnum = pgEnum('subscription_status', ['free_trial', 'active', 'past_due', 'cancelled']);
+export const accountTypeEnum = pgEnum('account_type', ['individual', 'band', 'manager']);
 
 // Users table
 export const users = pgTable("users", {
@@ -18,10 +19,27 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   fullName: text("full_name"),
   profileImage: text("profile_image"),
+  // Profile fields
+  phone: text("phone"),
+  bio: text("bio"),
+  genre: text("genre"),
+  website: text("website"),
+  accountType: accountTypeEnum("account_type").default('individual'),
+  // Payment and subscription fields
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
   subscriptionStatus: subscriptionStatusEnum("subscription_status").default('free_trial'),
   subscriptionEndDate: date("subscription_end_date"),
+  taxId: text("tax_id"),
+  paymentEmail: text("payment_email"),
+  // Address fields
+  address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  zip: text("zip"),
+  country: text("country"),
+  // Notification preferences (stored as JSON string)
+  notificationPreferences: text("notification_preferences"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -75,6 +93,13 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
   email: true,
   fullName: true,
+});
+
+// Extended user schema for profile updates
+export const updateUserProfileSchema = createInsertSchema(users).omit({
+  id: true,
+  password: true,
+  createdAt: true
 });
 
 const baseGigSchema = createInsertSchema(gigs).pick({
@@ -136,6 +161,7 @@ export const insertActivitySchema = createInsertSchema(activities).pick({
 // Types for usage in the application
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpdateUserProfile = z.infer<typeof updateUserProfileSchema>;
 
 export type Gig = typeof gigs.$inferSelect;
 export type InsertGig = z.infer<typeof insertGigSchema>;
