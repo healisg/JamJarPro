@@ -129,11 +129,24 @@ export default function ReceiptUploader({ expenseId, existingReceiptPath, receip
 
   const viewReceipt = (receiptPath: string) => {
     if (receiptPath) {
-      // Ensure the path is properly formed for our server
-      // If path starts with /uploads, it's already a correct path
-      const filePath = receiptPath.startsWith('/uploads') 
-        ? receiptPath 
-        : `/uploads/${receiptPath.split('/').pop()}`;
+      // We need to ensure correct path structure for both receipt formats:
+      // 1. "/uploads/receipts/filename.pdf" (new format)
+      // 2. "uploads/receipts/filename.pdf" (without leading slash)
+      // 3. "path/to/receipts/filename.pdf" (old format)
+      
+      let filePath;
+      
+      if (receiptPath.startsWith('/uploads/')) {
+        // Already correctly formatted with leading slash
+        filePath = receiptPath;
+      } else if (receiptPath.startsWith('uploads/')) {
+        // Add leading slash
+        filePath = '/' + receiptPath;
+      } else {
+        // Get just the filename and construct path to uploads/receipts
+        const filename = receiptPath.split('/').pop();
+        filePath = `/uploads/receipts/${filename}`;
+      }
       
       console.log('Opening receipt at path:', filePath);
       window.open(filePath, '_blank');
