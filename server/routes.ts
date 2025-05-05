@@ -372,8 +372,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(expense);
   });
   
-  // File upload endpoint for expense receipts
-  app.post("/api/expenses/:id/receipt", upload.single('receipt'), async (req, res) => {
+  // Create receipts folder for storage
+  const receiptStorage = multer.diskStorage({
+    destination: function (req, file, cb) {
+      const uploadDir = path.join(process.cwd(), 'uploads/receipts');
+      // Ensure the directory exists
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      cb(null, uploadDir);
+    },
+    filename: function (req, file, cb) {
+      // Create a unique filename with original extension
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      const ext = path.extname(file.originalname);
+      cb(null, uniqueSuffix + ext);
+    }
+  });
+  
+  // File filter to allow receipt files (PDF and images)
+  const receiptFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    const allowedFileTypes = ['.pdf', '.jpg', '.jpeg', '.png', '.gif'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    
+    if (allowedFileTypes.includes(ext)) {
+      return cb(null, true);
+    }
+    
+    cb(new Error('Only PDF and image files are allowed'));
+  };
+  
+  const receiptUpload = multer({ 
+    storage: receiptStorage,
+    fileFilter: receiptFileFilter,
+    limits: {
+      fileSize: 10 * 1024 * 1024 // 10MB max file size
+    }
+  });
+  
+  // File upload endpoint for expense receipts - enhanced for multiple receipt support
+  app.post("/api/expenses/:id/receipt", receiptUpload.single('receipt'), async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
       
@@ -391,20 +429,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get the file path relative to uploads directory
       const filePath = `/uploads/receipts/${path.basename(req.file.path)}`;
       
-      // If there's an existing receipt, delete it
-      if (expense.receipt) {
-        try {
-          const oldFilePath = path.join(process.cwd(), expense.receipt.replace(/^\//, ''));
-          if (fs.existsSync(oldFilePath)) {
-            fs.unlinkSync(oldFilePath);
-          }
-        } catch (err) {
-          console.error('Error deleting old receipt file:', err);
-          // Continue with the upload even if deletion fails
-        }
-      }
-      
-      // Update the expense with the receipt path
+      // For multiple receipts support, we'll keep the existing receipt
+      // and just add the new one in a future schema update
+      // For now, we maintain backwards compatibility by updating the receipt field
       const updatedExpense = await storage.updateExpense(id, { receipt: filePath });
       
       // Create activity entry
