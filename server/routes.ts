@@ -422,7 +422,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Delete receipt endpoint
+  // Delete receipt endpoint (legacy - maintains backward compatibility)
   app.delete("/api/expenses/:id/receipt", async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
@@ -462,6 +462,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
       res.json(updatedExpense);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
+  // Delete receipt by filename endpoint (for multiple receipts support)
+  app.delete("/api/expenses/:id/receipt/:filename", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+      
+      const filename = req.params.filename;
+      if (!filename) return res.status(400).json({ error: "Filename is required" });
+      
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+      
+      // Create the full path to the file in the receipts directory
+      const receiptBasePath = path.join(process.cwd(), 'uploads/receipts');
+      const filePath = path.join(receiptBasePath, filename);
+      
+      // Check if the file exists and delete it
+      try {
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+          console.log(`Deleted receipt file: ${filePath}`);
+        } else {
+          console.log(`Receipt file not found: ${filePath}`);
+        }
+      } catch (err) {
+        console.error('Error deleting receipt file:', err);
+        return res.status(500).json({ error: "Failed to delete receipt file" });
+      }
+      
+      // For multiple receipts, we would need a way to track all receipt paths
+      // For now, we'll update the receipt only if it matches the current one
+      if (expense.receipt && expense.receipt.includes(filename)) {
+        const updatedExpense = await storage.updateExpense(id, { receipt: null });
+        
+        // Create activity entry
+        await storage.createActivity({
+          userId: req.user.id,
+          action: "updated",
+          entityType: "expense",
+          entityId: id,
+          details: `Removed receipt from expense: ${expense.title}`
+        });
+        
+        res.json(updatedExpense);
+      } else {
+        // Return success even if the receipt wasn't in the database
+        // This handles the case of multiple receipts where only one is tracked in DB
+        res.json({ success: true, message: "Receipt file deleted" });
+      }
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
