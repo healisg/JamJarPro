@@ -410,6 +410,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Create a helper function to list all receipts for an expense
+  const listReceiptsForExpense = async (expenseId: number): Promise<string[]> => {
+    try {
+      // Ensure the upload directory exists
+      const receiptDir = path.join(process.cwd(), 'uploads/receipts');
+      if (!fs.existsSync(receiptDir)) {
+        fs.mkdirSync(receiptDir, { recursive: true });
+        return [];
+      }
+      
+      // Get all files in the receipts directory
+      const allFiles = fs.readdirSync(receiptDir);
+      
+      // Create a pattern to match expense ID in filenames
+      // Format: expense_123_timestamp.ext
+      const expensePrefix = `expense_${expenseId}_`;
+      
+      // Filter files that belong to this expense
+      const expenseFiles = allFiles.filter(file => file.startsWith(expensePrefix));
+      
+      // Return full paths to the matched files
+      return expenseFiles.map(file => `/uploads/receipts/${file}`);
+    } catch (err) {
+      console.error('Error listing receipts:', err);
+      return [];
+    }
+  };
+  
+  // API endpoint to get all receipts for an expense
+  app.get("/api/expenses/:id/receipts", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+      
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+      
+      // Get all files for this expense
+      const receipts = await listReceiptsForExpense(id);
+      
+      // Add the main receipt if it exists and isn't already in the list
+      if (expense.receipt && !receipts.includes(expense.receipt)) {
+        receipts.push(expense.receipt);
+      }
+      
+      res.json({ receipts });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+  
   // File upload endpoint for expense receipts - enhanced for multiple receipt support
   app.post("/api/expenses/:id/receipt", receiptUpload.single('receipt'), async (req, res) => {
     try {
@@ -426,13 +480,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
       
-      // Get the file path relative to uploads directory
-      const filePath = `/uploads/receipts/${path.basename(req.file.path)}`;
+      // Create a unique filename that includes the expense ID
+      const originalFilename = path.basename(req.file.path);
+      const newFilename = `expense_${id}_${Date.now()}${path.extname(originalFilename)}`;
+      const newFilePath = path.join(path.dirname(req.file.path), newFilename);
       
-      // For multiple receipts support, we'll keep the existing receipt
-      // and just add the new one in a future schema update
-      // For now, we maintain backwards compatibility by updating the receipt field
-      const updatedExpense = await storage.updateExpense(id, { receipt: filePath });
+      // Rename the file to include expense ID
+      fs.renameSync(req.file.path, newFilePath);
+      
+      // Get the file path relative to uploads directory
+      const filePath = `/uploads/receipts/${newFilename}`;
+      
+      // Only update the main receipt field if it's empty
+      // This ensures we don't lose the reference to the main receipt
+      let updatedExpense = expense;
+      if (!expense.receipt) {
+        updatedExpense = await storage.updateExpense(id, { receipt: filePath });
+      }
       
       // Create activity entry
       await storage.createActivity({
@@ -443,7 +507,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         details: `Added receipt to expense: ${expense.title}`
       });
       
-      res.json(updatedExpense);
+      // Get all receipts for this expense
+      const receipts = await listReceiptsForExpense(id);
+      
+      // Add the main receipt if it exists and isn't already in the list
+      if (updatedExpense.receipt && !receipts.includes(updatedExpense.receipt)) {
+        receipts.push(updatedExpense.receipt);
+      }
+      
+      res.json({
+        ...updatedExpense,
+        receipts // Include all receipts in the response
+      });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
