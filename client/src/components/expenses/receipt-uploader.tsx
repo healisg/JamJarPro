@@ -1,10 +1,27 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Upload, File, Trash2, AlertTriangle, Check } from 'lucide-react';
+import { Upload, File, Trash2, AlertTriangle, Check, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
+
+// Simple debounce function to prevent multiple calls
+function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+  
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+    
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [value, delay]);
+  
+  return debouncedValue;
+}
 
 interface ReceiptUploaderProps {
   expenseId: number;
@@ -16,12 +33,61 @@ export default function ReceiptUploader({ expenseId, existingReceiptPath, receip
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [allReceipts, setAllReceipts] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const isMountedRef = useRef(true);
   
-  // Combine existing receipt path with receipts array for backward compatibility
-  const allReceipts = existingReceiptPath 
-    ? [existingReceiptPath, ...receipts.filter(r => r !== existingReceiptPath)]
-    : [...receipts];
+  // Create dependencies for debounce
+  const deps = JSON.stringify({expenseId, existingReceiptPath, receiptsLength: receipts.length});
+  const debouncedDeps = useDebounce(deps, 500);
+  
+  // Fetch all receipts for this expense - once after initial render and debounced on dependencies
+  useEffect(() => {
+    // Set initial state from props for faster rendering
+    const initialReceipts = existingReceiptPath 
+      ? [existingReceiptPath, ...receipts.filter(r => r !== existingReceiptPath)]
+      : [...receipts];
+    setAllReceipts(initialReceipts);
+    
+    // Skip API call on first render if we already have receipts
+    if (initialReceipts.length > 0) {
+      setIsLoading(false);
+    }
+
+    // Only proceed if this is not the initial mount
+    if (!isMountedRef.current) {
+      const fetchReceipts = async () => {
+        try {
+          setIsLoading(true);
+          const response = await apiRequest('GET', `/api/expenses/${expenseId}/receipts`);
+          
+          if (response.ok) {
+            const data = await response.json();
+            if (data.receipts && data.receipts.length > 0) {
+              setAllReceipts(data.receipts);
+            } else if (initialReceipts.length === 0) {
+              // Only clear receipts if we don't already have some
+              setAllReceipts([]);
+            }
+          }
+        } catch (err) {
+          console.error('Error fetching receipts:', err);
+          // Don't update state on error if we already have receipts
+          if (initialReceipts.length === 0) {
+            setAllReceipts([]);
+          }
+        } finally {
+          setIsLoading(false);
+        }
+      };
+      
+      fetchReceipts();
+    } else {
+      // Set flag to false after first render
+      isMountedRef.current = false;
+    }
+  }, [debouncedDeps]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -63,6 +129,21 @@ export default function ReceiptUploader({ expenseId, existingReceiptPath, receip
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Failed to upload receipt');
+      }
+      
+      // Get the updated data with receipts
+      const data = await response.json();
+      
+      // Update the receipt list with new data if available
+      if (data.receipts) {
+        setAllReceipts(data.receipts);
+      } else {
+        // Refresh receipts data through the API
+        const receiptsResponse = await apiRequest('GET', `/api/expenses/${expenseId}/receipts`);
+        if (receiptsResponse.ok) {
+          const receiptsData = await receiptsResponse.json();
+          setAllReceipts(receiptsData.receipts || []);
+        }
       }
       
       // Reset file input
@@ -192,11 +273,19 @@ export default function ReceiptUploader({ expenseId, existingReceiptPath, receip
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Receipts</CardTitle>
-        <CardDescription>
-          Upload receipts for this expense
-        </CardDescription>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>Receipts</CardTitle>
+          <CardDescription>
+            Upload receipts for this expense
+          </CardDescription>
+        </div>
+        {isLoading && (
+          <div className="flex items-center text-muted-foreground text-sm">
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            Loading...
+          </div>
+        )}
       </CardHeader>
       <CardContent>
         {allReceipts.length > 0 ? (
