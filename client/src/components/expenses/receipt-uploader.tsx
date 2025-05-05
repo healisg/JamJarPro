@@ -9,13 +9,19 @@ import { apiRequest, queryClient } from '@/lib/queryClient';
 interface ReceiptUploaderProps {
   expenseId: number;
   existingReceiptPath: string | null;
+  receipts?: string[]; // Array of receipt paths
 }
 
-export default function ReceiptUploader({ expenseId, existingReceiptPath }: ReceiptUploaderProps) {
+export default function ReceiptUploader({ expenseId, existingReceiptPath, receipts = [] }: ReceiptUploaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  
+  // Combine existing receipt path with receipts array for backward compatibility
+  const allReceipts = existingReceiptPath 
+    ? [existingReceiptPath, ...receipts.filter(r => r !== existingReceiptPath)]
+    : [...receipts];
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -121,49 +127,161 @@ export default function ReceiptUploader({ expenseId, existingReceiptPath }: Rece
     }
   };
 
-  const viewReceipt = () => {
-    if (existingReceiptPath) {
-      window.open(existingReceiptPath, '_blank');
+  const viewReceipt = (receiptPath: string) => {
+    if (receiptPath) {
+      // Ensure the path is properly formed for our server
+      // If path starts with /uploads, it's already a correct path
+      const filePath = receiptPath.startsWith('/uploads') 
+        ? receiptPath 
+        : `/uploads/${receiptPath.split('/').pop()}`;
+      
+      console.log('Opening receipt at path:', filePath);
+      window.open(filePath, '_blank');
+    }
+  };
+  
+  const deleteReceiptByPath = async (receiptPath: string) => {
+    if (!receiptPath) return;
+    
+    setIsUploading(true);
+    
+    try {
+      const fileName = receiptPath.split('/').pop();
+      const response = await apiRequest('DELETE', `/api/expenses/${expenseId}/receipt/${encodeURIComponent(fileName!)}`);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete receipt');
+      }
+      
+      // Invalidate queries to refresh the expense data
+      queryClient.invalidateQueries({ queryKey: ['/api/expenses', expenseId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/expenses'] });
+      
+      toast({
+        title: 'Receipt deleted',
+        description: 'Your receipt has been successfully deleted.',
+        variant: 'default',
+      });
+    } catch (err: any) {
+      console.error('Error deleting receipt:', err);
+      setError(err.message || 'Failed to delete receipt');
+      
+      toast({
+        title: 'Deletion failed',
+        description: err.message || 'There was a problem deleting your receipt.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUploading(false);
     }
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Receipt</CardTitle>
+        <CardTitle>Receipts</CardTitle>
         <CardDescription>
-          Upload a receipt for this expense
+          Upload receipts for this expense
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {existingReceiptPath ? (
+        {allReceipts.length > 0 ? (
           <div className="space-y-4">
-            <div className="flex items-center p-4 bg-muted/50 border border-border rounded-md">
-              <File className="h-8 w-8 text-muted-foreground mr-3" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">
-                  Receipt
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {existingReceiptPath.split('/').pop()}
-                </p>
+            {allReceipts.map((receiptPath, index) => (
+              <div key={receiptPath || index} className="flex items-center p-4 bg-muted/50 border border-border rounded-md">
+                <File className="h-8 w-8 text-muted-foreground mr-3" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">
+                    Receipt {allReceipts.length > 1 ? `#${index + 1}` : ''}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {receiptPath.split('/').pop()}
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      viewReceipt(receiptPath);
+                    }}
+                  >
+                    View
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      receiptPath === existingReceiptPath ? deleteReceipt() : deleteReceiptByPath(receiptPath);
+                    }}
+                    disabled={isUploading}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={viewReceipt}
-                >
-                  View
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={deleteReceipt}
-                  disabled={isUploading}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+            ))}
+            
+            {/* Allow additional receipt uploads */}
+            <div className="mt-4 pt-4 border-t border-border">
+              <p className="text-sm text-muted-foreground mb-3">
+                Add another receipt
+              </p>
+              <div className="flex flex-col space-y-3">
+                <div className="relative">
+                  <Button
+                    variant="outline"
+                    disabled={isUploading}
+                    className="relative w-full"
+                  >
+                    {isUploading ? 'Uploading...' : 'Select Another File'}
+                    <input
+                      type="file"
+                      className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      onChange={handleFileChange}
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      disabled={isUploading}
+                    />
+                  </Button>
+                </div>
+                
+                {error && (
+                  <div className="flex items-center p-3 text-sm bg-destructive/10 text-destructive rounded-md">
+                    <AlertTriangle className="h-4 w-4 mr-2 flex-shrink-0" />
+                    {error}
+                  </div>
+                )}
+                
+                {file && (
+                  <>
+                    <div className="flex items-center p-3 bg-muted/50 rounded-md">
+                      <File className="h-5 w-5 text-muted-foreground mr-3" />
+                      <span className="text-sm truncate">{file.name}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ml-auto"
+                        onClick={() => setFile(null)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    
+                    <div className="flex justify-end">
+                      <Button
+                        onClick={uploadReceipt}
+                        disabled={isUploading}
+                        className="flex items-center"
+                      >
+                        {isUploading ? 'Uploading...' : 'Upload Receipt'}
+                        {!isUploading && <Check className="ml-2 h-4 w-4" />}
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
