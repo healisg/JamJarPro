@@ -806,6 +806,136 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   }
 
+  // Calendar Sync Endpoints - iCal Integration
+  app.get("/api/calendar/export", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      // Generate iCal content from user's gigs
+      const icalContent = await generateICalFromGigs(req.user.id);
+      
+      // Set headers for file download
+      res.setHeader('Content-Type', 'text/calendar');
+      res.setHeader('Content-Disposition', 'attachment; filename="jamjar-gigs.ics"');
+      
+      // Send the calendar data
+      res.send(icalContent);
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "exported",
+        entityType: "calendar",
+        entityId: null,
+        details: "Exported gigs to iCal format"
+      });
+    } catch (error: any) {
+      console.error("Error exporting calendar:", error);
+      res.status(500).json({ error: error.message || "Failed to export calendar" });
+    }
+  });
+  
+  // Endpoint to temporarily serve iCal file
+  app.get("/api/calendar/preview", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      // Generate iCal content from user's gigs
+      const icalContent = await generateICalFromGigs(req.user.id);
+      
+      // Save to temporary file and get path
+      const filePath = saveICalToTempFile(icalContent);
+      
+      // Return the path where the file can be accessed
+      res.json({ filePath });
+    } catch (error: any) {
+      console.error("Error creating calendar preview:", error);
+      res.status(500).json({ error: error.message || "Failed to create calendar preview" });
+    }
+  });
+  
+  // Setup file upload for iCal imports
+  const calendarStorage = multer.diskStorage({
+    destination: function (req, file, cb) {
+      const uploadDir = path.join(process.cwd(), 'uploads/temp');
+      // Ensure the directory exists
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      cb(null, uploadDir);
+    },
+    filename: function (req, file, cb) {
+      // Create a unique filename with original extension
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      const ext = path.extname(file.originalname) || '.ics';
+      cb(null, 'import_' + uniqueSuffix + ext);
+    }
+  });
+  
+  // File filter to allow only iCal files
+  const icalFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    const allowedFileTypes = ['.ics', '.ical', '.icalendar'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    
+    if (allowedFileTypes.includes(ext) || file.mimetype === 'text/calendar') {
+      return cb(null, true);
+    }
+    
+    cb(new Error('Only iCal (.ics) files are allowed'));
+  };
+  
+  const calendarUpload = multer({ 
+    storage: calendarStorage,
+    fileFilter: icalFileFilter,
+    limits: {
+      fileSize: 5 * 1024 * 1024 // 5MB max file size
+    }
+  });
+  
+  // Import calendar endpoint
+  app.post("/api/calendar/import", calendarUpload.single('calendar'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      
+      // Read the file content
+      const filePath = path.join(process.cwd(), req.file.path);
+      const fileContent = fs.readFileSync(filePath, 'utf8');
+      
+      // Process the iCal file and create gigs
+      const createdGigs = await processICalFile(fileContent, req.user.id);
+      
+      // Delete the temporary file
+      try {
+        fs.unlinkSync(filePath);
+      } catch (err) {
+        console.error('Error deleting temporary calendar file:', err);
+        // Continue even if file deletion fails
+      }
+      
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "imported",
+        entityType: "calendar",
+        entityId: null,
+        details: `Imported ${createdGigs.length} gigs from iCal file`
+      });
+      
+      res.status(201).json({
+        success: true,
+        message: `Successfully imported ${createdGigs.length} gigs`,
+        gigs: createdGigs
+      });
+    } catch (error: any) {
+      console.error("Error importing calendar:", error);
+      res.status(500).json({ error: error.message || "Failed to import calendar" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -1,10 +1,14 @@
-import ical from 'ical-generator';
-import { type } from 'os';
+import ical, { ICalEventStatus } from 'ical-generator';
 import * as nodeIcal from 'node-ical';
 import path from 'path';
 import fs from 'fs';
 import { Gig, type InsertGig } from '../shared/schema';
 import { storage } from './storage';
+
+// Helper to format a date object to YYYY-MM-DD string (for schema compatibility)
+function formatDateToString(date: Date): string {
+  return date.toISOString().split('T')[0];
+}
 
 // Function to generate an iCal file from gigs
 export async function generateICalFromGigs(userId: number): Promise<string> {
@@ -46,7 +50,7 @@ export async function generateICalFromGigs(userId: number): Promise<string> {
           name: 'JamJar',
           email: 'noreply@jamjar.app'
         },
-        status: gig.status === 'confirmed' ? 'CONFIRMED' : gig.status === 'cancelled' ? 'CANCELLED' : 'TENTATIVE',
+        status: gig.status === 'confirmed' ? ICalEventStatus.CONFIRMED : gig.status === 'cancelled' ? ICalEventStatus.CANCELLED : ICalEventStatus.TENTATIVE,
         created: gig.createdAt,
         lastModified: new Date()
       });
@@ -107,7 +111,7 @@ export async function processICalFile(fileContent: string, userId: number): Prom
         venueAddress,
         city,
         country,
-        date: start || new Date(),
+        date: formatDateToString(start ? new Date(start) : new Date()),
         time: timeString,
         amount: null,
         status: event.status?.toLowerCase() === 'confirmed' ? 'confirmed' : 
