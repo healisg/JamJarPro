@@ -8,6 +8,7 @@ import Logo from "@/components/logo";
 import {
   LayoutDashboard,
   Calendar,
+  CalendarDays,
   DollarSign,
   FileText,
   Users,
@@ -54,14 +55,14 @@ export default function Sidebar({ className }: SidebarProps) {
       icon: <DollarSign className="h-5 w-5" />,
     },
     {
-      title: "Invoices",
-      href: "/invoices",
-      icon: <FileText className="h-5 w-5" />,
+      title: "Calendar",
+      href: "/calendar",
+      icon: <Calendar className="h-5 w-5" />,
     },
     {
-      title: "Contacts",
-      href: "/contacts",
-      icon: <Users className="h-5 w-5" />,
+      title: "Documents",
+      href: "/documents",
+      icon: <FileText className="h-5 w-5" />,
     },
     {
       title: "Settings",
