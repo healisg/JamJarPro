@@ -115,7 +115,7 @@ export async function exportGigsToGoogleCalendar(
             extendedProperties: {
               private: {
                 jamjarGigId: gig.id.toString(),
-                paymentStatus: gig.paymentStatus
+                paymentStatus: gig.paymentStatus || 'not_paid'
               }
             }
           }
@@ -208,8 +208,8 @@ export async function importEventsFromGoogleCalendar(
           date: startDate.toISOString().split('T')[0],
           time: timeString,
           amount: null,
-          status: 'pending',
-          paymentStatus: 'not_paid',
+          status: 'pending' as const,
+          paymentStatus: 'not_paid' as const,
           notes: event.description || '',
           invoice: null
         };

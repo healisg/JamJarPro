@@ -15,6 +15,13 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { generateICalFromGigs, processICalFile, saveICalToTempFile } from "./calendar";
+import {
+  getAuthUrl,
+  setCredentialsFromCode,
+  exportGigsToGoogleCalendar,
+  importEventsFromGoogleCalendar,
+  verifyTokens
+} from "./google-calendar";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -933,6 +940,211 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error importing calendar:", error);
       res.status(500).json({ error: error.message || "Failed to import calendar" });
+    }
+  });
+  
+  // Google Calendar API integration
+  app.get("/api/calendar/google/auth", (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      // Get the auth URL from Google
+      const authUrl = getAuthUrl();
+      
+      // Redirect to Google OAuth
+      res.json({ authUrl });
+    } catch (error) {
+      console.error("Error getting Google auth URL:", error);
+      res.status(500).json({ error: "Failed to generate Google authorization URL" });
+    }
+  });
+  
+  app.get("/api/calendar/google/callback", async (req, res) => {
+    const code = req.query.code as string;
+    
+    if (!code) {
+      return res.status(400).json({ error: "No authorization code provided" });
+    }
+    
+    try {
+      // Exchange auth code for tokens
+      const { tokens, userInfo } = await setCredentialsFromCode(code);
+      
+      if (!req.isAuthenticated()) {
+        // User not authenticated, redirect to login
+        return res.redirect('/auth?googleAuth=pending');
+      }
+      
+      // Save the tokens to the user's profile
+      await storage.updateUser(req.user.id, {
+        googleCalendarTokens: JSON.stringify(tokens),
+        googleCalendarConnected: true
+      });
+      
+      // Create activity
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "connected",
+        entityType: "google_calendar",
+        entityId: null,
+        details: "Connected Google Calendar"
+      });
+      
+      // Redirect to the calendar page
+      res.redirect('/calendar?connected=true');
+    } catch (error) {
+      console.error("Error in Google callback:", error);
+      res.redirect('/calendar?error=auth_failed');
+    }
+  });
+  
+  app.post("/api/calendar/google/disconnect", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      // Update user to remove Google Calendar integration
+      await storage.updateUser(req.user.id, {
+        googleCalendarTokens: null,
+        googleCalendarConnected: false,
+        googleCalendarSyncEnabled: false
+      });
+      
+      // Create activity
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "disconnected",
+        entityType: "google_calendar",
+        entityId: null,
+        details: "Disconnected Google Calendar"
+      });
+      
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error disconnecting Google Calendar:", error);
+      res.status(500).json({ error: "Failed to disconnect Google Calendar" });
+    }
+  });
+  
+  app.post("/api/calendar/google/export", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const user = req.user;
+      
+      if (!user.googleCalendarConnected || !user.googleCalendarTokens) {
+        return res.status(400).json({ error: "Google Calendar not connected" });
+      }
+      
+      // Parse tokens from string
+      const tokens = JSON.parse(user.googleCalendarTokens);
+      
+      // Verify tokens are valid
+      const { valid, tokens: refreshedTokens } = await verifyTokens(tokens);
+      
+      if (!valid) {
+        return res.status(401).json({ error: "Google Calendar authorization expired" });
+      }
+      
+      // If tokens were refreshed, update them
+      if (refreshedTokens && refreshedTokens !== tokens) {
+        await storage.updateUser(user.id, {
+          googleCalendarTokens: JSON.stringify(refreshedTokens)
+        });
+      }
+      
+      // Export gigs to Google Calendar
+      const result = await exportGigsToGoogleCalendar(user.id, refreshedTokens || tokens);
+      
+      // Create activity
+      await storage.createActivity({
+        userId: user.id,
+        action: "exported",
+        entityType: "google_calendar",
+        entityId: null,
+        details: `Exported ${result.exported} gigs to Google Calendar`
+      });
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error exporting to Google Calendar:", error);
+      res.status(500).json({ error: "Failed to export gigs to Google Calendar" });
+    }
+  });
+  
+  app.post("/api/calendar/google/import", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const user = req.user;
+      
+      if (!user.googleCalendarConnected || !user.googleCalendarTokens) {
+        return res.status(400).json({ error: "Google Calendar not connected" });
+      }
+      
+      // Parse tokens from string
+      const tokens = JSON.parse(user.googleCalendarTokens);
+      
+      // Verify tokens are valid
+      const { valid, tokens: refreshedTokens } = await verifyTokens(tokens);
+      
+      if (!valid) {
+        return res.status(401).json({ error: "Google Calendar authorization expired" });
+      }
+      
+      // If tokens were refreshed, update them
+      if (refreshedTokens && refreshedTokens !== tokens) {
+        await storage.updateUser(user.id, {
+          googleCalendarTokens: JSON.stringify(refreshedTokens)
+        });
+      }
+      
+      // Import events from Google Calendar
+      const result = await importEventsFromGoogleCalendar(user.id, refreshedTokens || tokens);
+      
+      // Create activity
+      if (result.imported.length > 0) {
+        await storage.createActivity({
+          userId: user.id,
+          action: "imported",
+          entityType: "google_calendar",
+          entityId: null,
+          details: `Imported ${result.imported.length} events from Google Calendar`
+        });
+      }
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error importing from Google Calendar:", error);
+      res.status(500).json({ error: "Failed to import events from Google Calendar" });
+    }
+  });
+  
+  app.post("/api/calendar/google/sync/toggle", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const enabled = req.body.enabled === true;
+      
+      // Update user settings
+      const user = await storage.updateUser(req.user.id, {
+        googleCalendarSyncEnabled: enabled
+      });
+      
+      // Create activity
+      await storage.createActivity({
+        userId: req.user.id,
+        action: enabled ? "enabled" : "disabled",
+        entityType: "google_calendar_sync",
+        entityId: null,
+        details: `${enabled ? 'Enabled' : 'Disabled'} Google Calendar sync`
+      });
+      
+      // Return updated user
+      const { password, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error toggling Google Calendar sync:", error);
+      res.status(500).json({ error: "Failed to update Google Calendar sync settings" });
     }
   });
 
