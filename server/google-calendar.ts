@@ -13,7 +13,14 @@ if (process.env.CUSTOM_DOMAIN) {
   REDIRECT_URI = `https://${process.env.REPLIT_DOMAINS}/api/calendar/google/callback`;
 }
 
-console.log('Using Google OAuth redirect URI:', REDIRECT_URI);
+// Print all environment information for debugging
+console.log('=== Google OAuth Debug Information ===');
+console.log('REDIRECT_URI:', REDIRECT_URI);
+console.log('process.env.REPLIT_DOMAINS:', process.env.REPLIT_DOMAINS);
+console.log('process.env.CUSTOM_DOMAIN:', process.env.CUSTOM_DOMAIN);
+console.log('client_id available:', !!process.env.GOOGLE_CLIENT_ID);
+console.log('client_secret available:', !!process.env.GOOGLE_CLIENT_SECRET);
+console.log('======================================');
 
 // Create OAuth2 client
 const oauth2Client = new OAuth2Client(

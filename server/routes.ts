@@ -948,10 +948,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     
     try {
+      console.log("Google Calendar Auth Request - User:", req.user.id);
+      
       // Get the auth URL from Google
       const authUrl = getAuthUrl();
+      console.log("Generated Google Auth URL:", authUrl);
       
-      // Redirect to Google OAuth
+      // Return auth URL to client
       res.json({ authUrl });
     } catch (error) {
       console.error("Error getting Google auth URL:", error);
