@@ -105,6 +105,11 @@ export const updateUserProfileSchema = createInsertSchema(users).omit({
   id: true,
   password: true,
   createdAt: true
+}).extend({
+  // Explicitly add Google Calendar fields to make TypeScript happy
+  googleCalendarConnected: z.boolean().optional(),
+  googleCalendarTokens: z.string().optional().nullable(),
+  googleCalendarSyncEnabled: z.boolean().optional(),
 });
 
 const baseGigSchema = createInsertSchema(gigs).pick({
