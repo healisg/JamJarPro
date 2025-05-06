@@ -106,6 +106,20 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             
             <li>
               <Link 
+                href="/calendar" 
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/calendar" && "text-primary font-medium bg-primary/5"
+                )}
+                onClick={onClose}
+              >
+                <CalendarDays className="h-5 w-5 mr-3" />
+                <span>Calendar</span>
+              </Link>
+            </li>
+            
+            <li>
+              <Link 
                 href="/stats" 
                 className={cn(
                   "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
