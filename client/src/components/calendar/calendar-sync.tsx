@@ -121,7 +121,7 @@ export default function CalendarSync({ className }: CalendarSyncProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="export">
+        <Tabs defaultValue="export" id="calendar-tabs">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="export">Export Calendar</TabsTrigger>
             <TabsTrigger value="import">Import Calendar</TabsTrigger>
@@ -142,6 +142,25 @@ export default function CalendarSync({ className }: CalendarSyncProps) {
                   <li>Gig status (confirmed, pending, or cancelled)</li>
                 </ul>
               </div>
+              
+              <Button 
+                variant="default" 
+                onClick={handleExport}
+                disabled={isExporting}
+                className="w-full mt-4"
+              >
+                {isExporting ? (
+                  <>
+                    <span className="animate-spin mr-2">⏳</span>
+                    Exporting...
+                  </>
+                ) : (
+                  <>
+                    <Download className="mr-2 h-4 w-4" />
+                    Export Calendar
+                  </>
+                )}
+              </Button>
             </div>
           </TabsContent>
           
@@ -179,54 +198,33 @@ export default function CalendarSync({ className }: CalendarSyncProps) {
                 accept=".ics,.ical,.icalendar" 
                 onChange={handleFileChange}
               />
+              
+              <Button 
+                variant="default" 
+                onClick={handleImportClick}
+                disabled={isImporting}
+                className="w-full mt-4"
+              >
+                {isImporting ? (
+                  <>
+                    <span className="animate-spin mr-2">⏳</span>
+                    Importing...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Import Calendar
+                  </>
+                )}
+              </Button>
             </div>
           </TabsContent>
         </Tabs>
       </CardContent>
-      <CardFooter className="flex justify-between">
-        <Tabs defaultValue="export">
-          <TabsContent value="export">
-            <Button 
-              variant="default" 
-              onClick={handleExport}
-              disabled={isExporting}
-              className="w-full"
-            >
-              {isExporting ? (
-                <>
-                  <span className="animate-spin mr-2">⏳</span>
-                  Exporting...
-                </>
-              ) : (
-                <>
-                  <Download className="mr-2 h-4 w-4" />
-                  Export Calendar
-                </>
-              )}
-            </Button>
-          </TabsContent>
-          
-          <TabsContent value="import">
-            <Button 
-              variant="default" 
-              onClick={handleImportClick}
-              disabled={isImporting}
-              className="w-full"
-            >
-              {isImporting ? (
-                <>
-                  <span className="animate-spin mr-2">⏳</span>
-                  Importing...
-                </>
-              ) : (
-                <>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Import Calendar
-                </>
-              )}
-            </Button>
-          </TabsContent>
-        </Tabs>
+      <CardFooter className="border-t pt-4">
+        <div className="text-xs text-muted-foreground w-full text-center">
+          Need help? Check out our <a href="#" className="text-primary hover:underline">calendar sync guide</a>
+        </div>
       </CardFooter>
     </Card>
   );
