@@ -3,11 +3,18 @@ import { OAuth2Client } from 'google-auth-library';
 import { Gig } from '@shared/schema';
 import { storage } from './storage';
 
+// Determine the correct redirect URI for Google OAuth
+const REDIRECT_URI = process.env.REPLIT_DOMAINS 
+  ? `https://${process.env.REPLIT_DOMAINS}/api/calendar/google/callback` 
+  : 'http://localhost:5000/api/calendar/google/callback';
+
+console.log('Using Google OAuth redirect URI:', REDIRECT_URI);
+
 // Create OAuth2 client
 const oauth2Client = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
-  `${process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS}` : 'http://localhost:5000'}/api/calendar/google/callback`
+  REDIRECT_URI
 );
 
 // Calendar API scopes
