@@ -22,7 +22,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ className }: SidebarProps) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -114,17 +114,15 @@ export default function Sidebar({ className }: SidebarProps) {
           <ul>
             {navItems.map((item, index) => (
               <li key={index} className="px-4 py-1">
-                <Link href={item.href}>
-                  <a
-                    className={cn(
-                      "flex items-center text-muted-foreground hover:text-primary font-medium px-2 py-2 rounded-md transition-colors duration-200",
-                      location === item.href &&
-                        "text-primary bg-primary/10 dark:bg-primary/20"
-                    )}
-                  >
-                    {item.icon}
-                    <span className="ml-3">{item.title}</span>
-                  </a>
+                <Link href={item.href} 
+                  className={cn(
+                    "flex items-center text-muted-foreground hover:text-primary font-medium px-2 py-2 rounded-md transition-colors duration-200",
+                    location === item.href &&
+                      "text-primary bg-primary/10 dark:bg-primary/20"
+                  )}
+                >
+                  {item.icon}
+                  <span className="ml-3">{item.title}</span>
                 </Link>
               </li>
             ))}
@@ -146,19 +144,16 @@ export default function Sidebar({ className }: SidebarProps) {
                   : "Trial expired"}
               </p>
             )}
-            <Link href="/pricing">
-              <a>
-                <Button
-                  className="mt-3 w-full"
-                  size="sm"
-                  variant={user?.subscriptionStatus === "active" ? "outline" : "default"}
-                >
-                  {user?.subscriptionStatus === "active"
-                    ? "Manage Subscription"
-                    : "Upgrade Plan"}
-                </Button>
-              </a>
-            </Link>
+            <Button
+              className="mt-3 w-full"
+              size="sm"
+              variant={user?.subscriptionStatus === "active" ? "outline" : "default"}
+              onClick={() => setLocation("/pricing")}
+            >
+              {user?.subscriptionStatus === "active"
+                ? "Manage Subscription"
+                : "Upgrade Plan"}
+            </Button>
           </div>
         </div>
         
