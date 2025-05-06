@@ -38,6 +38,10 @@ export const users = pgTable("users", {
   state: text("state"),
   zip: text("zip"),
   country: text("country"),
+  // Google Calendar integration
+  googleCalendarTokens: text("google_calendar_tokens"),
+  googleCalendarConnected: boolean("google_calendar_connected").default(false),
+  googleCalendarSyncEnabled: boolean("google_calendar_sync_enabled").default(false),
   // Notification preferences (stored as JSON string)
   notificationPreferences: text("notification_preferences"),
   createdAt: timestamp("created_at").defaultNow(),
