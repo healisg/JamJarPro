@@ -997,7 +997,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.redirect('/calendar?connected=true');
     } catch (error) {
       console.error("Error in Google callback:", error);
-      res.redirect('/calendar?error=auth_failed');
+      
+      // Better error handling with specific error types
+      let errorCode = 'auth_failed';
+      
+      if (error.message && error.message.includes('invalid_client')) {
+        errorCode = 'invalid_client';
+        console.error("OAuth client credentials mismatch. Please check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET");
+      } else if (error.message && error.message.includes('invalid_grant')) {
+        errorCode = 'invalid_grant';
+        console.error("Invalid authorization code or it was already used");
+      } else if (error.message && error.message.includes('redirect_uri_mismatch')) {
+        errorCode = 'redirect_uri_mismatch';
+        console.error("Redirect URI doesn't match what's configured in Google Cloud Console");
+      }
+      
+      res.redirect(`/calendar?error=${errorCode}`);
     }
   });
   

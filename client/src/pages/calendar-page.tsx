@@ -47,9 +47,21 @@ export default function CalendarPage() {
       // Clean up URL without triggering page reload
       window.history.replaceState({}, document.title, window.location.pathname);
     } else if (error) {
+      // Show different error messages based on error type
+      let errorTitle = "Connection Failed";
+      let errorDescription = "There was an error connecting to Google Calendar. Please try again.";
+      
+      if (error === 'invalid_client') {
+        errorDescription = "Google authentication failed. The application's credentials may be invalid or misconfigured.";
+      } else if (error === 'invalid_grant') {
+        errorDescription = "The authorization was invalid or has expired. Please try connecting again.";
+      } else if (error === 'redirect_uri_mismatch') {
+        errorDescription = "Google authentication failed due to a redirect configuration issue.";
+      }
+      
       toast({
-        title: "Connection Failed",
-        description: "There was an error connecting to Google Calendar. Please try again.",
+        title: errorTitle,
+        description: errorDescription,
         variant: "destructive",
       });
       // Clean up URL without triggering page reload
