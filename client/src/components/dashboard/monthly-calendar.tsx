@@ -3,11 +3,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Gig } from "@shared/schema";
-import { useState, useMemo } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
+import { ChevronLeft, ChevronRight, ArrowLeft, ArrowRight, Music } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Link } from "wouter";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { format, getDay, isSameDay, startOfWeek, addDays, isToday } from "date-fns";
 
 // Calendar view type
 type CalendarView = "month" | "week" | "day";
@@ -15,6 +17,21 @@ type CalendarView = "month" | "week" | "day";
 export function MonthlyCalendar() {
   const [view, setView] = useState<CalendarView>("month");
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentWeekStart, setCurrentWeekStart] = useState<Date | null>(null);
+  const isMobile = useIsMobile();
+  
+  // For mobile: Set the current week when the current date changes
+  useEffect(() => {
+    if (isMobile) {
+      // Find the start of the week (Sunday)
+      const dayOfWeek = getDay(currentDate);
+      const weekStart = new Date(currentDate);
+      weekStart.setDate(currentDate.getDate() - dayOfWeek);
+      setCurrentWeekStart(weekStart);
+    } else {
+      setCurrentWeekStart(null);
+    }
+  }, [currentDate, isMobile]);
   
   const { data: gigs, isLoading } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
@@ -101,6 +118,36 @@ export function MonthlyCalendar() {
     return getGigsForDate(date).length > 0;
   };
   
+  // Mobile specific navigation functions
+  const navigateToPreviousWeek = () => {
+    if (currentWeekStart) {
+      const newDate = new Date(currentWeekStart);
+      newDate.setDate(newDate.getDate() - 7);
+      setCurrentWeekStart(newDate);
+      setCurrentDate(newDate);
+    }
+  };
+  
+  const navigateToNextWeek = () => {
+    if (currentWeekStart) {
+      const newDate = new Date(currentWeekStart);
+      newDate.setDate(newDate.getDate() + 7);
+      setCurrentWeekStart(newDate);
+      setCurrentDate(newDate);
+    }
+  };
+  
+  // Get week days for mobile view
+  const getWeekDays = () => {
+    if (!currentWeekStart) return [];
+    
+    return Array.from({ length: 7 }).map((_, i) => {
+      const day = new Date(currentWeekStart);
+      day.setDate(currentWeekStart.getDate() + i);
+      return day;
+    });
+  };
+  
   return (
     <Card>
       <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-2 sm:space-y-0 pb-4">
@@ -110,22 +157,25 @@ export function MonthlyCalendar() {
             size="sm"
             variant={view === "month" ? "default" : "outline"}
             onClick={() => setView("month")}
+            className={isMobile ? "h-7 text-xs px-2" : ""}
           >
-            Month
+            {isMobile ? "Mo" : "Month"}
           </Button>
           <Button 
             size="sm"
             variant={view === "week" ? "default" : "outline"}
             onClick={() => setView("week")}
+            className={isMobile ? "h-7 text-xs px-2" : ""}
           >
-            Week
+            {isMobile ? "Wk" : "Week"}
           </Button>
           <Button 
             size="sm"
             variant={view === "day" ? "default" : "outline"}
             onClick={() => setView("day")}
+            className={isMobile ? "h-7 text-xs px-2" : ""}
           >
-            Day
+            {isMobile ? "Day" : "Day"}
           </Button>
         </div>
       </CardHeader>
@@ -137,70 +187,179 @@ export function MonthlyCalendar() {
           <div className="mt-4">
             {/* Calendar Navigation */}
             <div className="flex justify-between items-center mb-4">
-              <h4 className="font-medium">{monthYearString}</h4>
-              <div className="flex space-x-2">
-                <Button 
-                  size="icon" 
-                  variant="ghost" 
-                  onClick={navigateToPreviousMonth}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button 
-                  size="icon" 
-                  variant="ghost" 
-                  onClick={navigateToNextMonth}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+              {isMobile ? (
+                <>
+                  <h4 className="font-medium text-sm">
+                    {currentWeekStart && `Week of ${format(currentWeekStart, 'MMM d, yyyy')}`}
+                  </h4>
+                  <div className="flex space-x-2">
+                    <Button 
+                      size="icon" 
+                      variant="ghost" 
+                      onClick={navigateToPreviousWeek}
+                      className="h-8 w-8"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      size="icon" 
+                      variant="ghost" 
+                      onClick={navigateToNextWeek}
+                      className="h-8 w-8"
+                    >
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h4 className="font-medium">{monthYearString}</h4>
+                  <div className="flex space-x-2">
+                    <Button 
+                      size="icon" 
+                      variant="ghost" 
+                      onClick={navigateToPreviousMonth}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      size="icon" 
+                      variant="ghost" 
+                      onClick={navigateToNextMonth}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
             
-            {/* Calendar Grid */}
-            <div className="grid grid-cols-7 gap-1">
-              {/* Days of Week */}
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                <div key={day} className="text-muted-foreground text-sm text-center py-2">
-                  {day}
+            {isMobile ? (
+              // Mobile weekly view
+              <div className="space-y-4">
+                {/* Week day selector */}
+                <div className="grid grid-cols-7 gap-2">
+                  {getWeekDays().map((day, index) => {
+                    const dayName = format(day, 'E');
+                    const dayNumber = format(day, 'd');
+                    const isCurrentDay = isToday(day);
+                    const hasEvents = getGigsForDate(day).length > 0;
+                    
+                    return (
+                      <div 
+                        key={index}
+                        className={cn(
+                          "flex flex-col items-center",
+                          isCurrentDay && "text-primary font-bold",
+                          hasEvents && "relative"
+                        )}
+                      >
+                        <div className="text-xs text-muted-foreground mb-1">{dayName}</div>
+                        <div className={cn(
+                          "w-8 h-8 rounded-full flex items-center justify-center text-sm",
+                          isCurrentDay && "bg-primary text-white",
+                          hasEvents && !isCurrentDay && "border-2 border-primary"
+                        )}>
+                          {dayNumber}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-              
-              {/* Calendar Days */}
-              {calendarDays.map((day, index) => {
-                const dayGigs = getGigsForDate(day.date);
-                const hasGigs = dayGigs.length > 0;
                 
-                return (
-                  <div 
-                    key={index}
-                    className={cn(
-                      "calendar-day border rounded-md p-2 text-sm min-h-[80px]",
-                      !day.currentMonth && "text-muted-foreground/40",
-                      hasGigs && day.currentMonth && "has-event",
-                      hasGigs && day.currentMonth && "border-primary"
-                    )}
-                  >
-                    <div className="font-medium">{day.day}</div>
-                    {hasGigs && day.currentMonth && (
-                      <div className="mt-1 space-y-1">
-                        {dayGigs.slice(0, 2).map((gig) => (
-                          <Link key={gig.id} href={`/gigs/${gig.id}`}>
-                            <div className="text-xs bg-primary text-primary-foreground rounded px-1 py-0.5 truncate cursor-pointer">
-                              {gig.venueName}
-                            </div>
-                          </Link>
-                        ))}
-                        {dayGigs.length > 2 && (
-                          <Badge className="text-[10px] mt-1" variant="outline">
-                            +{dayGigs.length - 2} more
-                          </Badge>
+                {/* Daily events */}
+                <div className="space-y-3 mt-4">
+                  {getWeekDays().map((day, index) => {
+                    const dayGigs = getGigsForDate(day);
+                    if (dayGigs.length === 0) return null;
+                    
+                    const dayName = format(day, 'EEEE');
+                    const dayDate = format(day, 'MMM d');
+                    
+                    return (
+                      <div key={index} className="border rounded-md overflow-hidden">
+                        <div className="bg-muted px-3 py-2 font-medium text-sm">
+                          {dayName}, {dayDate}
+                        </div>
+                        <div className="p-3 space-y-2">
+                          {dayGigs.map((gig) => (
+                            <Link key={gig.id} href={`/gigs/${gig.id}`}>
+                              <div className="bg-primary/10 rounded-md p-2 text-sm">
+                                <div className="flex items-center">
+                                  <Music className="h-4 w-4 mr-2 text-primary" />
+                                  <span className="font-medium">{gig.title}</span>
+                                </div>
+                                <div className="ml-6 text-xs text-muted-foreground mt-1 flex flex-col">
+                                  <span>{gig.venueName}</span>
+                                  {gig.time && <span>{gig.time}</span>}
+                                </div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  
+                  {/* If no events this week */}
+                  {getWeekDays().flatMap(day => getGigsForDate(day)).length === 0 && (
+                    <div className="text-center py-10 text-muted-foreground">
+                      <Music className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                      <p>No gigs scheduled this week</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              // Desktop monthly view
+              <div>
+                {/* Calendar Grid */}
+                <div className="grid grid-cols-7 gap-1">
+                  {/* Days of Week */}
+                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+                    <div key={day} className="text-muted-foreground text-sm text-center py-2">
+                      {day}
+                    </div>
+                  ))}
+                  
+                  {/* Calendar Days */}
+                  {calendarDays.map((day, index) => {
+                    const dayGigs = getGigsForDate(day.date);
+                    const hasGigs = dayGigs.length > 0;
+                    
+                    return (
+                      <div 
+                        key={index}
+                        className={cn(
+                          "calendar-day border rounded-md p-2 text-sm min-h-[80px]",
+                          !day.currentMonth && "text-muted-foreground/40",
+                          hasGigs && day.currentMonth && "has-event",
+                          hasGigs && day.currentMonth && "border-primary"
+                        )}
+                      >
+                        <div className="font-medium">{day.day}</div>
+                        {hasGigs && day.currentMonth && (
+                          <div className="mt-1 space-y-1">
+                            {dayGigs.slice(0, 2).map((gig) => (
+                              <Link key={gig.id} href={`/gigs/${gig.id}`}>
+                                <div className="text-xs bg-primary text-primary-foreground rounded px-1 py-0.5 truncate cursor-pointer">
+                                  {gig.venueName}
+                                </div>
+                              </Link>
+                            ))}
+                            {dayGigs.length > 2 && (
+                              <Badge className="text-[10px] mt-1" variant="outline">
+                                +{dayGigs.length - 2} more
+                              </Badge>
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </CardContent>
