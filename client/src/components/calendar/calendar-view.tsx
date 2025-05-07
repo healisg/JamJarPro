@@ -5,7 +5,8 @@ import {
   ChevronRight, 
   Music, 
   Calendar as CalendarIcon, 
-  AlertCircle
+  AlertCircle,
+  Plus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { Link } from 'wouter';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameMonth, isToday, isSameDay } from 'date-fns';
+import GigForm from '@/components/gig-form';
 
 // Type for a calendar gig event
 type GigEvent = {
@@ -25,6 +27,8 @@ type GigEvent = {
 
 export default function CalendarView() {
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [gigFormOpen, setGigFormOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   // Get all gigs
   const { data: gigs = [], isLoading } = useQuery({
@@ -160,12 +164,21 @@ export default function CalendarView() {
                   <div 
                     key={i}
                     className={`min-h-24 p-1 border rounded-sm ${
-                      isCurrentMonth ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500'
+                      isCurrentMonth ? 'bg-white dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/80' : 'bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500'
                     } ${
                       isCurrentDay ? 'border-primary' : 'border-gray-200 dark:border-gray-800'
                     }`}
+                    onClick={() => {
+                      if (isCurrentMonth) {
+                        setSelectedDate(day);
+                        setGigFormOpen(true);
+                      }
+                    }}
                   >
-                    <div className="text-right mb-1">
+                    <div className="text-right mb-1 flex justify-between items-center">
+                      <span className={`text-xs ${isCurrentMonth ? 'opacity-50' : 'opacity-30'}`}>
+                        {dayEvents.length > 0 ? `${dayEvents.length} gig${dayEvents.length > 1 ? 's' : ''}` : ''}
+                      </span>
                       <span className={`text-sm ${isCurrentDay ? 'bg-primary text-white rounded-full w-6 h-6 inline-block text-center' : ''}`}>
                         {format(day, 'd')}
                       </span>
@@ -174,7 +187,7 @@ export default function CalendarView() {
                     <div className="space-y-1">
                       {dayEvents.length > 0 ? (
                         dayEvents.map((event) => (
-                          <Link key={event.id} href={`/gigs/${event.id}`}>
+                          <Link key={event.id} href={`/gigs/${event.id}`} onClick={(e) => e.stopPropagation()}>
                             <div 
                               className={`text-xs p-1 rounded cursor-pointer border ${getStatusColor(event.status)}`}
                             >
@@ -191,7 +204,12 @@ export default function CalendarView() {
                           </Link>
                         ))
                       ) : (
-                        isCurrentMonth && <div className="h-4"></div>
+                        isCurrentMonth && 
+                        <div className="h-12 flex items-center justify-center">
+                          {isCurrentMonth && 
+                            <Plus className="h-4 w-4 text-gray-300 dark:text-gray-600" />
+                          }
+                        </div>
                       )}
                     </div>
                   </div>
@@ -222,5 +240,18 @@ export default function CalendarView() {
         </div>
       </CardContent>
     </Card>
+    
+    {/* Add Gig Form with selected date */}
+    {selectedDate && (
+      <GigForm 
+        open={gigFormOpen} 
+        onOpenChange={setGigFormOpen}
+        defaultValues={{
+          date: selectedDate,
+          status: "pending" as const,
+          paymentStatus: "not_paid" as const,
+        }}
+      />
+    )}
   );
 }
