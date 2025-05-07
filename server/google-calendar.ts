@@ -37,10 +37,12 @@ const oauth2Client = new OAuth2Client(
   REDIRECT_URI
 );
 
-// Calendar API scopes
+// Calendar API scopes and People API for user profile
 const SCOPES = [
   'https://www.googleapis.com/auth/calendar',
-  'https://www.googleapis.com/auth/calendar.events'
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile'
 ];
 
 /**
@@ -65,14 +67,32 @@ export async function setCredentialsFromCode(code: string): Promise<{
   oauth2Client.setCredentials(tokens);
   
   // Get user information
-  const people = google.people({ version: 'v1', auth: oauth2Client });
-  const userInfoResponse = await people.people.get({
-    resourceName: 'people/me',
-    personFields: 'names,emailAddresses',
-  });
+  let name = '';
+  let email = '';
   
-  const name = userInfoResponse.data.names?.[0]?.displayName || '';
-  const email = userInfoResponse.data.emailAddresses?.[0]?.value || '';
+  try {
+    // Try to get user info from People API first
+    const people = google.people({ version: 'v1', auth: oauth2Client });
+    const userInfoResponse = await people.people.get({
+      resourceName: 'people/me',
+      personFields: 'names,emailAddresses',
+    });
+    
+    name = userInfoResponse.data.names?.[0]?.displayName || '';
+    email = userInfoResponse.data.emailAddresses?.[0]?.value || '';
+  } catch (peopleError) {
+    console.warn('Error getting user info from People API:', peopleError);
+    // Fallback to userinfo endpoint if People API fails
+    try {
+      const oauth2 = google.oauth2('v2');
+      const userInfo = await oauth2.userinfo.get({ auth: oauth2Client });
+      name = userInfo.data.name || '';
+      email = userInfo.data.email || '';
+    } catch (userinfoError) {
+      console.error('Error getting user info from userinfo endpoint:', userinfoError);
+      // Continue without user info
+    }
+  }
   
   return { 
     tokens,
