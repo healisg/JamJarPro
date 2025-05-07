@@ -16,7 +16,7 @@ import {
   Download
 } from 'lucide-react';
 import CalendarSync from '@/components/calendar/calendar-sync';
-import CalendarView from '@/components/calendar/calendar-view';
+import CalendarView from '@/components/calendar/calendar-view-new';
 import { useAuth } from '@/hooks/use-auth';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
