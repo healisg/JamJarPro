@@ -16,6 +16,7 @@ import {
   Download
 } from 'lucide-react';
 import CalendarSync from '@/components/calendar/calendar-sync';
+import CalendarView from '@/components/calendar/calendar-view';
 import { useAuth } from '@/hooks/use-auth';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -228,14 +229,31 @@ export default function CalendarPage() {
   };
   
   return (
-    <DashboardLayout title="Calendar Integration">
+    <DashboardLayout title="Calendar Management">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Calendar Sync Card - First Column */}
+        {/* Main Calendar Area - First and Second Columns */}
         <div className="md:col-span-2">
-          <CalendarSync />
+          <Tabs defaultValue="view" className="w-full">
+            <TabsList className="mb-4">
+              <TabsTrigger value="view" className="flex items-center gap-1">
+                <CalendarIcon className="h-4 w-4" /> Calendar View
+              </TabsTrigger>
+              <TabsTrigger value="sync" className="flex items-center gap-1">
+                <RefreshCw className="h-4 w-4" /> Import/Export
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="view">
+              <CalendarView />
+            </TabsContent>
+            
+            <TabsContent value="sync">
+              <CalendarSync />
+            </TabsContent>
+          </Tabs>
         </div>
         
-        {/* Integrations - Second Column */}
+        {/* Integrations - Third Column */}
         <div className="space-y-4">
           <Card>
             <CardHeader>
