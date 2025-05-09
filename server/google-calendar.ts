@@ -6,12 +6,19 @@ import { storage } from './storage';
 // Determine the correct redirect URI for Google OAuth
 let REDIRECT_URI = 'http://localhost:5000/api/calendar/google/callback';
 
-// Use custom domain primarily, fall back to Replit domain if not available
+// TEMPORARY OVERRIDE: Force use of Replit domain while custom domain is being set up
+if (process.env.REPLIT_DOMAINS) {
+  REDIRECT_URI = `https://${process.env.REPLIT_DOMAINS}/api/calendar/google/callback`;
+}
+
+// Comment out custom domain temporarily
+/*
 if (process.env.CUSTOM_DOMAIN) {
   REDIRECT_URI = `https://${process.env.CUSTOM_DOMAIN}/api/calendar/google/callback`;
 } else if (process.env.REPLIT_DOMAINS) {
   REDIRECT_URI = `https://${process.env.REPLIT_DOMAINS}/api/calendar/google/callback`;
 }
+*/
 
 // Print all environment information for debugging
 console.log('=== Google OAuth Debug Information ===');
