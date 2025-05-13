@@ -7,11 +7,12 @@ interface TimeConflictResult {
 }
 
 /**
- * Checks if a gig date conflicts with existing gigs.
+ * Checks if a gig date and time conflicts with existing gigs.
  * 
- * Per requirements, users are not allowed to book multiple gigs on the same day,
- * regardless of time difference. We still check for time proximity conflicts
- * for informational warnings.
+ * Per requirements:
+ * 1. Users cannot book gigs at the exact same date AND time (hard conflict - not allowed)
+ * 2. Users can book multiple gigs on the same day as long as they're not at the same time
+ * 3. For gigs within 2 hours of each other, give a warning (soft conflict - allowed but warned)
  * 
  * @param userId The user ID to check gigs for
  * @param date The date of the new gig
@@ -26,7 +27,7 @@ export async function checkTimeConflict(
   time: string | null,
   bufferHours: number = 2,
   gigId?: number
-): Promise<TimeConflictResult & { hasSameDayConflict: boolean }> {
+): Promise<TimeConflictResult & { hasSameDayConflict: boolean; hasExactTimeConflict: boolean }> {
   // Get all gigs for this user
   const userGigs = await storage.getGigsByUserId(userId);
   
@@ -50,6 +51,7 @@ export async function checkTimeConflict(
   
   // Arrays for conflicting gigs
   let sameDayConflicts: typeof userGigs = [];
+  let exactTimeConflicts: typeof userGigs = [];
   let timeProximityConflicts: typeof userGigs = [];
   
   // Check for conflicts
@@ -74,6 +76,16 @@ export async function checkTimeConflict(
     // Check for same-day conflict
     if (gigDateOnly.getTime() === newGigDateOnly.getTime()) {
       sameDayConflicts.push(gig);
+      
+      // Check for exact time conflict if both have times
+      if (time && gig.time) {
+        const [gigHours, gigMinutes] = gig.time.split(':').map(Number);
+        const [newHours, newMinutes] = time.split(':').map(Number);
+        
+        if (gigHours === newHours && gigMinutes === newMinutes) {
+          exactTimeConflicts.push(gig);
+        }
+      }
     }
     
     // If time is specified, check for time proximity conflict
@@ -93,7 +105,10 @@ export async function checkTimeConflict(
     hasConflict: timeProximityConflicts.length > 0,
     conflictingGigs: timeProximityConflicts,
     
-    // Same-day conflicts (for blocking)
-    hasSameDayConflict: sameDayConflicts.length > 0
+    // Only for informational purposes now
+    hasSameDayConflict: sameDayConflicts.length > 0,
+    
+    // Hard conflict - block booking if true
+    hasExactTimeConflict: exactTimeConflicts.length > 0
   };
 }

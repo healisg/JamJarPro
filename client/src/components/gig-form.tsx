@@ -70,6 +70,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
     hasConflict: boolean;
     conflictingGigs: any[];
     hasSameDayConflict: boolean;
+    hasExactTimeConflict: boolean;
   } | null>(null);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   
@@ -154,17 +155,17 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
 
   // Handle form submission
   const onSubmit = (data: GigFormValues) => {
-    // Block submission if there's a same-day conflict
-    if (timeConflicts?.hasSameDayConflict) {
+    // Block submission if there's an exact time conflict
+    if (timeConflicts?.hasExactTimeConflict) {
       toast({
         title: "Booking Not Allowed",
-        description: "You already have a gig scheduled on this day. Please choose a different date.",
+        description: "You already have a gig scheduled at this exact time. Please choose a different time.",
         variant: "destructive",
       });
       return;
     }
     
-    // Proceed with saving if there's no same-day conflict
+    // Proceed with saving if there's no exact time conflict
     // Time proximity warnings are just informational
     mutation.mutate(data);
   };
@@ -282,30 +283,36 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                   </Popover>
                   <FormMessage />
                   
-                  {/* Same Day Conflict Alert - Blocking Error */}
-                  {timeConflicts?.hasSameDayConflict && (
+                  {/* Exact Time Conflict Alert - Blocking Error */}
+                  {timeConflicts?.hasExactTimeConflict && (
                     <Alert className="mt-2 border-red-500 bg-red-50 dark:bg-red-950/30 text-red-900 dark:text-red-200">
                       <AlertCircle className="h-4 w-4 text-red-600" />
                       <AlertTitle>Booking Not Allowed</AlertTitle>
                       <AlertDescription className="space-y-2">
                         <p>
-                          You already have a gig scheduled on this day. 
-                          Booking multiple gigs on the same day is not allowed.
+                          You already have a gig scheduled at this exact date and time.
+                          Booking multiple gigs at the same time is not allowed.
                         </p>
                         
                         {timeConflicts.conflictingGigs.length > 0 && (
                           <div className="text-xs">
-                            <div className="font-medium mb-1">Existing gig on this day:</div>
+                            <div className="font-medium mb-1">Existing gig at this time:</div>
                             <ul className="list-disc pl-4 space-y-1">
                               {timeConflicts.conflictingGigs
                                 .filter((gig: any) => {
+                                  // Filter for exact time conflicts
+                                  if (!gig.time) return false;
+                                  const gigTime = gig.time;
+                                  const selectedTime = format(field.value, "HH:mm");
                                   const gigDate = new Date(gig.date);
                                   const selectedDate = field.value;
-                                  return gigDate.toDateString() === selectedDate.toDateString();
+                                  
+                                  return gigTime === selectedTime && 
+                                         gigDate.toDateString() === selectedDate.toDateString();
                                 })
                                 .map((gig: any) => (
                                   <li key={gig.id}>
-                                    {gig.title} at {gig.venueName} ({gig.time ? `${gig.time}` : 'Time not set'})
+                                    {gig.title} at {gig.venueName} ({gig.time})
                                   </li>
                                 ))
                               }
@@ -314,14 +321,14 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                         )}
                         
                         <p className="text-xs mt-2">
-                          Please select a different date to continue.
+                          Please select a different time to continue.
                         </p>
                       </AlertDescription>
                     </Alert>
                   )}
                   
-                  {/* Time Conflict Alert - Warning Only */}
-                  {timeConflicts?.hasConflict && !timeConflicts.hasSameDayConflict && (
+                  {/* Time Proximity Conflict Alert - Warning Only */}
+                  {timeConflicts?.hasConflict && !timeConflicts.hasExactTimeConflict && (
                     <Alert className="mt-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
                       <AlertCircle className="h-4 w-4" />
                       <AlertTitle>Travel Time Warning</AlertTitle>
@@ -333,7 +340,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                         
                         {timeConflicts.conflictingGigs.length > 0 && (
                           <div className="text-xs">
-                            <div className="font-medium mb-1">Conflicting gigs:</div>
+                            <div className="font-medium mb-1">Nearby gigs (within 2 hours):</div>
                             <ul className="list-disc pl-4 space-y-1">
                               {timeConflicts.conflictingGigs.map((gig: any) => (
                                 <li key={gig.id}>
@@ -525,7 +532,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               </Button>
               <Button 
                 type="submit" 
-                disabled={mutation.isPending || timeConflicts?.hasSameDayConflict === true}
+                disabled={mutation.isPending || timeConflicts?.hasExactTimeConflict === true}
               >
                 {mutation.isPending ? "Saving..." : isEditing ? "Update Gig" : "Add Gig"}
               </Button>
