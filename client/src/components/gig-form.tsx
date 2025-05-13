@@ -69,6 +69,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
+    hasSameDayConflict: boolean;
   } | null>(null);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   
@@ -153,8 +154,18 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
 
   // Handle form submission
   const onSubmit = (data: GigFormValues) => {
-    // Always proceed with saving, even if there are conflicts
-    // The warning is just informational
+    // Block submission if there's a same-day conflict
+    if (timeConflicts?.hasSameDayConflict) {
+      toast({
+        title: "Booking Not Allowed",
+        description: "You already have a gig scheduled on this day. Please choose a different date.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Proceed with saving if there's no same-day conflict
+    // Time proximity warnings are just informational
     mutation.mutate(data);
   };
 
@@ -271,8 +282,46 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                   </Popover>
                   <FormMessage />
                   
-                  {/* Time Conflict Alert */}
-                  {timeConflicts?.hasConflict && (
+                  {/* Same Day Conflict Alert - Blocking Error */}
+                  {timeConflicts?.hasSameDayConflict && (
+                    <Alert className="mt-2 border-red-500 bg-red-50 dark:bg-red-950/30 text-red-900 dark:text-red-200">
+                      <AlertCircle className="h-4 w-4 text-red-600" />
+                      <AlertTitle>Booking Not Allowed</AlertTitle>
+                      <AlertDescription className="space-y-2">
+                        <p>
+                          You already have a gig scheduled on this day. 
+                          Booking multiple gigs on the same day is not allowed.
+                        </p>
+                        
+                        {timeConflicts.conflictingGigs.length > 0 && (
+                          <div className="text-xs">
+                            <div className="font-medium mb-1">Existing gig on this day:</div>
+                            <ul className="list-disc pl-4 space-y-1">
+                              {timeConflicts.conflictingGigs
+                                .filter((gig: any) => {
+                                  const gigDate = new Date(gig.date);
+                                  const selectedDate = field.value;
+                                  return gigDate.toDateString() === selectedDate.toDateString();
+                                })
+                                .map((gig: any) => (
+                                  <li key={gig.id}>
+                                    {gig.title} at {gig.venueName} ({gig.time ? `${gig.time}` : 'Time not set'})
+                                  </li>
+                                ))
+                              }
+                            </ul>
+                          </div>
+                        )}
+                        
+                        <p className="text-xs mt-2">
+                          Please select a different date to continue.
+                        </p>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  
+                  {/* Time Conflict Alert - Warning Only */}
+                  {timeConflicts?.hasConflict && !timeConflicts.hasSameDayConflict && (
                     <Alert className="mt-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
                       <AlertCircle className="h-4 w-4" />
                       <AlertTitle>Travel Time Warning</AlertTitle>
@@ -474,7 +523,10 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={mutation.isPending}>
+              <Button 
+                type="submit" 
+                disabled={mutation.isPending || timeConflicts?.hasSameDayConflict === true}
+              >
                 {mutation.isPending ? "Saving..." : isEditing ? "Update Gig" : "Add Gig"}
               </Button>
             </div>
