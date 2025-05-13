@@ -74,12 +74,12 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   } | null>(null);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   
-  // Check for conflicts on initial load if date is provided
-  React.useEffect(() => {
-    if (open && defaultValues?.date) {
-      checkTimeConflicts(defaultValues.date);
-    }
-  }, [open]);
+  // Get today's date for default value
+  const getTodayAtNoon = () => {
+    const today = new Date();
+    today.setHours(12, 0, 0, 0); // Set default time to noon
+    return today;
+  };
 
   // Initialize the form
   const form = useForm<GigFormValues>({
@@ -90,12 +90,23 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       address: "",
       city: "",
       country: "",
+      date: getTodayAtNoon(), // Use today as default date for new gigs
       status: "pending",
       amount: 0,
       paymentStatus: "not_paid",
       notes: "",
     },
   });
+  
+  // Check for conflicts when the form opens
+  React.useEffect(() => {
+    if (open) {
+      const date = form.getValues('date');
+      if (date) {
+        checkTimeConflicts(date);
+      }
+    }
+  }, [open]);
 
   // Check for time conflicts when date or time changes
   const checkTimeConflicts = async (date: Date) => {
