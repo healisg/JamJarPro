@@ -191,6 +191,9 @@ export default function Gigs() {
                 <TabsTrigger value="past" className="flex-1 sm:flex-none">
                   Past Gigs ({filteredGigs.past.length})
                 </TabsTrigger>
+                <TabsTrigger value="calendar" className="flex-1 sm:flex-none">
+                  Calendar View
+                </TabsTrigger>
               </TabsList>
             </div>
 

@@ -7,14 +7,16 @@ interface TimeConflictResult {
 }
 
 /**
- * Checks if a gig date and time conflicts with existing gigs
- * A conflict is defined as a gig occurring within the buffer time (in hours)
- * before or after another gig.
+ * Checks if a gig date conflicts with existing gigs.
+ * 
+ * Per requirements, users are not allowed to book multiple gigs on the same day,
+ * regardless of time difference. We still check for time proximity conflicts
+ * for informational warnings.
  * 
  * @param userId The user ID to check gigs for
  * @param date The date of the new gig
  * @param time The time of the new gig (in HH:MM format)
- * @param bufferHours The number of hours to consider as a conflict (default: 2)
+ * @param bufferHours The number of hours to consider as a soft conflict (default: 2)
  * @param gigId Optional: ID of the gig being updated (to exclude from conflict check)
  * @returns Object containing conflict status and any conflicting gigs
  */
@@ -24,7 +26,7 @@ export async function checkTimeConflict(
   time: string | null,
   bufferHours: number = 2,
   gigId?: number
-): Promise<TimeConflictResult> {
+): Promise<TimeConflictResult & { hasSameDayConflict: boolean }> {
   // Get all gigs for this user
   const userGigs = await storage.getGigsByUserId(userId);
   
@@ -42,33 +44,56 @@ export async function checkTimeConflict(
   const earliestTime = new Date(newGigDate.getTime() - bufferTime);
   const latestTime = new Date(newGigDate.getTime() + bufferTime);
   
-  // Find conflicting gigs (excluding the gig being updated if provided)
-  const conflictingGigs = userGigs.filter(gig => {
+  // For same-day conflict check, create date-only versions (midnight)
+  const newGigDateOnly = new Date(date);
+  newGigDateOnly.setHours(0, 0, 0, 0);
+  
+  // Arrays for conflicting gigs
+  let sameDayConflicts: typeof userGigs = [];
+  let timeProximityConflicts: typeof userGigs = [];
+  
+  // Check for conflicts
+  userGigs.forEach(gig => {
     // Skip if it's the gig being updated
     if (gigId && gig.id === gigId) {
-      return false;
+      return;
     }
     
     // Skip canceled gigs as they don't create conflicts
     if (gig.status === 'cancelled') {
-      return false;
+      return;
     }
     
     // Convert gig date to Date object
     const gigDate = new Date(gig.date);
     
-    // If time is specified, add it to the date
+    // Create a date-only version for same-day comparison (midnight)
+    const gigDateOnly = new Date(gigDate);
+    gigDateOnly.setHours(0, 0, 0, 0);
+    
+    // Check for same-day conflict
+    if (gigDateOnly.getTime() === newGigDateOnly.getTime()) {
+      sameDayConflicts.push(gig);
+    }
+    
+    // If time is specified, check for time proximity conflict
     if (gig.time) {
       const [hours, minutes] = gig.time.split(':').map(Number);
       gigDate.setHours(hours || 0, minutes || 0, 0);
+      
+      // Check if the existing gig is within the buffer time range
+      if (gigDate >= earliestTime && gigDate <= latestTime) {
+        timeProximityConflicts.push(gig);
+      }
     }
-    
-    // Check if the existing gig is within the buffer time range
-    return gigDate >= earliestTime && gigDate <= latestTime;
   });
   
   return {
-    hasConflict: conflictingGigs.length > 0,
-    conflictingGigs
+    // Time proximity conflicts (for warning only)
+    hasConflict: timeProximityConflicts.length > 0,
+    conflictingGigs: timeProximityConflicts,
+    
+    // Same-day conflicts (for blocking)
+    hasSameDayConflict: sameDayConflicts.length > 0
   };
 }
