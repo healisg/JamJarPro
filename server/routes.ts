@@ -22,6 +22,7 @@ import {
   importEventsFromGoogleCalendar,
   verifyTokens
 } from "./google-calendar";
+import { checkTimeConflict } from "./utils/time-conflicts";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
