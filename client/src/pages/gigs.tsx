@@ -30,7 +30,6 @@ import { formatCurrency, formatDate, getStatusColor, getPaymentStatusColor } fro
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import CalendarView from "@/components/calendar/calendar-view";
 
 export default function Gigs() {
   const [isAddingGig, setIsAddingGig] = useState(false);
@@ -321,7 +320,6 @@ export default function Gigs() {
                     You don't have any past gigs in your history.
                   </p>
                 </div>
-              
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
@@ -404,11 +402,6 @@ export default function Gigs() {
                   </Table>
                 </div>
               )}
-            </TabsContent>
-            
-            {/* Calendar View Tab */}
-            <TabsContent value="calendar" className="p-4">
-              <CalendarView />
             </TabsContent>
           </Tabs>
         </CardContent>
