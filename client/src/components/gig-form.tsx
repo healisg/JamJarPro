@@ -302,8 +302,11 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                                 .filter((gig: any) => {
                                   // Filter for exact time conflicts
                                   if (!gig.time) return false;
+                                  
                                   const gigTime = gig.time;
+                                  // Format the selected time from the date field
                                   const selectedTime = format(field.value, "HH:mm");
+                                  
                                   const gigDate = new Date(gig.date);
                                   const selectedDate = field.value;
                                   
