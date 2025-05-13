@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -28,7 +28,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { CalendarIcon, Clock } from "lucide-react";
+import { CalendarIcon, Clock, AlertCircle } from "lucide-react";
+import { 
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 
 // Form schema for gig
 const formSchema = z.object({
@@ -61,6 +66,18 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!gigId;
+  const [timeConflicts, setTimeConflicts] = useState<{
+    hasConflict: boolean;
+    conflictingGigs: any[];
+  } | null>(null);
+  const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
+  
+  // Check for conflicts on initial load if date is provided
+  React.useEffect(() => {
+    if (open && defaultValues?.date) {
+      checkTimeConflicts(defaultValues.date);
+    }
+  }, [open]);
 
   // Initialize the form
   const form = useForm<GigFormValues>({
@@ -77,6 +94,32 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       notes: "",
     },
   });
+
+  // Check for time conflicts when date or time changes
+  const checkTimeConflicts = async (date: Date) => {
+    if (!date) return;
+    
+    setIsCheckingConflicts(true);
+    try {
+      // Format time as HH:MM
+      const timeValue = date ? format(date, "HH:mm") : null;
+      
+      const response = await apiRequest("POST", "/api/gigs/check-conflicts", {
+        date: date.toISOString(),
+        time: timeValue,
+        bufferHours: 2,
+        gigId: isEditing ? gigId : undefined
+      });
+      
+      const result = await response.json();
+      setTimeConflicts(result);
+    } catch (error) {
+      console.error("Error checking time conflicts:", error);
+      setTimeConflicts(null);
+    } finally {
+      setIsCheckingConflicts(false);
+    }
+  };
 
   // Create mutation for adding/updating gig
   const mutation = useMutation({
@@ -110,6 +153,8 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
 
   // Handle form submission
   const onSubmit = (data: GigFormValues) => {
+    // Always proceed with saving, even if there are conflicts
+    // The warning is just informational
     mutation.mutate(data);
   };
 
@@ -195,6 +240,8 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                             date.setHours(currentDate.getHours());
                             date.setMinutes(currentDate.getMinutes());
                             field.onChange(date);
+                            // Check for conflicts when date changes
+                            checkTimeConflicts(date);
                           }
                         }}
                         initialFocus
@@ -213,6 +260,8 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                                 newDate.setHours(hours);
                                 newDate.setMinutes(minutes);
                                 field.onChange(newDate);
+                                // Check for conflicts when time changes
+                                checkTimeConflicts(newDate);
                               }}
                             />
                           </div>
@@ -221,6 +270,39 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                     </PopoverContent>
                   </Popover>
                   <FormMessage />
+                  
+                  {/* Time Conflict Alert */}
+                  {timeConflicts?.hasConflict && (
+                    <Alert className="mt-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>Travel Time Warning</AlertTitle>
+                      <AlertDescription className="space-y-2">
+                        <p>
+                          Hi there, you should think about the travel time before booking this! 
+                          You have {timeConflicts.conflictingGigs.length} other gig(s) scheduled close to this time.
+                        </p>
+                        
+                        {timeConflicts.conflictingGigs.length > 0 && (
+                          <div className="text-xs">
+                            <div className="font-medium mb-1">Conflicting gigs:</div>
+                            <ul className="list-disc pl-4 space-y-1">
+                              {timeConflicts.conflictingGigs.map((gig: any) => (
+                                <li key={gig.id}>
+                                  {gig.title} at {gig.venueName} ({gig.time ? `${gig.time}` : 'Time not set'})
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  
+                  {isCheckingConflicts && (
+                    <div className="text-sm text-muted-foreground mt-2">
+                      Checking for scheduling conflicts...
+                    </div>
+                  )}
                 </FormItem>
               )}
             />

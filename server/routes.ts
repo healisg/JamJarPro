@@ -157,6 +157,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // API endpoint to check for time conflicts
+  app.post("/api/gigs/check-conflicts", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const { date, time, bufferHours, gigId } = req.body;
+      
+      if (!date) {
+        return res.status(400).json({ error: "Date is required" });
+      }
+      
+      // Convert date string to Date object
+      const dateObj = new Date(date);
+      
+      // Check for conflicts
+      const result = await checkTimeConflict(
+        req.user.id,
+        dateObj,
+        time || null,
+        bufferHours || 2,
+        gigId ? parseInt(gigId) : undefined
+      );
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error checking time conflicts:", error);
+      res.status(500).json({ error: error.message || "An error occurred" });
+    }
+  });
+
   app.post("/api/gigs", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
     
