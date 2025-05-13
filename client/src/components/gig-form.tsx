@@ -288,32 +288,39 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                       <AlertCircle className="h-4 w-4 text-red-600" />
                       <AlertTitle>Booking Not Allowed</AlertTitle>
                       <AlertDescription className="space-y-2">
-                        <p>
+                        <p className="font-medium">
                           You already have a gig scheduled on this day. 
-                          Booking multiple gigs on the same day is not allowed.
+                          Only one gig per day is allowed.
                         </p>
                         
-                        {timeConflicts.conflictingGigs.length > 0 && (
-                          <div className="text-xs">
-                            <div className="font-medium mb-1">Existing gig on this day:</div>
-                            <ul className="list-disc pl-4 space-y-1">
-                              {timeConflicts.conflictingGigs
+                        <div className="text-xs">
+                          <div className="font-medium mb-1">Existing gig on this day:</div>
+                          <ul className="list-disc pl-4 space-y-1">
+                            {timeConflicts.conflictingGigs.length > 0 ? (
+                              timeConflicts.conflictingGigs
                                 .filter((gig: any) => {
                                   const gigDate = new Date(gig.date);
+                                  const gigDateOnly = new Date(gigDate);
+                                  gigDateOnly.setHours(0, 0, 0, 0);
+                                  
                                   const selectedDate = field.value;
-                                  return gigDate.toDateString() === selectedDate.toDateString();
+                                  const selectedDateOnly = new Date(selectedDate);
+                                  selectedDateOnly.setHours(0, 0, 0, 0);
+                                  
+                                  return gigDateOnly.getTime() === selectedDateOnly.getTime();
                                 })
                                 .map((gig: any) => (
                                   <li key={gig.id}>
-                                    {gig.title} at {gig.venueName} ({gig.time ? `${gig.time}` : 'Time not set'})
+                                    {gig.title} at {gig.venueName} {gig.time ? `(${gig.time})` : ''}
                                   </li>
                                 ))
-                              }
-                            </ul>
-                          </div>
-                        )}
+                            ) : (
+                              <li>You have another gig booked on this day</li>
+                            )}
+                          </ul>
+                        </div>
                         
-                        <p className="text-xs mt-2">
+                        <p className="text-xs mt-2 font-medium">
                           Please select a different date to continue.
                         </p>
                       </AlertDescription>
