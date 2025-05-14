@@ -192,6 +192,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     try {
       const validatedData = insertGigSchema.parse(req.body);
+      
+      // Check for exact time conflicts before saving
+      if (validatedData.date) {
+        const dateObj = new Date(validatedData.date);
+        const timeValue = validatedData.time || null;
+        
+        const conflicts = await checkTimeConflict(
+          req.user.id,
+          dateObj,
+          timeValue,
+          2
+        );
+        
+        // Block creation if there's an exact time conflict
+        if (conflicts.hasExactTimeConflict) {
+          return res.status(409).json({ 
+            error: "Booking conflict", 
+            message: "You already have a gig booked at this exact date and time.",
+            conflicts
+          });
+        }
+      }
+      
+      // No conflicts, proceed with creating the gig
       const gig = await storage.createGig({ ...validatedData, userId: req.user.id });
       
       // Create activity entry
@@ -318,6 +342,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     try {
       const validatedData = insertGigSchema.parse(req.body);
+      
+      // Check for exact time conflicts before updating
+      if (validatedData.date) {
+        const dateObj = new Date(validatedData.date);
+        const timeValue = validatedData.time || null;
+        
+        const conflicts = await checkTimeConflict(
+          req.user.id,
+          dateObj,
+          timeValue,
+          2,
+          id // Exclude the current gig from conflict check
+        );
+        
+        // Block update if there's an exact time conflict
+        if (conflicts.hasExactTimeConflict) {
+          return res.status(409).json({ 
+            error: "Booking conflict", 
+            message: "You already have another gig booked at this exact date and time.",
+            conflicts
+          });
+        }
+      }
+      
+      // No conflicts, proceed with updating the gig
       const updatedGig = await storage.updateGig(id, validatedData);
       
       // Create activity entry
