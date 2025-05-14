@@ -160,14 +160,17 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
             // Update our form state to keep the dialog open
             onOpenChange(true);
             
-            // If the response includes conflicts data, update our state
-            if (errorData.conflicts) {
-              console.log("Setting time conflicts from server:", errorData.conflicts);
-              setTimeConflicts(errorData.conflicts);
-              
-              // Return without throwing to keep the form open
-              return null as any;
-            }
+            // Create a complete timeConflicts object with all required fields
+            // This will trigger the alert to display in the form
+            setTimeConflicts({
+              hasConflict: true,
+              hasExactTimeConflict: true, // This is what triggers the red alert
+              hasSameDayConflict: true,
+              conflictingGigs: errorData.conflicts?.conflictingGigs || []
+            });
+            
+            // Return without throwing to keep the form open
+            return null as any;
           }
           
           throw new Error(errorData.error || errorData.message || "An error occurred");
