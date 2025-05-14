@@ -117,6 +117,13 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       // Format time as HH:MM
       const timeValue = date ? format(date, "HH:mm") : null;
       
+      console.log("Checking conflicts for:", {
+        date: date.toISOString(),
+        time: timeValue,
+        isEditing,
+        gigId
+      });
+      
       const response = await apiRequest("POST", "/api/gigs/check-conflicts", {
         date: date.toISOString(),
         time: timeValue,
@@ -125,7 +132,18 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       });
       
       const result = await response.json();
-      setTimeConflicts(result);
+      console.log("Conflict check result:", result);
+      
+      // Make sure we enhance the result with all required fields if they're missing
+      const enhancedResult = {
+        hasConflict: result.hasConflict || false,
+        hasExactTimeConflict: result.hasExactTimeConflict || false,
+        hasSameDayConflict: result.hasSameDayConflict || false,
+        conflictingGigs: result.conflictingGigs || []
+      };
+      
+      setTimeConflicts(enhancedResult);
+      console.log("Updated timeConflicts state:", enhancedResult);
     } catch (error) {
       console.error("Error checking time conflicts:", error);
       setTimeConflicts(null);
@@ -150,6 +168,8 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           
           // If it's a booking conflict error (409), update our conflict state
           if (response.status === 409) {
+            console.log("409 Conflict response data:", errorData);
+            
             // Display a more obvious error notification
             toast({
               title: "Booking Not Allowed",
@@ -162,11 +182,21 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
             
             // Create a complete timeConflicts object with all required fields
             // This will trigger the alert to display in the form
-            setTimeConflicts({
+            const conflictsData = {
               hasConflict: true,
               hasExactTimeConflict: true, // This is what triggers the red alert
               hasSameDayConflict: true,
               conflictingGigs: errorData.conflicts?.conflictingGigs || []
+            };
+            
+            console.log("Setting timeConflicts from 409 response:", conflictsData);
+            setTimeConflicts(conflictsData);
+            
+            // Show an additional alert with more details
+            toast({
+              title: "Scheduling Conflict",
+              description: "Please modify the date or time to avoid conflict with existing gigs.",
+              variant: "destructive",
             });
             
             // Return without throwing to keep the form open
