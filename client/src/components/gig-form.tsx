@@ -150,19 +150,24 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           
           // If it's a booking conflict error (409), update our conflict state
           if (response.status === 409) {
-            // Show toast immediately for better user feedback
+            // Display a more obvious error notification
             toast({
-              title: "Booking Conflict",
-              description: errorData.message || "You already have a gig scheduled at this time.",
+              title: "Booking Not Allowed",
+              description: "You already have a gig scheduled at this exact date and time.",
               variant: "destructive",
             });
             
+            // Update our form state to keep the dialog open
+            onOpenChange(true);
+            
             // If the response includes conflicts data, update our state
             if (errorData.conflicts) {
+              console.log("Setting time conflicts from server:", errorData.conflicts);
               setTimeConflicts(errorData.conflicts);
+              
+              // Return without throwing to keep the form open
+              return null as any;
             }
-            
-            throw new Error(errorData.message || "Booking conflict detected");
           }
           
           throw new Error(errorData.error || errorData.message || "An error occurred");
@@ -171,11 +176,14 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         return response.json();
       } catch (error: any) {
         console.error("Mutation error:", error);
+        // Keep the form open in case of errors
+        onOpenChange(true);
         // Rethrow for the mutation to handle
         throw error;
       }
     },
     onSuccess: () => {
+      // Only close the form and show success message on successful submission
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/financial"] });
@@ -185,16 +193,25 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         description: isEditing ? "The gig has been updated successfully." : "The gig has been added successfully.",
       });
       
+      // Reset form and close dialog
       form.reset();
       onOpenChange(false);
     },
     onError: (error: any) => {
-      // Error message is already set by the mutationFn
-      toast({
-        title: "Booking Error",
-        description: error.message || "An error occurred. Please try again.",
-        variant: "destructive",
-      });
+      console.log("Mutation onError handler called:", error);
+      
+      // If we haven't already shown a toast in the mutationFn,
+      // show a generic error message
+      if (!error.message?.includes("Booking conflict")) {
+        toast({
+          title: "Booking Error",
+          description: error.message || "An error occurred. Please try again.",
+          variant: "destructive",
+        });
+      }
+      
+      // Keep the form open
+      onOpenChange(true);
     },
   });
 
