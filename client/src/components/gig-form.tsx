@@ -139,8 +139,28 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
     mutationFn: async (data: GigFormValues) => {
       const url = isEditing ? `/api/gigs/${gigId}` : "/api/gigs";
       const method = isEditing ? "PUT" : "POST";
-      const response = await apiRequest(method, url, data);
-      return response.json();
+      
+      try {
+        const response = await apiRequest(method, url, data);
+        
+        // If the response is not ok, handle the error
+        if (!response.ok) {
+          const errorData = await response.json();
+          
+          // If it's a booking conflict error (409), update our conflict state
+          if (response.status === 409 && errorData.conflicts) {
+            setTimeConflicts(errorData.conflicts);
+            throw new Error(errorData.message || "Booking conflict detected");
+          }
+          
+          throw new Error(errorData.error || errorData.message || "An error occurred");
+        }
+        
+        return response.json();
+      } catch (error: any) {
+        // Rethrow for the mutation to handle
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
@@ -155,9 +175,10 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       form.reset();
       onOpenChange(false);
     },
-    onError: (error) => {
+    onError: (error: any) => {
+      // Error message is already set by the mutationFn
       toast({
-        title: "Error",
+        title: "Booking Error",
         description: error.message || "An error occurred. Please try again.",
         variant: "destructive",
       });
