@@ -210,7 +210,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(409).json({ 
             error: "Booking conflict", 
             message: "You already have a gig booked at this exact date and time.",
-            conflicts
+            conflicts: {
+              hasConflict: true,
+              hasExactTimeConflict: true,
+              hasSameDayConflict: true,
+              conflictingGigs: conflicts.conflictingGigs
+            }
           });
         }
       }
@@ -361,7 +366,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(409).json({ 
             error: "Booking conflict", 
             message: "You already have another gig booked at this exact date and time.",
-            conflicts
+            conflicts: {
+              hasConflict: true,
+              hasExactTimeConflict: true,
+              hasSameDayConflict: true,
+              conflictingGigs: conflicts.conflictingGigs
+            }
           });
         }
       }
