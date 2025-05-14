@@ -146,10 +146,22 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         // If the response is not ok, handle the error
         if (!response.ok) {
           const errorData = await response.json();
+          console.log("Error response:", response.status, errorData);
           
           // If it's a booking conflict error (409), update our conflict state
-          if (response.status === 409 && errorData.conflicts) {
-            setTimeConflicts(errorData.conflicts);
+          if (response.status === 409) {
+            // Show toast immediately for better user feedback
+            toast({
+              title: "Booking Conflict",
+              description: errorData.message || "You already have a gig scheduled at this time.",
+              variant: "destructive",
+            });
+            
+            // If the response includes conflicts data, update our state
+            if (errorData.conflicts) {
+              setTimeConflicts(errorData.conflicts);
+            }
+            
             throw new Error(errorData.message || "Booking conflict detected");
           }
           
@@ -158,6 +170,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         
         return response.json();
       } catch (error: any) {
+        console.error("Mutation error:", error);
         // Rethrow for the mutation to handle
         throw error;
       }
