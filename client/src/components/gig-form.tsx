@@ -66,6 +66,8 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!gigId;
+  const [showBookingErrorAlert, setShowBookingErrorAlert] = useState(false);
+  const [conflictingGigsList, setConflictingGigsList] = useState<any[]>([]);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -170,9 +172,11 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       
       const conflictCheck = await response.json();
       
+      console.log("PRE-SUBMISSION CHECK RESULT:", conflictCheck);
+      
       // If there's an exact time conflict, don't even try to submit to the API
       if (conflictCheck.hasExactTimeConflict) {
-        console.log("Pre-submission conflict check found exact time conflict:", conflictCheck);
+        console.log("PRE-SUBMISSION CONFLICT DETECTED!");
         
         // Create a complete timeConflicts object
         const conflictsData = {
@@ -182,10 +186,14 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           conflictingGigs: conflictCheck.conflictingGigs || []
         };
         
+        // Set conflicting gigs list for our explicit error UI
+        setConflictingGigsList(conflictCheck.conflictingGigs || []);
+        setShowBookingErrorAlert(true);
+        
         // Update conflict state to trigger UI alert
         setTimeConflicts(conflictsData);
         
-        // Show notification
+        // Show notification toast
         toast({
           title: "Booking Not Allowed",
           description: "You already have a gig scheduled at this exact date and time.",
@@ -194,6 +202,8 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         
         // Return early without submitting to API
         return null;
+      } else {
+        console.log("No exact conflict detected in pre-submission check");
       }
       
       // If no exact conflict, proceed with normal submission
@@ -207,12 +217,33 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         console.log("Error response from API:", submitResponse.status, errorData);
         
         if (submitResponse.status === 409) {
+          console.log("SERVER DETECTED A CONFLICT:", errorData);
+          
           // Server also detected a conflict
           toast({
             title: "Booking Not Allowed",
             description: "You already have a gig scheduled at this exact date and time.",
             variant: "destructive",
           });
+          
+          // Handle error from server
+          setShowBookingErrorAlert(true);
+          
+          // Try to extract conflicting gigs from response
+          if (errorData.conflicts?.conflictingGigs?.length) {
+            setConflictingGigsList(errorData.conflicts.conflictingGigs);
+          } else {
+            // Fallback to show at least one item in the list
+            setConflictingGigsList([{
+              id: "conflict",
+              title: "Existing Gig",
+              venueName: "Same time slot",
+              time: format(new Date(data.date), "HH:mm")
+            }]);
+          }
+          
+          // Keep the form open
+          onOpenChange(true);
           
           const serverConflictData = {
             hasConflict: true,
@@ -393,46 +424,31 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                   <FormMessage />
                   
                   {/* Exact Time Conflict Alert - Blocking Error */}
-                  {timeConflicts?.hasExactTimeConflict && (
-                    <Alert className="mt-2 border-red-500 bg-red-50 dark:bg-red-950/30 text-red-900 dark:text-red-200">
-                      <AlertCircle className="h-4 w-4 text-red-600" />
-                      <AlertTitle>Booking Not Allowed</AlertTitle>
+                  {(timeConflicts?.hasExactTimeConflict || showBookingErrorAlert) && (
+                    <Alert className="mt-2 border-2 border-red-600 bg-red-100 dark:bg-red-950/30 text-red-900 dark:text-red-200">
+                      <AlertCircle className="h-5 w-5 text-red-600" />
+                      <AlertTitle className="text-lg font-bold">BOOKING ERROR</AlertTitle>
                       <AlertDescription className="space-y-2">
-                        <p>
+                        <p className="font-semibold text-red-700">
                           You already have a gig scheduled at this exact date and time.
                           Booking multiple gigs at the same time is not allowed.
                         </p>
                         
-                        {timeConflicts.conflictingGigs.length > 0 && (
-                          <div className="text-xs">
-                            <div className="font-medium mb-1">Existing gig at this time:</div>
-                            <ul className="list-disc pl-4 space-y-1">
-                              {timeConflicts.conflictingGigs
-                                .filter((gig: any) => {
-                                  // Filter for exact time conflicts
-                                  if (!gig.time) return false;
-                                  
-                                  const gigTime = gig.time;
-                                  // Format the selected time from the date field
-                                  const selectedTime = format(field.value, "HH:mm");
-                                  
-                                  const gigDate = new Date(gig.date);
-                                  const selectedDate = field.value;
-                                  
-                                  return gigTime === selectedTime && 
-                                         gigDate.toDateString() === selectedDate.toDateString();
-                                })
-                                .map((gig: any) => (
-                                  <li key={gig.id}>
-                                    {gig.title} at {gig.venueName} ({gig.time})
-                                  </li>
-                                ))
-                              }
-                            </ul>
-                          </div>
-                        )}
+                        <div className="text-sm mt-3">
+                          <div className="font-medium mb-1">Existing gig(s) at this time:</div>
+                          <ul className="list-disc pl-4 space-y-1">
+                            {(timeConflicts?.conflictingGigs || conflictingGigsList).map((gig: any) => (
+                              <li key={gig.id || Math.random()}>
+                                {gig.title} at {gig.venueName} ({gig.time || "same time"})
+                              </li>
+                            ))}
+                            {!timeConflicts?.conflictingGigs?.length && !conflictingGigsList.length && (
+                              <li>Another gig is already scheduled for this time slot</li>
+                            )}
+                          </ul>
+                        </div>
                         
-                        <p className="text-xs mt-2">
+                        <p className="text-sm mt-2 font-medium text-red-700">
                           Please select a different time to continue.
                         </p>
                       </AlertDescription>
