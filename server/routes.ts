@@ -207,6 +207,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         // Block creation if there's an exact time conflict
         if (conflicts.hasExactTimeConflict) {
+          console.log("Exact time conflict detected, sending 409 response with:", {
+            hasExactTimeConflict: true,
+            conflictingGigs: conflicts.conflictingGigs
+          });
+          
           return res.status(409).json({ 
             error: "Booking conflict", 
             message: "You already have a gig booked at this exact date and time.",

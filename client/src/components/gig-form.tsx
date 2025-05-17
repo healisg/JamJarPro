@@ -155,93 +155,107 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   // Create mutation for adding/updating gig
   const mutation = useMutation({
     mutationFn: async (data: GigFormValues) => {
+      // Before even attempting to submit, check for conflicts
+      // This is a redundant check but ensures UI responsiveness
+      const date = new Date(data.date);
+      const time = format(date, "HH:mm");
+      
+      // Manually check for time conflicts before attempting API call
+      const response = await apiRequest("POST", "/api/gigs/check-conflicts", {
+        date: date.toISOString(),
+        time: time,
+        bufferHours: 2,
+        gigId: isEditing ? gigId : undefined
+      });
+      
+      const conflictCheck = await response.json();
+      
+      // If there's an exact time conflict, don't even try to submit to the API
+      if (conflictCheck.hasExactTimeConflict) {
+        console.log("Pre-submission conflict check found exact time conflict:", conflictCheck);
+        
+        // Create a complete timeConflicts object
+        const conflictsData = {
+          hasConflict: true,
+          hasExactTimeConflict: true,
+          hasSameDayConflict: true,
+          conflictingGigs: conflictCheck.conflictingGigs || []
+        };
+        
+        // Update conflict state to trigger UI alert
+        setTimeConflicts(conflictsData);
+        
+        // Show notification
+        toast({
+          title: "Booking Not Allowed",
+          description: "You already have a gig scheduled at this exact date and time.",
+          variant: "destructive",
+        });
+        
+        // Return early without submitting to API
+        return null;
+      }
+      
+      // If no exact conflict, proceed with normal submission
       const url = isEditing ? `/api/gigs/${gigId}` : "/api/gigs";
       const method = isEditing ? "PUT" : "POST";
       
-      try {
-        const response = await apiRequest(method, url, data);
+      const submitResponse = await apiRequest(method, url, data);
+      
+      if (!submitResponse.ok) {
+        const errorData = await submitResponse.json();
+        console.log("Error response from API:", submitResponse.status, errorData);
         
-        // If the response is not ok, handle the error
-        if (!response.ok) {
-          const errorData = await response.json();
-          console.log("Error response:", response.status, errorData);
+        if (submitResponse.status === 409) {
+          // Server also detected a conflict
+          toast({
+            title: "Booking Not Allowed",
+            description: "You already have a gig scheduled at this exact date and time.",
+            variant: "destructive",
+          });
           
-          // If it's a booking conflict error (409), update our conflict state
-          if (response.status === 409) {
-            console.log("409 Conflict response data:", errorData);
-            
-            // Display a more obvious error notification
-            toast({
-              title: "Booking Not Allowed",
-              description: "You already have a gig scheduled at this exact date and time.",
-              variant: "destructive",
-            });
-            
-            // Update our form state to keep the dialog open
-            onOpenChange(true);
-            
-            // Create a complete timeConflicts object with all required fields
-            // This will trigger the alert to display in the form
-            const conflictsData = {
-              hasConflict: true,
-              hasExactTimeConflict: true, // This is what triggers the red alert
-              hasSameDayConflict: true,
-              conflictingGigs: errorData.conflicts?.conflictingGigs || []
-            };
-            
-            console.log("Setting timeConflicts from 409 response:", conflictsData);
-            setTimeConflicts(conflictsData);
-            
-            // Show an additional alert with more details
-            toast({
-              title: "Scheduling Conflict",
-              description: "Please modify the date or time to avoid conflict with existing gigs.",
-              variant: "destructive",
-            });
-            
-            // Return without throwing to keep the form open
-            return null as any;
-          }
+          const serverConflictData = {
+            hasConflict: true,
+            hasExactTimeConflict: true,
+            hasSameDayConflict: true,
+            conflictingGigs: errorData.conflicts?.conflictingGigs || []
+          };
           
-          throw new Error(errorData.error || errorData.message || "An error occurred");
+          setTimeConflicts(serverConflictData);
+          
+          return null;
         }
         
-        return response.json();
-      } catch (error: any) {
-        console.error("Mutation error:", error);
-        // Keep the form open in case of errors
-        onOpenChange(true);
-        // Rethrow for the mutation to handle
-        throw error;
+        throw new Error(errorData.error || errorData.message || "An error occurred");
       }
+      
+      return submitResponse.json();
     },
-    onSuccess: () => {
-      // Only close the form and show success message on successful submission
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/financial"] });
-      
-      toast({
-        title: isEditing ? "Gig updated" : "Gig added",
-        description: isEditing ? "The gig has been updated successfully." : "The gig has been added successfully.",
-      });
-      
-      // Reset form and close dialog
-      form.reset();
-      onOpenChange(false);
+    onSuccess: (data) => {
+      // Only close form if we actually got data back (not null from conflicts)
+      if (data) {
+        queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/dashboard/financial"] });
+        
+        toast({
+          title: isEditing ? "Gig updated" : "Gig added",
+          description: isEditing ? "The gig has been updated successfully." : "The gig has been added successfully.",
+        });
+        
+        // Reset form and close dialog
+        form.reset();
+        onOpenChange(false);
+      }
     },
     onError: (error: any) => {
-      console.log("Mutation onError handler called:", error);
+      console.error("Mutation onError handler called:", error);
       
-      // If we haven't already shown a toast in the mutationFn,
-      // show a generic error message
-      if (!error.message?.includes("Booking conflict")) {
-        toast({
-          title: "Booking Error",
-          description: error.message || "An error occurred. Please try again.",
-          variant: "destructive",
-        });
-      }
+      toast({
+        title: "Booking Error",
+        description: error.message || "An error occurred. Please try again.",
+        variant: "destructive",
+      });
       
       // Keep the form open
       onOpenChange(true);
