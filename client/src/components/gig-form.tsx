@@ -66,6 +66,9 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!gigId;
+  const [showConflictAlert, setShowConflictAlert] = useState(false);
+  const [conflictingGigs, setConflictingGigs] = useState<any[]>([]);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -185,11 +188,11 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         };
         
         // Set up the conflict dialog
-        setConflictingGigsList(conflictCheck.conflictingGigs || []);
+        setConflictingGigs(conflictCheck.conflictingGigs || []);
         setSelectedDate(new Date(data.date));
         
         // Show the dialog
-        setShowConflictDialog(true);
+        setShowConflictAlert(true);
         
         // Update conflict state to trigger UI alert
         setTimeConflicts(conflictsData);
@@ -228,14 +231,16 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           });
           
           // Handle error from server
-          setShowConflictDialog(true);
+          setShowConflictAlert(true);
           
           // Try to extract conflicting gigs from response
           if (errorData.conflicts?.conflictingGigs?.length) {
-            setConflictingGigsList(errorData.conflicts.conflictingGigs);
+            setConflictingGigs(errorData.conflicts.conflictingGigs);
+          } else if (errorData.conflictingGigs?.length) {
+            setConflictingGigs(errorData.conflictingGigs);
           } else {
             // Fallback to show at least one item in the list
-            setConflictingGigsList([{
+            setConflictingGigs([{
               id: "conflict",
               title: "Existing Gig",
               venueName: "Same time slot",
