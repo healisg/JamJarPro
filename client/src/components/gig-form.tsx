@@ -443,12 +443,12 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                         <div className="text-sm mt-3">
                           <div className="font-medium mb-1">Existing gig(s) at this time:</div>
                           <ul className="list-disc pl-4 space-y-1">
-                            {(timeConflicts?.conflictingGigs || conflictingGigsList).map((gig: any) => (
+                            {(timeConflicts?.conflictingGigs || conflictingGigs).map((gig: any) => (
                               <li key={gig.id || Math.random()}>
                                 {gig.title} at {gig.venueName} ({gig.time || "same time"})
                               </li>
                             ))}
-                            {!timeConflicts?.conflictingGigs?.length && !conflictingGigsList.length && (
+                            {!timeConflicts?.conflictingGigs?.length && !conflictingGigs.length && (
                               <li>Another gig is already scheduled for this time slot</li>
                             )}
                           </ul>
