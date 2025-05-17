@@ -62,16 +62,10 @@ interface GigFormProps {
   gigId?: number;
 }
 
-// Import the BookingConflictDialog component
-import BookingConflictDialog from "./modals/booking-conflict-dialog";
-
 export default function GigForm({ open, onOpenChange, defaultValues, gigId }: GigFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!gigId;
-  const [showConflictDialog, setShowConflictDialog] = useState(false);
-  const [conflictingGigsList, setConflictingGigsList] = useState<any[]>([]);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -336,25 +330,16 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   ];
 
   return (
-    <>
-      {/* Conflict Dialog - Shown when a booking conflict is detected */}
-      <BookingConflictDialog 
-        isOpen={showConflictDialog}
-        onClose={() => setShowConflictDialog(false)}
-        conflictingGigs={conflictingGigsList}
-        selectedDate={selectedDate}
-      />
-      
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent className="sm:max-w-[540px] overflow-y-auto">
-          <SheetHeader className="pb-4">
-            <SheetTitle>{isEditing ? "Edit Gig" : "Add New Gig"}</SheetTitle>
-            <SheetDescription>
-              {isEditing 
-                ? "Update your gig details below." 
-                : "Enter the details of the new gig you want to add to your schedule."}
-            </SheetDescription>
-          </SheetHeader>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="sm:max-w-[540px] overflow-y-auto">
+        <SheetHeader className="pb-4">
+          <SheetTitle>{isEditing ? "Edit Gig" : "Add New Gig"}</SheetTitle>
+          <SheetDescription>
+            {isEditing 
+              ? "Update your gig details below." 
+              : "Enter the details of the new gig you want to add to your schedule."}
+          </SheetDescription>
+        </SheetHeader>
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 pt-2">
