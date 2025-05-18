@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import BookingConflictDialog from "./booking-conflict-dialog";
 import { 
   Sheet, 
   SheetContent, 
@@ -66,9 +67,6 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!gigId;
-  const [showConflictAlert, setShowConflictAlert] = useState(false);
-  const [conflictingGigs, setConflictingGigs] = useState<any[]>([]);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -288,11 +286,20 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
     onError: (error: any) => {
       console.error("Mutation onError handler called:", error);
       
-      toast({
-        title: "Booking Error",
-        description: error.message || "An error occurred. Please try again.",
-        variant: "destructive",
-      });
+      // Check if this is a booking conflict error
+      if (error.message && error.message.includes("already have a gig")) {
+        toast({
+          title: "BOOKING ERROR",
+          description: "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Booking Error",
+          description: error.message || "An error occurred. Please try again.",
+          variant: "destructive",
+        });
+      }
       
       // Keep the form open
       onOpenChange(true);
@@ -336,7 +343,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-[540px] overflow-y-auto">
+        <SheetContent className="sm:max-w-[540px] overflow-y-auto">
         <SheetHeader className="pb-4">
           <SheetTitle>{isEditing ? "Edit Gig" : "Add New Gig"}</SheetTitle>
           <SheetDescription>
