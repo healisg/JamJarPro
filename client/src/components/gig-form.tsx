@@ -185,25 +185,11 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           conflictingGigs: conflictCheck.conflictingGigs || []
         };
         
-        // Set up the conflict dialog
-        setConflictingGigs(conflictCheck.conflictingGigs || []);
-        setSelectedDate(new Date(data.date));
-        
-        // Show the dialog
-        setShowConflictAlert(true);
-        
-        // Update conflict state to trigger UI alert
+        // Update the timeConflicts state to trigger UI alert
         setTimeConflicts(conflictsData);
         
-        // Show notification toast
-        toast({
-          title: "Booking Not Allowed",
-          description: "You already have a gig scheduled at this exact date and time.",
-          variant: "destructive",
-        });
-        
-        // Return early without submitting to API
-        return null;
+        // Don't proceed with API call
+        throw new Error("Booking conflict detected");
       } else {
         console.log("No exact conflict detected in pre-submission check");
       }
