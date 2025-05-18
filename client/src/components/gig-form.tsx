@@ -67,6 +67,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!gigId;
+  const [conflictingGigs, setConflictingGigs] = useState<any[]>([]);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -214,8 +215,13 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
             variant: "destructive",
           });
           
-          // Handle error from server
-          setShowConflictAlert(true);
+          // Update the timeConflicts state to show the alert in the UI
+          setTimeConflicts({
+            hasConflict: true,
+            hasExactTimeConflict: true,
+            hasSameDayConflict: true,
+            conflictingGigs: errorData.conflictingGigs || []
+          });
           
           // Try to extract conflicting gigs from response
           if (errorData.conflicts?.conflictingGigs?.length) {
