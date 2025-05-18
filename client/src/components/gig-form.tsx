@@ -5,7 +5,6 @@ import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import BookingConflictDialog from "./booking-conflict-dialog";
 import { 
   Sheet, 
   SheetContent, 
@@ -101,7 +100,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   });
   
   // Check for conflicts when the form opens
-  React.useEffect(() => {
+  useEffect(() => {
     if (open) {
       const date = form.getValues('date');
       if (date) {
@@ -157,126 +156,52 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   // Create mutation for adding/updating gig
   const mutation = useMutation({
     mutationFn: async (data: GigFormValues) => {
-      // Before even attempting to submit, check for conflicts
-      // This is a redundant check but ensures UI responsiveness
-      const date = new Date(data.date);
-      const time = format(date, "HH:mm");
-      
-      // Manually check for time conflicts before attempting API call
-      const response = await apiRequest("POST", "/api/gigs/check-conflicts", {
-        date: date.toISOString(),
-        time: time,
-        bufferHours: 2,
-        gigId: isEditing ? gigId : undefined
-      });
-      
-      const conflictCheck = await response.json();
-      
-      console.log("PRE-SUBMISSION CHECK RESULT:", conflictCheck);
-      
-      // If there's an exact time conflict, don't even try to submit to the API
-      if (conflictCheck.hasExactTimeConflict) {
-        console.log("PRE-SUBMISSION CONFLICT DETECTED!");
-        
-        // Create a complete timeConflicts object
-        const conflictsData = {
-          hasConflict: true,
-          hasExactTimeConflict: true,
-          hasSameDayConflict: true,
-          conflictingGigs: conflictCheck.conflictingGigs || []
-        };
-        
-        // Update the timeConflicts state to trigger UI alert
-        setTimeConflicts(conflictsData);
-        
-        // Don't proceed with API call
-        throw new Error("Booking conflict detected");
-      } else {
-        console.log("No exact conflict detected in pre-submission check");
+      // Check if we're trying to submit when a conflict is already detected
+      if (timeConflicts?.hasExactTimeConflict) {
+        throw new Error("Cannot book: time conflict exists");
       }
       
-      // If no exact conflict, proceed with normal submission
+      // Determine URL and method based on whether we're editing
       const url = isEditing ? `/api/gigs/${gigId}` : "/api/gigs";
       const method = isEditing ? "PUT" : "POST";
       
-      const submitResponse = await apiRequest(method, url, data);
+      // Perform the API request
+      const response = await apiRequest(method, url, data);
       
-      if (!submitResponse.ok) {
-        const errorData = await submitResponse.json();
-        console.log("Error response from API:", submitResponse.status, errorData);
+      // Handle non-ok response
+      if (!response.ok) {
+        const errorData = await response.json();
         
-        if (submitResponse.status === 409) {
+        // Handle conflict errors (HTTP 409)
+        if (response.status === 409) {
           console.log("SERVER DETECTED A CONFLICT:", errorData);
           
-          // Server also detected a conflict
-          toast({
-            title: "Booking Not Allowed",
-            description: "You already have a gig scheduled at this exact date and time.",
-            variant: "destructive",
-          });
-          
-          // Update the timeConflicts state to show the alert in the UI
-          setTimeConflicts({
-            hasConflict: true,
-            hasExactTimeConflict: true,
-            hasSameDayConflict: true,
-            conflictingGigs: errorData.conflictingGigs || []
-          });
-          
-          // Try to extract conflicting gigs from response
-          if (errorData.conflicts?.conflictingGigs?.length) {
-            setConflictingGigs(errorData.conflicts.conflictingGigs);
-          } else if (errorData.conflictingGigs?.length) {
-            setConflictingGigs(errorData.conflictingGigs);
-          } else {
-            // Fallback to show at least one item in the list
-            setConflictingGigs([{
-              id: "conflict",
-              title: "Existing Gig",
-              venueName: "Same time slot",
-              time: format(new Date(data.date), "HH:mm")
-            }]);
-          }
-          
-          // Keep the form open
-          onOpenChange(true);
-          
-          const serverConflictData = {
-            hasConflict: true,
-            hasExactTimeConflict: true,
-            hasSameDayConflict: true,
-            conflictingGigs: errorData.conflicts?.conflictingGigs || []
-          };
-          
-          setTimeConflicts(serverConflictData);
-          
-          return null;
+          // This will be caught by the onError handler
+          throw new Error("You already have a gig scheduled at this exact date and time");
         }
         
+        // Handle other errors
         throw new Error(errorData.error || errorData.message || "An error occurred");
       }
       
-      return submitResponse.json();
+      return await response.json();
     },
     onSuccess: (data) => {
-      // Only close form if we actually got data back (not null from conflicts)
-      if (data) {
-        queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/dashboard/financial"] });
-        
-        toast({
-          title: isEditing ? "Gig updated" : "Gig added",
-          description: isEditing ? "The gig has been updated successfully." : "The gig has been added successfully.",
-        });
-        
-        // Reset form and close dialog
-        form.reset();
-        onOpenChange(false);
-      }
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/financial"] });
+      
+      toast({
+        title: isEditing ? "Gig updated" : "Gig added",
+        description: isEditing ? "The gig has been updated successfully." : "The gig has been added successfully.",
+      });
+      
+      // Reset form and close dialog
+      form.reset();
+      onOpenChange(false);
     },
     onError: (error: any) => {
-      console.error("Mutation onError handler called:", error);
+      console.error("Error occurred:", error);
       
       // Check if this is a booking conflict error
       if (error.message && error.message.includes("already have a gig")) {
@@ -285,6 +210,19 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           description: "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
           variant: "destructive",
         });
+        
+        // Update the timeConflicts state to show the alert in the UI
+        setTimeConflicts({
+          hasConflict: true,
+          hasExactTimeConflict: true,
+          hasSameDayConflict: true,
+          conflictingGigs: [{
+            id: "conflict",
+            title: "Existing Gig",
+            venueName: "Same time slot",
+            time: format(form.getValues("date"), "HH:mm")
+          }]
+        });
       } else {
         toast({
           title: "Booking Error",
@@ -292,9 +230,6 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           variant: "destructive",
         });
       }
-      
-      // Keep the form open
-      onOpenChange(true);
     },
   });
 
@@ -335,7 +270,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent className="sm:max-w-[540px] overflow-y-auto">
+      <SheetContent className="sm:max-w-[540px] overflow-y-auto">
         <SheetHeader className="pb-4">
           <SheetTitle>{isEditing ? "Edit Gig" : "Add New Gig"}</SheetTitle>
           <SheetDescription>
@@ -442,12 +377,12 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                         <div className="text-sm mt-3">
                           <div className="font-medium mb-1">Existing gig(s) at this time:</div>
                           <ul className="list-disc pl-4 space-y-1">
-                            {(timeConflicts?.conflictingGigs || conflictingGigs).map((gig: any) => (
+                            {(timeConflicts?.conflictingGigs || []).map((gig: any) => (
                               <li key={gig.id || Math.random()}>
                                 {gig.title} at {gig.venueName} ({gig.time || "same time"})
                               </li>
                             ))}
-                            {!timeConflicts?.conflictingGigs?.length && !conflictingGigs.length && (
+                            {!(timeConflicts?.conflictingGigs?.length) && (
                               <li>Another gig is already scheduled for this time slot</li>
                             )}
                           </ul>
@@ -486,12 +421,6 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                       </AlertDescription>
                     </Alert>
                   )}
-                  
-                  {isCheckingConflicts && (
-                    <div className="text-sm text-muted-foreground mt-2">
-                      Checking for scheduling conflicts...
-                    </div>
-                  )}
                 </FormItem>
               )}
             />
@@ -504,7 +433,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                 <FormItem>
                   <FormLabel>Venue Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter venue name" {...field} />
+                    <Input placeholder="e.g., The Blue Room" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -519,7 +448,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                 <FormItem>
                   <FormLabel>Address</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter venue address" {...field} />
+                    <Input placeholder="Street address" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -534,7 +463,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                 <FormItem>
                   <FormLabel>City</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter city" {...field} />
+                    <Input placeholder="City" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -548,7 +477,10 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Country</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a country" />
@@ -573,8 +505,11 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Status</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormLabel>Booking Status</FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select status" />
@@ -600,11 +535,11 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                   <FormLabel>Payment Amount ($)</FormLabel>
                   <FormControl>
                     <Input 
-                      type="number"
-                      min="0"
-                      step="0.01"
+                      type="number" 
+                      min="0" 
+                      step="0.01" 
                       placeholder="0.00"
-                      {...field}
+                      {...field} 
                     />
                   </FormControl>
                   <FormMessage />
@@ -619,7 +554,10 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Payment Status</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select
+                    onValueChange={field.onChange}
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select payment status" />
@@ -645,9 +583,9 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                   <FormLabel>Notes</FormLabel>
                   <FormControl>
                     <Textarea 
-                      placeholder="Additional information about this gig"
-                      className="resize-none"
-                      {...field}
+                      placeholder="Any additional information about this gig"
+                      className="min-h-[100px]"
+                      {...field} 
                     />
                   </FormControl>
                   <FormMessage />
@@ -655,7 +593,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               )}
             />
             
-            <div className="flex justify-end space-x-4 pt-4">
+            <div className="flex justify-end space-x-2 pt-4">
               <Button 
                 type="button" 
                 variant="outline" 
@@ -663,10 +601,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               >
                 Cancel
               </Button>
-              <Button 
-                type="submit" 
-                disabled={mutation.isPending || timeConflicts?.hasExactTimeConflict === true}
-              >
+              <Button type="submit" disabled={isCheckingConflicts || timeConflicts?.hasExactTimeConflict || mutation.isPending}>
                 {mutation.isPending ? "Saving..." : isEditing ? "Update Gig" : "Add Gig"}
               </Button>
             </div>
