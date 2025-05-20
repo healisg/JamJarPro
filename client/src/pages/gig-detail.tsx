@@ -22,6 +22,9 @@ export default function GigDetailPage() {
   const [_, params] = useRoute('/gigs/:id');
   const gigId = params?.id ? parseInt(params.id) : undefined;
   const [isEditGigOpen, setIsEditGigOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [__, navigate] = useLocation();
+  const { toast } = useToast();
 
   // Fetch gig details
   const {
@@ -32,6 +35,31 @@ export default function GigDetailPage() {
     queryKey: ['/api/gigs', gigId],
     queryFn: getQueryFn({ on401: 'throw' }),
     enabled: !!gigId,
+  });
+  
+  // Delete gig mutation
+  const deleteGigMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest("DELETE", `/api/gigs/${id}`);
+    },
+    onSuccess: () => {
+      // Invalidate gigs query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs'] });
+      // Show success toast
+      toast({
+        title: "Gig deleted",
+        description: "The gig has been deleted successfully",
+      });
+      // Navigate back to gigs list after successful deletion
+      navigate('/gigs');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error deleting gig",
+        description: error.message || "An error occurred while deleting the gig",
+        variant: "destructive",
+      });
+    }
   });
 
   if (isLoading) {
@@ -120,10 +148,42 @@ export default function GigDetailPage() {
           </Button>
           <h1 className="text-2xl font-bold">{gig.title}</h1>
         </div>
-        <Button onClick={handleEditGig} className="flex items-center">
-          <Edit2Icon className="h-4 w-4 mr-2" />
-          Edit
-        </Button>
+        <div className="flex items-center space-x-2">
+          <Button onClick={handleEditGig} className="flex items-center">
+            <Edit2Icon className="h-4 w-4 mr-2" />
+            Edit
+          </Button>
+          
+          <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" className="flex items-center">
+                <Trash2Icon className="h-4 w-4 mr-2" />
+                Delete
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete this gig. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction 
+                  onClick={() => {
+                    if (gigId) {
+                      deleteGigMutation.mutate(gigId);
+                    }
+                  }}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
