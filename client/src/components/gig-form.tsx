@@ -145,6 +145,15 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       
       setTimeConflicts(enhancedResult);
       console.log("Updated timeConflicts state:", enhancedResult);
+      
+      // If an exact time conflict exists, show a toast notification immediately
+      if (enhancedResult.hasExactTimeConflict) {
+        toast({
+          title: "BOOKING ERROR",
+          description: "You already have a gig scheduled at this exact date and time. Please choose a different time.",
+          variant: "destructive",
+        });
+      }
     } catch (error) {
       console.error("Error checking time conflicts:", error);
       setTimeConflicts(null);
@@ -203,26 +212,50 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
     onError: (error: any) => {
       console.error("Error occurred:", error);
       
-      // Check if this is a booking conflict error
-      if (error.message && error.message.includes("already have a gig")) {
-        toast({
-          title: "BOOKING ERROR",
-          description: "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
-          variant: "destructive",
+      // Handle the error response from the server
+      if (error.cause && error.cause.status === 409) {
+        // Try to parse the error response
+        error.cause.json().then((errorData: any) => {
+          console.log("Server returned conflict data:", errorData);
+          
+          // Extract conflicts data if available
+          if (errorData.conflicts) {
+            setTimeConflicts({
+              hasConflict: true,
+              hasExactTimeConflict: true,
+              hasSameDayConflict: true,
+              conflictingGigs: errorData.conflicts.conflictingGigs || []
+            });
+          } else {
+            // Fallback if server doesn't return conflicts
+            setTimeConflicts({
+              hasConflict: true,
+              hasExactTimeConflict: true,
+              hasSameDayConflict: true,
+              conflictingGigs: [{
+                id: "conflict",
+                title: "Existing Gig",
+                venueName: "Same time slot",
+                time: format(form.getValues("date"), "HH:mm")
+              }]
+            });
+          }
+          
+          // Show toast notification
+          toast({
+            title: "BOOKING ERROR",
+            description: errorData.message || "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
+            variant: "destructive",
+          });
+        }).catch(e => {
+          console.error("Failed to parse conflict response:", e);
+          // Fallback if we can't parse the response
+          handleGenericConflict();
         });
-        
-        // Update the timeConflicts state to show the alert in the UI
-        setTimeConflicts({
-          hasConflict: true,
-          hasExactTimeConflict: true,
-          hasSameDayConflict: true,
-          conflictingGigs: [{
-            id: "conflict",
-            title: "Existing Gig",
-            venueName: "Same time slot",
-            time: format(form.getValues("date"), "HH:mm")
-          }]
-        });
+      } 
+      // Check if this is a booking conflict error from the message
+      else if (error.message && error.message.includes("already have a gig")) {
+        handleGenericConflict();
       } else {
         toast({
           title: "Booking Error",
@@ -231,6 +264,29 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         });
       }
     },
+  });
+  
+  // Helper function to handle generic booking conflicts
+  const handleGenericConflict = () => {
+    toast({
+      title: "BOOKING ERROR",
+      description: "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
+      variant: "destructive",
+    });
+    
+    // Update the timeConflicts state to show the alert in the UI
+    setTimeConflicts({
+      hasConflict: true,
+      hasExactTimeConflict: true,
+      hasSameDayConflict: true,
+      conflictingGigs: [{
+        id: "conflict",
+        title: "Existing Gig",
+        venueName: "Same time slot",
+        time: format(form.getValues("date"), "HH:mm")
+      }]
+    });
+  };
   });
 
   // Handle form submission
