@@ -66,7 +66,6 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const isEditing = !!gigId;
-  const [conflictingGigs, setConflictingGigs] = useState<any[]>([]);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -108,6 +107,28 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       }
     }
   }, [open]);
+
+  // Helper function to handle generic booking conflicts
+  const showGenericConflictError = () => {
+    toast({
+      title: "BOOKING ERROR",
+      description: "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
+      variant: "destructive",
+    });
+    
+    // Update the timeConflicts state to show the alert in the UI
+    setTimeConflicts({
+      hasConflict: true,
+      hasExactTimeConflict: true,
+      hasSameDayConflict: true,
+      conflictingGigs: [{
+        id: "conflict",
+        title: "Existing Gig",
+        venueName: "Same time slot",
+        time: format(form.getValues("date"), "HH:mm")
+      }]
+    });
+  };
 
   // Check for time conflicts when date or time changes
   const checkTimeConflicts = async (date: Date) => {
@@ -247,15 +268,15 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
             description: errorData.message || "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
             variant: "destructive",
           });
-        }).catch(e => {
+        }).catch((e: any) => {
           console.error("Failed to parse conflict response:", e);
           // Fallback if we can't parse the response
-          handleGenericConflict();
+          showGenericConflictError();
         });
       } 
       // Check if this is a booking conflict error from the message
       else if (error.message && error.message.includes("already have a gig")) {
-        handleGenericConflict();
+        showGenericConflictError();
       } else {
         toast({
           title: "Booking Error",
@@ -264,29 +285,6 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         });
       }
     },
-  });
-  
-  // Helper function to handle generic booking conflicts
-  const handleGenericConflict = () => {
-    toast({
-      title: "BOOKING ERROR",
-      description: "You already have a gig scheduled at this exact date and time. Booking multiple gigs at the same time is not allowed.",
-      variant: "destructive",
-    });
-    
-    // Update the timeConflicts state to show the alert in the UI
-    setTimeConflicts({
-      hasConflict: true,
-      hasExactTimeConflict: true,
-      hasSameDayConflict: true,
-      conflictingGigs: [{
-        id: "conflict",
-        title: "Existing Gig",
-        venueName: "Same time slot",
-        time: format(form.getValues("date"), "HH:mm")
-      }]
-    });
-  };
   });
 
   // Handle form submission
@@ -481,90 +479,143 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               )}
             />
             
-            {/* Venue Name */}
-            <FormField
-              control={form.control}
-              name="venueName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Venue Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., The Blue Room" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            {/* Address */}
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Address</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Street address" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            {/* City */}
-            <FormField
-              control={form.control}
-              name="city"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>City</FormLabel>
-                  <FormControl>
-                    <Input placeholder="City" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            {/* Country */}
-            <FormField
-              control={form.control}
-              name="country"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Country</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
+            {/* Venue Details */}
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="venueName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Venue Name</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a country" />
-                      </SelectTrigger>
+                      <Input placeholder="e.g., The Jazz Café" {...field} />
                     </FormControl>
-                    <SelectContent>
-                      {countries.map((country) => (
-                        <SelectItem key={country} value={country}>
-                          {country}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Venue Address</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., 5 Parkway" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>City</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., London" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="country"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Country</FormLabel>
+                      <Select 
+                        value={field.value} 
+                        onValueChange={field.onChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a country" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {countries.map(country => (
+                            <SelectItem key={country} value={country}>
+                              {country}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
             
-            {/* Status */}
+            {/* Financial Information */}
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Amount ($)</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          placeholder="0.00" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Your payment for this gig
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="paymentStatus"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Payment Status</FormLabel>
+                      <Select 
+                        value={field.value} 
+                        onValueChange={field.onChange}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="not_paid">Not Paid</SelectItem>
+                          <SelectItem value="deposit_paid">Deposit Paid</SelectItem>
+                          <SelectItem value="fully_paid">Fully Paid</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+            
+            {/* Gig Status */}
             <FormField
               control={form.control}
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Booking Status</FormLabel>
-                  <Select
+                  <FormLabel>Gig Status</FormLabel>
+                  <Select 
+                    value={field.value} 
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -577,54 +628,9 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                       <SelectItem value="canceled">Canceled</SelectItem>
                     </SelectContent>
                   </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            {/* Payment Amount */}
-            <FormField
-              control={form.control}
-              name="amount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Payment Amount ($)</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="number" 
-                      min="0" 
-                      step="0.01" 
-                      placeholder="0.00"
-                      {...field} 
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            {/* Payment Status */}
-            <FormField
-              control={form.control}
-              name="paymentStatus"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Payment Status</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select payment status" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="not_paid">Not Paid</SelectItem>
-                      <SelectItem value="deposit_paid">Deposit Paid</SelectItem>
-                      <SelectItem value="fully_paid">Fully Paid</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FormDescription>
+                    The current status of this gig booking
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -639,9 +645,10 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
                   <FormLabel>Notes</FormLabel>
                   <FormControl>
                     <Textarea 
-                      placeholder="Any additional information about this gig"
-                      className="min-h-[100px]"
+                      placeholder="Add any additional notes about this gig..." 
+                      className="h-24" 
                       {...field} 
+                      value={field.value || ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -657,8 +664,16 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isCheckingConflicts || timeConflicts?.hasExactTimeConflict || mutation.isPending}>
-                {mutation.isPending ? "Saving..." : isEditing ? "Update Gig" : "Add Gig"}
+              <Button 
+                type="submit" 
+                disabled={mutation.isPending || isCheckingConflicts || timeConflicts?.hasExactTimeConflict}
+              >
+                {mutation.isPending 
+                  ? "Saving..." 
+                  : isEditing 
+                    ? "Update Gig" 
+                    : "Add Gig"
+                }
               </Button>
             </div>
           </form>
