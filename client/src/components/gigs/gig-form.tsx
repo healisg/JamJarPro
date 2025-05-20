@@ -47,6 +47,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     hasConflict: boolean;
     conflictingGigs: any[];
     hasExactTimeConflict: boolean;
+    hasSameDayConflict?: boolean;
   } | null>(null);
   
   // Parse amount for editing
@@ -97,7 +98,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       setTimeConflicts({
         hasConflict: result.hasConflict || false,
         conflictingGigs: result.conflictingGigs || [],
-        hasExactTimeConflict: result.hasExactTimeConflict || false
+        hasExactTimeConflict: result.hasExactTimeConflict || false,
+        hasSameDayConflict: result.hasSameDayConflict || false
       });
       
       // If exact time conflict exists, show notification
@@ -106,6 +108,13 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
           title: "BOOKING ERROR",
           description: "You already have a gig scheduled at this exact date and time. Please choose a different time.",
           variant: "destructive",
+        });
+      } 
+      // If there are nearby gigs (not at same time) within 2 hours, show a friendly warning
+      else if (result.hasConflict && !result.hasExactTimeConflict) {
+        toast({
+          title: "Travel Time Warning",
+          description: "Hey there! You have another gig scheduled close to this time. You might want to think about the travel time and sound check needed between gigs.",
         });
       }
     } catch (error) {
@@ -307,6 +316,33 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                         <p className="text-sm mt-2 font-medium text-red-700">
                           Please select a different time to continue.
                         </p>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  
+                  {/* Proximity Warning - Nearby Gigs */}
+                  {timeConflicts?.hasConflict && !timeConflicts.hasExactTimeConflict && (
+                    <Alert className="mt-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
+                      <AlertCircle className="h-4 w-4 text-amber-600" />
+                      <AlertTitle className="font-medium">Travel Time Warning</AlertTitle>
+                      <AlertDescription className="space-y-2">
+                        <p>
+                          Hey there! You may want to think about the journey time and sound check between gigs. 
+                          You have {timeConflicts.conflictingGigs.length} other gig(s) within 2 hours of this time.
+                        </p>
+                        
+                        {timeConflicts.conflictingGigs?.length > 0 && (
+                          <div className="text-xs mt-2">
+                            <div className="font-medium mb-1">Nearby gigs (within 2 hours):</div>
+                            <ul className="list-disc pl-4 space-y-1">
+                              {timeConflicts.conflictingGigs.map((gig: any) => (
+                                <li key={gig.id || Math.random()}>
+                                  {gig.title} at {gig.venueName} ({gig.time || "time not specified"})
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </AlertDescription>
                     </Alert>
                   )}
