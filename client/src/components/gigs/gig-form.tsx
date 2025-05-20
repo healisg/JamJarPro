@@ -6,13 +6,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 import { insertGigSchema, Gig } from "@shared/schema";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDateForInput } from "@/lib/utils/date-utils";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 // Convert the insert schema to a form schema
 const gigFormSchema = z.object({
@@ -41,6 +42,12 @@ interface GigFormProps {
 export function GigForm({ gig, onSuccess }: GigFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
+  const [timeConflicts, setTimeConflicts] = useState<{
+    hasConflict: boolean;
+    conflictingGigs: any[];
+    hasExactTimeConflict: boolean;
+  } | null>(null);
   
   // Parse amount for editing
   const defaultAmount = gig?.amount ? Number(gig.amount).toString() : '';
@@ -65,6 +72,61 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     resolver: zodResolver(gigFormSchema),
     defaultValues,
   });
+  
+  // Check for time conflicts function
+  const checkTimeConflicts = async (date: string, time: string) => {
+    if (!date || !time) return;
+    
+    setIsCheckingConflicts(true);
+    try {
+      // Create a date object from the form values
+      const dateObj = new Date(date);
+      
+      // Send the date and time to check for conflicts
+      const response = await apiRequest("POST", "/api/gigs/check-conflicts", {
+        date: dateObj.toISOString(),
+        time: time,
+        bufferHours: 2,
+        gigId: gig?.id
+      });
+      
+      const result = await response.json();
+      console.log("Conflict check result:", result);
+      
+      // Update the conflicts state
+      setTimeConflicts({
+        hasConflict: result.hasConflict || false,
+        conflictingGigs: result.conflictingGigs || [],
+        hasExactTimeConflict: result.hasExactTimeConflict || false
+      });
+      
+      // If exact time conflict exists, show notification
+      if (result.hasExactTimeConflict) {
+        toast({
+          title: "BOOKING ERROR",
+          description: "You already have a gig scheduled at this exact date and time. Please choose a different time.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error("Error checking time conflicts:", error);
+    } finally {
+      setIsCheckingConflicts(false);
+    }
+  };
+  
+  // Watch for date and time changes
+  useEffect(() => {
+    const subscription = form.watch((value, { name }) => {
+      // If date or time field changes, check for conflicts
+      if ((name === 'date' || name === 'time') && value.date && value.time) {
+        checkTimeConflicts(value.date as string, value.time as string);
+      }
+    });
+    
+    // Clean up the subscription
+    return () => subscription.unsubscribe();
+  }, [form.watch]);
   
   // Create gig mutation
   const createGigMutation = useMutation({
@@ -143,7 +205,24 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   });
   
   // Form submission handler
-  const onSubmit = (values: GigFormValues) => {
+  const onSubmit = async (values: GigFormValues) => {
+    // Check for conflicts before submitting
+    if (values.date && values.time) {
+      // Perform one last conflict check
+      await checkTimeConflicts(values.date, values.time);
+      
+      // If there's an exact time conflict, block submission
+      if (timeConflicts?.hasExactTimeConflict) {
+        toast({
+          title: "Booking Not Allowed",
+          description: "You already have a gig scheduled at this exact time. Please choose a different time.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+    }
+    
     setIsSubmitting(true);
     if (gig) {
       updateGigMutation.mutate(values);
@@ -200,6 +279,37 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                     <Input type="time" {...field} />
                   </FormControl>
                   <FormMessage />
+                  
+                  {/* Booking Conflict Warning */}
+                  {timeConflicts?.hasExactTimeConflict && (
+                    <Alert className="mt-2 border-2 border-red-600 bg-red-100 dark:bg-red-950/30 text-red-900 dark:text-red-200">
+                      <AlertCircle className="h-5 w-5 text-red-600" />
+                      <AlertTitle className="text-lg font-bold">BOOKING ERROR</AlertTitle>
+                      <AlertDescription className="space-y-2">
+                        <p className="font-semibold text-red-700">
+                          You already have a gig scheduled at this exact date and time.
+                          Booking multiple gigs at the same time is not allowed.
+                        </p>
+                        
+                        {timeConflicts.conflictingGigs?.length > 0 && (
+                          <div className="text-sm mt-3">
+                            <div className="font-medium mb-1">Existing gig(s) at this time:</div>
+                            <ul className="list-disc pl-4 space-y-1">
+                              {timeConflicts.conflictingGigs.map((gig: any) => (
+                                <li key={gig.id || Math.random()}>
+                                  {gig.title} at {gig.venueName} ({gig.time || "same time"})
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        
+                        <p className="text-sm mt-2 font-medium text-red-700">
+                          Please select a different time to continue.
+                        </p>
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </FormItem>
               )}
             />
@@ -392,7 +502,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
           </Button>
           <Button 
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || timeConflicts?.hasExactTimeConflict}
           >
             {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {gig ? "Update" : "Add"} Gig
