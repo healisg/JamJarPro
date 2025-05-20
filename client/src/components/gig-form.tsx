@@ -98,15 +98,18 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
     },
   });
   
-  // Check for conflicts when the form opens
+  // Check for conflicts when the form opens or when defaultValues change
   useEffect(() => {
     if (open) {
       const date = form.getValues('date');
       if (date) {
-        checkTimeConflicts(date);
+        // Set a small timeout to ensure the form is fully rendered
+        setTimeout(() => {
+          checkTimeConflicts(date);
+        }, 100);
       }
     }
-  }, [open]);
+  }, [open, defaultValues]);
 
   // Helper function to handle generic booking conflicts
   const showGenericConflictError = () => {
@@ -174,6 +177,15 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
           description: "You already have a gig scheduled at this exact date and time. Please choose a different time.",
           variant: "destructive",
         });
+        
+        // Focus the date input to encourage changing it
+        if (document.querySelector('input[type="time"]')) {
+          try {
+            (document.querySelector('input[type="time"]') as HTMLElement).focus();
+          } catch (err) {
+            // Ignore focus errors
+          }
+        }
       }
     } catch (error) {
       console.error("Error checking time conflicts:", error);
