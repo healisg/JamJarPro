@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useRoute } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
-import { getQueryFn } from '@/lib/queryClient';
+import { useRoute, useLocation } from 'wouter';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
 import { formatCurrency, formatDate, formatDateShort, getStatusColor, getPaymentStatusColor } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,11 +10,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import Layout from '@/components/layout';
 import GigForm from '@/components/gig-form';
-import { MapPinIcon, CalendarIcon, DollarSignIcon, ClockIcon, Edit2Icon, ArrowLeftIcon } from 'lucide-react';
+import { MapPinIcon, CalendarIcon, DollarSignIcon, ClockIcon, Edit2Icon, ArrowLeftIcon, Trash2Icon } from 'lucide-react';
 import InvoiceUploader from '@/components/gigs/invoice-uploader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Gig } from '@shared/schema';
 import { Link } from 'wouter';
+import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 export default function GigDetailPage() {
   const [_, params] = useRoute('/gigs/:id');
