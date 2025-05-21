@@ -14,6 +14,7 @@ import SubscriptionPage from "@/pages/subscription-page";
 import ProfilePage from "@/pages/profile-page";
 import CalendarPage from "@/pages/calendar-page";
 import DocumentsPage from "@/pages/documents-page";
+import ReportsPage from "@/pages/reports-page";
 // Temporarily comment out PricingPage until it's fixed
 // import PricingPage from "@/pages/pricing-page";
 import AuthPage from "@/pages/auth-page";
@@ -32,6 +33,7 @@ function Router() {
       <ProtectedRoute path="/profile" component={ProfilePage} />
       <ProtectedRoute path="/calendar" component={CalendarPage} />
       <ProtectedRoute path="/documents" component={DocumentsPage} />
+      <ProtectedRoute path="/reports" component={ReportsPage} />
       {/* Temporarily comment out Pricing page route 
       <ProtectedRoute path="/pricing" component={PricingPage} /> */}
       <Route path="/auth" component={AuthPage} />

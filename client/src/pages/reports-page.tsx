@@ -1,0 +1,1068 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { formatCurrency } from "@/lib/utils";
+import { Gig, Expense } from "@shared/schema";
+import {
+  Calendar,
+  DollarSign,
+  TrendingUp,
+  Clock,
+  BarChart as BarChartIcon,
+  PieChart as PieChartIcon,
+  Activity,
+  Music,
+} from "lucide-react";
+
+// Create reusable components for data visualization
+import {
+  Bar,
+  BarChart,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  Pie,
+  PieChart,
+  Cell,
+  Line,
+  LineChart,
+  Area,
+  AreaChart,
+} from "recharts";
+
+// Define the time periods for filtering
+const TIME_PERIODS = [
+  { value: "7days", label: "Last 7 Days" },
+  { value: "30days", label: "Last 30 Days" },
+  { value: "90days", label: "Last 90 Days" },
+  { value: "6months", label: "Last 6 Months" },
+  { value: "1year", label: "Last Year" },
+  { value: "all", label: "All Time" },
+];
+
+// Define chart colors
+const CHART_COLORS = [
+  "#8884d8",
+  "#82ca9d",
+  "#ffc658",
+  "#ff8042",
+  "#0088fe",
+  "#00c49f",
+  "#ffbb28",
+  "#ff8042",
+];
+
+export default function ReportsPage() {
+  const [timePeriod, setTimePeriod] = useState("30days");
+
+  // Fetch gigs data
+  const { 
+    data: gigs,
+    isLoading: isGigsLoading,
+    error: gigsError
+  } = useQuery<Gig[]>({
+    queryKey: ['/api/gigs'],
+  });
+
+  // Fetch expenses data
+  const { 
+    data: expenses,
+    isLoading: isExpensesLoading,
+    error: expensesError
+  } = useQuery<Expense[]>({
+    queryKey: ['/api/expenses'],
+  });
+
+  // Filter data based on selected time period
+  const getFilteredData = (data: any[], dateField: string) => {
+    if (!data) return [];
+    
+    const now = new Date();
+    let cutoffDate = new Date();
+    
+    switch (timePeriod) {
+      case "7days":
+        cutoffDate.setDate(now.getDate() - 7);
+        break;
+      case "30days":
+        cutoffDate.setDate(now.getDate() - 30);
+        break;
+      case "90days":
+        cutoffDate.setDate(now.getDate() - 90);
+        break;
+      case "6months":
+        cutoffDate.setMonth(now.getMonth() - 6);
+        break;
+      case "1year":
+        cutoffDate.setFullYear(now.getFullYear() - 1);
+        break;
+      case "all":
+      default:
+        cutoffDate = new Date(0); // Beginning of time
+        break;
+    }
+    
+    return data.filter(item => new Date(item[dateField]) >= cutoffDate);
+  };
+
+  // Get filtered gigs and expenses
+  const filteredGigs = gigs ? getFilteredData(gigs, 'date') : [];
+  const filteredExpenses = expenses ? getFilteredData(expenses, 'date') : [];
+
+  // Calculate total income
+  const totalIncome = filteredGigs.reduce((sum, gig) => {
+    return sum + (gig.amount ? parseFloat(gig.amount.toString()) : 0);
+  }, 0);
+
+  // Calculate total expenses
+  const totalExpenses = filteredExpenses.reduce((sum, expense) => {
+    return sum + (expense.amount ? parseFloat(expense.amount.toString()) : 0);
+  }, 0);
+
+  // Calculate net profit
+  const netProfit = totalIncome - totalExpenses;
+
+  // Prepare data for income by month chart
+  const prepareMonthlyIncomeData = () => {
+    if (!filteredGigs.length) return [];
+    
+    const monthlyData: Record<string, any> = {};
+    
+    filteredGigs.forEach(gig => {
+      const date = new Date(gig.date);
+      const monthKey = `${date.getFullYear()}-${date.getMonth() + 1}`;
+      const amount = gig.amount ? parseFloat(gig.amount.toString()) : 0;
+      
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = {
+          month: new Date(date.getFullYear(), date.getMonth(), 1).toLocaleDateString('en-US', { 
+            month: 'short', 
+            year: 'numeric' 
+          }),
+          income: 0,
+          expenses: 0,
+          profit: 0,
+          gigs: 0
+        };
+      }
+      
+      monthlyData[monthKey].income += amount;
+      monthlyData[monthKey].gigs += 1;
+    });
+    
+    // Add expenses to monthly data
+    filteredExpenses.forEach(expense => {
+      const date = new Date(expense.date);
+      const monthKey = `${date.getFullYear()}-${date.getMonth() + 1}`;
+      const amount = expense.amount ? parseFloat(expense.amount.toString()) : 0;
+      
+      if (!monthlyData[monthKey]) {
+        monthlyData[monthKey] = {
+          month: new Date(date.getFullYear(), date.getMonth(), 1).toLocaleDateString('en-US', { 
+            month: 'short', 
+            year: 'numeric' 
+          }),
+          income: 0,
+          expenses: 0,
+          profit: 0,
+          gigs: 0
+        };
+      }
+      
+      monthlyData[monthKey].expenses += amount;
+    });
+    
+    // Calculate profit for each month
+    Object.keys(monthlyData).forEach(key => {
+      monthlyData[key].profit = monthlyData[key].income - monthlyData[key].expenses;
+    });
+    
+    // Convert to array and sort by date
+    return Object.values(monthlyData).sort((a: any, b: any) => {
+      const dateA = new Date(a.month);
+      const dateB = new Date(b.month);
+      return dateA.getTime() - dateB.getTime();
+    });
+  };
+
+  // Prepare gig status distribution data
+  const prepareGigStatusData = () => {
+    if (!filteredGigs.length) return [];
+    
+    const statusCounts: Record<string, number> = {
+      confirmed: 0,
+      pending: 0,
+      cancelled: 0
+    };
+    
+    filteredGigs.forEach(gig => {
+      if (gig.status && statusCounts.hasOwnProperty(gig.status)) {
+        statusCounts[gig.status] += 1;
+      }
+    });
+    
+    return Object.entries(statusCounts).map(([status, count]) => ({
+      name: status.charAt(0).toUpperCase() + status.slice(1),
+      value: count
+    }));
+  };
+
+  // Prepare payment status distribution data
+  const preparePaymentStatusData = () => {
+    if (!filteredGigs.length) return [];
+    
+    const paymentStatusCounts: Record<string, number> = {
+      not_paid: 0,
+      deposit_paid: 0,
+      fully_paid: 0
+    };
+    
+    filteredGigs.forEach(gig => {
+      if (gig.paymentStatus && paymentStatusCounts.hasOwnProperty(gig.paymentStatus)) {
+        paymentStatusCounts[gig.paymentStatus] += 1;
+      }
+    });
+    
+    return Object.entries(paymentStatusCounts).map(([status, count]) => ({
+      name: status === 'not_paid' ? 'Not Paid' : 
+            status === 'deposit_paid' ? 'Deposit Paid' : 
+            'Fully Paid',
+      value: count
+    }));
+  };
+
+  // Prepare expense categories data
+  const prepareExpenseCategoriesData = () => {
+    if (!filteredExpenses.length) return [];
+    
+    const categoryTotals: Record<string, number> = {};
+    
+    filteredExpenses.forEach(expense => {
+      const category = expense.category || 'Other';
+      const amount = expense.amount ? parseFloat(expense.amount.toString()) : 0;
+      
+      if (!categoryTotals[category]) {
+        categoryTotals[category] = 0;
+      }
+      
+      categoryTotals[category] += amount;
+    });
+    
+    return Object.entries(categoryTotals).map(([category, amount]) => ({
+      name: category.charAt(0).toUpperCase() + category.slice(1),
+      value: amount
+    }));
+  };
+
+  // Prepare the data for the charts
+  const monthlyIncomeData = prepareMonthlyIncomeData();
+  const gigStatusData = prepareGigStatusData();
+  const paymentStatusData = preparePaymentStatusData();
+  const expenseCategoriesData = prepareExpenseCategoriesData();
+
+  // Calculate performance metrics
+  const totalGigs = filteredGigs.length;
+  const avgIncomePerGig = totalGigs > 0 ? totalIncome / totalGigs : 0;
+  const profitMargin = totalIncome > 0 ? (netProfit / totalIncome) * 100 : 0;
+  
+  // Function to format currency values
+  const formatValue = (value: number) => {
+    return formatCurrency(value);
+  };
+
+  const isLoading = isGigsLoading || isExpensesLoading;
+  const hasError = gigsError || expensesError;
+
+  if (isLoading) {
+    return (
+      <DashboardLayout title="Reports">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-semibold">Financial Reports</h1>
+            <Skeleton className="h-10 w-40" />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[...Array(3)].map((_, i) => (
+              <Card key={i}>
+                <CardHeader className="pb-2">
+                  <Skeleton className="h-4 w-1/3" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-8 w-2/3 mb-2" />
+                  <Skeleton className="h-4 w-1/2" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-6 w-64" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-64 w-full" />
+            </CardContent>
+          </Card>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <DashboardLayout title="Reports">
+        <Alert variant="destructive" className="mb-6">
+          <AlertDescription>
+            There was an error loading the report data. Please try again later.
+          </AlertDescription>
+        </Alert>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout title="Reports">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-semibold">Financial Reports</h1>
+          <Select
+            value={timePeriod}
+            onValueChange={setTimePeriod}
+          >
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Select Time Period" />
+            </SelectTrigger>
+            <SelectContent>
+              {TIME_PERIODS.map((period) => (
+                <SelectItem key={period.value} value={period.value}>
+                  {period.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center">
+                <DollarSign className="h-4 w-4 mr-1" />
+                Total Revenue
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{formatValue(totalIncome)}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                From {filteredGigs.length} gigs
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center">
+                <DollarSign className="h-4 w-4 mr-1" />
+                Total Expenses
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{formatValue(totalExpenses)}</div>
+              <p className="text-xs text-muted-foreground mt-1">
+                From {filteredExpenses.length} expenses
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center">
+                <TrendingUp className="h-4 w-4 mr-1" />
+                Net Profit
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className={`text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatValue(netProfit)}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Profit Margin: {profitMargin.toFixed(1)}%
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Financial Trends Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Financial Trends</CardTitle>
+            <CardDescription>
+              Track your income, expenses, and profit over time
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-80">
+              {monthlyIncomeData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={monthlyIncomeData}
+                    margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => [formatValue(value as number), 'Amount']} />
+                    <Legend />
+                    <Bar dataKey="income" name="Revenue" fill="#8884d8" />
+                    <Bar dataKey="expenses" name="Expenses" fill="#82ca9d" />
+                    <Bar dataKey="profit" name="Profit" fill="#ffc658" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex items-center justify-center h-full">
+                  <p className="text-muted-foreground">No data available for the selected time period</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Additional Charts Section */}
+        <Tabs defaultValue="income">
+          <div className="border-b mb-4">
+            <TabsList className="w-full justify-start">
+              <TabsTrigger value="income" className="flex items-center">
+                <BarChartIcon className="mr-2 h-4 w-4" />
+                Income Analysis
+              </TabsTrigger>
+              <TabsTrigger value="gigs" className="flex items-center">
+                <Calendar className="mr-2 h-4 w-4" />
+                Gig Analytics
+              </TabsTrigger>
+              <TabsTrigger value="expenses" className="flex items-center">
+                <PieChartIcon className="mr-2 h-4 w-4" />
+                Expense Breakdown
+              </TabsTrigger>
+              <TabsTrigger value="performance" className="flex items-center">
+                <Activity className="mr-2 h-4 w-4" />
+                Performance Metrics
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          {/* Income Analysis Tab */}
+          <TabsContent value="income" className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Income Distribution</CardTitle>
+                  <CardDescription>Revenue breakdown by month</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {monthlyIncomeData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={monthlyIncomeData}
+                          margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis />
+                          <Tooltip formatter={(value) => [formatValue(value as number), 'Revenue']} />
+                          <Area 
+                            type="monotone" 
+                            dataKey="income" 
+                            name="Revenue" 
+                            stroke="#8884d8" 
+                            fill="#8884d8" 
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Payment Status</CardTitle>
+                  <CardDescription>Distribution of payment statuses</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {paymentStatusData.length > 0 && paymentStatusData.some(item => item.value > 0) ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={paymentStatusData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={true}
+                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            outerRadius={80}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {paymentStatusData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(value) => [value, 'Count']} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Average Income Stats</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium">Avg Income per Gig</span>
+                      <span className="text-sm">{formatValue(avgIncomePerGig)}</span>
+                    </div>
+                    <Progress value={avgIncomePerGig > 0 ? 100 : 0} className="h-2" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium">Monthly Average</span>
+                      <span className="text-sm">
+                        {formatValue(monthlyIncomeData.length > 0 ? 
+                          totalIncome / monthlyIncomeData.length : 0)}
+                      </span>
+                    </div>
+                    <Progress value={monthlyIncomeData.length > 0 ? 100 : 0} className="h-2" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium">Profit Margin</span>
+                      <span className="text-sm">{profitMargin.toFixed(1)}%</span>
+                    </div>
+                    <Progress value={profitMargin > 0 ? profitMargin : 0} className="h-2" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Gig Analytics Tab */}
+          <TabsContent value="gigs" className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Gig Status Distribution</CardTitle>
+                  <CardDescription>Breakdown of gig statuses</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {gigStatusData.length > 0 && gigStatusData.some(item => item.value > 0) ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={gigStatusData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={true}
+                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            outerRadius={80}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {gigStatusData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(value) => [value, 'Count']} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Gig Frequency</CardTitle>
+                  <CardDescription>Number of gigs per month</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {monthlyIncomeData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                          data={monthlyIncomeData}
+                          margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis />
+                          <Tooltip />
+                          <Legend />
+                          <Bar dataKey="gigs" name="Number of Gigs" fill="#8884d8" />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Gig Insights</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-primary/10 p-3 rounded-full">
+                        <Calendar className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Total Gigs</p>
+                        <p className="text-2xl font-bold">{totalGigs}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-primary/10 p-3 rounded-full">
+                        <Clock className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Monthly Average</p>
+                        <p className="text-2xl font-bold">
+                          {monthlyIncomeData.length > 0 ? 
+                            (totalGigs / monthlyIncomeData.length).toFixed(1) : '0'}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-primary/10 p-3 rounded-full">
+                        <DollarSign className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Avg Income per Gig</p>
+                        <p className="text-2xl font-bold">{formatValue(avgIncomePerGig)}</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <Separator />
+                  
+                  <div>
+                    <h3 className="text-sm font-medium mb-2">Gig Status Breakdown:</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {gigStatusData.map((status, index) => (
+                        <div key={index}>
+                          <div className="flex justify-between mb-1">
+                            <span className="text-sm">{status.name}</span>
+                            <span className="text-sm font-medium">{status.value}</span>
+                          </div>
+                          <Progress 
+                            value={totalGigs > 0 ? (status.value / totalGigs) * 100 : 0} 
+                            className="h-2"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Expense Breakdown Tab */}
+          <TabsContent value="expenses" className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Expense Categories</CardTitle>
+                  <CardDescription>Breakdown of expenses by category</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {expenseCategoriesData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={expenseCategoriesData}
+                            cx="50%"
+                            cy="50%"
+                            labelLine={true}
+                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                            outerRadius={80}
+                            fill="#8884d8"
+                            dataKey="value"
+                          >
+                            {expenseCategoriesData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(value) => [formatValue(value as number), 'Amount']} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No expense data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Expense Trends</CardTitle>
+                  <CardDescription>Monthly expense tracking</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {monthlyIncomeData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                          data={monthlyIncomeData}
+                          margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis />
+                          <Tooltip formatter={(value) => [formatValue(value as number), 'Expenses']} />
+                          <Legend />
+                          <Line 
+                            type="monotone" 
+                            dataKey="expenses" 
+                            name="Expenses" 
+                            stroke="#82ca9d" 
+                            activeDot={{ r: 8 }} 
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Expense Metrics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-primary/10 p-3 rounded-full">
+                        <DollarSign className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Total Expenses</p>
+                        <p className="text-2xl font-bold">{formatValue(totalExpenses)}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-primary/10 p-3 rounded-full">
+                        <Clock className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Monthly Average</p>
+                        <p className="text-2xl font-bold">
+                          {monthlyIncomeData.length > 0 ? 
+                            formatValue(totalExpenses / monthlyIncomeData.length) : 
+                            formatValue(0)}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-4">
+                      <div className="bg-primary/10 p-3 rounded-full">
+                        <TrendingUp className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Expense Ratio</p>
+                        <p className="text-2xl font-bold">
+                          {totalIncome > 0 ? 
+                            ((totalExpenses / totalIncome) * 100).toFixed(1) + '%' : 
+                            '0%'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {expenseCategoriesData.length > 0 && (
+                    <>
+                      <Separator />
+                      
+                      <div>
+                        <h3 className="text-sm font-medium mb-2">Top Expense Categories:</h3>
+                        <div className="space-y-2">
+                          {expenseCategoriesData
+                            .sort((a, b) => b.value - a.value)
+                            .slice(0, 3)
+                            .map((category, index) => (
+                              <div key={index}>
+                                <div className="flex justify-between mb-1">
+                                  <span className="text-sm">{category.name}</span>
+                                  <span className="text-sm font-medium">{formatValue(category.value)}</span>
+                                </div>
+                                <Progress 
+                                  value={totalExpenses > 0 ? (category.value / totalExpenses) * 100 : 0} 
+                                  className="h-2" 
+                                />
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Performance Metrics Tab */}
+          <TabsContent value="performance" className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Profit Trend</CardTitle>
+                  <CardDescription>Monthly profit analysis</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {monthlyIncomeData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                          data={monthlyIncomeData}
+                          margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis />
+                          <Tooltip formatter={(value) => [formatValue(value as number), 'Profit']} />
+                          <Legend />
+                          <Line 
+                            type="monotone" 
+                            dataKey="profit" 
+                            name="Profit" 
+                            stroke="#8884d8" 
+                            activeDot={{ r: 8 }} 
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Income vs. Expenses</CardTitle>
+                  <CardDescription>Financial performance comparison</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72">
+                    {monthlyIncomeData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart
+                          data={monthlyIncomeData}
+                          margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="month" />
+                          <YAxis />
+                          <Tooltip formatter={(value) => [formatValue(value as number), 'Amount']} />
+                          <Legend />
+                          <Line 
+                            type="monotone" 
+                            dataKey="income" 
+                            name="Income" 
+                            stroke="#8884d8" 
+                            activeDot={{ r: 8 }} 
+                          />
+                          <Line 
+                            type="monotone" 
+                            dataKey="expenses" 
+                            name="Expenses" 
+                            stroke="#82ca9d" 
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="flex items-center justify-center h-full">
+                        <p className="text-muted-foreground">No data available</p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Performance Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Profit Margin</span>
+                        <span className={`text-sm font-medium ${profitMargin >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                          {profitMargin.toFixed(1)}%
+                        </span>
+                      </div>
+                      <Progress 
+                        value={profitMargin > 0 ? profitMargin : 0} 
+                        className="h-2"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Expense Ratio</span>
+                        <span className="text-sm font-medium">
+                          {totalIncome > 0 ? ((totalExpenses / totalIncome) * 100).toFixed(1) : '0'}%
+                        </span>
+                      </div>
+                      <Progress 
+                        value={totalIncome > 0 ? (totalExpenses / totalIncome) * 100 : 0} 
+                        className="h-2"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-sm font-medium">Net Growth</span>
+                        <span className="text-sm font-medium">
+                          {monthlyIncomeData.length >= 2 ? 
+                            calculateGrowthRate(monthlyIncomeData).toFixed(1) + '%' : 
+                            'N/A'}
+                        </span>
+                      </div>
+                      <Progress 
+                        value={
+                          monthlyIncomeData.length >= 2 ?
+                          Math.min(Math.max(calculateGrowthRate(monthlyIncomeData) + 50, 0), 100) :
+                          0
+                        } 
+                        className="h-2"
+                      />
+                    </div>
+                  </div>
+                  
+                  <Separator />
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="rounded-lg border p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <Music className="h-5 w-5 text-primary mr-2" />
+                          <span className="text-sm font-medium">Gigs Performed</span>
+                        </div>
+                        <Badge>{totalGigs}</Badge>
+                      </div>
+                    </div>
+                    
+                    <div className="rounded-lg border p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <DollarSign className="h-5 w-5 text-primary mr-2" />
+                          <span className="text-sm font-medium">Avg Income/Gig</span>
+                        </div>
+                        <Badge variant="outline">{formatValue(avgIncomePerGig)}</Badge>
+                      </div>
+                    </div>
+                    
+                    <div className="rounded-lg border p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <TrendingUp className="h-5 w-5 text-primary mr-2" />
+                          <span className="text-sm font-medium">Net Profit</span>
+                        </div>
+                        <Badge variant={netProfit >= 0 ? "default" : "destructive"}>
+                          {formatValue(netProfit)}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+// Helper function to calculate growth rate
+function calculateGrowthRate(monthlyData: any[]) {
+  if (monthlyData.length < 2) return 0;
+  
+  // Get the first and last month's profit
+  const firstMonth = monthlyData[0];
+  const lastMonth = monthlyData[monthlyData.length - 1];
+  
+  // Calculate growth rate
+  if (firstMonth.profit === 0) return 0;
+  return ((lastMonth.profit - firstMonth.profit) / Math.abs(firstMonth.profit)) * 100;
+}
