@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 export default function GigsPage() {
   const { toast } = useToast();
@@ -27,6 +28,8 @@ export default function GigsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterDate, setFilterDate] = useState("all");
+  const [gigToDelete, setGigToDelete] = useState<number | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   // Fetch gigs
   const { data: gigs, isLoading, isError } = useQuery<Gig[]>({
@@ -56,8 +59,16 @@ export default function GigsPage() {
 
   // Handle gig deletion
   const handleDeleteGig = (gigId: number) => {
-    if (confirm("Are you sure you want to delete this gig?")) {
-      deleteGigMutation.mutate(gigId);
+    setGigToDelete(gigId);
+    setIsDeleteDialogOpen(true);
+  };
+  
+  // Confirm deletion in the dialog
+  const confirmDelete = () => {
+    if (gigToDelete) {
+      deleteGigMutation.mutate(gigToDelete);
+      setGigToDelete(null);
+      setIsDeleteDialogOpen(false);
     }
   };
 
@@ -383,6 +394,27 @@ export default function GigsPage() {
           )}
         </DialogContent>
       </Dialog>
+      
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this gig. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setGigToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }
