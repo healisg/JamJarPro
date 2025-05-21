@@ -227,7 +227,15 @@ export default function GigsPage() {
                       View Details
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleDeleteGig(gig.id)} className="text-destructive">
+                  <DropdownMenuItem 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setGigToDelete(gig.id);
+                      setIsDeleteDialogOpen(true);
+                    }} 
+                    className="text-destructive"
+                  >
                     <Trash2 className="h-4 w-4 mr-2" />
                     Delete
                   </DropdownMenuItem>
