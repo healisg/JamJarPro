@@ -16,6 +16,7 @@ import {
   Menu,
   X,
   LogOut,
+  BarChart,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -53,6 +54,11 @@ export default function Sidebar({ className }: SidebarProps) {
       title: "Expenses",
       href: "/expenses",
       icon: <DollarSign className="h-5 w-5" />,
+    },
+    {
+      title: "Reports",
+      href: "/reports",
+      icon: <BarChart className="h-5 w-5" />,
     },
     {
       title: "Calendar",
