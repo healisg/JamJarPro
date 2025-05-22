@@ -495,8 +495,17 @@ export default function ReportsPage() {
                           margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="month" />
-                          <YAxis />
+                          <XAxis 
+                            dataKey="month" 
+                            tick={{ fontSize: 10 }}
+                            angle={-45}
+                            textAnchor="end"
+                            height={60}
+                          />
+                          <YAxis 
+                            tick={{ fontSize: 10 }}
+                            width={40}
+                          />
                           <Tooltip formatter={(value) => [formatValue(value as number), 'Revenue']} />
                           <Area 
                             type="monotone" 
@@ -649,8 +658,17 @@ export default function ReportsPage() {
                           margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="month" />
-                          <YAxis />
+                          <XAxis 
+                            dataKey="month" 
+                            tick={{ fontSize: 10 }}
+                            angle={-45}
+                            textAnchor="end"
+                            height={60}
+                          />
+                          <YAxis 
+                            tick={{ fontSize: 10 }}
+                            width={30}
+                          />
                           <Tooltip />
                           <Legend />
                           <Bar dataKey="gigs" name="Number of Gigs" fill="#8884d8" />
@@ -787,10 +805,19 @@ export default function ReportsPage() {
                           margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="month" />
-                          <YAxis />
+                          <XAxis 
+                            dataKey="month" 
+                            tick={{ fontSize: 10 }}
+                            angle={-45}
+                            textAnchor="end"
+                            height={60}
+                          />
+                          <YAxis 
+                            tick={{ fontSize: 10 }}
+                            width={40}
+                          />
                           <Tooltip formatter={(value) => [formatValue(value as number), 'Expenses']} />
-                          <Legend />
+                          <Legend wrapperStyle={{ fontSize: 10 }} />
                           <Line 
                             type="monotone" 
                             dataKey="expenses" 
@@ -904,10 +931,19 @@ export default function ReportsPage() {
                           margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="month" />
-                          <YAxis />
+                          <XAxis 
+                            dataKey="month" 
+                            tick={{ fontSize: 10 }}
+                            angle={-45}
+                            textAnchor="end"
+                            height={60}
+                          />
+                          <YAxis 
+                            tick={{ fontSize: 10 }}
+                            width={40}
+                          />
                           <Tooltip formatter={(value) => [formatValue(value as number), 'Profit']} />
-                          <Legend />
+                          <Legend wrapperStyle={{ fontSize: 10 }} />
                           <Line 
                             type="monotone" 
                             dataKey="profit" 
@@ -940,10 +976,19 @@ export default function ReportsPage() {
                           margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                         >
                           <CartesianGrid strokeDasharray="3 3" />
-                          <XAxis dataKey="month" />
-                          <YAxis />
+                          <XAxis 
+                            dataKey="month" 
+                            tick={{ fontSize: 10 }}
+                            angle={-45}
+                            textAnchor="end"
+                            height={60}
+                          />
+                          <YAxis 
+                            tick={{ fontSize: 10 }}
+                            width={40}
+                          />
                           <Tooltip formatter={(value) => [formatValue(value as number), 'Amount']} />
-                          <Legend />
+                          <Legend wrapperStyle={{ fontSize: 10 }} />
                           <Line 
                             type="monotone" 
                             dataKey="income" 
