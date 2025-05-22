@@ -453,23 +453,27 @@ export default function ReportsPage() {
 
         {/* Additional Charts Section */}
         <Tabs defaultValue="income">
-          <div className="border-b mb-4">
-            <TabsList className="w-full justify-start">
-              <TabsTrigger value="income" className="flex items-center">
+          <div className="border-b mb-4 overflow-x-auto pb-1">
+            <TabsList className="w-full md:w-auto flex flex-nowrap">
+              <TabsTrigger value="income" className="flex items-center whitespace-nowrap">
                 <BarChartIcon className="mr-2 h-4 w-4" />
-                Income Analysis
+                <span className="md:inline hidden">Income Analysis</span>
+                <span className="md:hidden inline">Income</span>
               </TabsTrigger>
-              <TabsTrigger value="gigs" className="flex items-center">
+              <TabsTrigger value="gigs" className="flex items-center whitespace-nowrap">
                 <Calendar className="mr-2 h-4 w-4" />
-                Gig Analytics
+                <span className="md:inline hidden">Gig Analytics</span>
+                <span className="md:hidden inline">Gigs</span>
               </TabsTrigger>
-              <TabsTrigger value="expenses" className="flex items-center">
+              <TabsTrigger value="expenses" className="flex items-center whitespace-nowrap">
                 <PieChartIcon className="mr-2 h-4 w-4" />
-                Expense Breakdown
+                <span className="md:inline hidden">Expense Breakdown</span>
+                <span className="md:hidden inline">Expenses</span>
               </TabsTrigger>
-              <TabsTrigger value="performance" className="flex items-center">
+              <TabsTrigger value="performance" className="flex items-center whitespace-nowrap">
                 <Activity className="mr-2 h-4 w-4" />
-                Performance Metrics
+                <span className="md:inline hidden">Performance Metrics</span>
+                <span className="md:hidden inline">Performance</span>
               </TabsTrigger>
             </TabsList>
           </div>
