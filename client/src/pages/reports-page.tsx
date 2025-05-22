@@ -530,9 +530,12 @@ export default function ReportsPage() {
                             data={paymentStatusData}
                             cx="50%"
                             cy="50%"
-                            labelLine={true}
-                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                            outerRadius={80}
+                            labelLine={false}
+                            label={({ name, percent }) => {
+                              // Mobile-optimized labels
+                              return `${(percent * 100).toFixed(0)}%`;
+                            }}
+                            outerRadius={70}
                             fill="#8884d8"
                             dataKey="value"
                           >
@@ -607,9 +610,12 @@ export default function ReportsPage() {
                             data={gigStatusData}
                             cx="50%"
                             cy="50%"
-                            labelLine={true}
-                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                            outerRadius={80}
+                            labelLine={false}
+                            label={({ name, percent }) => {
+                              // Mobile-optimized labels
+                              return `${(percent * 100).toFixed(0)}%`;
+                            }}
+                            outerRadius={70}
                             fill="#8884d8"
                             dataKey="value"
                           >
@@ -742,9 +748,12 @@ export default function ReportsPage() {
                             data={expenseCategoriesData}
                             cx="50%"
                             cy="50%"
-                            labelLine={true}
-                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                            outerRadius={80}
+                            labelLine={false}
+                            label={({ name, percent }) => {
+                              // Mobile-optimized labels
+                              return `${(percent * 100).toFixed(0)}%`;
+                            }}
+                            outerRadius={70}
                             fill="#8884d8"
                             dataKey="value"
                           >
