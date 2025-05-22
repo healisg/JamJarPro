@@ -3,47 +3,125 @@ import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianG
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils/currency-utils";
-import { useState } from "react";
+import { formatCurrency } from "@/lib/utils";
+import { useState, useMemo } from "react";
+import { Gig, Expense } from "@shared/schema";
 
 type TimeFrame = "month" | "quarter" | "year";
+type MonthlyData = {
+  month: string;
+  income: number;
+  expenses: number;
+  profit: number;
+};
 
 export function FinancialOverview() {
   const [timeFrame, setTimeFrame] = useState<TimeFrame>("quarter");
   
-  // This would be a real API call in production
-  const { data, isLoading } = useQuery({
-    queryKey: ["/api/financial-data", timeFrame],
-    queryFn: async () => {
-      // Example placeholder data for visualization
-      const monthlyData = [
-        { month: "Jan", income: 3500, expenses: 950, profit: 2550 },
-        { month: "Feb", income: 4200, expenses: 1100, profit: 3100 },
-        { month: "Mar", income: 3800, expenses: 980, profit: 2820 },
-        { month: "Apr", income: 4600, expenses: 1250, profit: 3350 },
-        { month: "May", income: 4850, expenses: 1245, profit: 3605 },
-        { month: "Jun", income: 5200, expenses: 1400, profit: 3800 },
-        { month: "Jul", income: 4900, expenses: 1300, profit: 3600 },
-        { month: "Aug", income: 4700, expenses: 1200, profit: 3500 },
-        { month: "Sep", income: 5500, expenses: 1450, profit: 4050 },
-        { month: "Oct", income: 6100, expenses: 1600, profit: 4500 },
-        { month: "Nov", income: 5800, expenses: 1500, profit: 4300 },
-        { month: "Dec", income: 6500, expenses: 1700, profit: 4800 },
-      ];
-      
-      if (timeFrame === "month") {
-        return monthlyData.slice(-3);
-      } else if (timeFrame === "quarter") {
-        return monthlyData.slice(-6);
-      } else {
-        return monthlyData;
-      }
-    },
+  // Fetch actual gig data
+  const { data: gigs, isLoading: isGigsLoading } = useQuery<Gig[]>({
+    queryKey: ['/api/gigs'],
   });
+  
+  // Fetch actual expense data
+  const { data: expenses, isLoading: isExpensesLoading } = useQuery<Expense[]>({
+    queryKey: ['/api/expenses'],
+  });
+  
+  // Process the data to create monthly summaries
+  const financialData = useMemo(() => {
+    if (!gigs || !expenses) return [];
+    
+    const monthlyData: Record<string, MonthlyData> = {};
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    
+    // Get date range based on selected timeFrame
+    const now = new Date();
+    let startDate = new Date();
+    if (timeFrame === "month") {
+      startDate.setMonth(now.getMonth() - 3);
+    } else if (timeFrame === "quarter") {
+      startDate.setMonth(now.getMonth() - 6);
+    } else {
+      startDate.setFullYear(now.getFullYear() - 1);
+    }
+    
+    // Initialize months in range
+    for (let d = new Date(startDate); d <= now; d.setMonth(d.getMonth() + 1)) {
+      const monthKey = `${d.getFullYear()}-${d.getMonth() + 1}`;
+      const monthName = months[d.getMonth()];
+      
+      monthlyData[monthKey] = {
+        month: `${monthName} ${d.getFullYear()}`,
+        income: 0,
+        expenses: 0,
+        profit: 0
+      };
+    }
+    
+    // Add gig income
+    gigs.forEach(gig => {
+      const gigDate = new Date(gig.date);
+      const monthKey = `${gigDate.getFullYear()}-${gigDate.getMonth() + 1}`;
+      
+      if (monthlyData[monthKey]) {
+        const amount = gig.amount ? parseFloat(gig.amount.toString()) : 0;
+        monthlyData[monthKey].income += amount;
+      }
+    });
+    
+    // Add expenses
+    expenses.forEach(expense => {
+      const expenseDate = new Date(expense.date);
+      const monthKey = `${expenseDate.getFullYear()}-${expenseDate.getMonth() + 1}`;
+      
+      if (monthlyData[monthKey]) {
+        const amount = expense.amount ? parseFloat(expense.amount.toString()) : 0;
+        monthlyData[monthKey].expenses += amount;
+      }
+    });
+    
+    // Calculate profit
+    Object.keys(monthlyData).forEach(key => {
+      monthlyData[key].profit = monthlyData[key].income - monthlyData[key].expenses;
+    });
+    
+    // Convert to array and sort by date
+    return Object.entries(monthlyData)
+      .map(([key, data]) => data)
+      .sort((a, b) => {
+        const [aMonth, aYear] = a.month.split(' ');
+        const [bMonth, bYear] = b.month.split(' ');
+        
+        if (aYear !== bYear) {
+          return parseInt(aYear) - parseInt(bYear);
+        }
+        
+        return months.indexOf(aMonth) - months.indexOf(bMonth);
+      });
+  }, [gigs, expenses, timeFrame]);
+  
+  const isLoading = isGigsLoading || isExpensesLoading;
 
   const formatDataValue = (value: number) => {
     return formatCurrency(value);
   };
+
+  // Get total financial data
+  const totalIncome = useMemo(() => {
+    if (!financialData.length) return 0;
+    return financialData.reduce((sum, data) => sum + data.income, 0);
+  }, [financialData]);
+
+  const totalExpenses = useMemo(() => {
+    if (!financialData.length) return 0;
+    return financialData.reduce((sum, data) => sum + data.expenses, 0);
+  }, [financialData]);
+
+  const netProfit = totalIncome - totalExpenses;
+
+  // For empty state handling
+  const hasFinancialData = financialData.length > 0;
 
   return (
     <Card>
@@ -55,21 +133,21 @@ export function FinancialOverview() {
             variant={timeFrame === "month" ? "default" : "outline"}
             onClick={() => setTimeFrame("month")}
           >
-            Month
+            3 Months
           </Button>
           <Button 
             size="sm" 
             variant={timeFrame === "quarter" ? "default" : "outline"}
             onClick={() => setTimeFrame("quarter")}
           >
-            Quarter
+            6 Months
           </Button>
           <Button 
             size="sm" 
             variant={timeFrame === "year" ? "default" : "outline"}
             onClick={() => setTimeFrame("year")}
           >
-            Year
+            12 Months
           </Button>
         </div>
       </CardHeader>
@@ -79,12 +157,17 @@ export function FinancialOverview() {
           <div className="h-[240px] w-full flex items-center justify-center">
             <Skeleton className="h-[240px] w-full" />
           </div>
+        ) : !hasFinancialData ? (
+          <div className="h-[240px] w-full flex flex-col items-center justify-center text-muted-foreground">
+            <p>No financial data available for this time period.</p>
+            <p className="text-sm mt-2">Add gigs and expenses to see your financial trends.</p>
+          </div>
         ) : (
           <>
             <div className="h-[240px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
-                  data={data}
+                  data={financialData}
                   margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -109,7 +192,7 @@ export function FinancialOverview() {
                     name="Income"
                     stroke="hsl(var(--primary))"
                     strokeWidth={2}
-                    dot={false}
+                    dot={true}
                     activeDot={{ r: 6 }}
                   />
                   <Line
@@ -118,7 +201,7 @@ export function FinancialOverview() {
                     name="Expenses"
                     stroke="hsl(var(--destructive))"
                     strokeWidth={2}
-                    dot={false}
+                    dot={true}
                     activeDot={{ r: 6 }}
                   />
                   <Line
@@ -127,25 +210,44 @@ export function FinancialOverview() {
                     name="Net Profit"
                     stroke="hsl(var(--secondary))"
                     strokeWidth={2}
-                    dot={false}
+                    dot={true}
                     activeDot={{ r: 6 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
             
-            <div className="flex justify-center mt-4 space-x-6">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full bg-primary mr-2"></div>
-                <span className="text-sm text-muted-foreground">Income</span>
+            <div className="flex flex-col md:flex-row md:justify-between items-center mt-4">
+              <div className="flex justify-center space-x-6 mb-2 md:mb-0">
+                <div className="flex items-center">
+                  <div className="w-3 h-3 rounded-full bg-primary mr-2"></div>
+                  <span className="text-sm text-muted-foreground">Income</span>
+                </div>
+                <div className="flex items-center">
+                  <div className="w-3 h-3 rounded-full bg-destructive mr-2"></div>
+                  <span className="text-sm text-muted-foreground">Expenses</span>
+                </div>
+                <div className="flex items-center">
+                  <div className="w-3 h-3 rounded-full bg-secondary mr-2"></div>
+                  <span className="text-sm text-muted-foreground">Net Profit</span>
+                </div>
               </div>
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full bg-destructive mr-2"></div>
-                <span className="text-sm text-muted-foreground">Expenses</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full bg-secondary mr-2"></div>
-                <span className="text-sm text-muted-foreground">Net Profit</span>
+              
+              <div className="flex space-x-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Total Income:</span>{" "}
+                  <span className="font-medium">{formatCurrency(totalIncome)}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Total Expenses:</span>{" "}
+                  <span className="font-medium">{formatCurrency(totalExpenses)}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Net Profit:</span>{" "}
+                  <span className={`font-medium ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {formatCurrency(netProfit)}
+                  </span>
+                </div>
               </div>
             </div>
           </>
