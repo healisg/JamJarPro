@@ -226,7 +226,17 @@ export default function IncomePage() {
       const monthKey = `${date.getFullYear()}-${date.getMonth() + 1}`;
       
       if (months[monthKey] !== undefined) {
-        months[monthKey] += getAmount(gig);
+        if (!gig.amount) {
+          months[monthKey] += 0;
+        } else if (typeof gig.amount === 'number') {
+          months[monthKey] += gig.amount;
+        } else {
+          try {
+            months[monthKey] += parseFloat(gig.amount.toString());
+          } catch (e) {
+            months[monthKey] += 0;
+          }
+        }
       }
     });
     
@@ -257,7 +267,18 @@ export default function IncomePage() {
         categories[category] = 0;
       }
       
-      categories[category] += gig.amount ? parseFloat(gig.amount.toString()) : 0;
+      // Safely get amount
+      if (gig.amount) {
+        if (typeof gig.amount === 'number') {
+          categories[category] += gig.amount;
+        } else {
+          try {
+            categories[category] += parseFloat(gig.amount.toString());
+          } catch (e) {
+            // If parsing fails, don't add anything
+          }
+        }
+      }
     });
     
     return Object.entries(categories)
@@ -276,7 +297,18 @@ export default function IncomePage() {
         venues[venueName] = 0;
       }
       
-      venues[venueName] += gig.amount ? parseFloat(gig.amount.toString()) : 0;
+      // Safely get amount
+      if (gig.amount) {
+        if (typeof gig.amount === 'number') {
+          venues[venueName] += gig.amount;
+        } else {
+          try {
+            venues[venueName] += parseFloat(gig.amount.toString());
+          } catch (e) {
+            // If parsing fails, don't add anything
+          }
+        }
+      }
     });
     
     return Object.entries(venues)

@@ -56,6 +56,16 @@ export default function Sidebar({ className }: SidebarProps) {
       icon: <DollarSign className="h-5 w-5" />,
     },
     {
+      title: "Income",
+      href: "/income",
+      icon: <DollarSign className="h-5 w-5" />,
+    },
+    {
+      title: "Budget",
+      href: "/budget",
+      icon: <BarChart className="h-5 w-5" />,
+    },
+    {
       title: "Reports",
       href: "/reports",
       icon: <BarChart className="h-5 w-5" />,
@@ -63,7 +73,7 @@ export default function Sidebar({ className }: SidebarProps) {
     {
       title: "Calendar",
       href: "/calendar",
-      icon: <Calendar className="h-5 w-5" />,
+      icon: <CalendarDays className="h-5 w-5" />,
     },
     {
       title: "Documents",
