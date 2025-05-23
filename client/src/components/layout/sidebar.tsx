@@ -11,7 +11,8 @@ import {
   FileText, 
   Users, 
   Settings,
-  PieChart
+  PieChart,
+  PiggyBank
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -101,6 +102,20 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               >
                 <DollarSign className="h-5 w-5 mr-3" />
                 <span>Expenses</span>
+              </Link>
+            </li>
+            
+            <li>
+              <Link 
+                href="/budget" 
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/budget" && "text-primary font-medium bg-primary/5"
+                )}
+                onClick={onClose}
+              >
+                <PiggyBank className="h-5 w-5 mr-3" />
+                <span>Budget</span>
               </Link>
             </li>
             
