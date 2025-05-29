@@ -2,9 +2,13 @@ import { createContext, ReactNode, useContext, useEffect, useState } from "react
 import { User, Session, AuthError, createClient } from "@supabase/supabase-js";
 import { useToast } from "./use-toast";
 
-// Create direct client instance to avoid possible configuration issues
-const supabaseUrl = "https://ncmmcgkoxcvahbltyuot.supabase.co"; // Default demo project
-const supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jbW1jZ2tveGN2YWhibHR5dW90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MDU0MzY3NzQsImV4cCI6MjAyMTAxMjc3NH0.wQ97CgFUJPmzz_PuVrEjLlyBpJ9UCE03oM3R3LcNWZs";
+// Create client instance using environment variables
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error("Missing Supabase configuration. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY environment variables.");
+}
 
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
