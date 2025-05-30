@@ -85,9 +85,7 @@ export default function ExpenseForm({ open, onOpenChange, defaultValues, expense
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/financial"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/expense-categories"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       
       toast({
         title: isEditing ? "Expense updated" : "Expense added",
