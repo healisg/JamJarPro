@@ -209,12 +209,14 @@ export class MemStorage implements IStorage {
 
   async getPendingGigCount(userId: number): Promise<number> {
     const userGigs = await this.getGigsByUserId(userId);
-    return userGigs.filter(gig => gig.status === 'pending').length;
+    const now = new Date();
+    return userGigs.filter(gig => new Date(gig.date) > now).length;
   }
 
   async getGigCount(userId: number): Promise<number> {
     const userGigs = await this.getGigsByUserId(userId);
-    return userGigs.length;
+    const now = new Date();
+    return userGigs.filter(gig => new Date(gig.date) <= now).length;
   }
 
   async getPendingPayments(userId: number): Promise<number> {
@@ -403,20 +405,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPendingGigCount(userId: number): Promise<number> {
-    const pendingGigs = await db.select()
+    const userGigs = await db.select()
       .from(gigs)
-      .where(and(
-        eq(gigs.userId, userId),
-        eq(gigs.status, 'pending')
-      ));
-    return pendingGigs.length;
+      .where(eq(gigs.userId, userId));
+    
+    const now = new Date();
+    return userGigs.filter(gig => new Date(gig.date) > now).length;
   }
 
   async getGigCount(userId: number): Promise<number> {
     const userGigs = await db.select()
       .from(gigs)
       .where(eq(gigs.userId, userId));
-    return userGigs.length;
+    
+    const now = new Date();
+    return userGigs.filter(gig => new Date(gig.date) <= now).length;
   }
 
   async getPendingPayments(userId: number): Promise<number> {
