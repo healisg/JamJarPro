@@ -230,8 +230,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/financial"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       
       toast({
         title: isEditing ? "Gig updated" : "Gig added",
