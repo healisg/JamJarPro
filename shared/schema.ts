@@ -10,6 +10,7 @@ export const expenseCategoryEnum = pgEnum('expense_category', [
 export const paymentStatusEnum = pgEnum('payment_status', ['not_paid', 'deposit_paid', 'fully_paid']);
 export const subscriptionStatusEnum = pgEnum('subscription_status', ['free_trial', 'active', 'past_due', 'cancelled']);
 export const accountTypeEnum = pgEnum('account_type', ['individual', 'band', 'manager']);
+export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled']);
 
 // Users table
 export const users = pgTable("users", {
@@ -92,6 +93,42 @@ export const activities = pgTable("activities", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Invoices table
+export const invoices = pgTable("invoices", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  gigId: integer("gig_id").references(() => gigs.id),
+  invoiceNumber: text("invoice_number").notNull().unique(),
+  
+  // Client information
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email"),
+  clientAddress: text("client_address"),
+  clientPhone: text("client_phone"),
+  
+  // Invoice details
+  issueDate: date("issue_date").notNull(),
+  dueDate: date("due_date").notNull(),
+  amount: numeric("amount").notNull(),
+  taxAmount: numeric("tax_amount").default('0'),
+  totalAmount: numeric("total_amount").notNull(),
+  
+  // Payment terms and notes
+  paymentTerms: text("payment_terms").default('Net 30'),
+  notes: text("notes"),
+  
+  // Status and tracking
+  status: invoiceStatusEnum("status").default('draft'),
+  sentDate: timestamp("sent_date"),
+  paidDate: timestamp("paid_date"),
+  
+  // File storage
+  pdfPath: text("pdf_path"), // Path to generated PDF
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Schemas for API validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -168,6 +205,37 @@ export const insertActivitySchema = createInsertSchema(activities).pick({
   details: true,
 });
 
+// Invoice schema for validation
+const baseInvoiceSchema = createInsertSchema(invoices).pick({
+  gigId: true,
+  clientName: true,
+  clientEmail: true,
+  clientAddress: true,
+  clientPhone: true,
+  issueDate: true,
+  dueDate: true,
+  paymentTerms: true,
+  notes: true,
+  status: true,
+});
+
+export const insertInvoiceSchema = baseInvoiceSchema.extend({
+  amount: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0 : parsed;
+    })
+  ]),
+  taxAmount: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0 : parsed;
+    })
+  ]).optional().default(0),
+});
+
 // Types for usage in the application
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -181,3 +249,6 @@ export type InsertExpense = z.infer<typeof insertExpenseSchema>;
 
 export type Activity = typeof activities.$inferSelect;
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
+
+export type Invoice = typeof invoices.$inferSelect;
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
