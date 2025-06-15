@@ -82,10 +82,12 @@ export class MemStorage implements IStorage {
   private gigs: Map<number, Gig>;
   private expenses: Map<number, Expense>;
   private activities: Map<number, Activity>;
+  private invoices: Map<number, Invoice>;
   private userIdCounter: number;
   private gigIdCounter: number;
   private expenseIdCounter: number;
   private activityIdCounter: number;
+  private invoiceIdCounter: number;
   sessionStore: session.SessionStore;
 
   constructor() {
@@ -93,10 +95,12 @@ export class MemStorage implements IStorage {
     this.gigs = new Map();
     this.expenses = new Map();
     this.activities = new Map();
+    this.invoices = new Map();
     this.userIdCounter = 1;
     this.gigIdCounter = 1;
     this.expenseIdCounter = 1;
     this.activityIdCounter = 1;
+    this.invoiceIdCounter = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // 24 hours
     });
@@ -314,6 +318,92 @@ export class MemStorage implements IStorage {
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
+  // Invoice Methods
+  async getInvoiceById(id: number): Promise<Invoice | undefined> {
+    return this.invoices.get(id);
+  }
+
+  async getInvoicesByUserId(userId: number): Promise<Invoice[]> {
+    return Array.from(this.invoices.values()).filter(
+      invoice => invoice.userId === userId
+    );
+  }
+
+  async getInvoicesByGigId(gigId: number): Promise<Invoice[]> {
+    return Array.from(this.invoices.values()).filter(
+      invoice => invoice.gigId === gigId
+    );
+  }
+
+  async createInvoice(invoiceData: InsertInvoice & { userId: number }): Promise<Invoice> {
+    const id = this.invoiceIdCounter++;
+    const createdAt = new Date();
+    const updatedAt = new Date();
+
+    // Generate invoice number if not provided
+    const invoiceNumber = invoiceData.invoiceNumber || await this.generateInvoiceNumber(invoiceData.userId);
+
+    // Calculate total amount
+    const amount = Number(invoiceData.amount || 0);
+    const taxAmount = Number(invoiceData.taxAmount || 0);
+    const totalAmount = amount + taxAmount;
+
+    const invoice: Invoice = {
+      id,
+      userId: invoiceData.userId,
+      gigId: invoiceData.gigId || null,
+      invoiceNumber,
+      clientName: invoiceData.clientName,
+      clientEmail: invoiceData.clientEmail || null,
+      clientAddress: invoiceData.clientAddress || null,
+      clientPhone: invoiceData.clientPhone || null,
+      issueDate: invoiceData.issueDate,
+      dueDate: invoiceData.dueDate,
+      amount: amount.toString(),
+      taxAmount: taxAmount.toString(),
+      totalAmount: totalAmount.toString(),
+      paymentTerms: invoiceData.paymentTerms || 'Net 30',
+      notes: invoiceData.notes || null,
+      status: invoiceData.status || 'draft',
+      sentDate: null,
+      paidDate: null,
+      pdfPath: null,
+      createdAt,
+      updatedAt,
+    };
+
+    this.invoices.set(id, invoice);
+    return invoice;
+  }
+
+  async updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice> {
+    const existingInvoice = this.invoices.get(id);
+    if (!existingInvoice) {
+      throw new Error("Invoice not found");
+    }
+
+    const updatedAt = new Date();
+    const updatedInvoice: Invoice = {
+      ...existingInvoice,
+      ...data,
+      updatedAt,
+    };
+
+    this.invoices.set(id, updatedInvoice);
+    return updatedInvoice;
+  }
+
+  async deleteInvoice(id: number): Promise<void> {
+    this.invoices.delete(id);
+  }
+
+  async generateInvoiceNumber(userId: number): Promise<string> {
+    const userInvoices = await this.getInvoicesByUserId(userId);
+    const invoiceCount = userInvoices.length + 1;
+    const year = new Date().getFullYear();
+    return `INV-${year}-${invoiceCount.toString().padStart(4, '0')}`;
+  }
+
   // Financial Methods
   async getTotalIncome(userId: number): Promise<number> {
     const userGigs = await this.getGigsByUserId(userId);
@@ -492,6 +582,65 @@ export class DatabaseStorage implements IStorage {
       .from(activities)
       .where(eq(activities.userId, userId))
       .orderBy(desc(activities.createdAt));
+  }
+
+  // Invoice Methods
+  async getInvoiceById(id: number): Promise<Invoice | undefined> {
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
+    return invoice;
+  }
+
+  async getInvoicesByUserId(userId: number): Promise<Invoice[]> {
+    return db.select()
+      .from(invoices)
+      .where(eq(invoices.userId, userId))
+      .orderBy(desc(invoices.createdAt));
+  }
+
+  async getInvoicesByGigId(gigId: number): Promise<Invoice[]> {
+    return db.select()
+      .from(invoices)
+      .where(eq(invoices.gigId, gigId));
+  }
+
+  async createInvoice(invoiceData: InsertInvoice & { userId: number }): Promise<Invoice> {
+    // Generate invoice number if not provided
+    const invoiceNumber = await this.generateInvoiceNumber(invoiceData.userId);
+    
+    // Calculate total amount
+    const amount = Number(invoiceData.amount || 0);
+    const taxAmount = Number(invoiceData.taxAmount || 0);
+    const totalAmount = amount + taxAmount;
+
+    const [invoice] = await db.insert(invoices).values({
+      ...invoiceData,
+      invoiceNumber,
+      amount: amount.toString(),
+      taxAmount: taxAmount.toString(),
+      totalAmount: totalAmount.toString(),
+    }).returning();
+    
+    return invoice;
+  }
+
+  async updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice> {
+    const [invoice] = await db.update(invoices)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(invoices.id, id))
+      .returning();
+    
+    return invoice;
+  }
+
+  async deleteInvoice(id: number): Promise<void> {
+    await db.delete(invoices).where(eq(invoices.id, id));
+  }
+
+  async generateInvoiceNumber(userId: number): Promise<string> {
+    const userInvoices = await this.getInvoicesByUserId(userId);
+    const invoiceCount = userInvoices.length + 1;
+    const year = new Date().getFullYear();
+    return `INV-${year}-${invoiceCount.toString().padStart(4, '0')}`;
   }
 
   // Financial Methods
