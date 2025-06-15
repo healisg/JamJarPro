@@ -6,9 +6,11 @@ import {
   insertGigSchema, 
   insertExpenseSchema,
   insertActivitySchema,
+  insertInvoiceSchema,
   Gig,
   Expense,
-  Activity
+  Activity,
+  Invoice
 } from "@shared/schema";
 import Stripe from "stripe";
 import multer from "multer";
@@ -1258,6 +1260,138 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error toggling Google Calendar sync:", error);
       res.status(500).json({ error: "Failed to update Google Calendar sync settings" });
+    }
+  });
+
+  // Invoice routes
+  app.get("/api/invoices", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const userInvoices = await storage.getInvoicesByUserId(req.user.id);
+      res.json(userInvoices);
+    } catch (error: any) {
+      console.error("Error fetching invoices:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch invoices" });
+    }
+  });
+
+  app.get("/api/invoices/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const invoice = await storage.getInvoiceById(parseInt(req.params.id));
+      if (!invoice || invoice.userId !== req.user.id) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+      res.json(invoice);
+    } catch (error: any) {
+      console.error("Error fetching invoice:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch invoice" });
+    }
+  });
+
+  app.post("/api/invoices", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const invoiceData = insertInvoiceSchema.parse(req.body);
+      const invoice = await storage.createInvoice({
+        ...invoiceData,
+        userId: req.user.id
+      });
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "created",
+        entityType: "invoice",
+        entityId: invoice.id,
+        details: `Created invoice ${invoice.invoiceNumber} for ${invoice.clientName}`
+      });
+
+      res.json(invoice);
+    } catch (error: any) {
+      console.error("Error creating invoice:", error);
+      res.status(500).json({ error: error.message || "Failed to create invoice" });
+    }
+  });
+
+  app.patch("/api/invoices/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const invoiceId = parseInt(req.params.id);
+      const existingInvoice = await storage.getInvoiceById(invoiceId);
+      
+      if (!existingInvoice || existingInvoice.userId !== req.user.id) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+
+      const updateData = insertInvoiceSchema.partial().parse(req.body);
+      const updatedInvoice = await storage.updateInvoice(invoiceId, updateData);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "invoice",
+        entityId: invoiceId,
+        details: `Updated invoice ${updatedInvoice.invoiceNumber}`
+      });
+
+      res.json(updatedInvoice);
+    } catch (error: any) {
+      console.error("Error updating invoice:", error);
+      res.status(500).json({ error: error.message || "Failed to update invoice" });
+    }
+  });
+
+  app.delete("/api/invoices/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const invoiceId = parseInt(req.params.id);
+      const existingInvoice = await storage.getInvoiceById(invoiceId);
+      
+      if (!existingInvoice || existingInvoice.userId !== req.user.id) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+
+      await storage.deleteInvoice(invoiceId);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "deleted",
+        entityType: "invoice",
+        entityId: invoiceId,
+        details: `Deleted invoice ${existingInvoice.invoiceNumber}`
+      });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting invoice:", error);
+      res.status(500).json({ error: error.message || "Failed to delete invoice" });
+    }
+  });
+
+  app.get("/api/gigs/:id/invoices", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const gigId = parseInt(req.params.id);
+      const gig = await storage.getGigById(gigId);
+      
+      if (!gig || gig.userId !== req.user.id) {
+        return res.status(404).json({ error: "Gig not found" });
+      }
+
+      const invoices = await storage.getInvoicesByGigId(gigId);
+      res.json(invoices);
+    } catch (error: any) {
+      console.error("Error fetching gig invoices:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch gig invoices" });
     }
   });
 
