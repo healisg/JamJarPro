@@ -10,6 +10,7 @@ import GigsPage from "@/pages/gigs-page";
 import GigDetailPage from "@/pages/gig-detail";
 import ExpensesPage from "@/pages/expenses-page";
 import ExpenseDetailPage from "@/pages/expense-detail";
+import InvoicesPage from "@/pages/invoices-page";
 import SubscriptionPage from "@/pages/subscription-page";
 import ProfilePage from "@/pages/profile-page";
 import CalendarPage from "@/pages/calendar-page";
@@ -31,6 +32,7 @@ function Router() {
       <ProtectedRoute path="/gigs/:id" component={GigDetailPage} />
       <ProtectedRoute path="/expenses" component={ExpensesPage} />
       <ProtectedRoute path="/expenses/:id" component={ExpenseDetailPage} />
+      <ProtectedRoute path="/invoices" component={InvoicesPage} />
       <ProtectedRoute path="/subscription" component={SubscriptionPage} />
       <ProtectedRoute path="/profile" component={ProfilePage} />
       <ProtectedRoute path="/calendar" component={CalendarPage} />
