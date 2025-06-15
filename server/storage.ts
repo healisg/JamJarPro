@@ -1,4 +1,4 @@
-import { users, expenses, gigs, activities } from "@shared/schema";
+import { users, expenses, gigs, activities, invoices } from "@shared/schema";
 import { 
   User, 
   InsertUser,
@@ -7,7 +7,9 @@ import {
   Expense,
   InsertExpense,
   Activity,
-  InsertActivity
+  InsertActivity,
+  Invoice,
+  InsertInvoice
 } from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
@@ -57,6 +59,15 @@ export interface IStorage {
   // Activity methods
   createActivity(activity: InsertActivity & { userId: number }): Promise<Activity>;
   getActivitiesByUserId(userId: number): Promise<Activity[]>;
+  
+  // Invoice methods
+  getInvoiceById(id: number): Promise<Invoice | undefined>;
+  getInvoicesByUserId(userId: number): Promise<Invoice[]>;
+  getInvoicesByGigId(gigId: number): Promise<Invoice[]>;
+  createInvoice(invoice: InsertInvoice & { userId: number }): Promise<Invoice>;
+  updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice>;
+  deleteInvoice(id: number): Promise<void>;
+  generateInvoiceNumber(userId: number): Promise<string>;
   
   // Financial methods
   getTotalIncome(userId: number): Promise<number>;
