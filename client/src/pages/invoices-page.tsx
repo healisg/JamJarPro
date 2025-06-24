@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,12 @@ export default function InvoicesPage() {
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [location] = useLocation();
+  
+  // Check for gig parameter in URL
+  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  const gigIdFromUrl = urlParams.get('gig');
+  const shouldPrePopulate = gigIdFromUrl && !editingInvoice;
 
   const { data: invoices, isLoading } = useQuery({
     queryKey: ["/api/invoices"],
@@ -95,22 +102,47 @@ export default function InvoicesPage() {
     },
   });
 
+  // Find the gig if we have a gigIdFromUrl
+  const selectedGig = gigs?.find((gig: Gig) => gig.id.toString() === gigIdFromUrl);
+
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
     defaultValues: {
-      clientName: "",
+      clientName: selectedGig?.venueName || "",
       clientEmail: "",
-      clientAddress: "",
+      clientAddress: selectedGig?.venueAddress || "",
       clientPhone: "",
       issueDate: format(new Date(), "yyyy-MM-dd"),
       dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"), // 30 days from now
-      amount: 0,
+      amount: selectedGig?.amount ? Number(selectedGig.amount) : 0,
       taxAmount: 0,
       paymentTerms: "Net 30",
-      notes: "",
+      notes: selectedGig ? `Invoice for performance: ${selectedGig.title}` : "",
       status: "draft",
+      gigId: selectedGig?.id || null,
     },
   });
+
+  // Auto-open dialog and populate form when coming from a gig
+  useEffect(() => {
+    if (shouldPrePopulate && selectedGig) {
+      setIsOpen(true);
+      form.reset({
+        clientName: selectedGig.venueName || "",
+        clientEmail: "",
+        clientAddress: selectedGig.venueAddress || "",
+        clientPhone: "",
+        issueDate: format(new Date(), "yyyy-MM-dd"),
+        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+        amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
+        taxAmount: 0,
+        paymentTerms: "Net 30",
+        notes: `Invoice for performance: ${selectedGig.title}`,
+        status: "draft",
+        gigId: selectedGig.id,
+      });
+    }
+  }, [shouldPrePopulate, selectedGig, form]);
 
   const onSubmit = (data: InvoiceFormData) => {
     if (editingInvoice) {
