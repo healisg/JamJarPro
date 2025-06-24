@@ -45,7 +45,7 @@ export default function InvoicesPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: InvoiceFormData) => apiRequest("/api/invoices", "POST", data),
+    mutationFn: (data: InvoiceFormData) => apiRequest("POST", "/api/invoices", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       setIsOpen(false);
@@ -65,7 +65,7 @@ export default function InvoicesPage() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<InvoiceFormData> }) =>
-      apiRequest(`/api/invoices/${id}`, "PATCH", data),
+      apiRequest("PATCH", `/api/invoices/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       setIsOpen(false);
@@ -85,7 +85,7 @@ export default function InvoicesPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/invoices/${id}`, "DELETE"),
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/invoices/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       toast({
@@ -125,9 +125,10 @@ export default function InvoicesPage() {
 
   // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
-    if (shouldPrePopulate && selectedGig) {
+    if (gigIdFromUrl && selectedGig && gigs) {
       setIsOpen(true);
       form.reset({
+        gigId: selectedGig.id,
         clientName: selectedGig.venueName || "",
         clientEmail: "",
         clientAddress: selectedGig.venueAddress || "",
@@ -139,10 +140,9 @@ export default function InvoicesPage() {
         paymentTerms: "Net 30",
         notes: `Invoice for performance: ${selectedGig.title}`,
         status: "draft",
-        gigId: selectedGig.id,
       });
     }
-  }, [shouldPrePopulate, selectedGig, form]);
+  }, [gigIdFromUrl, selectedGig, gigs, form]);
 
   const onSubmit = (data: InvoiceFormData) => {
     if (editingInvoice) {
