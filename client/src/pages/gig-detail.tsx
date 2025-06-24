@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import Layout from '@/components/layout';
 import GigForm from '@/components/gig-form';
-import { MapPinIcon, CalendarIcon, DollarSignIcon, ClockIcon, Edit2Icon, ArrowLeftIcon, Trash2Icon } from 'lucide-react';
+import { MapPinIcon, CalendarIcon, DollarSignIcon, ClockIcon, Edit2Icon, ArrowLeftIcon, Trash2Icon, FileTextIcon } from 'lucide-react';
 import InvoiceUploader from '@/components/gigs/invoice-uploader';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Gig } from '@shared/schema';
@@ -149,6 +149,12 @@ export default function GigDetailPage() {
           <h1 className="text-2xl font-bold">{gig.title}</h1>
         </div>
         <div className="flex items-center space-x-2">
+          <Button asChild variant="outline" className="flex items-center">
+            <Link to={`/invoices?gig=${gigId}`}>
+              <FileTextIcon className="h-4 w-4 mr-2" />
+              Create Invoice
+            </Link>
+          </Button>
           <Button onClick={handleEditGig} className="flex items-center">
             <Edit2Icon className="h-4 w-4 mr-2" />
             Edit
