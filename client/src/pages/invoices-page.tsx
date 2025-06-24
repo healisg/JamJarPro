@@ -250,14 +250,14 @@ export default function InvoicesPage() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Associated Gig (Optional)</FormLabel>
-                        <Select onValueChange={(value) => field.onChange(value ? Number(value) : null)} value={field.value?.toString() || ""}>
+                        <Select onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))} value={field.value?.toString() || "none"}>
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue placeholder="Select a gig" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="">No gig association</SelectItem>
+                            <SelectItem value="none">No gig association</SelectItem>
                             {gigs?.map((gig: Gig) => (
                               <SelectItem key={gig.id} value={gig.id.toString()}>
                                 {gig.title} - {gig.venueName}
