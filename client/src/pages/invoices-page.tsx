@@ -35,6 +35,11 @@ export default function InvoicesPage() {
   const urlParams = new URLSearchParams(location.split('?')[1] || '');
   const gigIdFromUrl = urlParams.get('gig');
   const shouldPrePopulate = gigIdFromUrl && !editingInvoice;
+  
+  // Debug logging
+  console.log('Invoice page - URL location:', location);
+  console.log('Invoice page - gigIdFromUrl:', gigIdFromUrl);
+  console.log('Invoice page - shouldPrePopulate:', shouldPrePopulate);
 
   const { data: invoices, isLoading } = useQuery({
     queryKey: ["/api/invoices"],
@@ -125,7 +130,9 @@ export default function InvoicesPage() {
 
   // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
+    console.log('useEffect triggered - gigIdFromUrl:', gigIdFromUrl, 'selectedGig:', selectedGig, 'gigs loaded:', !!gigs);
     if (gigIdFromUrl && selectedGig && gigs) {
+      console.log('Auto-populating form with gig data:', selectedGig);
       setIsOpen(true);
       form.reset({
         gigId: selectedGig.id,
