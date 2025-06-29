@@ -21,6 +21,7 @@ import { format } from "date-fns";
 import { CalendarIcon, FileText, Plus, Send, Eye, Edit, Trash, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { z } from "zod";
+import jsPDF from "jspdf";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
 
@@ -36,10 +37,7 @@ export default function InvoicesPage() {
   const gigIdFromUrl = urlParams.get('gig');
   const shouldPrePopulate = gigIdFromUrl && !editingInvoice;
   
-  // Debug logging
-  console.log('Invoice page - window.location.search:', window.location.search);
-  console.log('Invoice page - gigIdFromUrl:', gigIdFromUrl);
-  console.log('Invoice page - shouldPrePopulate:', shouldPrePopulate);
+
 
   const { data: invoices, isLoading } = useQuery({
     queryKey: ["/api/invoices"],
@@ -130,9 +128,7 @@ export default function InvoicesPage() {
 
   // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
-    console.log('useEffect triggered - gigIdFromUrl:', gigIdFromUrl, 'selectedGig:', selectedGig, 'gigs loaded:', !!gigs);
     if (gigIdFromUrl && selectedGig && gigs) {
-      console.log('Auto-populating form with gig data:', selectedGig);
       setIsOpen(true);
       form.reset({
         gigId: selectedGig.id,
@@ -223,6 +219,91 @@ export default function InvoicesPage() {
       notes: "",
       status: "draft",
     });
+  };
+
+  const generatePDF = (invoice: Invoice) => {
+    const doc = new jsPDF();
+    
+    // Company Header
+    doc.setFontSize(20);
+    doc.setFont("helvetica", "bold");
+    doc.text("INVOICE", 20, 30);
+    
+    // Invoice Number and Date
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Invoice #: ${invoice.invoiceNumber}`, 140, 30);
+    doc.text(`Issue Date: ${format(new Date(invoice.issueDate), "MMM dd, yyyy")}`, 140, 40);
+    doc.text(`Due Date: ${format(new Date(invoice.dueDate), "MMM dd, yyyy")}`, 140, 50);
+    
+    // From Section
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text("From:", 20, 70);
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    doc.text("Your Business Name", 20, 85);
+    doc.text("Your Address", 20, 95);
+    doc.text("Your City, State ZIP", 20, 105);
+    doc.text("Your Email", 20, 115);
+    
+    // To Section
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text("Bill To:", 20, 140);
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    doc.text(invoice.clientName || "Client Name", 20, 155);
+    if (invoice.clientAddress) {
+      const addressLines = invoice.clientAddress.split('\n');
+      addressLines.forEach((line, index) => {
+        doc.text(line, 20, 165 + (index * 10));
+      });
+    }
+    if (invoice.clientEmail) {
+      doc.text(invoice.clientEmail, 20, 185);
+    }
+    
+    // Invoice Details Table
+    const startY = 220;
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
+    
+    // Table Headers
+    doc.text("Description", 20, startY);
+    doc.text("Amount", 140, startY);
+    
+    // Table Line
+    doc.line(20, startY + 5, 190, startY + 5);
+    
+    // Invoice Items
+    doc.setFont("helvetica", "normal");
+    const itemY = startY + 20;
+    const description = invoice.notes || "Professional Services";
+    doc.text(description, 20, itemY);
+    doc.text(`$${Number(invoice.amount).toFixed(2)}`, 140, itemY);
+    
+    // Tax if applicable
+    if (invoice.taxAmount && Number(invoice.taxAmount) > 0) {
+      doc.text("Tax", 20, itemY + 15);
+      doc.text(`$${Number(invoice.taxAmount).toFixed(2)}`, 140, itemY + 15);
+    }
+    
+    // Total Line
+    doc.line(130, itemY + 25, 190, itemY + 25);
+    doc.setFont("helvetica", "bold");
+    doc.text("Total:", 130, itemY + 35);
+    doc.text(`$${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}`, 140, itemY + 35);
+    
+    // Payment Terms
+    if (invoice.paymentTerms) {
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Payment Terms: ${invoice.paymentTerms}`, 20, itemY + 60);
+    }
+    
+    // Save the PDF
+    doc.save(`invoice-${invoice.invoiceNumber}.pdf`);
   };
 
   return (
@@ -536,6 +617,14 @@ export default function InvoicesPage() {
                     <TableCell>{format(new Date(invoice.dueDate), "MMM dd, yyyy")}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end space-x-2">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => generatePDF(invoice)}
+                          title="Download PDF"
+                        >
+                          <Download className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleEdit(invoice)}>
                           <Edit className="h-4 w-4" />
                         </Button>
