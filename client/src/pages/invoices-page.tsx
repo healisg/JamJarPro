@@ -108,7 +108,7 @@ export default function InvoicesPage() {
   });
 
   // Find the gig if we have a gigIdFromUrl
-  const selectedGig = gigs?.find((gig: Gig) => gig.id.toString() === gigIdFromUrl);
+  const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
@@ -265,7 +265,7 @@ export default function InvoicesPage() {
                           </FormControl>
                           <SelectContent>
                             <SelectItem value="none">No gig association</SelectItem>
-                            {gigs?.map((gig: Gig) => (
+                            {Array.isArray(gigs) && gigs.map((gig: Gig) => (
                               <SelectItem key={gig.id} value={gig.id.toString()}>
                                 {gig.title} - {gig.venueName}
                               </SelectItem>
@@ -500,7 +500,7 @@ export default function InvoicesPage() {
             <div className="flex justify-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
             </div>
-          ) : invoices?.length === 0 ? (
+          ) : !Array.isArray(invoices) || invoices.length === 0 ? (
             <div className="text-center py-8">
               <FileText className="mx-auto h-12 w-12 text-gray-400" />
               <h3 className="mt-2 text-sm font-medium text-gray-900">No invoices</h3>
@@ -526,7 +526,7 @@ export default function InvoicesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {invoices?.map((invoice: Invoice) => (
+                {Array.isArray(invoices) && invoices.map((invoice: Invoice) => (
                   <TableRow key={invoice.id}>
                     <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
                     <TableCell>{invoice.clientName}</TableCell>

@@ -149,11 +149,17 @@ export default function GigDetailPage() {
           <h1 className="text-2xl font-bold">{gig.title}</h1>
         </div>
         <div className="flex items-center space-x-2">
-          <Button asChild variant="outline" className="flex items-center">
-            <Link to={`/invoices?gig=${gigId}`}>
-              <FileTextIcon className="h-4 w-4 mr-2" />
-              Create Invoice
-            </Link>
+          <Button 
+            variant="outline" 
+            className="flex items-center"
+            onClick={() => {
+              const url = `/invoices?gig=${gigId}`;
+              console.log('Navigating to:', url);
+              navigate(url);
+            }}
+          >
+            <FileTextIcon className="h-4 w-4 mr-2" />
+            Create Invoice
           </Button>
           <Button onClick={handleEditGig} className="flex items-center">
             <Edit2Icon className="h-4 w-4 mr-2" />
