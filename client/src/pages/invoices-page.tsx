@@ -31,13 +31,13 @@ export default function InvoicesPage() {
   const queryClient = useQueryClient();
   const [location] = useLocation();
   
-  // Check for gig parameter in URL
-  const urlParams = new URLSearchParams(location.split('?')[1] || '');
+  // Check for gig parameter in URL using window.location.search
+  const urlParams = new URLSearchParams(window.location.search);
   const gigIdFromUrl = urlParams.get('gig');
   const shouldPrePopulate = gigIdFromUrl && !editingInvoice;
   
   // Debug logging
-  console.log('Invoice page - URL location:', location);
+  console.log('Invoice page - window.location.search:', window.location.search);
   console.log('Invoice page - gigIdFromUrl:', gigIdFromUrl);
   console.log('Invoice page - shouldPrePopulate:', shouldPrePopulate);
 
