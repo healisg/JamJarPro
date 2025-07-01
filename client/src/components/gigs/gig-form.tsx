@@ -14,7 +14,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDateForInput } from "@/lib/utils/date-utils";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { ToastAction } from "@/components/ui/toast";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 // Convert the insert schema to a form schema
 const gigFormSchema = z.object({
@@ -44,6 +44,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
+  const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
+  const [createdGigData, setCreatedGigData] = useState<any>(null);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -158,24 +160,14 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       
-      // Show success notification with invoice creation option
+      // Store the created gig data and show centered dialog
+      setCreatedGigData(data);
+      setShowInvoiceDialog(true);
+      
       toast({
         title: "Gig created successfully!",
-        description: "Would you like to create an invoice for this gig?",
-        action: (
-          <ToastAction
-            altText="Create Invoice"
-            onClick={() => {
-              // Navigate to invoices page or open invoice creation modal
-              window.location.href = `/invoices?gigId=${data.id}`;
-            }}
-          >
-            Create Invoice
-          </ToastAction>
-        ),
+        description: "Your gig has been saved.",
       });
-      
-      if (onSuccess) onSuccess();
     },
     onError: (error) => {
       toast({
@@ -211,24 +203,14 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       
-      // Show success notification with invoice creation option
+      // Store the gig data and show centered dialog
+      setCreatedGigData({ ...data, id: gig?.id });
+      setShowInvoiceDialog(true);
+      
       toast({
         title: "Gig updated successfully!",
-        description: "Would you like to create an invoice for this gig?",
-        action: (
-          <ToastAction
-            altText="Create Invoice"
-            onClick={() => {
-              // Navigate to invoices page or open invoice creation modal
-              window.location.href = `/invoices?gigId=${gig?.id}`;
-            }}
-          >
-            Create Invoice
-          </ToastAction>
-        ),
+        description: "Your gig has been saved.",
       });
-      
-      if (onSuccess) onSuccess();
     },
     onError: (error) => {
       toast({
@@ -574,6 +556,42 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
           </Button>
         </div>
       </form>
+      
+      {/* Centered Invoice Creation Dialog */}
+      <Dialog open={showInvoiceDialog} onOpenChange={setShowInvoiceDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Invoice</DialogTitle>
+            <DialogDescription>
+              Would you like to create an invoice for this gig?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <Button 
+              onClick={() => {
+                setShowInvoiceDialog(false);
+                if (createdGigData?.id) {
+                  // Navigate to invoices page with gig parameter
+                  window.location.href = `/invoices?gig=${createdGigData.id}`;
+                }
+              }}
+              className="w-full"
+            >
+              Yes, Create Invoice
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setShowInvoiceDialog(false);
+                if (onSuccess) onSuccess();
+              }}
+              className="w-full"
+            >
+              No, Thanks
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </Form>
   );
 }
