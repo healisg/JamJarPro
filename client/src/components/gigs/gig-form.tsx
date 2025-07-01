@@ -14,6 +14,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDateForInput } from "@/lib/utils/date-utils";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { ToastAction } from "@/components/ui/toast";
 
 // Convert the insert schema to a form schema
 const gigFormSchema = z.object({
@@ -153,13 +154,27 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       const res = await apiRequest("POST", "/api/gigs", gigData);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      
+      // Show success notification with invoice creation option
       toast({
-        title: "Gig created",
-        description: "Your gig has been created successfully.",
+        title: "Gig created successfully!",
+        description: "Would you like to create an invoice for this gig?",
+        action: (
+          <ToastAction
+            altText="Create Invoice"
+            onClick={() => {
+              // Navigate to invoices page or open invoice creation modal
+              window.location.href = `/invoices?gigId=${data.id}`;
+            }}
+          >
+            Create Invoice
+          </ToastAction>
+        ),
       });
+      
       if (onSuccess) onSuccess();
     },
     onError: (error) => {
@@ -192,13 +207,27 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       const res = await apiRequest("PUT", `/api/gigs/${gig.id}`, gigData);
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      
+      // Show success notification with invoice creation option
       toast({
-        title: "Gig updated",
-        description: "Your gig has been updated successfully.",
+        title: "Gig updated successfully!",
+        description: "Would you like to create an invoice for this gig?",
+        action: (
+          <ToastAction
+            altText="Create Invoice"
+            onClick={() => {
+              // Navigate to invoices page or open invoice creation modal
+              window.location.href = `/invoices?gigId=${gig?.id}`;
+            }}
+          >
+            Create Invoice
+          </ToastAction>
+        ),
       });
+      
       if (onSuccess) onSuccess();
     },
     onError: (error) => {
