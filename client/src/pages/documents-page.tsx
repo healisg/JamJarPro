@@ -199,17 +199,202 @@ export default function DocumentsPage() {
     });
   };
 
-  // Function to generate PDF
+  // Function to generate professional PDF invoice
   const generatePDF = (invoice: Invoice) => {
     const doc = new jsPDF();
-
-    // Add content to the PDF (replace with your actual content)
-    doc.text(`Invoice Number: ${invoice.invoiceNumber}`, 10, 10);
-    doc.text(`Client: ${invoice.clientName}`, 10, 20);
-    doc.text(`Amount: $${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}`, 10, 30);
-    doc.text(`Status: ${invoice.status}`, 10, 40);
-    doc.text(`Issue Date: ${format(new Date(invoice.issueDate), 'MMMM dd, yyyy')}`, 10, 50);
-
+    const pageWidth = doc.internal.pageSize.width;
+    const pageHeight = doc.internal.pageSize.height;
+    
+    // Colors
+    const primaryColor = [64, 64, 64]; // Dark gray
+    const secondaryColor = [128, 128, 128]; // Medium gray
+    const accentColor = [34, 197, 94]; // Green accent
+    
+    // Header Section
+    doc.setFillColor(250, 250, 250);
+    doc.rect(0, 0, pageWidth, 35, 'F');
+    
+    // Company branding
+    doc.setFontSize(24);
+    doc.setTextColor(...primaryColor);
+    doc.setFont('helvetica', 'bold');
+    doc.text('JamJar Pro', 20, 25);
+    
+    // Invoice title
+    doc.setFontSize(14);
+    doc.setTextColor(...secondaryColor);
+    doc.setFont('helvetica', 'normal');
+    doc.text('INVOICE', pageWidth - 20, 20, { align: 'right' });
+    doc.text(`#${invoice.invoiceNumber}`, pageWidth - 20, 28, { align: 'right' });
+    
+    // Client Information Section
+    let yPos = 55;
+    doc.setFontSize(16);
+    doc.setTextColor(...primaryColor);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Bill To:', 20, yPos);
+    
+    yPos += 10;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    doc.text(invoice.clientName, 20, yPos);
+    
+    if (invoice.clientEmail) {
+      yPos += 6;
+      doc.setTextColor(...secondaryColor);
+      doc.text(invoice.clientEmail, 20, yPos);
+    }
+    
+    if (invoice.clientAddress) {
+      yPos += 6;
+      const addressLines = invoice.clientAddress.split('\n');
+      addressLines.forEach(line => {
+        doc.text(line, 20, yPos);
+        yPos += 6;
+      });
+    }
+    
+    if (invoice.clientPhone) {
+      yPos += 6;
+      doc.text(invoice.clientPhone, 20, yPos);
+    }
+    
+    // Invoice Details (Right side)
+    let rightYPos = 55;
+    doc.setFontSize(12);
+    doc.setTextColor(...primaryColor);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Invoice Date:', pageWidth - 80, rightYPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(format(new Date(invoice.issueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
+    
+    rightYPos += 8;
+    doc.setFont('helvetica', 'bold');
+    doc.text('Due Date:', pageWidth - 80, rightYPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(format(new Date(invoice.dueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
+    
+    if (invoice.gigId) {
+      rightYPos += 8;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Gig Reference:', pageWidth - 80, rightYPos);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`#${invoice.gigId}`, pageWidth - 20, rightYPos, { align: 'right' });
+    }
+    
+    // Service Details Section
+    yPos = Math.max(yPos, rightYPos) + 25;
+    
+    // Table header
+    doc.setFillColor(248, 248, 248);
+    doc.rect(20, yPos - 5, pageWidth - 40, 12, 'F');
+    
+    doc.setFontSize(10);
+    doc.setTextColor(...primaryColor);
+    doc.setFont('helvetica', 'bold');
+    doc.text('DESCRIPTION', 25, yPos + 3);
+    doc.text('AMOUNT', pageWidth - 25, yPos + 3, { align: 'right' });
+    
+    // Service line
+    yPos += 15;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(11);
+    
+    const description = invoice.description || 'Professional Music Services';
+    const serviceAmount = Number(invoice.amount || 0);
+    
+    doc.text(description, 25, yPos);
+    doc.text(`$${serviceAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+    
+    // Subtotal section
+    yPos += 20;
+    const subtotal = serviceAmount;
+    const taxAmount = Number(invoice.taxAmount || 0);
+    const totalAmount = subtotal + taxAmount;
+    
+    // Draw separator line
+    doc.setDrawColor(220, 220, 220);
+    doc.line(20, yPos, pageWidth - 20, yPos);
+    yPos += 15;
+    
+    // Subtotal
+    doc.setFontSize(11);
+    doc.setTextColor(...secondaryColor);
+    doc.text('Subtotal:', pageWidth - 80, yPos);
+    doc.text(`$${subtotal.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+    
+    // Tax (if applicable)
+    if (taxAmount > 0) {
+      yPos += 8;
+      doc.text('Tax:', pageWidth - 80, yPos);
+      doc.text(`$${taxAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+    }
+    
+    // Total
+    yPos += 12;
+    doc.setFontSize(14);
+    doc.setTextColor(...primaryColor);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Total:', pageWidth - 80, yPos);
+    doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+    
+    // Payment Terms
+    if (invoice.paymentTerms) {
+      yPos += 25;
+      doc.setFontSize(12);
+      doc.setTextColor(...primaryColor);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Payment Terms:', 20, yPos);
+      
+      yPos += 8;
+      doc.setFontSize(10);
+      doc.setTextColor(...secondaryColor);
+      doc.setFont('helvetica', 'normal');
+      
+      const terms = invoice.paymentTerms.split('\n');
+      terms.forEach(term => {
+        doc.text(term, 20, yPos);
+        yPos += 6;
+      });
+    }
+    
+    // Notes
+    if (invoice.notes) {
+      yPos += 15;
+      doc.setFontSize(12);
+      doc.setTextColor(...primaryColor);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Notes:', 20, yPos);
+      
+      yPos += 8;
+      doc.setFontSize(10);
+      doc.setTextColor(...secondaryColor);
+      doc.setFont('helvetica', 'normal');
+      
+      const notes = invoice.notes.split('\n');
+      notes.forEach(note => {
+        doc.text(note, 20, yPos);
+        yPos += 6;
+      });
+    }
+    
+    // Footer
+    const footerY = pageHeight - 30;
+    doc.setFontSize(8);
+    doc.setTextColor(...secondaryColor);
+    doc.text('Thank you for your business!', 20, footerY);
+    doc.text('JamJar Pro - Professional Music Services', pageWidth - 20, footerY, { align: 'right' });
+    
+    // Status badge
+    if (invoice.status === 'paid') {
+      doc.setFillColor(...accentColor);
+      doc.roundedRect(pageWidth - 60, 40, 35, 10, 2, 2, 'F');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.text('PAID', pageWidth - 42.5, 46.5, { align: 'center' });
+    }
+    
     // Save the PDF
     doc.save(`invoice-${invoice.invoiceNumber}.pdf`);
   };
