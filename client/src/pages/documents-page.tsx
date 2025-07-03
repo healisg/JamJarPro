@@ -21,7 +21,7 @@ import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
 import jsPDF from "jspdf";
-import DashboardLayout from "@/components/layout/dashboard-layout";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
