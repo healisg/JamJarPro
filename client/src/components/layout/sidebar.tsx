@@ -177,8 +177,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         {/* Subscription Status - Simplified */}
-        <div className="px-4 py-3 border-t border-gray-100 mt-[-11px] mb-[-11px] pt-[12px] pb-[12px]">
-          <div className="flex items-center justify-between mt-[-2px] mb-[-2px]">
+        <div className="px-4 py-4 border-t border-gray-100 mb-2">
+          <div className="flex items-center justify-between mb-3">
             <p className="text-sm font-medium text-gray-900">
               {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
             </p>
@@ -190,7 +190,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </div>
           <Button 
             variant={isSubscriptionTrial ? "default" : "outline"}
-            className="w-full text-sm mt-[37px] mb-[37px] pt-[0px] pb-[0px]" 
+            className="w-full text-sm" 
             size="sm"
             onClick={() => {
               onClose();
