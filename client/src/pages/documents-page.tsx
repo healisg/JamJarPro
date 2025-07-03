@@ -41,11 +41,11 @@ export default function DocumentsPage() {
     queryKey: ["/api/invoices"],
   });
 
-  const { data: gigs } = useQuery({
+  const { data: gigs, isLoading: gigsLoading } = useQuery({
     queryKey: ["/api/gigs"],
   });
 
-  const { data: expenses } = useQuery({
+  const { data: expenses, isLoading: expensesLoading } = useQuery({
     queryKey: ["/api/expenses"],
   });
 
