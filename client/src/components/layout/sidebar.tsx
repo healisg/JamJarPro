@@ -190,7 +190,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </div>
           <Button 
             variant={isSubscriptionTrial ? "default" : "outline"}
-            className="w-full text-sm" 
+            className="w-full text-sm mt-[17px] mb-[17px] pt-[0px] pb-[0px]" 
             size="sm"
             onClick={() => {
               onClose();
