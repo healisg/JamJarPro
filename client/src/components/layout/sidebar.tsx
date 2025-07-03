@@ -25,12 +25,12 @@ interface SidebarProps {
 export function Sidebar({ open, onClose }: SidebarProps) {
   const [location, navigate] = useLocation();
   const { user } = useAuth();
-  
+
   const isSubscriptionTrial = user?.subscriptionStatus === 'free_trial';
   const trialDaysRemaining = user?.subscriptionEndDate 
     ? Math.max(0, Math.floor((new Date(user.subscriptionEndDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))
     : 30;
-  
+
   return (
     <>
       {/* Mobile overlay */}
@@ -41,7 +41,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         )}
         onClick={onClose}
       />
-      
+
       {/* Sidebar - Updated to match Wise clean UI */}
       <aside className={cn(
         "bg-white text-gray-800 flex flex-col w-[280px] h-full fixed z-50 transition-all duration-300 border-r border-gray-100",
@@ -59,7 +59,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <XIcon className="h-5 w-5" />
           </button>
         </div>
-        
+
         {/* Navigation - Simplified Wise-style menu */}
         <nav className="py-6 flex-1 overflow-y-auto">
           <ul className="space-y-4">
@@ -76,7 +76,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <span>Home</span>
               </Link>
             </li>
-            
+
             <li>
               <Link 
                 href="/gigs" 
@@ -90,7 +90,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <span>Gigs</span>
               </Link>
             </li>
-            
+
             <li>
               <Link 
                 href="/expenses" 
@@ -104,7 +104,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <span>Expenses</span>
               </Link>
             </li>
-            
+
             <li>
               <Link 
                 href="/budget" 
@@ -118,7 +118,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <span>Budget</span>
               </Link>
             </li>
-            
+
             <li>
               <Link 
                 href="/calendar" 
@@ -132,7 +132,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <span>Calendar</span>
               </Link>
             </li>
-            
+
             <li>
               <Link 
                 href="/documents" 
@@ -146,7 +146,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <span>Documents</span>
               </Link>
             </li>
-            
+
             <li>
               <Link 
                 href="/reports" 
@@ -160,7 +160,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 <span>Reports</span>
               </Link>
             </li>
-            
+
             <li>
               <Link 
                 href="/settings" 
@@ -176,7 +176,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             </li>
           </ul>
         </nav>
-        
+
         {/* Subscription Status - Simplified */}
         <div className="px-4 py-3 mt-auto border-t border-gray-100">
           <div className="flex items-center justify-between mb-2">
