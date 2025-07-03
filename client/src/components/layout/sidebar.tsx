@@ -73,7 +73,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
                 onClick={onClose}
               >
                 <LayoutDashboard className="h-5 w-5 mr-3" />
-                <span>Home</span>
+                <span>Dashboard</span>
               </Link>
             </li>
 
@@ -107,6 +107,34 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
             <li>
               <Link 
+                href="/invoices" 
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/invoices" && "text-primary font-medium bg-primary/5"
+                )}
+                onClick={onClose}
+              >
+                <FileText className="h-5 w-5 mr-3" />
+                <span>Invoices</span>
+              </Link>
+            </li>
+
+            <li>
+              <Link 
+                href="/income" 
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/income" && "text-primary font-medium bg-primary/5"
+                )}
+                onClick={onClose}
+              >
+                <DollarSign className="h-5 w-5 mr-3" />
+                <span>Income</span>
+              </Link>
+            </li>
+
+            <li>
+              <Link 
                 href="/budget" 
                 className={cn(
                   "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
@@ -116,6 +144,20 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               >
                 <PiggyBank className="h-5 w-5 mr-3" />
                 <span>Budget</span>
+              </Link>
+            </li>
+
+            <li>
+              <Link 
+                href="/reports" 
+                className={cn(
+                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
+                  location === "/reports" && "text-primary font-medium bg-primary/5"
+                )}
+                onClick={onClose}
+              >
+                <PieChart className="h-5 w-5 mr-3" />
+                <span>Reports</span>
               </Link>
             </li>
 
@@ -144,34 +186,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               >
                 <FileText className="h-5 w-5 mr-3" />
                 <span>Documents</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/reports" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/reports" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <PieChart className="h-5 w-5 mr-3" />
-                <span>Reports</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/settings" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/settings" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <Settings className="h-5 w-5 mr-3" />
-                <span>Settings</span>
               </Link>
             </li>
           </ul>
