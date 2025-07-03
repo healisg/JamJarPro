@@ -1,10 +1,11 @@
+
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { GigForm } from "@/components/gigs/gig-form";
 import { Button } from "@/components/ui/button";
-import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit, ExternalLink } from "lucide-react";
+import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit, ExternalLink, Music } from "lucide-react";
 import { Gig } from "@shared/schema";
 import { formatDate } from "@/lib/utils/date-utils";
 import { formatCurrency } from "@/lib/utils/currency-utils";
@@ -107,7 +108,7 @@ export default function GigsPage() {
     return matchesSearch && matchesStatus && matchesDate;
   });
 
-  // Process gigs into upcoming, pending, and past
+  // Process gigs into upcoming and past
   const upcomingGigs = filteredGigs?.filter(gig => new Date(gig.date) >= new Date()) || [];
   const pastGigs = filteredGigs?.filter(gig => new Date(gig.date) < new Date()) || [];
 
@@ -115,25 +116,31 @@ export default function GigsPage() {
   upcomingGigs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   pastGigs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  // Render a gig card
-  const renderGigCard = (gig: Gig) => {
+  // Render a mobile-first gig card
+  const renderMobileGigCard = (gig: Gig) => {
     // Determine status badge styling
     const getBadgeVariant = () => {
       if (gig.status === 'confirmed') return 'default';
-      if (gig.status === 'pending') return 'outline'; // We'll customize this with a class
+      if (gig.status === 'pending') return 'outline';
       return 'destructive';
     };
     
     const getBadgeClass = () => {
-      if (gig.status === 'confirmed') return 'bg-green-500';
-      if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-600 border-yellow-200';
-      return '';
+      if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600';
+      if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
+      return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
     };
     
     // Determine payment status display
     const paymentStatusDisplay = 
       gig.paymentStatus === 'fully_paid' ? 'Paid' :
       gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
+    
+    const getPaymentBadgeClass = () => {
+      if (gig.paymentStatus === 'fully_paid') return 'bg-green-50 text-green-700 border-green-200';
+      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-50 text-blue-700 border-blue-200';
+      return 'bg-gray-50 text-gray-600 border-gray-200';
+    };
     
     const handleCardClick = (e: React.MouseEvent, gigId: number) => {
       // Don't navigate if clicking on the dropdown menu or its children
@@ -150,70 +157,26 @@ export default function GigsPage() {
     return (
       <Card 
         key={gig.id} 
-        className="hover:shadow-md transition-shadow cursor-pointer" 
+        className="hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4 border-l-primary active:scale-[0.98]" 
         onClick={(e) => handleCardClick(e, gig.id)}
       >
-        <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row justify-between">
-            <div className="space-y-2">
-              <div className="flex items-center">
-                <h3 className="text-lg font-medium">{gig.title}</h3>
-                <Link href={`/gigs/${gig.id}`} className="ml-2 text-primary hover:underline">
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              
-              <div className="flex flex-wrap gap-y-2">
-                <div className="flex items-center text-muted-foreground text-sm mr-4">
-                  <Calendar className="h-4 w-4 mr-1" />
-                  {formatDate(gig.date)}
-                </div>
-                
-                {gig.time && (
-                  <div className="flex items-center text-muted-foreground text-sm mr-4">
-                    <Clock className="h-4 w-4 mr-1" />
-                    {gig.time}
-                  </div>
-                )}
-                
-                <div className="flex items-center text-muted-foreground text-sm">
-                  <MapPin className="h-4 w-4 mr-1" />
-                  {gig.city ? `${gig.city}, ${gig.country}` : gig.venueName}
-                </div>
-                
-                {gig.amount && (
-                  <div className="flex items-center text-muted-foreground text-sm ml-4">
-                    <DollarSign className="h-4 w-4 mr-1" />
-                    {formatCurrency(Number(gig.amount))}
-                  </div>
-                )}
-              </div>
-              
-              <div className="flex flex-wrap gap-2 mt-2">
-                <Badge 
-                  variant={getBadgeVariant()}
-                  className={getBadgeClass()}
-                >
-                  {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
-                </Badge>
-                
-                <Badge variant="outline">
-                  {paymentStatusDisplay}
-                </Badge>
-                
-                {gig.invoice && (
-                  <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200">
-                    Invoice Attached
-                  </Badge>
-                )}
-              </div>
+        <CardContent className="p-5">
+          {/* Header with title and menu */}
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-lg font-semibold text-gray-900 truncate">
+                {gig.title}
+              </h3>
+              <p className="text-sm text-gray-600 mt-1 truncate">
+                {gig.venueName}
+              </p>
             </div>
             
-            <div className="mt-4 md:mt-0 dropdown-menu-area">
+            <div className="dropdown-menu-area ml-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="dropdown-menu-area">
-                    <MoreHorizontal className="h-5 w-5" />
+                  <Button variant="ghost" size="icon" className="h-8 w-8 dropdown-menu-area">
+                    <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -243,6 +206,53 @@ export default function GigsPage() {
               </DropdownMenu>
             </div>
           </div>
+          
+          {/* Date and time */}
+          <div className="flex items-center text-gray-600 mb-3">
+            <Calendar className="h-4 w-4 mr-2 flex-shrink-0" />
+            <span className="text-sm">
+              {formatDate(gig.date)}
+              {gig.time && ` • ${gig.time}`}
+            </span>
+          </div>
+          
+          {/* Location */}
+          <div className="flex items-center text-gray-600 mb-4">
+            <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
+            <span className="text-sm truncate">
+              {gig.city ? `${gig.city}, ${gig.country}` : gig.venueName}
+            </span>
+          </div>
+          
+          {/* Amount (if available) */}
+          {gig.amount && (
+            <div className="flex items-center text-gray-900 mb-4">
+              <DollarSign className="h-4 w-4 mr-2 flex-shrink-0" />
+              <span className="text-lg font-semibold">
+                {formatCurrency(Number(gig.amount))}
+              </span>
+            </div>
+          )}
+          
+          {/* Status badges */}
+          <div className="flex flex-wrap gap-2">
+            <Badge 
+              variant={getBadgeVariant()}
+              className={getBadgeClass()}
+            >
+              {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
+            </Badge>
+            
+            <Badge variant="outline" className={getPaymentBadgeClass()}>
+              {paymentStatusDisplay}
+            </Badge>
+            
+            {gig.invoice && (
+              <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200">
+                Invoice
+              </Badge>
+            )}
+          </div>
         </CardContent>
       </Card>
     );
@@ -250,86 +260,127 @@ export default function GigsPage() {
 
   return (
     <DashboardLayout title="Gigs">
-      {/* Header section with Add Gig button */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-        <h1 className="text-2xl font-semibold">Manage Your Gigs</h1>
-        <Button 
-          className="mt-4 md:mt-0" 
-          onClick={() => setIsAddGigModalOpen(true)}
-        >
-          <Plus className="mr-2 h-4 w-4" /> Add New Gig
-        </Button>
+      {/* Mobile-first header */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-2xl font-bold text-gray-900">Your Gigs</h1>
+          <Button 
+            size="lg"
+            className="h-12 px-6 rounded-full shadow-lg"
+            onClick={() => setIsAddGigModalOpen(true)}
+          >
+            <Plus className="mr-2 h-5 w-5" /> 
+            <span className="hidden sm:inline">Add Gig</span>
+            <span className="sm:hidden">Add</span>
+          </Button>
+        </div>
+        
+        {/* Summary stats */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
+          <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
+            <CardContent className="p-4">
+              <div className="flex items-center">
+                <Music className="h-6 w-6 mr-2" />
+                <div>
+                  <p className="text-sm opacity-90">Upcoming</p>
+                  <p className="text-2xl font-bold">{upcomingGigs.length}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-gradient-to-r from-green-500 to-emerald-600 text-white">
+            <CardContent className="p-4">
+              <div className="flex items-center">
+                <DollarSign className="h-6 w-6 mr-2" />
+                <div>
+                  <p className="text-sm opacity-90">Total Value</p>
+                  <p className="text-2xl font-bold">
+                    {formatCurrency(
+                      upcomingGigs.reduce((sum, gig) => sum + (Number(gig.amount) || 0), 0)
+                    )}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
       
-      {/* Filters and Search */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      {/* Search and Filters */}
+      <div className="space-y-3 mb-6">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
           <Input 
             placeholder="Search gigs..." 
-            className="pl-9"
+            className="pl-10 h-12 rounded-full"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
         
-        <Select 
-          value={filterStatus} 
-          onValueChange={setFilterStatus}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="confirmed">Confirmed</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="cancelled">Cancelled</SelectItem>
-          </SelectContent>
-        </Select>
-        
-        <Select 
-          value={filterDate} 
-          onValueChange={setFilterDate}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by date" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Dates</SelectItem>
-            <SelectItem value="upcoming">Upcoming</SelectItem>
-            <SelectItem value="past">Past</SelectItem>
-            <SelectItem value="thisMonth">This Month</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="grid grid-cols-2 gap-3">
+          <Select 
+            value={filterStatus} 
+            onValueChange={setFilterStatus}
+          >
+            <SelectTrigger className="h-12 rounded-full">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select 
+            value={filterDate} 
+            onValueChange={setFilterDate}
+          >
+            <SelectTrigger className="h-12 rounded-full">
+              <SelectValue placeholder="All Dates" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Dates</SelectItem>
+              <SelectItem value="upcoming">Upcoming</SelectItem>
+              <SelectItem value="past">Past</SelectItem>
+              <SelectItem value="thisMonth">This Month</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       
       {/* Gigs Tabs */}
       <Tabs defaultValue="upcoming" className="mt-6">
-        <TabsList className="mb-4">
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-          <TabsTrigger value="past">Past</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2 mb-6 h-12 rounded-full">
+          <TabsTrigger value="upcoming" className="h-10 rounded-full">
+            Upcoming ({upcomingGigs.length})
+          </TabsTrigger>
+          <TabsTrigger value="past" className="h-10 rounded-full">
+            Past ({pastGigs.length})
+          </TabsTrigger>
         </TabsList>
         
         {/* Loading State */}
         {isLoading && (
           <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
-              <Card key={i}>
-                <CardContent className="p-6">
-                  <div className="flex justify-between">
-                    <div className="space-y-2 w-full">
-                      <Skeleton className="h-6 w-64" />
-                      <div className="flex gap-4">
-                        <Skeleton className="h-4 w-32" />
-                        <Skeleton className="h-4 w-32" />
-                      </div>
-                      <div className="flex gap-2 mt-2">
-                        <Skeleton className="h-5 w-20 rounded-full" />
-                        <Skeleton className="h-5 w-24 rounded-full" />
-                      </div>
+              <Card key={i} className="border-l-4 border-l-gray-200">
+                <CardContent className="p-5">
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <Skeleton className="h-6 w-48" />
+                      <Skeleton className="h-8 w-8 rounded" />
                     </div>
-                    <Skeleton className="h-10 w-10 rounded-md" />
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-4 w-24" />
+                    <div className="flex gap-2">
+                      <Skeleton className="h-6 w-20 rounded-full" />
+                      <Skeleton className="h-6 w-16 rounded-full" />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -349,30 +400,42 @@ export default function GigsPage() {
         {/* Upcoming Gigs */}
         <TabsContent value="upcoming" className="space-y-4">
           {!isLoading && upcomingGigs.length === 0 && (
-            <div className="text-center py-12 bg-muted/30 rounded-lg">
-              <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No upcoming gigs</h3>
-              <p className="text-muted-foreground mb-4">You don't have any upcoming gigs scheduled.</p>
-              <Button onClick={() => setIsAddGigModalOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" /> Add Your First Gig
+            <div className="text-center py-16 bg-gradient-to-b from-blue-50 to-white rounded-2xl">
+              <div className="w-16 h-16 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center">
+                <Music className="h-8 w-8 text-blue-600" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2 text-gray-900">No upcoming gigs</h3>
+              <p className="text-gray-600 mb-6 max-w-sm mx-auto">
+                Ready to rock? Add your first gig and start managing your music career.
+              </p>
+              <Button 
+                size="lg"
+                className="h-12 px-8 rounded-full shadow-lg"
+                onClick={() => setIsAddGigModalOpen(true)}
+              >
+                <Plus className="mr-2 h-5 w-5" /> Add Your First Gig
               </Button>
             </div>
           )}
           
-          {!isLoading && upcomingGigs.map(renderGigCard)}
+          {!isLoading && upcomingGigs.map(renderMobileGigCard)}
         </TabsContent>
         
         {/* Past Gigs */}
         <TabsContent value="past" className="space-y-4">
           {!isLoading && pastGigs.length === 0 && (
-            <div className="text-center py-12 bg-muted/30 rounded-lg">
-              <Calendar className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No past gigs</h3>
-              <p className="text-muted-foreground mb-4">You don't have any past gigs recorded.</p>
+            <div className="text-center py-16 bg-gradient-to-b from-gray-50 to-white rounded-2xl">
+              <div className="w-16 h-16 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
+                <Calendar className="h-8 w-8 text-gray-600" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2 text-gray-900">No past gigs</h3>
+              <p className="text-gray-600 max-w-sm mx-auto">
+                Your performance history will appear here once you've completed some gigs.
+              </p>
             </div>
           )}
           
-          {!isLoading && pastGigs.map(renderGigCard)}
+          {!isLoading && pastGigs.map(renderMobileGigCard)}
         </TabsContent>
       </Tabs>
       
