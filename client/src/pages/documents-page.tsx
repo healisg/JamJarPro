@@ -16,11 +16,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertInvoiceSchema, type Gig } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
-import { FileText, Download, Eye, Edit, Trash, Plus } from "lucide-react";
+import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
 import jsPDF from "jspdf";
+import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
 
