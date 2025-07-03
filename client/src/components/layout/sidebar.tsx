@@ -41,7 +41,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         )}
         onClick={onClose}
       />
-
       {/* Sidebar - Updated to match Wise clean UI */}
       <aside className={cn(
         "bg-white text-gray-800 flex flex-col w-[280px] h-full fixed z-50 transition-all duration-300 border-r border-gray-100",
@@ -178,8 +177,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         {/* Subscription Status - Simplified */}
-        <div className="px-4 py-4 mt-auto border-t border-gray-100 mb-4">
-          <div className="flex items-center justify-between mb-3">
+        <div className="px-4 py-3 mt-auto border-t border-gray-100 mb-2">
+          <div className="flex items-center justify-between mt-[28px] mb-[28px]">
             <p className="text-sm font-medium text-gray-900">
               {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
             </p>
