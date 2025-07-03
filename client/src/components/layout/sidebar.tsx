@@ -177,7 +177,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         {/* Subscription Status - Simplified */}
-        <div className="px-4 py-3 mt-auto border-t border-gray-100 mb-2">
+        <div className="px-4 py-3 border-t border-gray-100 mt-[-11px] mb-[-11px] pt-[12px] pb-[12px]">
           <div className="flex items-center justify-between mt-[28px] mb-[28px]">
             <p className="text-sm font-medium text-gray-900">
               {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
