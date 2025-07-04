@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -7,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableCaption } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,19 +18,24 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertInvoiceSchema, type Gig } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
-import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info } from "lucide-react";
+import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
 import jsPDF from "jspdf";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
 
 export default function DocumentsPage() {
+  const isMobile = useIsMobile();
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [activeTab, setActiveTab] = useState("created-invoices");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -57,6 +64,7 @@ export default function DocumentsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       setIsInvoiceDialogOpen(false);
+      setIsQuickAddOpen(false);
       toast({
         title: "Success",
         description: "Invoice created successfully",
@@ -149,6 +157,56 @@ export default function DocumentsPage() {
     }
   }, [gigIdFromUrl, selectedGig, gigs, form]);
 
+  // Quick invoice templates for mobile
+  const quickInvoiceTemplates = [
+    {
+      id: "standard",
+      name: "Standard Gig",
+      icon: "🎵",
+      amount: 500,
+      terms: "Net 30"
+    },
+    {
+      id: "wedding",
+      name: "Wedding",
+      icon: "💒",
+      amount: 1000,
+      terms: "Net 15"
+    },
+    {
+      id: "corporate",
+      name: "Corporate Event",
+      icon: "🏢",
+      amount: 750,
+      terms: "Net 30"
+    },
+    {
+      id: "lesson",
+      name: "Music Lesson",
+      icon: "🎼",
+      amount: 100,
+      terms: "Due on receipt"
+    }
+  ];
+
+  const handleQuickInvoice = (template: typeof quickInvoiceTemplates[0]) => {
+    form.reset({
+      clientName: "",
+      clientEmail: "",
+      clientAddress: "",
+      clientPhone: "",
+      issueDate: format(new Date(), "yyyy-MM-dd"),
+      dueDate: format(new Date(Date.now() + (template.terms === "Net 15" ? 15 : template.terms === "Net 30" ? 30 : 0) * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+      amount: template.amount,
+      taxAmount: 0,
+      paymentTerms: template.terms,
+      notes: `Invoice for ${template.name.toLowerCase()}`,
+      status: "draft",
+      gigId: null,
+    });
+    setIsQuickAddOpen(true);
+  };
+
   const onSubmit = (data: InvoiceFormData) => {
     if (editingInvoice) {
       updateMutation.mutate({ id: editingInvoice.id, data });
@@ -173,7 +231,11 @@ export default function DocumentsPage() {
       notes: invoice.notes || "",
       status: invoice.status,
     });
-    setIsInvoiceDialogOpen(true);
+    if (isMobile) {
+      setIsQuickAddOpen(true);
+    } else {
+      setIsInvoiceDialogOpen(true);
+    }
   };
 
   const handleDelete = (id: number) => {
@@ -415,47 +477,338 @@ export default function DocumentsPage() {
     });
   };
 
+  // Mobile Quick Add Sheet Component
+  const QuickAddSheet = () => (
+    <Sheet open={isQuickAddOpen} onOpenChange={(open) => { setIsQuickAddOpen(open); if (!open) resetForm(); }}>
+      <SheetContent side="bottom" className="h-[90vh] overflow-y-auto">
+        <SheetHeader className="pb-4">
+          <SheetTitle>{editingInvoice ? "Edit Invoice" : "Create Invoice"}</SheetTitle>
+          <SheetDescription>
+            {editingInvoice ? "Update the invoice details below." : "Fill out the form to create a new invoice."}
+          </SheetDescription>
+        </SheetHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4">
+              <FormField
+                control={form.control}
+                name="clientName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Client Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter client name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="clientEmail"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Client Email</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter client email" type="email" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Amount</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          step="0.01" 
+                          placeholder="0.00" 
+                          {...field}
+                          onChange={(e) => field.onChange(Number(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Status</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value || ""}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="draft">Draft</SelectItem>
+                          <SelectItem value="sent">Sent</SelectItem>
+                          <SelectItem value="paid">Paid</SelectItem>
+                          <SelectItem value="overdue">Overdue</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="issueDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Issue Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="dueDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Due Date</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="paymentTerms"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Payment Terms</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value || ""}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select payment terms" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Net 15">Net 15</SelectItem>
+                        <SelectItem value="Net 30">Net 30</SelectItem>
+                        <SelectItem value="Net 60">Net 60</SelectItem>
+                        <SelectItem value="Due on receipt">Due on receipt</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Notes</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Additional notes..." {...field} rows={3} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="flex gap-2 pt-4">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => { setIsQuickAddOpen(false); resetForm(); }}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={createMutation.isPending || updateMutation.isPending}
+                className="flex-1"
+              >
+                {editingInvoice ? "Update" : "Create"} Invoice
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </SheetContent>
+    </Sheet>
+  );
+
   return (
     <DashboardLayout title="Documents">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Documents</h1>
-          <p className="text-muted-foreground">
-            Manage all your documents, receipts, and invoices in one place
-          </p>
+      {/* Mobile-First Header */}
+      <div className="mb-4 md:mb-6">
+        <div className="flex flex-col space-y-3 md:flex-row md:justify-between md:items-center md:space-y-0">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Documents</h1>
+            <p className="text-muted-foreground text-sm md:text-base">
+              Manage invoices, receipts, and files
+            </p>
+          </div>
+          {!isMobile && (
+            <Button onClick={() => setIsInvoiceDialogOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Invoice
+            </Button>
+          )}
         </div>
-        <Button onClick={() => setIsInvoiceDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Create Invoice
-        </Button>
+      </div>
+
+      {/* Mobile-First Quick Actions */}
+      {isMobile && (
+        <div className="mb-6 space-y-4">
+          {/* Quick Invoice Templates */}
+          <div>
+            <h3 className="text-sm font-medium text-muted-foreground mb-3">Quick Invoice Templates</h3>
+            <div className="grid grid-cols-2 gap-3">
+              {quickInvoiceTemplates.map((template) => (
+                <Card 
+                  key={template.id}
+                  className="cursor-pointer hover:shadow-md transition-shadow"
+                  onClick={() => handleQuickInvoice(template)}
+                >
+                  <CardContent className="p-3 text-center">
+                    <div className="text-2xl mb-1">{template.icon}</div>
+                    <p className="text-xs font-medium">{template.name}</p>
+                    <p className="text-xs text-muted-foreground">${template.amount}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          {/* Mobile Action Buttons */}
+          <div className="flex gap-2">
+            <Button 
+              onClick={() => setIsQuickAddOpen(true)} 
+              className="flex-1"
+            >
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Create Invoice
+            </Button>
+            <Button 
+              variant="outline"
+              size="icon"
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <Filter className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Document Stats - Mobile Optimized */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-4 md:mb-6">
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2">
+            <div className="bg-blue-100 p-2 rounded-full">
+              <FileText className="h-3 w-3 md:h-4 md:w-4 text-blue-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">Invoices</p>
+              <p className="text-sm md:text-base font-semibold">
+                {Array.isArray(invoices) ? invoices.length : 0}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2">
+            <div className="bg-green-100 p-2 rounded-full">
+              <FileCheck className="h-3 w-3 md:h-4 md:w-4 text-green-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">Paid</p>
+              <p className="text-sm md:text-base font-semibold">
+                {Array.isArray(invoices) ? invoices.filter(inv => inv.status === 'paid').length : 0}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2">
+            <div className="bg-purple-100 p-2 rounded-full">
+              <FileImage className="h-3 w-3 md:h-4 md:w-4 text-purple-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">Receipts</p>
+              <p className="text-sm md:text-base font-semibold">
+                {expensesWithReceipts.length}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2">
+            <div className="bg-orange-100 p-2 rounded-full">
+              <CalendarDays className="h-3 w-3 md:h-4 md:w-4 text-orange-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground">Gig Files</p>
+              <p className="text-sm md:text-base font-semibold">
+                {gigsWithInvoices.length}
+              </p>
+            </div>
+          </div>
+        </Card>
       </div>
 
       <div className="space-y-4">
-        <Tabs defaultValue={tabFromUrl || "created-invoices"} className="w-full">
-          <TabsList>
-            <TabsTrigger value="created-invoices" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Created Invoices
+        <Tabs 
+          value={activeTab} 
+          onValueChange={setActiveTab}
+          defaultValue={tabFromUrl || "created-invoices"} 
+          className="w-full"
+        >
+          <TabsList className={`grid w-full ${isMobile ? 'grid-cols-3' : 'grid-cols-3'}`}>
+            <TabsTrigger value="created-invoices" className="flex items-center gap-1 text-xs md:text-sm">
+              <FileText className="h-3 w-3 md:h-4 md:w-4" />
+              {isMobile ? "Invoices" : "Created Invoices"}
               {Array.isArray(invoices) && invoices.length > 0 && (
-                <span className="ml-1 rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
+                <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs text-primary">
                   {invoices.length}
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="gig-invoices" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Gig Files
+            <TabsTrigger value="gig-invoices" className="flex items-center gap-1 text-xs md:text-sm">
+              <FileText className="h-3 w-3 md:h-4 md:w-4" />
+              {isMobile ? "Gig Files" : "Gig Files"}
               {gigsWithInvoices.length > 0 && (
-                <span className="ml-1 rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
+                <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs text-primary">
                   {gigsWithInvoices.length}
                 </span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="receipts" className="flex items-center gap-2">
-              <FileUp className="h-4 w-4" />
-              Receipts
+            <TabsTrigger value="receipts" className="flex items-center gap-1 text-xs md:text-sm">
+              <FileUp className="h-3 w-3 md:h-4 md:w-4" />
+              {isMobile ? "Receipts" : "Receipts"}
               {expensesWithReceipts.length > 0 && (
-                <span className="ml-1 rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">
+                <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs text-primary">
                   {expensesWithReceipts.length}
                 </span>
               )}
@@ -465,9 +818,9 @@ export default function DocumentsPage() {
           {/* Created Invoices Tab */}
           <TabsContent value="created-invoices" className="mt-6">
             <Card>
-              <CardHeader>
-                <CardTitle className="text-xl">Created Invoices</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg md:text-xl">Your Invoices</CardTitle>
+                <CardDescription className="text-sm">
                   All invoices created through your invoice management system
                 </CardDescription>
               </CardHeader>
@@ -484,13 +837,66 @@ export default function DocumentsPage() {
                     <p className="mt-2 text-sm text-muted-foreground">
                       You haven't created any invoices yet.
                     </p>
-                    <Link href="/invoices">
-                      <Button variant="outline" className="mt-4">
-                        Create Invoice
-                      </Button>
-                    </Link>
+                    <Button 
+                      variant="outline" 
+                      className="mt-4"
+                      onClick={() => isMobile ? setIsQuickAddOpen(true) : setIsInvoiceDialogOpen(true)}
+                    >
+                      Create Invoice
+                    </Button>
+                  </div>
+                ) : isMobile ? (
+                  /* Mobile: Card Layout */
+                  <div className="space-y-4">
+                    {invoices.map((invoice) => (
+                      <Card key={invoice.id} className="p-4">
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <p className="font-medium">#{invoice.invoiceNumber}</p>
+                            <p className="text-sm text-muted-foreground">{invoice.clientName}</p>
+                          </div>
+                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                            invoice.status === 'paid' ? 'bg-green-100 text-green-800' :
+                            invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
+                            invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
+                            invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {invoice.status?.charAt(0).toUpperCase() + (invoice.status?.slice(1) || '')}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <p className="text-lg font-semibold">
+                              ${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDate(invoice.issueDate)}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              onClick={() => generatePDF(invoice)}
+                              title="Download PDF"
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              onClick={() => handleEdit(invoice)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
                   </div>
                 ) : (
+                  /* Desktop: Table Layout */
                   <Table>
                     <TableCaption>A list of all your created invoices.</TableCaption>
                     <TableHeader>
@@ -522,28 +928,28 @@ export default function DocumentsPage() {
                           </TableCell>
                           <TableCell>{formatDate(invoice.issueDate)}</TableCell>
                           <TableCell className="text-right">
-                          <div className="flex justify-end space-x-2">
-                            <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              onClick={() => generatePDF(invoice)}
-                              title="Download PDF"
-                            >
-                              <Download className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="sm" onClick={() => handleEdit(invoice)}>
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              onClick={() => handleDelete(invoice.id)}
-                              className="text-red-600 hover:text-red-800"
-                            >
-                              <Trash className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
+                            <div className="flex justify-end space-x-2">
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                onClick={() => generatePDF(invoice)}
+                                title="Download PDF"
+                              >
+                                <Download className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm" onClick={() => handleEdit(invoice)}>
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                onClick={() => handleDelete(invoice.id)}
+                                className="text-red-600 hover:text-red-800"
+                              >
+                                <Trash className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -556,9 +962,9 @@ export default function DocumentsPage() {
           {/* Gig Files Tab */}
           <TabsContent value="gig-invoices" className="mt-6">
             <Card>
-              <CardHeader>
-                <CardTitle className="text-xl">Gig Invoice Files</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg md:text-xl">Gig Invoice Files</CardTitle>
+                <CardDescription className="text-sm">
                   Invoice files uploaded and attached to your gigs
                 </CardDescription>
               </CardHeader>
@@ -566,7 +972,7 @@ export default function DocumentsPage() {
                 {gigsLoading ? (
                   <div className="py-8 text-center">
                     <div className="animate-spin inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full"></div>
-                    <p className="mt-2 text-sm text-muted-foreground">Loading invoices...</p>
+                    <p className="mt-2 text-sm text-muted-foreground">Loading files...</p>
                   </div>
                 ) : gigsWithInvoices.length === 0 ? (
                   <div className="py-8 text-center">
@@ -581,7 +987,44 @@ export default function DocumentsPage() {
                       </Button>
                     </Link>
                   </div>
+                ) : isMobile ? (
+                  /* Mobile: Card Layout */
+                  <div className="space-y-4">
+                    {gigsWithInvoices.map((gig) => (
+                      <Card key={gig.id} className="p-4">
+                        <div className="flex justify-between items-start mb-3">
+                          <div>
+                            <p className="font-medium">{gig.title}</p>
+                            <p className="text-sm text-muted-foreground">{formatDate(gig.date)}</p>
+                          </div>
+                          <p className="text-sm font-medium">
+                            {gig.amount ? `$${gig.amount}` : '-'}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <a 
+                            href={gig.invoice || '#'} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="flex-1"
+                          >
+                            <Button variant="outline" size="sm" className="w-full">
+                              <Eye className="mr-2 h-4 w-4" />
+                              View
+                            </Button>
+                          </a>
+                          <Link href={`/gigs/${gig.id}`} className="flex-1">
+                            <Button variant="outline" size="sm" className="w-full">
+                              <ExternalLink className="mr-2 h-4 w-4" />
+                              Gig
+                            </Button>
+                          </Link>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
                 ) : (
+                  /* Desktop: Table Layout */
                   <Table>
                     <TableCaption>A list of all invoice files uploaded to your gigs.</TableCaption>
                     <TableHeader>
@@ -637,9 +1080,9 @@ export default function DocumentsPage() {
           {/* Receipts Tab */}
           <TabsContent value="receipts" className="mt-6">
             <Card>
-              <CardHeader>
-                <CardTitle className="text-xl">Expense Receipts</CardTitle>
-                <CardDescription>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg md:text-xl">Expense Receipts</CardTitle>
+                <CardDescription className="text-sm">
                   All receipts attached to your expenses
                 </CardDescription>
               </CardHeader>
@@ -662,7 +1105,52 @@ export default function DocumentsPage() {
                       </Button>
                     </Link>
                   </div>
+                ) : isMobile ? (
+                  /* Mobile: Card Layout */
+                  <div className="space-y-4">
+                    {expensesWithReceipts.map((expense) => {
+                      const receipts = typeof expense.receipt === 'string' 
+                        ? [expense.receipt] 
+                        : Array.isArray(expense.receipt) ? expense.receipt : [];
+
+                      return (
+                        <Card key={expense.id} className="p-4">
+                          <div className="flex justify-between items-start mb-3">
+                            <div>
+                              <p className="font-medium">{expense.title}</p>
+                              <p className="text-sm text-muted-foreground">{formatDate(expense.date)}</p>
+                            </div>
+                            <p className="text-sm font-medium">
+                              {expense.amount ? `$${expense.amount}` : '-'}
+                            </p>
+                          </div>
+                          <div className="flex gap-2">
+                            {receipts.length > 0 && (
+                              <a 
+                                href={receipts[0]} 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                className="flex-1"
+                              >
+                                <Button variant="outline" size="sm" className="w-full">
+                                  <Eye className="mr-2 h-4 w-4" />
+                                  View
+                                </Button>
+                              </a>
+                            )}
+                            <Link href={`/expenses/${expense.id}`} className="flex-1">
+                              <Button variant="outline" size="sm" className="w-full">
+                                <ExternalLink className="mr-2 h-4 w-4" />
+                                Expense
+                              </Button>
+                            </Link>
+                          </div>
+                        </Card>
+                      );
+                    })}
+                  </div>
                 ) : (
+                  /* Desktop: Table Layout */
                   <Table>
                     <TableCaption>A list of all receipts for your expenses.</TableCaption>
                     <TableHeader>
@@ -675,7 +1163,6 @@ export default function DocumentsPage() {
                     </TableHeader>
                     <TableBody>
                       {expensesWithReceipts.map((expense) => {
-                        // Handle multiple receipts if they exist
                         const receipts = typeof expense.receipt === 'string' 
                           ? [expense.receipt] 
                           : Array.isArray(expense.receipt) ? expense.receipt : [];
@@ -730,259 +1217,264 @@ export default function DocumentsPage() {
 
         <Alert className="mt-4 bg-muted">
           <Info className="h-4 w-4" />
-          <AlertDescription>
+          <AlertDescription className="text-sm">
             All documents are stored securely and are only accessible to you.
           </AlertDescription>
         </Alert>
       </div>
 
-      {/* Invoice Creation Dialog */}
-      <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { setIsInvoiceDialogOpen(open); if (!open) resetForm(); }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingInvoice ? "Edit Invoice" : "Create New Invoice"}</DialogTitle>
-            <DialogDescription>
-              {editingInvoice ? "Update the invoice details below." : "Fill out the form below to create a new invoice."}
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+      {/* Mobile Quick Add Sheet */}
+      {isMobile && <QuickAddSheet />}
+
+      {/* Desktop Invoice Creation Dialog */}
+      {!isMobile && (
+        <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { setIsInvoiceDialogOpen(open); if (!open) resetForm(); }}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{editingInvoice ? "Edit Invoice" : "Create New Invoice"}</DialogTitle>
+              <DialogDescription>
+                {editingInvoice ? "Update the invoice details below." : "Fill out the form below to create a new invoice."}
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="gigId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Associated Gig (Optional)</FormLabel>
+                        <Select onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))} value={field.value?.toString() || "none"}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a gig" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="none">No gig association</SelectItem>
+                            {Array.isArray(gigs) && gigs.map((gig: Gig) => (
+                              <SelectItem key={gig.id} value={gig.id.toString()}>
+                                {gig.title} - {gig.venueName}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="draft">Draft</SelectItem>
+                            <SelectItem value="sent">Sent</SelectItem>
+                            <SelectItem value="paid">Paid</SelectItem>
+                            <SelectItem value="overdue">Overdue</SelectItem>
+                            <SelectItem value="cancelled">Cancelled</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="clientName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Client Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter client name" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="clientEmail"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Client Email</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter client email" type="email" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
                 <FormField
                   control={form.control}
-                  name="gigId"
+                  name="clientAddress"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Associated Gig (Optional)</FormLabel>
-                      <Select onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))} value={field.value?.toString() || "none"}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a gig" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="none">No gig association</SelectItem>
-                          {Array.isArray(gigs) && gigs.map((gig: Gig) => (
-                            <SelectItem key={gig.id} value={gig.id.toString()}>
-                              {gig.title} - {gig.venueName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <FormLabel>Client Address</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Enter client address" {...field} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+
                 <FormField
                   control={form.control}
-                  name="status"
+                  name="clientPhone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Status</FormLabel>
+                      <FormLabel>Client Phone</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter client phone" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="issueDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Issue Date</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="dueDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Due Date</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="amount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Amount</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            {...field}
+                            onChange={(e) => field.onChange(Number(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="taxAmount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tax Amount</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            step="0.01" 
+                            placeholder="0.00" 
+                            {...field}
+                            onChange={(e) => field.onChange(Number(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                <FormField
+                  control={form.control}
+                  name="paymentTerms"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Payment Terms</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value || ""}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select status" />
+                            <SelectValue placeholder="Select payment terms" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="draft">Draft</SelectItem>
-                          <SelectItem value="sent">Sent</SelectItem>
-                          <SelectItem value="paid">Paid</SelectItem>
-                          <SelectItem value="overdue">Overdue</SelectItem>
-                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                          <SelectItem value="Net 15">Net 15</SelectItem>
+                          <SelectItem value="Net 30">Net 30</SelectItem>
+                          <SelectItem value="Net 60">Net 60</SelectItem>
+                          <SelectItem value="Due on receipt">Due on receipt</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="clientName"
+                  name="notes"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Client Name</FormLabel>
+                      <FormLabel>Notes</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter client name" {...field} />
+                        <Textarea placeholder="Additional notes..." {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="clientEmail"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Client Email</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter client email" type="email" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
 
-              <FormField
-                control={form.control}
-                name="clientAddress"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client Address</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder="Enter client address" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="clientPhone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client Phone</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter client phone" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="issueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Issue Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="dueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Due Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Amount</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          placeholder="0.00" 
-                          {...field}
-                          onChange={(e) => field.onChange(Number(e.target.value))}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="taxAmount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tax Amount</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          placeholder="0.00" 
-                          {...field}
-                          onChange={(e) => field.onChange(Number(e.target.value))}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="paymentTerms"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Payment Terms</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || ""}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select payment terms" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Net 15">Net 15</SelectItem>
-                        <SelectItem value="Net 30">Net 30</SelectItem>
-                        <SelectItem value="Net 60">Net 60</SelectItem>
-                        <SelectItem value="Due on receipt">Due on receipt</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Notes</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder="Additional notes..." {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="flex justify-end space-x-2">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => { setIsInvoiceDialogOpen(false); resetForm(); }}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={createMutation.isPending || updateMutation.isPending}
-                >
-                  {editingInvoice ? "Update Invoice" : "Create Invoice"}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+                <div className="flex justify-end space-x-2">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => { setIsInvoiceDialogOpen(false); resetForm(); }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={createMutation.isPending || updateMutation.isPending}
+                  >
+                    {editingInvoice ? "Update Invoice" : "Create Invoice"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
+      )}
     </DashboardLayout>
   );
 }
