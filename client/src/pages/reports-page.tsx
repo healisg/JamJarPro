@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
-import { useMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Card,
   CardContent,
@@ -120,7 +120,7 @@ export default function ReportsPage() {
   const [timePeriod, setTimePeriod] = useState("30days");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
-  const isMobile = useMobile();
+  const isMobile = useIsMobile();
 
   // Fetch gigs data
   const { 
