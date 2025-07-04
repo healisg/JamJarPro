@@ -16,7 +16,7 @@ import {
 import { LineChartComponent, PieChartComponent } from "@/components/ui/chart";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { Plus } from "lucide-react";
+import { Plus, TrendingUp, Calendar, Receipt, DollarSign } from "lucide-react";
 import { DashboardStats, FinancialData, CategorySummary } from "@shared/schema";
 import { formatCurrency, formatDateShort } from "@/lib/utils";
 import { format, startOfToday } from "date-fns";
@@ -63,70 +63,6 @@ export default function Dashboard() {
     },
   });
 
-  <Card className="lg:col-span-2">
-    <CardHeader className="flex flex-row justify-between items-center space-y-0 pb-2">
-      <CardTitle>Financial Overview</CardTitle>
-      <div className="flex space-x-2">
-        <Button
-          size="sm"
-          variant={financialPeriod === "month" ? "default" : "outline"}
-          onClick={() => setFinancialPeriod("month")}
-        >
-          Month
-        </Button>
-        <Button
-          size="sm"
-          variant={financialPeriod === "quarter" ? "default" : "outline"}
-          onClick={() => setFinancialPeriod("quarter")}
-        >
-          Quarter
-        </Button>
-        <Button
-          size="sm"
-          variant={financialPeriod === "year" ? "default" : "outline"}
-          onClick={() => setFinancialPeriod("year")}
-        >
-          Year
-        </Button>
-      </div>
-    </CardHeader>
-    <CardContent className="p-0">
-      {financialLoading ? (
-        <div className="h-60 flex items-center justify-center">
-          <p>Loading financial data...</p>
-        </div>
-      ) : !chartData.length ? (
-        <div className="h-60 flex items-center justify-center flex-col">
-          <p className="text-muted-foreground">No financial data available</p>
-          <p className="text-sm text-muted-foreground">
-            Add gigs and expenses to see financial analytics
-          </p>
-        </div>
-      ) : (
-        <LineChartComponent
-          data={chartData}
-          height={240}
-          lines={[
-            {
-              dataKey: "income",
-              stroke: "hsl(var(--chart-1))",
-              name: "Income",
-            },
-            {
-              dataKey: "expenses-profile-completion",
-              stroke: "hsl(var(--chart-2))",
-              name: "Expenses",
-            },
-            {
-              dataKey: "profit",
-              stroke: "hsl(var(--chart-3))",
-              name: "Net Profit",
-            },
-          ]}
-        />
-      )}
-    </CardContent>
-  </Card>;
   const chartData = React.useMemo(() => {
     if (!financialData) return [];
 
@@ -165,73 +101,143 @@ export default function Dashboard() {
     return "Good evening";
   };
 
+  // Calculate current month profit
+  const currentMonthProfit = stats?.monthlyIncome - stats?.monthlyExpenses || 0;
+  const profitTrend = currentMonthProfit > 0 ? "up" : "down";
+
   return (
     <Layout pageTitle="Dashboard">
-      {/* Welcome & Date Banner */}
-      <div className="mb-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
+      {/* Mobile-optimized Header */}
+      <div className="mb-4 md:mb-6">
+        <div className="flex flex-col space-y-3 md:flex-row md:justify-between md:items-center md:space-y-0">
           <div>
-            <h2 className="text-2xl font-semibold">
-              {getGreeting()}, {user?.fullName || user?.username}
+            <h2 className="text-xl md:text-2xl font-semibold">
+              {getGreeting()}, {user?.fullName?.split(" ")[0] || user?.username}
             </h2>
-            <p className="text-muted-foreground mt-1">
+            <p className="text-muted-foreground text-sm md:text-base mt-1">
               {format(startOfToday(), "EEEE, MMMM d, yyyy")}
             </p>
-          </div>
-          <div className="mt-4 md:mt-0 flex gap-3">
-            <Button variant="outline" onClick={() => setExpenseFormOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Expense
-            </Button>
-            <Button onClick={() => setGigFormOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Add New Gig
-            </Button>
           </div>
         </div>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <StatsCard
-          title="Monthly Income"
-          value={statsLoading ? "Loading..." : stats?.monthlyIncome || 0}
-          type="income"
-          trend={{ value: 12, isPositive: true }}
-        />
-        <StatsCard
-          title="Monthly Expenses"
-          value={statsLoading ? "Loading..." : stats?.monthlyExpenses || 0}
-          type="expense"
-          trend={{ value: 8, isPositive: false }}
-        />
-        <StatsCard
-          title="Upcoming Gigs"
-          value={
-            statsLoading ? "..." : stats?.upcomingGigsCount.toString() || "0"
-          }
-          type="gigs"
-          description="Next: May 5, 2024"
-        />
-        <StatsCard
-          title="Pending Payments"
-          value={statsLoading ? "Loading..." : stats?.pendingPayments || 0}
-          type="payments"
-          description={`${statsLoading ? "..." : "3"} payments pending`}
-        />
+      {/* Main Financial Card - Mobile First */}
+      <Card className="mb-4 md:mb-6 bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
+        <CardContent className="p-4 md:p-6">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <h3 className="text-sm md:text-base font-medium opacity-90">Monthly Net Income</h3>
+              <div className="flex items-baseline space-x-2 mt-1">
+                <span className="text-2xl md:text-3xl font-bold">
+                  {formatCurrency(currentMonthProfit)}
+                </span>
+                <div className="flex items-center text-xs md:text-sm opacity-80">
+                  <TrendingUp className={`h-3 w-3 md:h-4 md:w-4 mr-1 ${profitTrend === 'down' ? 'rotate-180' : ''}`} />
+                  <span>This month</span>
+                </div>
+              </div>
+            </div>
+            <Button 
+              variant="secondary" 
+              size="sm"
+              onClick={() => setGigFormOpen(true)}
+              className="text-xs md:text-sm"
+            >
+              <Plus className="h-3 w-3 md:h-4 md:w-4 mr-1" />
+              Add Gig
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-between text-xs md:text-sm opacity-80">
+            <span>Income: {formatCurrency(stats?.monthlyIncome || 0)}</span>
+            <span>Expenses: {formatCurrency(stats?.monthlyExpenses || 0)}</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Quick Stats Grid - Mobile Optimized */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 mb-4 md:mb-6">
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2 md:space-x-3">
+            <div className="bg-green-100 p-2 rounded-full">
+              <DollarSign className="h-3 w-3 md:h-4 md:w-4 text-green-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs md:text-sm text-muted-foreground truncate">Income</p>
+              <p className="text-sm md:text-base font-semibold">
+                {statsLoading ? "..." : formatCurrency(stats?.monthlyIncome || 0)}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2 md:space-x-3">
+            <div className="bg-red-100 p-2 rounded-full">
+              <Receipt className="h-3 w-3 md:h-4 md:w-4 text-red-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs md:text-sm text-muted-foreground truncate">Expenses</p>
+              <p className="text-sm md:text-base font-semibold">
+                {statsLoading ? "..." : formatCurrency(stats?.monthlyExpenses || 0)}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2 md:space-x-3">
+            <div className="bg-blue-100 p-2 rounded-full">
+              <Calendar className="h-3 w-3 md:h-4 md:w-4 text-blue-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs md:text-sm text-muted-foreground truncate">Gigs</p>
+              <p className="text-sm md:text-base font-semibold">
+                {statsLoading ? "..." : stats?.upcomingGigsCount.toString() || "0"}
+              </p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-3 md:p-4">
+          <div className="flex items-center space-x-2 md:space-x-3">
+            <div className="bg-purple-100 p-2 rounded-full">
+              <TrendingUp className="h-3 w-3 md:h-4 md:w-4 text-purple-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs md:text-sm text-muted-foreground truncate">Pending</p>
+              <p className="text-sm md:text-base font-semibold">
+                {statsLoading ? "..." : formatCurrency(stats?.pendingPayments || 0)}
+              </p>
+            </div>
+          </div>
+        </Card>
       </div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Action Buttons - Mobile Friendly */}
+      <div className="grid grid-cols-2 gap-3 mb-4 md:hidden">
+        <Button onClick={() => setGigFormOpen(true)} className="w-full">
+          <Plus className="mr-2 h-4 w-4" />
+          Add Gig
+        </Button>
+        <Button variant="outline" onClick={() => setExpenseFormOpen(true)} className="w-full">
+          <Plus className="mr-2 h-4 w-4" />
+          Add Expense
+        </Button>
+      </div>
+
+      {/* Main Content Grid - Responsive */}
+      <div className="space-y-4 md:space-y-6">
         {/* Financial Overview */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row justify-between items-center space-y-0 pb-2">
-            <CardTitle>Financial Overview</CardTitle>
-            <div className="flex space-x-2">
+        <Card>
+          <CardHeader className="flex flex-col space-y-2 md:flex-row md:justify-between md:items-center md:space-y-0 pb-2">
+            <CardTitle className="text-base md:text-lg">Financial Overview</CardTitle>
+            <div className="flex space-x-1 md:space-x-2">
               <Button
                 size="sm"
                 variant={financialPeriod === "month" ? "default" : "outline"}
                 onClick={() => setFinancialPeriod("month")}
+                className="text-xs md:text-sm px-2 md:px-3"
               >
                 Month
               </Button>
@@ -239,6 +245,7 @@ export default function Dashboard() {
                 size="sm"
                 variant={financialPeriod === "quarter" ? "default" : "outline"}
                 onClick={() => setFinancialPeriod("quarter")}
+                className="text-xs md:text-sm px-2 md:px-3"
               >
                 Quarter
               </Button>
@@ -246,29 +253,30 @@ export default function Dashboard() {
                 size="sm"
                 variant={financialPeriod === "year" ? "default" : "outline"}
                 onClick={() => setFinancialPeriod("year")}
+                className="text-xs md:text-sm px-2 md:px-3"
               >
                 Year
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="p-3 md:p-6">
             {financialLoading ? (
-              <div className="h-60 flex items-center justify-center">
-                <p>Loading financial data...</p>
+              <div className="h-40 md:h-60 flex items-center justify-center">
+                <p className="text-sm">Loading financial data...</p>
               </div>
             ) : !chartData.length ? (
-              <div className="h-60 flex items-center justify-center flex-col">
-                <p className="text-muted-foreground">
+              <div className="h-40 md:h-60 flex items-center justify-center flex-col">
+                <p className="text-muted-foreground text-sm">
                   No financial data available
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground mt-1">
                   Add gigs and expenses to see financial analytics
                 </p>
               </div>
             ) : (
               <LineChartComponent
                 data={chartData}
-                height={240}
+                height={window.innerWidth < 768 ? 200 : 240}
                 lines={[
                   {
                     dataKey: "income",
@@ -291,194 +299,92 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Upcoming Gigs */}
-        <UpcomingGigs />
-      </div>
+        {/* Grid Layout for Mobile */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+          {/* Upcoming Gigs */}
+          <UpcomingGigs />
 
-      {/* Second Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-        {/* Calendar */}
-        <div className="lg:col-span-2">
+          {/* Recent Expenses */}
+          <ExpenseList />
+        </div>
+
+        {/* Calendar - Full Width on Mobile */}
+        <div className="lg:hidden">
           <CalendarView view={calendarView} onViewChange={setCalendarView} />
         </div>
 
-        {/* Recent Expenses */}
-        <ExpenseList />
-      </div>
+        {/* Desktop Layout for Larger Screens */}
+        <div className="hidden lg:grid lg:grid-cols-3 lg:gap-6">
+          {/* Calendar */}
+          <div className="lg:col-span-2">
+            <CalendarView view={calendarView} onViewChange={setCalendarView} />
+          </div>
 
-      {/* Third Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
-        {/* Expense Categories */}
-        <Card>
-          <CardHeader className="flex flex-row justify-between items-center space-y-0 pb-2">
-            <CardTitle>Expense Categories</CardTitle>
-            <select
-              className="text-sm bg-muted border border-border rounded-md p-1"
-              defaultValue="month"
-            >
-              <option value="month">This Month</option>
-              <option value="quarter">This Quarter</option>
-              <option value="year">This Year</option>
-            </select>
-          </CardHeader>
-          <CardContent className="p-0">
-            {categoriesLoading ? (
-              <div className="h-60 flex items-center justify-center">
-                <p>Loading expense categories...</p>
-              </div>
-            ) : !categoryData.length ? (
-              <div className="h-60 flex items-center justify-center flex-col">
-                <p className="text-muted-foreground">
-                  No expense data available
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Add expenses to see category breakdown
-                </p>
-              </div>
-            ) : (
-              <PieChartComponent
-                data={categoryData}
-                nameKey="name"
-                dataKey="value"
-                colors={pieChartColors}
-                innerRadius="40%"
-                height={240}
-              />
-            )}
-          </CardContent>
-          <CardFooter>
-            <div className="space-y-2 w-full">
-              {categoryData.map((category, index) => (
-                <div key={index} className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <div
-                      className="w-3 h-3 rounded-full mr-2"
-                      style={{
-                        backgroundColor:
-                          pieChartColors[index % pieChartColors.length],
-                      }}
-                    />
-                    <span className="text-sm">{category.name}</span>
-                  </div>
-                  <span className="text-sm font-medium">
-                    {category.percentage}%
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardFooter>
-        </Card>
-
-        {/* Activity Feed & Pending Payments */}
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          {/* Pending Payments */}
+          {/* Expense Categories */}
           <Card>
             <CardHeader className="flex flex-row justify-between items-center space-y-0 pb-2">
-              <CardTitle>Pending Payments</CardTitle>
-              <Button variant="link" size="sm" className="text-primary p-0">
-                View All
-              </Button>
+              <CardTitle>Expense Categories</CardTitle>
+              <select
+                className="text-sm bg-muted border border-border rounded-md p-1"
+                defaultValue="month"
+              >
+                <option value="month">This Month</option>
+                <option value="quarter">This Quarter</option>
+                <option value="year">This Year</option>
+              </select>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="border border-border rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <p className="font-medium">The Roxy Theater</p>
-                    <span className="font-semibold text-primary">$1,200</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Performance Fee • May 12, 2024
-                  </p>
-                  <div className="flex justify-between items-center mt-3">
-                    <span className="bg-amber-500/20 text-amber-500 text-xs px-2 py-1 rounded-full">
-                      Due in 10 days
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-primary h-8"
-                    >
-                      Send Reminder
-                    </Button>
-                  </div>
+            <CardContent className="p-0">
+              {categoriesLoading ? (
+                <div className="h-60 flex items-center justify-center">
+                  <p>Loading expense categories...</p>
                 </div>
-
-                <div className="border border-border rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <p className="font-medium">Sound Garden Festival</p>
-                    <span className="font-semibold text-primary">$1,500</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Deposit • May 18, 2024
+              ) : !categoryData.length ? (
+                <div className="h-60 flex items-center justify-center flex-col">
+                  <p className="text-muted-foreground">
+                    No expense data available
                   </p>
-                  <div className="flex justify-between items-center mt-3">
-                    <span className="bg-amber-500/20 text-amber-500 text-xs px-2 py-1 rounded-full">
-                      Due in 15 days
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-primary h-8"
-                    >
-                      Send Reminder
-                    </Button>
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Add expenses to see category breakdown
+                  </p>
                 </div>
-              </div>
+              ) : (
+                <PieChartComponent
+                  data={categoryData}
+                  nameKey="name"
+                  dataKey="value"
+                  colors={pieChartColors}
+                  innerRadius="40%"
+                  height={240}
+                />
+              )}
             </CardContent>
-          </Card>
-
-          {/* Recent Activity */}
-          <Card>
-            <CardHeader className="flex flex-row justify-between items-center space-y-0 pb-2">
-              <CardTitle>Recent Activity</CardTitle>
-              <Button variant="link" size="sm" className="text-primary p-0">
-                View All
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="relative pl-6 space-y-6 before:absolute before:left-1.5 before:top-0 before:h-full before:w-0.5 before:bg-border">
-                <div className="relative">
-                  <div className="absolute left-[-24px] top-0 w-4 h-4 rounded-full bg-primary border-2 border-background"></div>
-                  <p className="font-medium">New gig confirmed</p>
-                  <p className="text-sm text-muted-foreground">
-                    Sound Garden Festival - May 18, 2024
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    2 hours ago
-                  </p>
-                </div>
-
-                <div className="relative">
-                  <div className="absolute left-[-24px] top-0 w-4 h-4 rounded-full bg-secondary border-2 border-background"></div>
-                  <p className="font-medium">Expense added</p>
-                  <p className="text-sm text-muted-foreground">
-                    Guitar Strings - $45
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Yesterday
-                  </p>
-                </div>
-
-                <div className="relative">
-                  <div className="absolute left-[-24px] top-0 w-4 h-4 rounded-full bg-accent border-2 border-background"></div>
-                  <p className="font-medium">Payment received</p>
-                  <p className="text-sm text-muted-foreground">
-                    The Blue Note Jazz Club - $850
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    2 days ago
-                  </p>
-                </div>
+            <CardFooter>
+              <div className="space-y-2 w-full">
+                {categoryData.map((category, index) => (
+                  <div key={index} className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <div
+                        className="w-3 h-3 rounded-full mr-2"
+                        style={{
+                          backgroundColor:
+                            pieChartColors[index % pieChartColors.length],
+                        }}
+                      />
+                      <span className="text-sm">{category.name}</span>
+                    </div>
+                    <span className="text-sm font-medium">
+                      {category.percentage}%
+                    </span>
+                  </div>
+                ))}
               </div>
-            </CardContent>
+            </CardFooter>
           </Card>
         </div>
       </div>
 
       {/* Modals */}
       <GigForm open={gigFormOpen} onOpenChange={setGigFormOpen} />
-
       <ExpenseForm open={expenseFormOpen} onOpenChange={setExpenseFormOpen} />
     </Layout>
   );
