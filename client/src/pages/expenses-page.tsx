@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -7,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Plus, DollarSign, Filter, Search, Download, ChevronDown,
   Receipt, Calendar, Tag, Trash2, Edit, FileText, AlertCircle,
-  Loader2
+  Loader2, Camera, PlusCircle, TrendingDown, Clock, ArrowRight
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -35,37 +36,45 @@ import { Textarea } from "@/components/ui/textarea";
 
 // Category colors for icons
 const categoryColors: Record<string, string> = {
-  travel: "text-primary bg-primary/10",
-  lodging: "text-destructive bg-destructive/10",
-  equipment: "text-amber-500 bg-amber-500/10",
-  transportation: "text-secondary bg-secondary/10",
-  food: "text-accent bg-accent/10",
-  marketing: "text-blue-500 bg-blue-500/10",
-  merchandise: "text-purple-500 bg-purple-500/10",
-  other: "text-muted-foreground bg-muted"
+  travel: "text-blue-600 bg-blue-100",
+  lodging: "text-purple-600 bg-purple-100",
+  equipment: "text-amber-600 bg-amber-100",
+  transportation: "text-green-600 bg-green-100",
+  food: "text-orange-600 bg-orange-100",
+  marketing: "text-pink-600 bg-pink-100",
+  merchandise: "text-indigo-600 bg-indigo-100",
+  other: "text-gray-600 bg-gray-100"
 };
 
 // Category icons
 const getCategoryIcon = (category: string) => {
   switch (category) {
     case 'travel':
-      return <DollarSign className="h-5 w-5" />;
+      return <DollarSign className="h-4 w-4" />;
     case 'lodging':
-      return <FileText className="h-5 w-5" />;
+      return <FileText className="h-4 w-4" />;
     case 'equipment':
-      return <Receipt className="h-5 w-5" />;
+      return <Receipt className="h-4 w-4" />;
     case 'transportation':
-      return <FileText className="h-5 w-5" />;
+      return <FileText className="h-4 w-4" />;
     case 'food':
-      return <Receipt className="h-5 w-5" />;
+      return <Receipt className="h-4 w-4" />;
     case 'marketing':
-      return <FileText className="h-5 w-5" />;
+      return <FileText className="h-4 w-4" />;
     case 'merchandise':
-      return <Receipt className="h-5 w-5" />;
+      return <Receipt className="h-4 w-4" />;
     default:
-      return <FileText className="h-5 w-5" />;
+      return <FileText className="h-4 w-4" />;
   }
 };
+
+// Quick expense categories for mobile
+const quickCategories = [
+  { id: 'travel', name: 'Travel', icon: '✈️' },
+  { id: 'food', name: 'Food', icon: '🍕' },
+  { id: 'equipment', name: 'Equipment', icon: '🎸' },
+  { id: 'transportation', name: 'Transport', icon: '🚗' },
+];
 
 // Expense form schema
 const expenseFormSchema = z.object({
@@ -87,10 +96,12 @@ type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
 export default function ExpensesPage() {
   const { toast } = useToast();
   const [isAddExpenseModalOpen, setIsAddExpenseModalOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterDate, setFilterDate] = useState("all");
+  const [showFilters, setShowFilters] = useState(false);
   
   // Fetch expenses
   const { data: expenses, isLoading, isError } = useQuery<Expense[]>({
@@ -137,6 +148,7 @@ export default function ExpensesPage() {
         description: "The expense has been added successfully.",
       });
       setIsAddExpenseModalOpen(false);
+      setIsQuickAddOpen(false);
     },
     onError: (error) => {
       toast({
@@ -184,6 +196,20 @@ export default function ExpensesPage() {
       receipt: "",
     },
   });
+
+  // Quick add form
+  const quickForm = useForm<ExpenseFormValues>({
+    resolver: zodResolver(expenseFormSchema),
+    defaultValues: {
+      title: "",
+      amount: "",
+      date: new Date().toISOString().split('T')[0],
+      category: "other",
+      gigId: null,
+      notes: "",
+      receipt: "",
+    },
+  });
   
   // Reset form when opening modal
   const handleOpenAddExpenseModal = () => {
@@ -197,6 +223,20 @@ export default function ExpensesPage() {
       receipt: "",
     });
     setIsAddExpenseModalOpen(true);
+  };
+
+  // Quick add with category
+  const handleQuickAdd = (category: string) => {
+    quickForm.reset({
+      title: "",
+      amount: "",
+      date: new Date().toISOString().split('T')[0],
+      category: category as any,
+      gigId: null,
+      notes: "",
+      receipt: "",
+    });
+    setIsQuickAddOpen(true);
   };
   
   // Set form values when editing
@@ -230,6 +270,21 @@ export default function ExpensesPage() {
     } else {
       createExpenseMutation.mutate(expenseData);
     }
+  };
+
+  // Handle quick form submission
+  const onQuickSubmit = (values: ExpenseFormValues) => {
+    const expenseData: InsertExpense = {
+      title: values.title,
+      amount: parseFloat(values.amount),
+      date: values.date,
+      category: values.category,
+      gigId: values.gigId || null,
+      notes: values.notes || null,
+      receipt: values.receipt || null,
+    };
+    
+    createExpenseMutation.mutate(expenseData);
   };
   
   // Handle expense deletion
@@ -277,153 +332,135 @@ export default function ExpensesPage() {
   // Calculate total expenses
   const totalExpenses = filteredExpenses?.reduce((sum, expense) => sum + Number(expense.amount), 0) || 0;
   
-  // Get expenses by category for the chart
-  const expensesByCategory = filteredExpenses?.reduce((acc: Record<string, number>, expense) => {
-    const category = expense.category || 'other';
-    acc[category] = (acc[category] || 0) + Number(expense.amount);
-    return acc;
-  }, {} as Record<string, number>) || {};
-  
-  // Group expenses by month for the chart
-  const expensesByMonth = filteredExpenses?.reduce((acc: Record<string, number>, expense) => {
-    const date = new Date(expense.date);
-    const monthYear = `${date.toLocaleString('default', { month: 'short' })} ${date.getFullYear()}`;
-    acc[monthYear] = (acc[monthYear] || 0) + Number(expense.amount);
-    return acc;
-  }, {} as Record<string, number>) || {};
-  
   return (
     <DashboardLayout title="Expenses">
-      {/* Header section with Add Expense button */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-        <h1 className="text-2xl font-semibold">Track Your Expenses</h1>
-        <div className="flex mt-4 md:mt-0 space-x-2">
-          <Button variant="outline">
-            <Download className="mr-2 h-4 w-4" /> Export
+      {/* Mobile-First Header with Value Display */}
+      <div className="space-y-4 mb-6">
+        <div className="text-center md:text-left">
+          <h1 className="text-xl md:text-2xl font-semibold mb-2">Your Expenses</h1>
+          <div className="bg-gradient-to-r from-red-500 to-pink-600 rounded-xl p-4 md:p-6 text-white">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <p className="text-red-100 text-sm">Total This Month</p>
+                <p className="text-2xl md:text-3xl font-bold">{formatCurrency(totalExpenses)}</p>
+              </div>
+              <div className="bg-white/20 p-2 rounded-lg">
+                <TrendingDown className="h-5 w-5 md:h-6 md:w-6" />
+              </div>
+            </div>
+            <div className="flex items-center text-sm text-red-100">
+              <Clock className="h-4 w-4 mr-1" />
+              <span>{filteredExpenses?.length || 0} expenses tracked</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Add Categories - Mobile Optimized */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {quickCategories.map((category) => (
+            <Card 
+              key={category.id}
+              className="cursor-pointer hover:shadow-md transition-shadow"
+              onClick={() => handleQuickAdd(category.id)}
+            >
+              <CardContent className="p-3 text-center">
+                <div className="text-2xl mb-1">{category.icon}</div>
+                <p className="text-xs font-medium">{category.name}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Mobile Action Buttons */}
+        <div className="flex gap-2">
+          <Button 
+            onClick={() => setIsQuickAddOpen(true)} 
+            className="flex-1"
+          >
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Quick Add
           </Button>
-          <Button onClick={handleOpenAddExpenseModal}>
-            <Plus className="mr-2 h-4 w-4" /> Add Expense
+          <Button 
+            variant="outline" 
+            onClick={handleOpenAddExpenseModal}
+            className="flex-1"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Detailed
+          </Button>
+          <Button 
+            variant="outline"
+            size="icon"
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <Filter className="h-4 w-4" />
           </Button>
         </div>
+
+        {/* Collapsible Filters */}
+        {showFilters && (
+          <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+              <Input 
+                placeholder="Search expenses..." 
+                className="pl-9"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3">
+              <Select value={filterCategory} onValueChange={setFilterCategory}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="travel">Travel</SelectItem>
+                  <SelectItem value="equipment">Equipment</SelectItem>
+                  <SelectItem value="lodging">Lodging</SelectItem>
+                  <SelectItem value="food">Food</SelectItem>
+                  <SelectItem value="marketing">Marketing</SelectItem>
+                  <SelectItem value="transportation">Transportation</SelectItem>
+                  <SelectItem value="merchandise">Merchandise</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Select value={filterDate} onValueChange={setFilterDate}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Date" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="thisMonth">This Month</SelectItem>
+                  <SelectItem value="last30Days">Last 30 Days</SelectItem>
+                  <SelectItem value="thisYear">This Year</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        )}
       </div>
       
-      {/* Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <div className="bg-primary/10 p-2 rounded-full">
-                <DollarSign className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total Expenses</p>
-                <p className="text-2xl font-semibold">{formatCurrency(totalExpenses)}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <div className="bg-secondary/10 p-2 rounded-full">
-                <Receipt className="h-5 w-5 text-secondary" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Expenses Count</p>
-                <p className="text-2xl font-semibold">{filteredExpenses?.length || 0}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-2">
-              <div className="bg-accent/10 p-2 rounded-full">
-                <Calendar className="h-5 w-5 text-accent" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Date Range</p>
-                <p className="text-lg font-semibold">
-                  {filterDate === "all" ? "All Time" :
-                   filterDate === "thisMonth" ? "This Month" :
-                   filterDate === "last30Days" ? "Last 30 Days" :
-                   "This Year"}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      
-      {/* Filters and Search */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-          <Input 
-            placeholder="Search expenses..." 
-            className="pl-9"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-        
-        <Select 
-          value={filterCategory} 
-          onValueChange={setFilterCategory}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="travel">Travel</SelectItem>
-            <SelectItem value="equipment">Equipment</SelectItem>
-            <SelectItem value="lodging">Lodging</SelectItem>
-            <SelectItem value="food">Food</SelectItem>
-            <SelectItem value="marketing">Marketing</SelectItem>
-            <SelectItem value="transportation">Transportation</SelectItem>
-            <SelectItem value="merchandise">Merchandise</SelectItem>
-            <SelectItem value="other">Other</SelectItem>
-          </SelectContent>
-        </Select>
-        
-        <Select 
-          value={filterDate} 
-          onValueChange={setFilterDate}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Filter by date" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Time</SelectItem>
-            <SelectItem value="thisMonth">This Month</SelectItem>
-            <SelectItem value="last30Days">Last 30 Days</SelectItem>
-            <SelectItem value="thisYear">This Year</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      
-      {/* Expenses List */}
-      <Card className="mt-6">
-        <CardHeader className="pb-2">
-          <CardTitle>Expense Transactions</CardTitle>
+      {/* Expenses List - Mobile Optimized */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg">Recent Expenses</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {/* Loading State */}
           {isLoading && (
-            <div className="space-y-4">
+            <div className="space-y-3 p-4">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex items-center justify-between p-4 border-b">
-                  <div className="flex items-center space-x-4">
-                    <Skeleton className="h-10 w-10 rounded-full" />
-                    <div>
-                      <Skeleton className="h-5 w-40 mb-1" />
-                      <Skeleton className="h-4 w-24" />
-                    </div>
+                <div key={i} className="flex items-center space-x-3">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div className="flex-1">
+                    <Skeleton className="h-4 w-32 mb-1" />
+                    <Skeleton className="h-3 w-20" />
                   </div>
-                  <Skeleton className="h-6 w-20" />
+                  <Skeleton className="h-4 w-16" />
                 </div>
               ))}
             </div>
@@ -431,7 +468,7 @@ export default function ExpensesPage() {
           
           {/* Error State */}
           {isError && (
-            <Alert variant="destructive" className="my-4">
+            <Alert variant="destructive" className="m-4">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
                 There was an error loading your expenses. Please try again later.
@@ -441,95 +478,63 @@ export default function ExpensesPage() {
           
           {/* Empty State */}
           {!isLoading && filteredExpenses?.length === 0 && (
-            <div className="text-center py-12">
+            <div className="text-center py-12 px-4">
               <Receipt className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
               <h3 className="text-lg font-medium mb-2">No expenses found</h3>
-              <p className="text-muted-foreground mb-4">
+              <p className="text-muted-foreground mb-4 text-sm">
                 {searchQuery || filterCategory !== "all" || filterDate !== "all"
                   ? "Try adjusting your filters or search query."
-                  : "You haven't recorded any expenses yet."}
+                  : "Start tracking your expenses to see them here."}
               </p>
               {!searchQuery && filterCategory === "all" && filterDate === "all" && (
-                <Button onClick={handleOpenAddExpenseModal}>
+                <Button onClick={() => setIsQuickAddOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" /> Add Your First Expense
                 </Button>
               )}
             </div>
           )}
           
-          {/* Expense List */}
+          {/* Expense List - Mobile Optimized */}
           {!isLoading && filteredExpenses && filteredExpenses.length > 0 && (
-            <div className="space-y-4">
+            <div className="divide-y">
               {filteredExpenses.map((expense) => {
                 const category = expense.category || 'other';
                 const colorClass = categoryColors[category];
                 const expenseDate = formatDate(expense.date);
                 const amount = formatCurrency(Number(expense.amount));
                 
-                // Find associated gig if any
-                const associatedGig = expense.gigId 
-                  ? gigs?.find(gig => gig.id === expense.gigId) 
-                  : null;
-                
                 return (
                   <div 
                     key={expense.id} 
-                    className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border-b hover:bg-muted/30 transition-colors cursor-pointer"
-                    onClick={() => {
-                      // Navigate to the expense detail page
-                      window.location.href = `/expenses/${expense.id}`;
-                    }}
+                    className="flex items-center p-4 hover:bg-muted/30 transition-colors"
                   >
-                    <div className="flex items-start sm:items-center space-x-4">
-                      <div className={`p-3 rounded-full ${colorClass}`}>
-                        {getCategoryIcon(category)}
-                      </div>
-                      <div>
-                        <p className="font-medium">{expense.title}</p>
-                        <div className="flex flex-col sm:flex-row sm:items-center text-xs text-muted-foreground mt-1 space-y-1 sm:space-y-0 sm:space-x-2">
-                          <div className="flex items-center">
-                            <Calendar className="h-3 w-3 mr-1" />
-                            {expenseDate}
-                          </div>
-                          <div className="flex items-center">
-                            <Tag className="h-3 w-3 mr-1" />
-                            {category.charAt(0).toUpperCase() + category.slice(1)}
-                          </div>
-                          {associatedGig && (
-                            <Badge variant="outline" className="text-xs">
-                              {associatedGig.title}
-                            </Badge>
-                          )}
-                        </div>
+                    <div className={`p-2 rounded-lg mr-3 ${colorClass}`}>
+                      {getCategoryIcon(category)}
+                    </div>
+                    
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-sm truncate">{expense.title}</p>
+                      <div className="flex items-center text-xs text-muted-foreground mt-1">
+                        <span className="capitalize">{category}</span>
+                        <span className="mx-1">•</span>
+                        <span>{expenseDate}</span>
                       </div>
                     </div>
                     
-                    <div className="flex items-center mt-4 sm:mt-0">
-                      <span className="font-semibold text-destructive mr-4">{amount}</span>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-semibold text-destructive text-sm">{amount}</span>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button 
-                            variant="ghost" 
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation(); // Prevent navigation when clicking the dropdown
-                            }}
-                          >
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
                             <ChevronDown className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={(e) => {
-                            e.stopPropagation(); // Prevent navigation when clicking menu items
-                            handleEditExpense(expense);
-                          }}>
+                          <DropdownMenuItem onClick={() => handleEditExpense(expense)}>
                             <Edit className="h-4 w-4 mr-2" />
                             Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={(e) => {
-                            e.stopPropagation(); // Prevent navigation when clicking menu items
-                            handleDeleteExpense(expense.id);
-                          }} className="text-destructive">
+                          <DropdownMenuItem onClick={() => handleDeleteExpense(expense.id)} className="text-destructive">
                             <Trash2 className="h-4 w-4 mr-2" />
                             Delete
                           </DropdownMenuItem>
@@ -543,8 +548,109 @@ export default function ExpensesPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Quick Add Modal */}
+      <Dialog open={isQuickAddOpen} onOpenChange={setIsQuickAddOpen}>
+        <DialogContent className="max-w-sm mx-4">
+          <DialogHeader>
+            <DialogTitle>Quick Add Expense</DialogTitle>
+          </DialogHeader>
+          
+          <Form {...quickForm}>
+            <form onSubmit={quickForm.handleSubmit(onQuickSubmit)} className="space-y-4">
+              <FormField
+                control={quickForm.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>What did you buy?</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., Coffee, Uber ride" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={quickForm.control}
+                name="amount"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Amount</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
+                          $
+                        </span>
+                        <Input 
+                          placeholder="0.00" 
+                          className="pl-7 text-lg"
+                          type="number"
+                          step="0.01"
+                          {...field} 
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={quickForm.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="travel">✈️ Travel</SelectItem>
+                        <SelectItem value="food">🍕 Food</SelectItem>
+                        <SelectItem value="equipment">🎸 Equipment</SelectItem>
+                        <SelectItem value="transportation">🚗 Transportation</SelectItem>
+                        <SelectItem value="lodging">🏨 Lodging</SelectItem>
+                        <SelectItem value="marketing">📢 Marketing</SelectItem>
+                        <SelectItem value="merchandise">👕 Merchandise</SelectItem>
+                        <SelectItem value="other">📝 Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="flex space-x-2 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsQuickAddOpen(false)}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit"
+                  disabled={createExpenseMutation.isPending}
+                  className="flex-1"
+                >
+                  {createExpenseMutation.isPending && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Add Expense
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
       
-      {/* Add/Edit Expense Modal */}
+      {/* Detailed Add/Edit Expense Modal */}
       <Dialog 
         open={isAddExpenseModalOpen || Boolean(editingExpense)} 
         onOpenChange={(open) => {
@@ -554,7 +660,7 @@ export default function ExpensesPage() {
           }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md mx-4">
           <DialogHeader>
             <DialogTitle>
               {editingExpense ? "Edit Expense" : "Add New Expense"}
