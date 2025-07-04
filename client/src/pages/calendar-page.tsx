@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,16 +14,21 @@ import {
   CheckCircle2, 
   AlertCircle,
   Upload,
-  Download
+  Download,
+  Plus,
+  Settings,
+  Zap
 } from 'lucide-react';
 import CalendarSync from '@/components/calendar/calendar-sync';
 import CalendarView from '@/components/calendar/calendar-view-new';
+import GigForm from '@/components/gig-form';
 import { useAuth } from '@/hooks/use-auth';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { queryClient } from '@/lib/queryClient';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useLocation } from 'wouter';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export default function CalendarPage() {
   const { toast } = useToast();
@@ -32,6 +38,9 @@ export default function CalendarPage() {
   const [googleSyncEnabled, setGoogleSyncEnabled] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [gigFormOpen, setGigFormOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const isMobile = useIsMobile();
   
   // Parse URL search parameters for connection status
   useEffect(() => {
@@ -45,10 +54,8 @@ export default function CalendarPage() {
         description: "Your Google Calendar has been successfully connected.",
         variant: "default",
       });
-      // Clean up URL without triggering page reload
       window.history.replaceState({}, document.title, window.location.pathname);
     } else if (error) {
-      // Show different error messages based on error type
       let errorTitle = "Connection Failed";
       let errorDescription = "There was an error connecting to Google Calendar. Please try again.";
       
@@ -65,7 +72,6 @@ export default function CalendarPage() {
         description: errorDescription,
         variant: "destructive",
       });
-      // Clean up URL without triggering page reload
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, [toast, location]);
@@ -85,7 +91,7 @@ export default function CalendarPage() {
       const res = await apiRequest('GET', '/api/calendar/google/auth');
       return res.json();
     },
-    enabled: false // Don't auto-fetch
+    enabled: false
   });
   
   // Google Calendar Disconnect Mutation
@@ -148,8 +154,6 @@ export default function CalendarPage() {
           description: `Imported ${data.imported.length} events from Google Calendar.`,
           variant: "default",
         });
-        
-        // Refresh gigs data
         queryClient.invalidateQueries({queryKey: ['/api/gigs']});
       } else {
         toast({
@@ -195,10 +199,8 @@ export default function CalendarPage() {
   
   const handleGoogleSignIn = async () => {
     if (googleConnected) {
-      // Disconnect from Google Calendar
       disconnectMutation.mutate();
     } else {
-      // Get auth URL and redirect to Google sign-in
       try {
         const result = await getAuthUrlQuery.refetch();
         if (result.data?.authUrl) {
@@ -227,204 +229,328 @@ export default function CalendarPage() {
   const handleToggleSync = (e: React.ChangeEvent<HTMLInputElement>) => {
     toggleSyncMutation.mutate(e.target.checked);
   };
+
+  const handleQuickAddGig = () => {
+    setSelectedDate(new Date());
+    setGigFormOpen(true);
+  };
   
   return (
     <DashboardLayout title="Calendar Management">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Main Calendar Area - First and Second Columns */}
-        <div className="md:col-span-2">
-          <Tabs defaultValue="view" className="w-full">
-            <TabsList className="mb-4">
-              <TabsTrigger value="view" className="flex items-center gap-1">
-                <CalendarIcon className="h-4 w-4" /> Calendar View
-              </TabsTrigger>
-              <TabsTrigger value="sync" className="flex items-center gap-1">
-                <RefreshCw className="h-4 w-4" /> Import/Export
-              </TabsTrigger>
+      {/* Mobile-First Quick Actions */}
+      {isMobile && (
+        <div className="mb-4">
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <Button 
+              onClick={handleQuickAddGig}
+              className="h-12 flex flex-col items-center justify-center gap-1"
+            >
+              <Plus className="h-5 w-5" />
+              <span className="text-xs">Quick Add</span>
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={handleGoogleImport}
+              disabled={!googleConnected || importMutation.isPending}
+              className="h-12 flex flex-col items-center justify-center gap-1"
+            >
+              <Download className="h-4 w-4" />
+              <span className="text-xs">Import</span>
+            </Button>
+          </div>
+          
+          {/* Connection Status Alert for Mobile */}
+          {googleConnected ? (
+            <Alert className="bg-green-50 border-green-200 mb-4">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <AlertDescription className="text-sm">
+                Google Calendar connected & syncing
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <Alert className="bg-blue-50 border-blue-200 mb-4">
+              <AlertCircle className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-sm">
+                <span>Connect Google Calendar for auto-sync </span>
+                <Button 
+                  variant="link" 
+                  className="p-0 h-auto text-blue-600 underline"
+                  onClick={handleGoogleSignIn}
+                >
+                  Connect now
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
+      )}
+
+      <div className={`grid ${isMobile ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'} gap-4`}>
+        {/* Main Calendar Area */}
+        <div className={isMobile ? '' : 'md:col-span-2'}>
+          {isMobile ? (
+            /* Mobile: Simple Calendar View */
+            <CalendarView />
+          ) : (
+            /* Desktop: Tabbed Interface */
+            <Tabs defaultValue="view" className="w-full">
+              <TabsList className="mb-4">
+                <TabsTrigger value="view" className="flex items-center gap-1">
+                  <CalendarIcon className="h-4 w-4" /> Calendar View
+                </TabsTrigger>
+                <TabsTrigger value="sync" className="flex items-center gap-1">
+                  <RefreshCw className="h-4 w-4" /> Import/Export
+                </TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="view">
+                <CalendarView />
+              </TabsContent>
+              
+              <TabsContent value="sync">
+                <CalendarSync />
+              </TabsContent>
+            </Tabs>
+          )}
+        </div>
+        
+        {/* Sidebar - Hidden on Mobile, Shown on Desktop */}
+        {!isMobile && (
+          <div className="space-y-4">
+            {/* Quick Actions Card */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Zap className="h-5 w-5" />
+                  Quick Actions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  onClick={handleQuickAddGig}
+                  className="w-full"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add New Gig
+                </Button>
+                
+                <div className="grid grid-cols-2 gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={handleGoogleExport}
+                    disabled={exportMutation.isPending || !googleConnected}
+                    className="text-xs"
+                  >
+                    <Upload className="mr-1 h-3 w-3" />
+                    Export
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    onClick={handleGoogleImport}
+                    disabled={importMutation.isPending || !googleConnected}
+                    className="text-xs"
+                  >
+                    <Download className="mr-1 h-3 w-3" />
+                    Import
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Integrations Card */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Wifi className="h-5 w-5" />
+                  Integrations
+                </CardTitle>
+                <CardDescription>
+                  Connect your calendar apps
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Connection status alert */}
+                {googleConnected && (
+                  <Alert className="bg-green-50 border-green-200 dark:bg-green-900/20">
+                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                    <AlertTitle className="text-sm">Connected</AlertTitle>
+                    <AlertDescription className="text-xs">
+                      Google Calendar is syncing
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
+                {/* Google Calendar Connection */}
+                <div className="p-3 border rounded-md">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
+                      <CalendarIcon className="h-4 w-4 text-red-500" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-medium text-sm">Google Calendar</h3>
+                      <p className="text-xs text-muted-foreground">Sync your gigs</p>
+                    </div>
+                  </div>
+                  
+                  <Button 
+                    variant={googleConnected ? "outline" : "default"} 
+                    onClick={handleGoogleSignIn}
+                    disabled={disconnectMutation.isPending}
+                    className="w-full text-sm"
+                    size="sm"
+                  >
+                    {disconnectMutation.isPending ? "Processing..." : googleConnected ? 'Disconnect' : 'Connect'}
+                  </Button>
+                </div>
+                
+                {/* Sync Settings */}
+                {googleConnected && (
+                  <div className="p-3 border rounded-md">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Settings className="h-4 w-4 text-blue-500" />
+                      <h3 className="font-medium text-sm">Sync Settings</h3>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <input 
+                          type="checkbox" 
+                          id="google-sync-enabled" 
+                          className="rounded border-gray-300" 
+                          checked={googleSyncEnabled}
+                          onChange={handleToggleSync}
+                          disabled={!googleConnected || toggleSyncMutation.isPending}
+                        />
+                        <label htmlFor="google-sync-enabled" className="text-xs">
+                          Auto-sync enabled
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            {/* Help Card */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <MessageCircle className="h-5 w-5" />
+                  Tips
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-start gap-2">
+                    <div className="w-1 h-1 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+                    <p>Tap any day to add a gig quickly</p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <div className="w-1 h-1 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+                    <p>Connect Google Calendar for automatic sync</p>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <div className="w-1 h-1 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+                    <p>Export events to share your schedule</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
+
+      {/* Mobile Sync Options - Sheet/Modal Alternative */}
+      {isMobile && (
+        <div className="mt-4">
+          <Tabs defaultValue="calendar" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="calendar">Calendar</TabsTrigger>
+              <TabsTrigger value="sync">Sync & Export</TabsTrigger>
             </TabsList>
             
-            <TabsContent value="view">
-              <CalendarView />
-            </TabsContent>
-            
-            <TabsContent value="sync">
-              <CalendarSync />
+            <TabsContent value="sync" className="mt-4">
+              <div className="space-y-4">
+                {/* Google Calendar Integration */}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">Google Calendar</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {!googleConnected ? (
+                      <Button 
+                        onClick={handleGoogleSignIn}
+                        className="w-full"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        Connect Google Calendar
+                      </Button>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm">Auto-sync</span>
+                          <input 
+                            type="checkbox" 
+                            checked={googleSyncEnabled}
+                            onChange={handleToggleSync}
+                            disabled={toggleSyncMutation.isPending}
+                            className="rounded border-gray-300"
+                          />
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button 
+                            variant="outline" 
+                            onClick={handleGoogleExport}
+                            disabled={exportMutation.isPending}
+                            size="sm"
+                          >
+                            <Upload className="mr-1 h-3 w-3" />
+                            Export
+                          </Button>
+                          
+                          <Button 
+                            variant="outline" 
+                            onClick={handleGoogleImport}
+                            disabled={importMutation.isPending}
+                            size="sm"
+                          >
+                            <Download className="mr-1 h-3 w-3" />
+                            Import
+                          </Button>
+                        </div>
+                        
+                        <Button 
+                          variant="destructive"
+                          onClick={handleGoogleSignIn}
+                          size="sm"
+                          className="w-full"
+                        >
+                          Disconnect
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
           </Tabs>
         </div>
-        
-        {/* Integrations - Third Column */}
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl flex items-center gap-2">
-                <Wifi className="h-5 w-5" />
-                External Integrations
-              </CardTitle>
-              <CardDescription>
-                Connect your favorite calendar apps
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Connection status alert */}
-              {googleConnected && (
-                <Alert className="bg-green-50 border-green-600 dark:bg-green-900/20 mb-4">
-                  <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  <AlertTitle>Google Calendar Connected</AlertTitle>
-                  <AlertDescription>
-                    Your Google Calendar is connected and ready to sync.
-                  </AlertDescription>
-                </Alert>
-              )}
-              
-              {/* Google Calendar Connection */}
-              <div className="p-4 border rounded-md flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
-                    <CalendarIcon className="h-5 w-5 text-red-500" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium">Google Calendar</h3>
-                    <p className="text-sm text-muted-foreground">Sync your gigs with Google Calendar</p>
-                  </div>
-                </div>
-                <Button 
-                  variant={googleConnected ? "outline" : "default"} 
-                  onClick={handleGoogleSignIn}
-                  disabled={disconnectMutation.isPending}
-                >
-                  {disconnectMutation.isPending ? (
-                    <span className="flex items-center gap-1">
-                      <span className="h-4 w-4 animate-spin">⏳</span> Processing...
-                    </span>
-                  ) : googleConnected ? 'Disconnect' : 'Connect'}
-                </Button>
-              </div>
-              
-              {/* Sync actions */}
-              {googleConnected && (
-                <div className="p-4 border rounded-md space-y-3">
-                  <h3 className="font-medium mb-2">Sync Actions</h3>
-                  
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button 
-                      variant="outline" 
-                      onClick={handleGoogleExport}
-                      disabled={exportMutation.isPending || !googleConnected}
-                      className="w-full"
-                    >
-                      {exportMutation.isPending ? (
-                        <span className="flex items-center gap-1">
-                          <span className="h-4 w-4 animate-spin">⏳</span> Exporting...
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1">
-                          <Upload className="h-4 w-4" /> Export to Google
-                        </span>
-                      )}
-                    </Button>
-                    
-                    <Button 
-                      variant="outline" 
-                      onClick={handleGoogleImport}
-                      disabled={importMutation.isPending || !googleConnected}
-                      className="w-full"
-                    >
-                      {importMutation.isPending ? (
-                        <span className="flex items-center gap-1">
-                          <span className="h-4 w-4 animate-spin">⏳</span> Importing...
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1">
-                          <Download className="h-4 w-4" /> Import from Google
-                        </span>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              )}
-              
-              {/* Sync Settings */}
-              <div className="p-4 border rounded-md">
-                <div className="flex justify-between items-center mb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                      <Clock className="h-5 w-5 text-blue-500" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">Sync Settings</h3>
-                      <p className="text-sm text-muted-foreground">Configure sync options</p>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="mt-2 space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <input 
-                      type="checkbox" 
-                      id="google-sync-enabled" 
-                      className="rounded border-gray-300" 
-                      checked={googleSyncEnabled}
-                      onChange={handleToggleSync}
-                      disabled={!googleConnected || toggleSyncMutation.isPending}
-                    />
-                    <label htmlFor="google-sync-enabled" className="text-sm">
-                      Enable Google Calendar sync
-                    </label>
-                  </div>
-                  
-                  <div className="flex items-center space-x-2">
-                    <input 
-                      type="checkbox" 
-                      id="two-way-sync" 
-                      className="rounded border-gray-300" 
-                      disabled
-                    />
-                    <label htmlFor="two-way-sync" className="text-sm">
-                      Two-way sync (coming soon)
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl flex items-center gap-2">
-                <MessageCircle className="h-5 w-5" />
-                Need Help?
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm mb-4">
-                Having trouble with calendar sync? Here are some resources:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>Make sure your iCal file is in a valid format</li>
-                <li>For Google Calendar integration, ensure you've authorized JamJar</li>
-                <li>Location information should be formatted as: Venue, Address, City, Country</li>
-                <li>If sync fails, try disconnecting and reconnecting your account</li>
-                <li>Keep your gigs updated with accurate date and time information</li>
-              </ul>
-              
-              <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-md text-sm">
-                <h4 className="font-medium mb-1 flex items-center">
-                  <AlertCircle className="h-4 w-4 mr-1 text-blue-600" /> Google Calendar Tips
-                </h4>
-                <p className="text-sm mb-2">
-                  For best results with Google Calendar:
-                </p>
-                <ul className="list-disc list-inside space-y-1 text-xs">
-                  <li>Make sure you're logged into the correct Google account</li>
-                  <li>Allow all requested permissions during authorization</li>
-                  <li>Import events from calendars you own or have edit access to</li>
-                </ul>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      )}
+      
+      {/* Quick Add Gig Form */}
+      {selectedDate && (
+        <GigForm 
+          open={gigFormOpen} 
+          onOpenChange={setGigFormOpen}
+          defaultValues={{
+            date: selectedDate,
+            status: "pending" as "pending",
+            paymentStatus: "not_paid" as "not_paid",
+          }}
+        />
+      )}
     </DashboardLayout>
   );
 }
