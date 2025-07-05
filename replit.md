@@ -5,9 +5,9 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 
 **Stack:**
 - React frontend with TypeScript
-- Supabase authentication
+- Replit Authentication (migrated from Supabase)
 - Express.js backend
-- PostgreSQL database
+- PostgreSQL database with string-based user IDs
 - Stripe integration for subscriptions
 - File upload support for invoices and receipts
 - Advanced user activity tracking
@@ -43,6 +43,15 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 - `/api/calendar/*` - Calendar integration
 
 ## Recent Changes
+
+### January 5, 2025
+- **Major Authentication System Migration**: Completed full migration from Supabase to Replit Auth
+  - Updated database schema to support string-based user IDs, migrating all tables from integer to varchar user_id columns
+  - Created comprehensive Replit Auth infrastructure including server-side authentication, client-side hooks, and session management
+  - Updated all route handlers and storage layer to work with new authentication system
+  - Created sessions table and updated foreign key constraints across all database tables
+  - Updated client-side App.tsx to integrate with new Replit Auth system, removing old AuthProvider
+  - Cleared existing data during migration to ensure consistency with new auth system
 
 ### December 15, 2024
 - **Invoice System Implementation**: Complete invoice management system added
