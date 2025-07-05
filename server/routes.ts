@@ -1,7 +1,7 @@
 import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupMultiAuth, requireAuth } from "./multiAuth";
+import { setupAuth } from "./auth";
 import { 
   insertGigSchema, 
   insertExpenseSchema,
@@ -74,30 +74,49 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Set up multi-provider authentication
-  await setupMultiAuth(app);
+  // Set up authentication routes (keeping for backwards compatibility)
+  setupAuth(app);
   
   // Serve static files from uploads directory
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
   
+  // Add user endpoint for Supabase auth
+  app.get("/api/user/supabase", (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    
+    // Return user without sensitive information
+    const { password, ...userWithoutPassword } = req.user;
+    res.json(userWithoutPassword);
+  });
+  
   // User profile update endpoint
-  app.put("/api/user", requireAuth, async (req: any, res) => {
+  app.put("/api/user", async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
+    
     try {
-      const userId = req.user.id;
+      // Use updateUserProfileSchema to validate the data if needed
+      
+      // Remove password field if present in the request
+      const { password, ...updateData } = req.body;
       
       // Update the user
-      const updatedUser = await storage.updateUser(userId, req.body);
+      const updatedUser = await storage.updateUser(req.user.id, updateData);
+      
+      // Return user without sensitive information
+      const { password: _, ...userWithoutPassword } = updatedUser;
       
       // Create activity for profile update
       await storage.createActivity({
-        userId: userId,
+        userId: req.user.id,
         action: "updated",
         entityType: "profile",
-        entityId: null,
+        entityId: req.user.id,
         details: "Updated profile information"
       });
       
-      res.json(updatedUser);
+      res.json(userWithoutPassword);
     } catch (error) {
       console.error("Error updating user profile:", error);
       res.status(400).json({ error: error.message || "Failed to update profile" });
