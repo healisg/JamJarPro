@@ -1,6 +1,8 @@
+
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   Card,
   CardContent,
@@ -18,6 +20,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,7 +65,18 @@ import {
   Calendar,
   MoreVertical,
   Download,
-  FileText
+  FileText,
+  Receipt,
+  Target,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  Users,
+  MapPin,
+  ChevronDown,
+  Banknote,
+  CreditCard,
+  Eye
 } from "lucide-react";
 import { Gig } from "@shared/schema";
 import {
@@ -79,11 +100,299 @@ import {
 // Chart colors
 const CHART_COLORS = ['#4364ff', '#36c2b4', '#ff8c42', '#9b5de5', '#42a5f5'];
 
+// Mobile Quick Actions Component
+function QuickActions({ onQuickAddIncome, onMarkPaid }: { 
+  onQuickAddIncome: () => void;
+  onMarkPaid: () => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Button 
+        onClick={onQuickAddIncome}
+        className="h-12 flex-col gap-1 bg-green-600 hover:bg-green-700"
+      >
+        <Plus className="h-4 w-4" />
+        <span className="text-xs">Add Income</span>
+      </Button>
+      
+      <Button 
+        onClick={onMarkPaid}
+        variant="outline"
+        className="h-12 flex-col gap-1"
+      >
+        <CheckCircle className="h-4 w-4" />
+        <span className="text-xs">Mark Paid</span>
+      </Button>
+    </div>
+  );
+}
+
+// Mobile Overview Cards Component
+function MobileOverview({ incomeStats }: { incomeStats: any }) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white">
+        <CardContent className="p-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs opacity-90">Total Income</p>
+              <p className="text-lg font-bold">{formatCurrency(incomeStats.totalIncome)}</p>
+            </div>
+            <DollarSign className="h-6 w-6 opacity-80" />
+          </div>
+          <div className="mt-2 text-xs opacity-80">
+            {incomeStats.paidGigs + incomeStats.unpaidGigs} gigs
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+        <CardContent className="p-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs opacity-90">Avg Per Gig</p>
+              <p className="text-lg font-bold">{formatCurrency(incomeStats.averagePerGig)}</p>
+            </div>
+            <BarChart4 className="h-6 w-6 opacity-80" />
+          </div>
+          <div className="mt-2 text-xs opacity-80">
+            Best: {formatCurrency(incomeStats.highestPaying)}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+        <CardContent className="p-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs opacity-90">Paid Gigs</p>
+              <p className="text-lg font-bold">{incomeStats.paidGigs}</p>
+            </div>
+            <CheckCircle className="h-6 w-6 opacity-80" />
+          </div>
+          <div className="mt-2 text-xs opacity-80">
+            {incomeStats.unpaidGigs} pending
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-gradient-to-br from-yellow-500 to-yellow-600 text-white">
+        <CardContent className="p-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs opacity-90">Due</p>
+              <p className="text-lg font-bold">{formatCurrency(incomeStats.unpaidAmount)}</p>
+            </div>
+            <Clock className="h-6 w-6 opacity-80" />
+          </div>
+          <div className="mt-2 text-xs opacity-80">
+            Outstanding
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Mobile Income Card Component
+function MobileIncomeCard({ gig, onMarkPaid, onViewDetails }: { 
+  gig: Gig; 
+  onMarkPaid: (gig: Gig) => void;
+  onViewDetails: (gig: Gig) => void;
+}) {
+  const getStatusColor = (status?: string) => {
+    switch (status) {
+      case 'fully_paid': return 'bg-green-100 text-green-700 border-green-200';
+      case 'deposit_paid': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+      case 'not_paid': return 'bg-red-100 text-red-700 border-red-200';
+      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+    }
+  };
+
+  const getStatusIcon = (status?: string) => {
+    switch (status) {
+      case 'fully_paid': return <CheckCircle className="h-3 w-3" />;
+      case 'deposit_paid': return <Clock className="h-3 w-3" />;
+      case 'not_paid': return <AlertCircle className="h-3 w-3" />;
+      default: return <Clock className="h-3 w-3" />;
+    }
+  };
+
+  const amount = typeof gig.amount === 'string' ? parseFloat(gig.amount) : (gig.amount || 0);
+
+  return (
+    <Card className="border border-gray-200">
+      <CardContent className="p-4">
+        <div className="flex justify-between items-start mb-3">
+          <div className="flex-1">
+            <h3 className="font-medium text-sm truncate">{gig.title}</h3>
+            <p className="text-xs text-muted-foreground flex items-center mt-1">
+              <MapPin className="h-3 w-3 mr-1" />
+              {gig.venueName || 'No venue'}
+            </p>
+            <p className="text-xs text-muted-foreground flex items-center mt-1">
+              <Calendar className="h-3 w-3 mr-1" />
+              {new Date(gig.date).toLocaleDateString()}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-lg font-bold">{formatCurrency(amount)}</p>
+            <Badge 
+              variant="outline" 
+              className={`text-xs px-2 py-1 ${getStatusColor(gig.paymentStatus)}`}
+            >
+              <span className="flex items-center gap-1">
+                {getStatusIcon(gig.paymentStatus)}
+                {gig.paymentStatus === 'fully_paid' ? 'Paid' :
+                 gig.paymentStatus === 'deposit_paid' ? 'Partial' : 'Unpaid'}
+              </span>
+            </Badge>
+          </div>
+        </div>
+
+        <div className="flex gap-2 mt-3">
+          <Button 
+            size="sm" 
+            variant="outline" 
+            className="flex-1 h-8 text-xs"
+            onClick={() => onViewDetails(gig)}
+          >
+            <Eye className="h-3 w-3 mr-1" />
+            View
+          </Button>
+          {gig.paymentStatus !== 'fully_paid' && (
+            <Button 
+              size="sm" 
+              className="flex-1 h-8 text-xs bg-green-600 hover:bg-green-700"
+              onClick={() => onMarkPaid(gig)}
+            >
+              <CheckCircle className="h-3 w-3 mr-1" />
+              Mark Paid
+            </Button>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Quick Income Entry Form
+function QuickIncomeEntryForm({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const [formData, setFormData] = useState({
+    title: '',
+    amount: '',
+    date: new Date().toISOString().split('T')[0],
+    venueName: '',
+    paymentStatus: 'not_paid'
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Handle quick income entry
+    console.log('Quick income entry:', formData);
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Quick Income Entry</DialogTitle>
+          <DialogDescription>
+            Add income from a recent gig quickly
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="title" className="text-sm">Gig Title</Label>
+            <Input
+              id="title"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              placeholder="e.g., Wedding Reception"
+              className="mt-1"
+              required
+            />
+          </div>
+          
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="amount" className="text-sm">Amount</Label>
+              <Input
+                id="amount"
+                type="number"
+                value={formData.amount}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                placeholder="500"
+                className="mt-1"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="date" className="text-sm">Date</Label>
+              <Input
+                id="date"
+                type="date"
+                value={formData.date}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                className="mt-1"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="venue" className="text-sm">Venue</Label>
+            <Input
+              id="venue"
+              value={formData.venueName}
+              onChange={(e) => setFormData({ ...formData, venueName: e.target.value })}
+              placeholder="Venue name"
+              className="mt-1"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="status" className="text-sm">Payment Status</Label>
+            <Select
+              value={formData.paymentStatus}
+              onValueChange={(value) => setFormData({ ...formData, paymentStatus: value })}
+            >
+              <SelectTrigger className="mt-1">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fully_paid">Fully Paid</SelectItem>
+                <SelectItem value="deposit_paid">Deposit Paid</SelectItem>
+                <SelectItem value="not_paid">Not Paid</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" className="bg-green-600 hover:bg-green-700">
+              Add Income
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // Income Analytics Page
 export default function IncomePage() {
   const [activeTab, setActiveTab] = useState("overview");
   const [timeFilter, setTimeFilter] = useState("6months");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [showQuickEntry, setShowQuickEntry] = useState(false);
+  const [showMarkPaid, setShowMarkPaid] = useState(false);
+  const [selectedGig, setSelectedGig] = useState<Gig | null>(null);
+  
+  const isMobile = useIsMobile();
   
   // Fetch gigs data (this will include the income information)
   const { 
@@ -181,7 +490,7 @@ export default function IncomePage() {
     // Recent income transactions
     const recentIncome = [...filteredGigs]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 5);
+      .slice(0, 10);
       
     // Income by venue (top venues)
     const incomeByVenue = prepareVenueData(filteredGigs);
@@ -320,6 +629,171 @@ export default function IncomePage() {
   // Get income stats based on filtered data
   const incomeStats = calculateIncomeStats();
 
+  const handleMarkPaid = (gig: Gig) => {
+    setSelectedGig(gig);
+    setShowMarkPaid(true);
+  };
+
+  const handleViewDetails = (gig: Gig) => {
+    // Navigate to gig details or show details modal
+    console.log('View gig details:', gig);
+  };
+
+  if (isMobile) {
+    return (
+      <DashboardLayout title="Income">
+        <div className="space-y-6 pb-20">
+          {/* Mobile Header */}
+          <div className="space-y-4">
+            <div>
+              <h1 className="text-2xl font-bold">Income</h1>
+              <p className="text-muted-foreground text-sm">
+                Track and manage your earning patterns
+              </p>
+            </div>
+            
+            <MobileOverview incomeStats={incomeStats} />
+          </div>
+          
+          {/* Quick Actions */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold">Quick Actions</h2>
+            <QuickActions 
+              onQuickAddIncome={() => setShowQuickEntry(true)}
+              onMarkPaid={() => setShowMarkPaid(true)}
+            />
+          </div>
+          
+          {/* Filter Controls */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold">Filters</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger className="h-10">
+                  <Calendar className="mr-2 h-4 w-4" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1month">Last Month</SelectItem>
+                  <SelectItem value="3months">Last 3 Months</SelectItem>
+                  <SelectItem value="6months">Last 6 Months</SelectItem>
+                  <SelectItem value="1year">Last Year</SelectItem>
+                  <SelectItem value="all">All Time</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-10">
+                  <Filter className="mr-2 h-4 w-4" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="fully_paid">Paid</SelectItem>
+                  <SelectItem value="deposit_paid">Partial</SelectItem>
+                  <SelectItem value="not_paid">Unpaid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          {/* Income Trend Chart */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Income Trend</CardTitle>
+              <CardDescription className="text-sm">
+                Your earning pattern over time
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="h-48">
+                {incomeStats.monthlyData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={incomeStats.monthlyData}
+                      margin={{ top: 10, right: 5, left: 5, bottom: 20 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis 
+                        dataKey="month" 
+                        tick={{ fontSize: 10 }}
+                        angle={-45}
+                        textAnchor="end"
+                        height={40}
+                      />
+                      <YAxis 
+                        tick={{ fontSize: 10 }}
+                        width={35}
+                        tickFormatter={(value) => formatCurrency(value).substring(0, 4)}
+                      />
+                      <RechartsTooltip formatter={(value) => [formatCurrency(value as number), 'Income']} />
+                      <Area 
+                        type="monotone" 
+                        dataKey="income" 
+                        stroke="#4364ff" 
+                        fill="#4364ff" 
+                        fillOpacity={0.2}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-muted-foreground text-sm">No income data available</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+          
+          {/* Recent Income */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">Recent Income</h2>
+              <Badge variant="secondary" className="text-xs">
+                {incomeStats.recentIncome.length} items
+              </Badge>
+            </div>
+            
+            <div className="space-y-3">
+              {incomeStats.recentIncome.map((gig, index) => (
+                <MobileIncomeCard 
+                  key={index} 
+                  gig={gig} 
+                  onMarkPaid={handleMarkPaid}
+                  onViewDetails={handleViewDetails}
+                />
+              ))}
+              
+              {incomeStats.recentIncome.length === 0 && (
+                <Card className="border-dashed">
+                  <CardContent className="p-6 text-center">
+                    <FileText className="h-12 w-12 text-muted-foreground opacity-50 mx-auto mb-2" />
+                    <p className="text-muted-foreground text-sm">No income transactions found</p>
+                    <Button 
+                      size="sm" 
+                      className="mt-3"
+                      onClick={() => setShowQuickEntry(true)}
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Add Income
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Entry Modal */}
+          <QuickIncomeEntryForm 
+            isOpen={showQuickEntry}
+            onClose={() => setShowQuickEntry(false)}
+          />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  // Desktop view remains largely the same but with improved responsive design
   return (
     <DashboardLayout title="Income">
       <div className="space-y-6">
@@ -332,6 +806,11 @@ export default function IncomePage() {
           </div>
           
           <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+            <Button onClick={() => setShowQuickEntry(true)} className="bg-green-600 hover:bg-green-700">
+              <Plus className="mr-2 h-4 w-4" />
+              Quick Add Income
+            </Button>
+            
             <Select
               value={timeFilter}
               onValueChange={setTimeFilter}
@@ -450,18 +929,15 @@ export default function IncomePage() {
           <TabsList className="w-full md:w-auto flex flex-nowrap overflow-x-auto pb-1">
             <TabsTrigger value="overview" className="flex items-center whitespace-nowrap">
               <BarChart4 className="mr-2 h-4 w-4" />
-              <span className="md:inline hidden">Income Overview</span>
-              <span className="md:hidden inline">Overview</span>
+              Overview
             </TabsTrigger>
             <TabsTrigger value="transactions" className="flex items-center whitespace-nowrap">
               <DollarSign className="mr-2 h-4 w-4" />
-              <span className="md:inline hidden">Income Transactions</span>
-              <span className="md:hidden inline">Transactions</span>
+              Transactions
             </TabsTrigger>
             <TabsTrigger value="analytics" className="flex items-center whitespace-nowrap">
               <LineChart className="mr-2 h-4 w-4" />
-              <span className="md:inline hidden">Income Analytics</span>
-              <span className="md:hidden inline">Analytics</span>
+              Analytics
             </TabsTrigger>
           </TabsList>
           
@@ -996,6 +1472,12 @@ export default function IncomePage() {
             </div>
           </TabsContent>
         </Tabs>
+
+        {/* Quick Entry Modal */}
+        <QuickIncomeEntryForm 
+          isOpen={showQuickEntry}
+          onClose={() => setShowQuickEntry(false)}
+        />
       </div>
     </DashboardLayout>
   );
