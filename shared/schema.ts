@@ -23,13 +23,17 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// Users table - Updated for Replit Auth
+// Users table - Updated for Multi-Provider Auth
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().notNull(),
   email: varchar("email").unique(),
+  password: varchar("password"), // For email/password auth
   firstName: varchar("firstName"),
   lastName: varchar("lastName"),
   profileImageUrl: varchar("profileImageUrl"),
+  provider: varchar("provider"), // 'email', 'google', 'github', 'apple', 'twitter'
+  providerId: varchar("providerId"), // ID from the provider
+  
   // Profile fields
   phone: text("phone"),
   bio: text("bio"),
@@ -40,6 +44,7 @@ export const users = pgTable("users", {
   taxInfo: jsonb("taxInfo"),
   bankingInfo: jsonb("bankingInfo"),
   accountType: accountTypeEnum("accountType").default('individual'),
+  
   // Payment and subscription fields
   stripeCustomerId: text("stripeCustomerId"),
   stripeSubscriptionId: text("stripeSubscriptionId"),

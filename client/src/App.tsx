@@ -24,22 +24,7 @@ import AuthPage from "@/pages/auth-page";
 import { useAuth } from "@/hooks/useAuth";
 
 function Landing() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full space-y-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">JamJar Pro</h1>
-          <p className="text-gray-600 mb-8">Professional business management for musicians</p>
-          <a 
-            href="/api/login"
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-          >
-            Sign In with Replit
-          </a>
-        </div>
-      </div>
-    </div>
-  );
+  return <AuthPage />;
 }
 
 function Router() {
