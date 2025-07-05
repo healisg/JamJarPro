@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric, varchar, jsonb, index } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -12,65 +12,47 @@ export const subscriptionStatusEnum = pgEnum('subscription_status', ['free_trial
 export const accountTypeEnum = pgEnum('account_type', ['individual', 'band', 'manager']);
 export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled']);
 
-// Session storage table for Replit Auth
-export const sessions = pgTable(
-  "sessions",
-  {
-    sid: varchar("sid").primaryKey(),
-    sess: jsonb("sess").notNull(),
-    expire: timestamp("expire").notNull(),
-  },
-  (table) => [index("IDX_session_expire").on(table.expire)],
-);
-
-// Users table - Updated for Multi-Provider Auth
+// Users table
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().notNull(),
-  email: varchar("email").unique(),
-  password: varchar("password"), // For email/password auth
-  firstName: varchar("firstName"),
-  lastName: varchar("lastName"),
-  profileImageUrl: varchar("profileImageUrl"),
-  provider: varchar("provider"), // 'email', 'google', 'github', 'apple', 'twitter'
-  providerId: varchar("providerId"), // ID from the provider
-  
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  email: text("email").notNull().unique(),
+  fullName: text("full_name"),
+  profileImage: text("profile_image"),
   // Profile fields
   phone: text("phone"),
   bio: text("bio"),
   genre: text("genre"),
   website: text("website"),
-  location: text("location"),
-  socialMedia: jsonb("socialMedia"),
-  taxInfo: jsonb("taxInfo"),
-  bankingInfo: jsonb("bankingInfo"),
-  accountType: accountTypeEnum("accountType").default('individual'),
-  
+  accountType: accountTypeEnum("account_type").default('individual'),
   // Payment and subscription fields
-  stripeCustomerId: text("stripeCustomerId"),
-  stripeSubscriptionId: text("stripeSubscriptionId"),
-  subscriptionStatus: subscriptionStatusEnum("subscriptionStatus").default('free_trial'),
-  subscriptionEndDate: timestamp("subscriptionEndDate"),
-  
-  // Business fields
-  businessName: text("businessName"),
-  businessAddress: text("businessAddress"), 
-  businessTaxId: text("businessTaxId"),
-  businessPhone: text("businessPhone"),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
   
   // Google Calendar integration
-  googleCalendarRefreshToken: text("googleCalendarRefreshToken"),
-  googleCalendarSyncEnabled: boolean("googleCalendarSyncEnabled").default(false),
-  calendarIntegration: jsonb("calendarIntegration"),
-  notificationSettings: jsonb("notificationSettings"),
-  
-  createdAt: timestamp("createdAt").defaultNow(),
-  updatedAt: timestamp("updatedAt").defaultNow(),
+  googleCalendarConnected: boolean("google_calendar_connected").default(false),
+  googleCalendarTokens: text("google_calendar_tokens"),
+  googleCalendarSyncEnabled: boolean("google_calendar_sync_enabled").default(false),
+  subscriptionStatus: subscriptionStatusEnum("subscription_status").default('free_trial'),
+  subscriptionEndDate: date("subscription_end_date"),
+  taxId: text("tax_id"),
+  paymentEmail: text("payment_email"),
+  // Address fields
+  address: text("address"),
+  city: text("city"),
+  state: text("state"),
+  zip: text("zip"),
+  country: text("country"),
+  // Notification preferences (stored as JSON string)
+  notificationPreferences: text("notification_preferences"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Gigs table
 export const gigs = pgTable("gigs", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   title: text("title").notNull(),
   venueName: text("venue_name").notNull(),
   venueAddress: text("venue_address"),
@@ -89,7 +71,7 @@ export const gigs = pgTable("gigs", {
 // Expenses table
 export const expenses = pgTable("expenses", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   gigId: integer("gig_id").references(() => gigs.id),
   title: text("title").notNull(),
   amount: numeric("amount").notNull(),
@@ -103,7 +85,7 @@ export const expenses = pgTable("expenses", {
 // Activities table
 export const activities = pgTable("activities", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   action: text("action").notNull(),
   entityType: text("entity_type"),
   entityId: integer("entity_id"),
@@ -114,7 +96,7 @@ export const activities = pgTable("activities", {
 // Invoices table
 export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   gigId: integer("gig_id").references(() => gigs.id),
   invoiceNumber: text("invoice_number").notNull().unique(),
   
@@ -258,7 +240,6 @@ export const insertInvoiceSchema = baseInvoiceSchema.extend({
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type UpdateUserProfile = z.infer<typeof updateUserProfileSchema>;
-export type UpsertUser = typeof users.$inferInsert;
 
 export type Gig = typeof gigs.$inferSelect;
 export type InsertGig = z.infer<typeof insertGigSchema>;
