@@ -1,7 +1,7 @@
 import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth } from "./auth";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
   insertGigSchema, 
   insertExpenseSchema,
@@ -74,49 +74,42 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Set up authentication routes (keeping for backwards compatibility)
-  setupAuth(app);
+  // Set up Replit authentication
+  await setupAuth(app);
   
   // Serve static files from uploads directory
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
   
-  // Add user endpoint for Supabase auth
-  app.get("/api/user/supabase", (req, res) => {
-    if (!req.user) {
-      return res.status(401).json({ error: "Not authenticated" });
+  // Auth routes for Replit Auth
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
     }
-    
-    // Return user without sensitive information
-    const { password, ...userWithoutPassword } = req.user;
-    res.json(userWithoutPassword);
   });
   
   // User profile update endpoint
-  app.put("/api/user", async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
-    
+  app.put("/api/user", isAuthenticated, async (req: any, res) => {
     try {
-      // Use updateUserProfileSchema to validate the data if needed
-      
-      // Remove password field if present in the request
-      const { password, ...updateData } = req.body;
+      const userId = req.user.claims.sub;
       
       // Update the user
-      const updatedUser = await storage.updateUser(req.user.id, updateData);
-      
-      // Return user without sensitive information
-      const { password: _, ...userWithoutPassword } = updatedUser;
+      const updatedUser = await storage.updateUser(userId, req.body);
       
       // Create activity for profile update
       await storage.createActivity({
-        userId: req.user.id,
+        userId: userId,
         action: "updated",
         entityType: "profile",
-        entityId: req.user.id,
+        entityId: null,
         details: "Updated profile information"
       });
       
-      res.json(userWithoutPassword);
+      res.json(updatedUser);
     } catch (error) {
       console.error("Error updating user profile:", error);
       res.status(400).json({ error: error.message || "Failed to update profile" });
