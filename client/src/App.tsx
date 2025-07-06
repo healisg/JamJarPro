@@ -19,8 +19,7 @@ import ReportsPage from "@/pages/reports-page";
 import BudgetPage from "@/pages/budget-page";
 import IncomePage from "@/pages/income-page";
 import ManagerDashboardPage from "@/pages/manager-dashboard-page";
-// Temporarily comment out PricingPage until it's fixed
-// import PricingPage from "@/pages/pricing-page";
+import PricingPage from "@/pages/pricing-page";
 import AuthPage from "@/pages/auth-page";
 import { ProtectedRoute } from "@/lib/protected-route";
 import { AuthProvider } from "@/hooks/use-auth";
@@ -42,8 +41,7 @@ function Router() {
       <ProtectedRoute path="/budget" component={BudgetPage} />
       <ProtectedRoute path="/income" component={IncomePage} />
       <ProtectedRoute path="/manager" component={ManagerDashboardPage} />
-      {/* Temporarily comment out Pricing page route 
-      <ProtectedRoute path="/pricing" component={PricingPage} /> */}
+      <ProtectedRoute path="/pricing" component={PricingPage} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>
