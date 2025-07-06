@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useNavigate } from "wouter";
+import { useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { CheckCircle2, XCircle, Calendar, PieChart, BarChart3, Download, FileText, Users, Gift } from "lucide-react";
+import { CheckCircle2, XCircle, Calendar, PieChart, BarChart3, Download, FileText, Users, Gift, MessageCircle, CheckSquare, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -36,7 +36,7 @@ interface Plan {
 export default function PricingPage() {
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "yearly">("monthly");
   const { toast } = useToast();
-  const [, navigate] = useNavigate();
+  const [, navigate] = useLocation();
   const { user } = useAuth();
   
   // Navigate to subscription page for payment processing
@@ -92,20 +92,25 @@ export default function PricingPage() {
       ]
     },
     {
-      id: "custom",
-      name: "Band Manager",
-      description: "Custom solutions for bands & management companies",
-      monthlyPrice: -1, // Custom pricing
-      yearlyPrice: -1, // Custom pricing
-      buttonText: "Contact Sales",
-      ctaAction: handleContact,
+      id: "manager",
+      name: "Manager",
+      description: "Advanced collaboration tools for manager-artist relationships",
+      monthlyPrice: 15.99,
+      yearlyPrice: 153.50, // ~20% off
+      badge: "Premium",
+      buttonText: "Upgrade Now",
+      ctaAction: () => handleSubscribe("manager"),
       features: [
-        { name: "Unlimited gig entries", included: true, icon: <Calendar className="h-4 w-4 mr-2" /> },
-        { name: "Advanced expense tracking & approval", included: true, icon: <PieChart className="h-4 w-4 mr-2" /> },
-        { name: "Custom branded dashboard", included: true, icon: <BarChart3 className="h-4 w-4 mr-2" /> },
-        { name: "Advanced financial reporting", included: true, icon: <FileText className="h-4 w-4 mr-2" /> },
-        { name: "API access & integrations", included: true, icon: <Download className="h-4 w-4 mr-2" /> },
-        { name: "Unlimited team members", included: true, highlight: true, icon: <Users className="h-4 w-4 mr-2" /> },
+        { name: "All Pro tier features included", included: true, icon: <Calendar className="h-4 w-4 mr-2" /> },
+        { name: "Multi-Artist Dashboard (up to 10 artists)", included: true, highlight: true, icon: <Users className="h-4 w-4 mr-2" /> },
+        { name: "Collaborative Calendar & Scheduling", included: true, highlight: true, icon: <Calendar className="h-4 w-4 mr-2" /> },
+        { name: "Financial Overview Across All Artists", included: true, icon: <PieChart className="h-4 w-4 mr-2" /> },
+        { name: "Document Repository & Sharing", included: true, icon: <FileText className="h-4 w-4 mr-2" /> },
+        { name: "In-App Communication Hub", included: true, icon: <MessageCircle className="h-4 w-4 mr-2" /> },
+        { name: "Task Assignment & Tracking", included: true, icon: <CheckSquare className="h-4 w-4 mr-2" /> },
+        { name: "Permission Controls & Access Management", included: true, icon: <Shield className="h-4 w-4 mr-2" /> },
+        { name: "Advanced Reporting & Analytics", included: true, icon: <BarChart3 className="h-4 w-4 mr-2" /> },
+        { name: "Professional Export Capabilities", included: true, icon: <Download className="h-4 w-4 mr-2" /> },
       ]
     }
   ];

@@ -44,6 +44,15 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 
 ## Recent Changes
 
+### January 6, 2025
+- **Manager Tier Subscription Implementation**: Added premium Manager tier for artist-manager collaboration
+  - Pricing: £15.99/month (£153.50/yearly) positioned above Pro tier
+  - Database Schema: Extended with manager-artist relationships, tasks, messages, documents, and notifications tables
+  - Manager Dashboard: Comprehensive collaboration interface with multi-artist overview
+  - Features: Up to 10 managed artists, collaborative calendar, financial oversight, task management, communication hub
+  - Enhanced Pricing Page: Updated with Manager tier features and professional styling
+  - Professional Invoice PDF: Redesigned with Airbnb-style clean typography and organized sections
+
 ### December 15, 2024
 - **Invoice System Implementation**: Complete invoice management system added
   - Database schema: Created invoices table with comprehensive client and billing fields
