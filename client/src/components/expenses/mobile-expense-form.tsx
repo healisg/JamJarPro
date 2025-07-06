@@ -1,0 +1,421 @@
+
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { format } from "date-fns";
+import { CalendarIcon, Receipt, DollarSign, FileText, X, ArrowLeft, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { useQuery } from "@tanstack/react-query";
+import { Gig } from "@shared/schema";
+
+const mobileExpenseSchema = z.object({
+  title: z.string().min(1, "Expense title is required"),
+  amount: z.string().min(1, "Amount is required").refine(val => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
+    message: "Amount must be a positive number",
+  }),
+  category: z.enum(["travel", "equipment", "lodging", "food", "other"]),
+  date: z.date({ required_error: "Date is required" }),
+  gigId: z.number().optional(),
+  notes: z.string().optional(),
+  receiptUrl: z.string().optional(),
+});
+
+type MobileExpenseFormValues = z.infer<typeof mobileExpenseSchema>;
+
+interface MobileExpenseFormProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (data: MobileExpenseFormValues) => void;
+  defaultValues?: Partial<MobileExpenseFormValues>;
+}
+
+export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues }: MobileExpenseFormProps) {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [quickTemplates] = useState([
+    { name: "Travel", category: "travel", amount: "50", icon: "✈️" },
+    { name: "Equipment", category: "equipment", amount: "200", icon: "🎸" },
+    { name: "Food", category: "food", amount: "25", icon: "🍕" },
+    { name: "Lodging", category: "lodging", amount: "150", icon: "🏨" },
+  ]);
+
+  const form = useForm<MobileExpenseFormValues>({
+    resolver: zodResolver(mobileExpenseSchema),
+    defaultValues: {
+      title: "",
+      amount: "",
+      category: "other",
+      date: new Date(),
+      notes: "",
+      receiptUrl: "",
+      ...defaultValues,
+    },
+  });
+
+  // Fetch gigs for dropdown
+  const { data: gigs } = useQuery<Gig[]>({
+    queryKey: ["/api/gigs"],
+    enabled: open,
+  });
+
+  const { handleSubmit, setValue, watch, formState: { errors } } = form;
+
+  const watchedValues = watch();
+
+  const steps = [
+    {
+      title: "Expense Details",
+      icon: <Receipt className="w-5 h-5" />,
+      fields: ["title", "amount", "category"],
+    },
+    {
+      title: "Date & Gig",
+      icon: <CalendarIcon className="w-5 h-5" />,
+      fields: ["date", "gigId"],
+    },
+    {
+      title: "Additional Info",
+      icon: <FileText className="w-5 h-5" />,
+      fields: ["notes", "receiptUrl"],
+    },
+  ];
+
+  const nextStep = () => {
+    if (currentStep < steps.length - 1) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const handleTemplateSelect = (template: typeof quickTemplates[0]) => {
+    setValue("title", template.name + " Expense");
+    setValue("category", template.category as any);
+    setValue("amount", template.amount);
+  };
+
+  const handleFormSubmit = (data: MobileExpenseFormValues) => {
+    const formattedData = {
+      ...data,
+      amount: parseFloat(data.amount),
+      gigId: data.gigId || undefined,
+    };
+    onSubmit(formattedData as any);
+    form.reset();
+    setCurrentStep(0);
+  };
+
+  const progressPercentage = ((currentStep + 1) / steps.length) * 100;
+
+  const getCurrentStepErrors = () => {
+    const currentFields = steps[currentStep]?.fields || [];
+    return currentFields.some(field => errors[field as keyof typeof errors]);
+  };
+
+  if (!open) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px] max-h-[95vh] p-0 gap-0">
+        <div className="flex flex-col h-full max-h-[95vh]">
+          {/* Header */}
+          <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 to-purple-50">
+            <div className="flex items-center justify-between">
+              <DialogTitle className="text-lg font-semibold text-gray-900">
+                Add Expense
+              </DialogTitle>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+                className="h-8 w-8 p-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            {/* Progress Bar */}
+            <div className="mt-3">
+              <div className="flex justify-between text-xs text-gray-600 mb-2">
+                <span>Step {currentStep + 1} of {steps.length}</span>
+                <span>{Math.round(progressPercentage)}% Complete</span>
+              </div>
+              <Progress value={progressPercentage} className="h-2" />
+            </div>
+            
+            {/* Step Indicators */}
+            <div className="flex justify-center mt-3 space-x-2">
+              {steps.map((step, index) => (
+                <div
+                  key={index}
+                  className={`flex items-center space-x-1 px-3 py-1 rounded-full text-xs ${
+                    index === currentStep
+                      ? "bg-blue-100 text-blue-700"
+                      : index < currentStep
+                      ? "bg-green-100 text-green-700"
+                      : "bg-gray-100 text-gray-500"
+                  }`}
+                >
+                  {step.icon}
+                  <span className="hidden sm:inline">{step.title}</span>
+                </div>
+              ))}
+            </div>
+          </DialogHeader>
+
+          {/* Form Content */}
+          <ScrollArea className="flex-1 px-6 py-4">
+            <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
+              {/* Step 1: Expense Details */}
+              {currentStep === 0 && (
+                <div className="space-y-6">
+                  {/* Quick Templates */}
+                  <div>
+                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                      Quick Templates
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {quickTemplates.map((template) => (
+                        <Button
+                          key={template.name}
+                          type="button"
+                          variant="outline"
+                          className="h-16 flex-col space-y-1 text-xs"
+                          onClick={() => handleTemplateSelect(template)}
+                        >
+                          <span className="text-lg">{template.icon}</span>
+                          <span>{template.name}</span>
+                          <span className="text-gray-500">${template.amount}</span>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Expense Title */}
+                  <div className="space-y-2">
+                    <Label htmlFor="title" className="text-sm font-medium text-gray-700">
+                      Expense Title *
+                    </Label>
+                    <Input
+                      id="title"
+                      placeholder="e.g., Flight to venue"
+                      {...form.register("title")}
+                      className={errors.title ? "border-red-500" : ""}
+                    />
+                    {errors.title && (
+                      <p className="text-sm text-red-600">{errors.title.message}</p>
+                    )}
+                  </div>
+
+                  {/* Amount */}
+                  <div className="space-y-2">
+                    <Label htmlFor="amount" className="text-sm font-medium text-gray-700">
+                      Amount ($) *
+                    </Label>
+                    <Input
+                      id="amount"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="0.00"
+                      {...form.register("amount")}
+                      className={errors.amount ? "border-red-500" : ""}
+                    />
+                    {errors.amount && (
+                      <p className="text-sm text-red-600">{errors.amount.message}</p>
+                    )}
+                  </div>
+
+                  {/* Category */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-gray-700">
+                      Category *
+                    </Label>
+                    <Select
+                      value={watchedValues.category}
+                      onValueChange={(value) => setValue("category", value as any)}
+                    >
+                      <SelectTrigger className={errors.category ? "border-red-500" : ""}>
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="travel">Travel ✈️</SelectItem>
+                        <SelectItem value="equipment">Equipment 🎸</SelectItem>
+                        <SelectItem value="lodging">Lodging 🏨</SelectItem>
+                        <SelectItem value="food">Food 🍕</SelectItem>
+                        <SelectItem value="other">Other 📝</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.category && (
+                      <p className="text-sm text-red-600">{errors.category.message}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Step 2: Date & Gig */}
+              {currentStep === 1 && (
+                <div className="space-y-6">
+                  {/* Date */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-gray-700">
+                      Date *
+                    </Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={`w-full justify-start text-left font-normal ${
+                            !watchedValues.date && "text-muted-foreground"
+                          } ${errors.date ? "border-red-500" : ""}`}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {watchedValues.date ? (
+                            format(watchedValues.date, "PPP")
+                          ) : (
+                            <span>Select date</span>
+                          )}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={watchedValues.date}
+                          onSelect={(date) => setValue("date", date!)}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.date && (
+                      <p className="text-sm text-red-600">{errors.date.message}</p>
+                    )}
+                  </div>
+
+                  {/* Associated Gig */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-gray-700">
+                      Associated Gig (Optional)
+                    </Label>
+                    <Select
+                      value={watchedValues.gigId?.toString() || "none"}
+                      onValueChange={(value) => setValue("gigId", value === "none" ? undefined : parseInt(value))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Link to a gig (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        {gigs?.map((gig) => (
+                          <SelectItem key={gig.id} value={gig.id.toString()}>
+                            {gig.title} - {format(new Date(gig.date), "MMM d")}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-gray-500">
+                      Link this expense to a specific gig for better tracking
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 3: Additional Info */}
+              {currentStep === 2 && (
+                <div className="space-y-6">
+                  {/* Notes */}
+                  <div className="space-y-2">
+                    <Label htmlFor="notes" className="text-sm font-medium text-gray-700">
+                      Notes (Optional)
+                    </Label>
+                    <Textarea
+                      id="notes"
+                      placeholder="Additional details about this expense"
+                      className="min-h-[100px] resize-none"
+                      {...form.register("notes")}
+                    />
+                  </div>
+
+                  {/* Receipt URL */}
+                  <div className="space-y-2">
+                    <Label htmlFor="receiptUrl" className="text-sm font-medium text-gray-700">
+                      Receipt URL (Optional)
+                    </Label>
+                    <Input
+                      id="receiptUrl"
+                      placeholder="URL to receipt image"
+                      {...form.register("receiptUrl")}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Enter a URL to your receipt image
+                    </p>
+                  </div>
+
+                  {/* Summary */}
+                  <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                    <h4 className="font-medium text-gray-900">Summary</h4>
+                    <div className="text-sm text-gray-600 space-y-1">
+                      <p><span className="font-medium">Title:</span> {watchedValues.title || "Not set"}</p>
+                      <p><span className="font-medium">Amount:</span> ${watchedValues.amount || "0.00"}</p>
+                      <p><span className="font-medium">Category:</span> {watchedValues.category || "Other"}</p>
+                      <p><span className="font-medium">Date:</span> {watchedValues.date ? format(watchedValues.date, "PPP") : "Not set"}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </form>
+          </ScrollArea>
+
+          {/* Footer Navigation */}
+          <div className="px-6 py-4 border-t bg-gray-50 flex justify-between items-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={prevStep}
+              disabled={currentStep === 0}
+              className="flex items-center space-x-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </Button>
+
+            {currentStep < steps.length - 1 ? (
+              <Button
+                type="button"
+                onClick={nextStep}
+                disabled={getCurrentStepErrors()}
+                className="flex items-center space-x-2"
+              >
+                <span>Next</span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={handleSubmit(handleFormSubmit)}
+                disabled={Object.keys(errors).length > 0}
+                className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
+              >
+                <span>Add Expense</span>
+                <DollarSign className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
