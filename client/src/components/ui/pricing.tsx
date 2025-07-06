@@ -88,7 +88,6 @@ export function Pricing({
           {description}
         </p>
       </div>
-
       <div className="flex justify-center mb-8 md:mb-10">
         <div className="flex items-center space-x-3">
           <span className="text-sm font-medium">Monthly</span>
@@ -105,7 +104,6 @@ export function Pricing({
           </span>
         </div>
       </div>
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
         {plans.map((plan, index) => (
           <motion.div
@@ -148,7 +146,7 @@ export function Pricing({
             )}
             
             <div className="flex-1 flex flex-col">
-              <p className="text-base font-semibold text-muted-foreground uppercase tracking-wide">
+              <p className="text-base font-semibold text-muted-foreground uppercase tracking-wide mt-[7px] mb-[7px]">
                 {plan.name}
               </p>
               
