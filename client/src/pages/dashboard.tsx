@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/layout";
 import StatsCard from "@/components/dashboard/stats-card";
 import UpcomingGigs from "@/components/dashboard/upcoming-gigs";
@@ -22,14 +22,48 @@ import { formatCurrency, formatDateShort } from "@/lib/utils";
 import { format, startOfToday } from "date-fns";
 import GigForm from "@/components/gig-form";
 import ExpenseForm from "@/components/expense-form";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { apiRequest } from "@/lib/api";
+import MobileGigForm from "@/components/mobile-gig-form";
 
 export default function Dashboard() {
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const [financialPeriod, setFinancialPeriod] = useState<string>("quarter");
-  const [calendarView, setCalendarView] = useState<"month" | "week">("month");
   const [gigFormOpen, setGigFormOpen] = useState(false);
   const [expenseFormOpen, setExpenseFormOpen] = useState(false);
+  const { toast } = useToast();
+  const isMobile = useMediaQuery("(max-width: 768px)");
+  const queryClient = useQueryClient();
+
+  const handleMobileGigSubmit = async (data: any) => {
+    try {
+      const gigData = {
+        ...data,
+        time: data.time || null,
+        notes: data.notes || null,
+      };
+
+      const res = await apiRequest("POST", "/api/gigs", gigData);
+
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+
+      toast({
+        title: "Success!",
+        description: "Gig created successfully.",
+      });
+
+      setGigFormOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create gig. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const { user } = useAuth();
+  const [financialPeriod, setFinancialPeriod] = useState<string>("quarter");
+  const [calendarView, setCalendarView] = useState<"month" | "week">("month");
 
   // Fetch dashboard stats
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
@@ -384,7 +418,18 @@ export default function Dashboard() {
       </div>
 
       {/* Modals */}
-      <GigForm open={gigFormOpen} onOpenChange={setGigFormOpen} />
+      {isMobile ? (
+        <MobileGigForm
+          open={gigFormOpen}
+          onOpenChange={setGigFormOpen}
+          onSubmit={handleMobileGigSubmit}
+        />
+      ) : (
+        <GigForm
+          open={gigFormOpen}
+          onOpenChange={setGigFormOpen}
+        />
+      )}
       <ExpenseForm open={expenseFormOpen} onOpenChange={setExpenseFormOpen} />
     </Layout>
   );
