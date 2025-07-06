@@ -418,7 +418,7 @@ function MobileOverview() {
               <p className="text-xs text-purple-100">High Priority</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold">
+              <p className="font-bold text-[22px]">
                 {formatCurrency(totalTargetAmount - totalCurrentAmount).replace('$', '$')}
               </p>
               <p className="text-xs text-purple-100">Remaining</p>
