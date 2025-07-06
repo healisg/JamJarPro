@@ -10,13 +10,18 @@ import { useState } from "react";
 import { Plus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { GigForm } from "@/components/gigs/gig-form";
+import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/api";
+import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
   const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // Get user's full name or username for greeting
   const userName = user?.fullName || user?.username || "";
@@ -38,6 +43,36 @@ export default function HomePage() {
       day: 'numeric' 
     };
     return new Date().toLocaleDateString('en-US', options);
+  };
+
+  // Handle mobile gig form submission
+  const handleMobileSubmit = async (data: any) => {
+    try {
+      const gigData = {
+        ...data,
+        time: data.time || null,
+        notes: data.notes || null,
+      };
+
+      const res = await apiRequest("POST", "/api/gigs", gigData);
+      const result = await res.json();
+
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+
+      toast({
+        title: "Success!",
+        description: "Gig created successfully.",
+      });
+
+      setIsAddGigModalOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create gig. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
   
   return (
@@ -154,16 +189,11 @@ export default function HomePage() {
       </motion.div>
       
       {/* Add Gig Modal */}
-      <Dialog open={isAddGigModalOpen} onOpenChange={setIsAddGigModalOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold">Add New Gig</DialogTitle>
-          </DialogHeader>
-          <GigForm 
-            onSuccess={() => setIsAddGigModalOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
+      <MobileGigForm
+        open={isAddGigModalOpen}
+        onOpenChange={setIsAddGigModalOpen}
+        onSubmit={handleMobileSubmit}
+      />
     </DashboardLayout>
   );
 }
