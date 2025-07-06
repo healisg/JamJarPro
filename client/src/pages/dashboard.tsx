@@ -24,7 +24,7 @@ import GigForm from "@/components/gig-form";
 import ExpenseForm from "@/components/expense-form";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { apiRequest } from "@/lib/api";
-import MobileGigForm from "@/components/mobile-gig-form";
+import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
 
 export default function Dashboard() {
   const [gigFormOpen, setGigFormOpen] = useState(false);
