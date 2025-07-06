@@ -85,7 +85,16 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
   const applyTemplate = (template: typeof quickTemplates[0]) => {
     setValue("amount", template.amount);
     setValue("time", template.time);
-    if (!watchedValues.title) {
+    
+    // Always update title, or if it's empty or looks like a previous template
+    const currentTitle = watchedValues.title;
+    const isTemplateTitle = currentTitle.includes("Performance") || 
+                           currentTitle.includes("Wedding") || 
+                           currentTitle.includes("Corporate Event") || 
+                           currentTitle.includes("Private Party") || 
+                           currentTitle.includes("Festival");
+    
+    if (!currentTitle || isTemplateTitle) {
       setValue("title", `${template.name} Performance`);
     }
   };
