@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -33,6 +32,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
+import { MobileExpenseForm } from "@/components/expenses/mobile-expense-form";
 
 // Category colors for icons
 const categoryColors: Record<string, string> = {
@@ -102,17 +102,17 @@ export default function ExpensesPage() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterDate, setFilterDate] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
-  
+
   // Fetch expenses
   const { data: expenses, isLoading, isError } = useQuery<Expense[]>({
     queryKey: ["/api/expenses"],
   });
-  
+
   // Fetch gigs for the dropdown
   const { data: gigs } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
   });
-  
+
   // Delete expense mutation
   const deleteExpenseMutation = useMutation({
     mutationFn: async (expenseId: number) => {
@@ -133,7 +133,7 @@ export default function ExpensesPage() {
       });
     },
   });
-  
+
   // Create expense mutation
   const createExpenseMutation = useMutation({
     mutationFn: async (data: InsertExpense) => {
@@ -158,7 +158,7 @@ export default function ExpensesPage() {
       });
     },
   });
-  
+
   // Update expense mutation
   const updateExpenseMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Partial<InsertExpense> }) => {
@@ -182,7 +182,7 @@ export default function ExpensesPage() {
       });
     },
   });
-  
+
   // Form for adding/editing expenses
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseFormSchema),
@@ -210,7 +210,7 @@ export default function ExpensesPage() {
       receipt: "",
     },
   });
-  
+
   // Reset form when opening modal
   const handleOpenAddExpenseModal = () => {
     form.reset({
@@ -238,7 +238,7 @@ export default function ExpensesPage() {
     });
     setIsQuickAddOpen(true);
   };
-  
+
   // Set form values when editing
   const handleEditExpense = (expense: Expense) => {
     form.reset({
@@ -252,23 +252,62 @@ export default function ExpensesPage() {
     });
     setEditingExpense(expense);
   };
-  
+
   // Handle form submission
-  const onSubmit = (values: ExpenseFormValues) => {
-    const expenseData: InsertExpense = {
-      title: values.title,
-      amount: parseFloat(values.amount),
-      date: values.date,
-      category: values.category,
-      gigId: values.gigId || null,
-      notes: values.notes || null,
-      receipt: values.receipt || null,
-    };
-    
-    if (editingExpense) {
-      updateExpenseMutation.mutate({ id: editingExpense.id, data: expenseData });
-    } else {
-      createExpenseMutation.mutate(expenseData);
+  const handleSubmit = async (data: ExpenseFormValues) => {
+    try {
+      const response = await apiRequest("POST", "/api/expenses", {
+        ...data,
+        amount: parseFloat(data.amount),
+        gigId: data.gigId || null,
+      });
+
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+
+        toast({
+          title: "Success!",
+          description: "Expense added successfully.",
+        });
+
+        setIsAddExpenseModalOpen(false);
+        form.reset();
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add expense. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Handle mobile form submission
+  const handleMobileSubmit = async (data: any) => {
+    try {
+      const response = await apiRequest("POST", "/api/expenses", {
+        ...data,
+        gigId: data.gigId || null,
+      });
+
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+
+        toast({
+          title: "Success!",
+          description: "Expense added successfully.",
+        });
+
+        setIsAddExpenseModalOpen(false);
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add expense. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -283,17 +322,17 @@ export default function ExpensesPage() {
       notes: values.notes || null,
       receipt: values.receipt || null,
     };
-    
+
     createExpenseMutation.mutate(expenseData);
   };
-  
+
   // Handle expense deletion
   const handleDeleteExpense = (expenseId: number) => {
     if (confirm("Are you sure you want to delete this expense?")) {
       deleteExpenseMutation.mutate(expenseId);
     }
   };
-  
+
   // Filter expenses
   const filteredExpenses = expenses?.filter(expense => {
     // Search filter
@@ -301,17 +340,17 @@ export default function ExpensesPage() {
       searchQuery === "" || 
       expense.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       expense.notes?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     // Category filter
     const matchesCategory = 
       filterCategory === "all" || 
       expense.category === filterCategory;
-    
+
     // Date filter
     let matchesDate = true;
     const expenseDate = new Date(expense.date);
     const today = new Date();
-    
+
     if (filterDate === "thisMonth") {
       const currentMonth = today.getMonth();
       const currentYear = today.getFullYear();
@@ -325,13 +364,13 @@ export default function ExpensesPage() {
     } else if (filterDate === "thisYear") {
       matchesDate = expenseDate.getFullYear() === today.getFullYear();
     }
-    
+
     return matchesSearch && matchesCategory && matchesDate;
   });
-  
+
   // Calculate total expenses
   const totalExpenses = filteredExpenses?.reduce((sum, expense) => sum + Number(expense.amount), 0) || 0;
-  
+
   return (
     <DashboardLayout title="Expenses">
       {/* Mobile-First Header with Value Display */}
@@ -409,7 +448,7 @@ export default function ExpensesPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            
+
             <div className="grid grid-cols-2 gap-3">
               <Select value={filterCategory} onValueChange={setFilterCategory}>
                 <SelectTrigger>
@@ -427,7 +466,7 @@ export default function ExpensesPage() {
                   <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
-              
+
               <Select value={filterDate} onValueChange={setFilterDate}>
                 <SelectTrigger>
                   <SelectValue placeholder="Date" />
@@ -443,7 +482,7 @@ export default function ExpensesPage() {
           </div>
         )}
       </div>
-      
+
       {/* Expenses List - Mobile Optimized */}
       <Card>
         <CardHeader className="pb-3">
@@ -465,7 +504,7 @@ export default function ExpensesPage() {
               ))}
             </div>
           )}
-          
+
           {/* Error State */}
           {isError && (
             <Alert variant="destructive" className="m-4">
@@ -475,7 +514,7 @@ export default function ExpensesPage() {
               </AlertDescription>
             </Alert>
           )}
-          
+
           {/* Empty State */}
           {!isLoading && filteredExpenses?.length === 0 && (
             <div className="text-center py-12 px-4">
@@ -493,7 +532,7 @@ export default function ExpensesPage() {
               )}
             </div>
           )}
-          
+
           {/* Expense List - Mobile Optimized */}
           {!isLoading && filteredExpenses && filteredExpenses.length > 0 && (
             <div className="divide-y">
@@ -502,7 +541,7 @@ export default function ExpensesPage() {
                 const colorClass = categoryColors[category];
                 const expenseDate = formatDate(expense.date);
                 const amount = formatCurrency(Number(expense.amount));
-                
+
                 return (
                   <div 
                     key={expense.id} 
@@ -511,7 +550,7 @@ export default function ExpensesPage() {
                     <div className={`p-2 rounded-lg mr-3 ${colorClass}`}>
                       {getCategoryIcon(category)}
                     </div>
-                    
+
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm truncate">{expense.title}</p>
                       <div className="flex items-center text-xs text-muted-foreground mt-1">
@@ -520,7 +559,7 @@ export default function ExpensesPage() {
                         <span>{expenseDate}</span>
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center space-x-2">
                       <span className="font-semibold text-destructive text-sm">{amount}</span>
                       <DropdownMenu>
@@ -555,7 +594,7 @@ export default function ExpensesPage() {
           <DialogHeader>
             <DialogTitle>Quick Add Expense</DialogTitle>
           </DialogHeader>
-          
+
           <Form {...quickForm}>
             <form onSubmit={quickForm.handleSubmit(onQuickSubmit)} className="space-y-4">
               <FormField
@@ -571,7 +610,7 @@ export default function ExpensesPage() {
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={quickForm.control}
                 name="amount"
@@ -596,7 +635,7 @@ export default function ExpensesPage() {
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={quickForm.control}
                 name="category"
@@ -624,7 +663,7 @@ export default function ExpensesPage() {
                   </FormItem>
                 )}
               />
-              
+
               <div className="flex space-x-2 pt-4">
                 <Button
                   type="button"
@@ -649,9 +688,9 @@ export default function ExpensesPage() {
           </Form>
         </DialogContent>
       </Dialog>
-      
-      {/* Detailed Add/Edit Expense Modal */}
-      <Dialog 
+
+      {/* Add/Edit Expense Modal */}
+      <MobileExpenseForm 
         open={isAddExpenseModalOpen || Boolean(editingExpense)} 
         onOpenChange={(open) => {
           if (!open) {
@@ -659,166 +698,17 @@ export default function ExpensesPage() {
             setEditingExpense(null);
           }
         }}
-      >
-        <DialogContent className="max-w-md mx-4">
-          <DialogHeader>
-            <DialogTitle>
-              {editingExpense ? "Edit Expense" : "Add New Expense"}
-            </DialogTitle>
-          </DialogHeader>
-          
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Flight to New York" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="amount"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Amount</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
-                          $
-                        </span>
-                        <Input placeholder="0.00" className="pl-7" {...field} />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="category"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Category</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a category" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="travel">Travel</SelectItem>
-                        <SelectItem value="equipment">Equipment</SelectItem>
-                        <SelectItem value="lodging">Lodging</SelectItem>
-                        <SelectItem value="food">Food</SelectItem>
-                        <SelectItem value="marketing">Marketing</SelectItem>
-                        <SelectItem value="transportation">Transportation</SelectItem>
-                        <SelectItem value="merchandise">Merchandise</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="gigId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Associated Gig (Optional)</FormLabel>
-                    <Select
-                      value={field.value?.toString() || "none"}
-                      onValueChange={(value) => field.onChange(value !== "none" ? parseInt(value) : null)}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="None" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        {gigs?.map((gig) => (
-                          <SelectItem key={gig.id} value={gig.id.toString()}>
-                            {gig.title} {gig.date && `(${formatDate(gig.date)})`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Notes (Optional)</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Add any additional details..." 
-                        className="resize-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setIsAddExpenseModalOpen(false);
-                    setEditingExpense(null);
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit"
-                  disabled={createExpenseMutation.isPending || updateExpenseMutation.isPending}
-                >
-                  {(createExpenseMutation.isPending || updateExpenseMutation.isPending) && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  {editingExpense ? "Update" : "Save"} Expense
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+        onSubmit={handleMobileSubmit}
+        defaultValues={editingExpense ? {
+          title: editingExpense.title,
+          amount: editingExpense.amount.toString(),
+          category: editingExpense.category as any,
+          date: new Date(editingExpense.date),
+          gigId: editingExpense.gigId,
+          notes: editingExpense.notes || "",
+          receiptUrl: editingExpense.receiptUrl || "",
+        } : undefined}
+      />
     </DashboardLayout>
   );
 }

@@ -25,6 +25,7 @@ import ExpenseForm from "@/components/expense-form";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { apiRequest } from "@/lib/api";
 import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
+import { MobileExpenseForm } from "@/components/expenses/mobile-expense-form";
 
 export default function Dashboard() {
   const [gigFormOpen, setGigFormOpen] = useState(false);
@@ -42,6 +43,7 @@ export default function Dashboard() {
       };
 
       const res = await apiRequest("POST", "/api/gigs", gigData);
+      const result = await res.json();
 
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
@@ -56,6 +58,32 @@ export default function Dashboard() {
       toast({
         title: "Error",
         description: "Failed to create gig. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleMobileExpenseSubmit = async (data: any) => {
+    try {
+      const response = await apiRequest("POST", "/api/expenses", {
+        ...data,
+        gigId: data.gigId || null,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+
+      toast({
+        title: "Success!",
+        description: "Expense added successfully.",
+      });
+
+      setExpenseFormOpen(false);
+
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add expense. Please try again.",
         variant: "destructive",
       });
     }
@@ -430,7 +458,15 @@ export default function Dashboard() {
           onOpenChange={setGigFormOpen}
         />
       )}
-      <ExpenseForm open={expenseFormOpen} onOpenChange={setExpenseFormOpen} />
+      {isMobile ? (
+          <MobileExpenseForm
+            open={expenseFormOpen}
+            onOpenChange={setExpenseFormOpen}
+            onSubmit={handleMobileExpenseSubmit}
+          />
+        ) : (
+          <ExpenseForm open={expenseFormOpen} onOpenChange={setExpenseFormOpen} />
+        )}
     </Layout>
   );
 }
