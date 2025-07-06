@@ -95,6 +95,12 @@ export default function SubscriptionPage() {
   const [selectedPlan, setSelectedPlan] = useState<"monthly" | "yearly">("monthly");
   const [showPlans, setShowPlans] = useState(false);
   
+  // Check if user is on trial - moved before subscription plans to fix initialization error
+  const isTrialActive = user?.subscriptionStatus === 'free_trial';
+  const isSubscribed = user?.subscriptionStatus === 'active';
+  const isPastDue = user?.subscriptionStatus === 'past_due';
+  const isCancelled = user?.subscriptionStatus === 'cancelled';
+  
   // Define subscription plans for the enhanced component
   const subscriptionPlans = [
     {
@@ -154,12 +160,6 @@ export default function SubscriptionPage() {
       isPopular: false,
     },
   ];
-  
-  // Check if user is on trial
-  const isTrialActive = user?.subscriptionStatus === 'free_trial';
-  const isSubscribed = user?.subscriptionStatus === 'active';
-  const isPastDue = user?.subscriptionStatus === 'past_due';
-  const isCancelled = user?.subscriptionStatus === 'cancelled';
   
   // Calculate days remaining in trial
   const trialDaysRemaining = user?.subscriptionEndDate 
