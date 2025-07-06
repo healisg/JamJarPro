@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
@@ -21,6 +20,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
 
 export default function GigsPage() {
   const { toast } = useToast();
@@ -31,6 +32,7 @@ export default function GigsPage() {
   const [filterDate, setFilterDate] = useState("all");
   const [gigToDelete, setGigToDelete] = useState<number | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 768px)");
 
   // Fetch gigs
   const { data: gigs, isLoading, isError } = useQuery<Gig[]>({
@@ -63,13 +65,47 @@ export default function GigsPage() {
     setGigToDelete(gigId);
     setIsDeleteDialogOpen(true);
   };
-  
+
   // Confirm deletion in the dialog
   const confirmDelete = () => {
     if (gigToDelete) {
       deleteGigMutation.mutate(gigToDelete);
       setGigToDelete(null);
       setIsDeleteDialogOpen(false);
+    }
+  };
+
+  const handleSuccess = () => {
+    setIsAddGigModalOpen(false);
+    setEditingGig(null);
+  };
+
+  const handleMobileSubmit = async (data: any) => {
+    try {
+      const gigData = {
+        ...data,
+        time: data.time || null,
+        notes: data.notes || null,
+      };
+
+      const res = await apiRequest("POST", "/api/gigs", gigData);
+      const result = await res.json();
+
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+
+      toast({
+        title: "Success!",
+        description: "Gig created successfully.",
+      });
+
+      setIsAddGigModalOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create gig. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -81,18 +117,18 @@ export default function GigsPage() {
       gig.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       gig.venueName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (gig.city && gig.city.toLowerCase().includes(searchQuery.toLowerCase()));
-    
+
     // Status filter
     const matchesStatus = 
       filterStatus === "all" || 
       gig.status === filterStatus;
-    
+
     // Date filter
     let matchesDate = true;
     const gigDate = new Date(gig.date);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     if (filterDate === "upcoming") {
       matchesDate = gigDate >= today;
     } else if (filterDate === "past") {
@@ -104,7 +140,7 @@ export default function GigsPage() {
         gigDate.getMonth() === currentMonth && 
         gigDate.getFullYear() === currentYear;
     }
-    
+
     return matchesSearch && matchesStatus && matchesDate;
   });
 
@@ -124,24 +160,24 @@ export default function GigsPage() {
       if (gig.status === 'pending') return 'outline';
       return 'destructive';
     };
-    
+
     const getBadgeClass = () => {
       if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600';
       if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
       return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
     };
-    
+
     // Determine payment status display
     const paymentStatusDisplay = 
       gig.paymentStatus === 'fully_paid' ? 'Paid' :
       gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
-    
+
     const getPaymentBadgeClass = () => {
       if (gig.paymentStatus === 'fully_paid') return 'bg-green-50 text-green-700 border-green-200';
       if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-50 text-blue-700 border-blue-200';
       return 'bg-gray-50 text-gray-600 border-gray-200';
     };
-    
+
     const handleCardClick = (e: React.MouseEvent, gigId: number) => {
       // Don't navigate if clicking on the dropdown menu or its children
       if ((e.target as HTMLElement).closest('.dropdown-menu-area')) {
@@ -149,11 +185,11 @@ export default function GigsPage() {
         e.stopPropagation();
         return;
       }
-      
+
       // Navigate to gig detail page
       window.location.href = `/gigs/${gigId}`;
     };
-    
+
     return (
       <Card 
         key={gig.id} 
@@ -171,7 +207,7 @@ export default function GigsPage() {
                 {gig.venueName}
               </p>
             </div>
-            
+
             <div className="dropdown-menu-area ml-2">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -206,7 +242,7 @@ export default function GigsPage() {
               </DropdownMenu>
             </div>
           </div>
-          
+
           {/* Date and time */}
           <div className="flex items-center text-gray-600 mb-3">
             <Calendar className="h-4 w-4 mr-2 flex-shrink-0" />
@@ -215,7 +251,7 @@ export default function GigsPage() {
               {gig.time && ` • ${gig.time}`}
             </span>
           </div>
-          
+
           {/* Location */}
           <div className="flex items-center text-gray-600 mb-4">
             <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
@@ -223,7 +259,7 @@ export default function GigsPage() {
               {gig.city ? `${gig.city}, ${gig.country}` : gig.venueName}
             </span>
           </div>
-          
+
           {/* Amount (if available) */}
           {gig.amount && (
             <div className="flex items-center text-gray-900 mb-4">
@@ -233,7 +269,7 @@ export default function GigsPage() {
               </span>
             </div>
           )}
-          
+
           {/* Status badges */}
           <div className="flex flex-wrap gap-2">
             <Badge 
@@ -242,11 +278,11 @@ export default function GigsPage() {
             >
               {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
             </Badge>
-            
+
             <Badge variant="outline" className={getPaymentBadgeClass()}>
               {paymentStatusDisplay}
             </Badge>
-            
+
             {gig.invoice && (
               <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200">
                 Invoice
@@ -274,7 +310,7 @@ export default function GigsPage() {
             <span className="sm:hidden">Add</span>
           </Button>
         </div>
-        
+
         {/* Summary stats */}
         <div className="grid grid-cols-2 gap-4 mb-6">
           <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white">
@@ -288,7 +324,7 @@ export default function GigsPage() {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card className="bg-gradient-to-r from-green-500 to-emerald-600 text-white">
             <CardContent className="p-4">
               <div className="flex items-center">
@@ -306,7 +342,7 @@ export default function GigsPage() {
           </Card>
         </div>
       </div>
-      
+
       {/* Search and Filters */}
       <div className="space-y-3 mb-6">
         <div className="relative">
@@ -318,7 +354,7 @@ export default function GigsPage() {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-        
+
         <div className="grid grid-cols-2 gap-3">
           <Select 
             value={filterStatus} 
@@ -334,7 +370,7 @@ export default function GigsPage() {
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
-          
+
           <Select 
             value={filterDate} 
             onValueChange={setFilterDate}
@@ -351,7 +387,7 @@ export default function GigsPage() {
           </Select>
         </div>
       </div>
-      
+
       {/* Gigs Tabs */}
       <Tabs defaultValue="upcoming" className="mt-6">
         <TabsList className="grid w-full grid-cols-2 mb-6 h-12 rounded-full">
@@ -362,7 +398,7 @@ export default function GigsPage() {
             Past ({pastGigs.length})
           </TabsTrigger>
         </TabsList>
-        
+
         {/* Loading State */}
         {isLoading && (
           <div className="space-y-4">
@@ -387,7 +423,7 @@ export default function GigsPage() {
             ))}
           </div>
         )}
-        
+
         {/* Error State */}
         {isError && (
           <Alert variant="destructive" className="mb-6">
@@ -396,7 +432,7 @@ export default function GigsPage() {
             </AlertDescription>
           </Alert>
         )}
-        
+
         {/* Upcoming Gigs */}
         <TabsContent value="upcoming" className="space-y-4">
           {!isLoading && upcomingGigs.length === 0 && (
@@ -417,10 +453,10 @@ export default function GigsPage() {
               </Button>
             </div>
           )}
-          
+
           {!isLoading && upcomingGigs.map(renderMobileGigCard)}
         </TabsContent>
-        
+
         {/* Past Gigs */}
         <TabsContent value="past" className="space-y-4">
           {!isLoading && pastGigs.length === 0 && (
@@ -434,23 +470,31 @@ export default function GigsPage() {
               </p>
             </div>
           )}
-          
+
           {!isLoading && pastGigs.map(renderMobileGigCard)}
         </TabsContent>
       </Tabs>
-      
+
       {/* Add Gig Modal */}
       <Dialog open={isAddGigModalOpen} onOpenChange={setIsAddGigModalOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold">Add New Gig</DialogTitle>
           </DialogHeader>
-          <GigForm 
-            onSuccess={() => setIsAddGigModalOpen(false)}
-          />
+            {isMobile ? (
+              <MobileGigForm
+                open={isAddGigModalOpen}
+                onOpenChange={setIsAddGigModalOpen}
+                onSubmit={handleMobileSubmit}
+              />
+            ) : (
+              <GigForm
+                onSuccess={handleSuccess}
+              />
+            )}
         </DialogContent>
       </Dialog>
-      
+
       {/* Edit Gig Modal */}
       <Dialog open={Boolean(editingGig)} onOpenChange={(open) => !open && setEditingGig(null)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -465,7 +509,7 @@ export default function GigsPage() {
           )}
         </DialogContent>
       </Dialog>
-      
+
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>
