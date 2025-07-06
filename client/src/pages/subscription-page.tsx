@@ -529,7 +529,7 @@ export default function SubscriptionPage() {
             </div>
             
             <TabsContent value="monthly">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Free Plan */}
                 <Card>
                   <CardHeader>
@@ -632,11 +632,69 @@ export default function SubscriptionPage() {
                     </Button>
                   </CardFooter>
                 </Card>
+
+                {/* Manager Plan */}
+                <Card className="border-purple-200 bg-purple-50">
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="text-purple-800">Manager</CardTitle>
+                        <CardDescription>Advanced collaboration tools for manager-artist relationships</CardDescription>
+                      </div>
+                      <Badge className="bg-purple-600 hover:bg-purple-700">Premium</Badge>
+                    </div>
+                    <div className="mt-4">
+                      <span className="text-3xl font-bold text-purple-800">£15.99</span>
+                      <span className="text-muted-foreground"> / month</span>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>All Pro tier features included</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Multi-Artist Dashboard (up to 10 artists)</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Collaborative Calendar & Scheduling</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Financial Overview Across All Artists</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Document Repository & Communication Hub</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Task Assignment & Permission Controls</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                  <CardFooter>
+                    <Button 
+                      className="w-full bg-purple-600 hover:bg-purple-700" 
+                      onClick={handleSubscribe}
+                      disabled={isSubscribed}
+                    >
+                      {isSubscribed 
+                        ? 'Current Plan' 
+                        : isTrialActive 
+                          ? 'Upgrade to Manager' 
+                          : 'Subscribe to Manager'}
+                    </Button>
+                  </CardFooter>
+                </Card>
               </div>
             </TabsContent>
             
             <TabsContent value="yearly">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Free Plan */}
                 <Card>
                   <CardHeader>
@@ -737,6 +795,67 @@ export default function SubscriptionPage() {
                         : isTrialActive 
                           ? 'Upgrade Now' 
                           : 'Subscribe'}
+                    </Button>
+                  </CardFooter>
+                </Card>
+
+                {/* Manager Plan - Yearly */}
+                <Card className="border-purple-200 bg-purple-50">
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="text-purple-800">Manager</CardTitle>
+                        <CardDescription>Advanced collaboration tools for manager-artist relationships</CardDescription>
+                      </div>
+                      <Badge className="bg-purple-600 hover:bg-purple-700">Premium</Badge>
+                    </div>
+                    <div className="mt-4">
+                      <span className="text-3xl font-bold text-purple-800">£153.50</span>
+                      <span className="text-muted-foreground"> / year</span>
+                      <div className="text-sm text-green-600 font-medium mt-1">
+                        Save £38/year
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>All Pro tier features included</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Multi-Artist Dashboard (up to 10 artists)</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Collaborative Calendar & Scheduling</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Financial Overview Across All Artists</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Document Repository & Communication Hub</span>
+                      </div>
+                      <div className="flex items-start">
+                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
+                        <span>Task Assignment & Permission Controls</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                  <CardFooter>
+                    <Button 
+                      className="w-full bg-purple-600 hover:bg-purple-700" 
+                      onClick={handleSubscribe}
+                      disabled={isSubscribed}
+                    >
+                      {isSubscribed 
+                        ? 'Current Plan' 
+                        : isTrialActive 
+                          ? 'Upgrade to Manager' 
+                          : 'Subscribe to Manager'}
                     </Button>
                   </CardFooter>
                 </Card>
