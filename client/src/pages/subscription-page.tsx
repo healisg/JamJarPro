@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Pricing } from "@/components/ui/pricing";
 import { CheckCircle2, XCircle, Clock, CreditCard, Music, Calendar, PieChart, AlertCircle, Loader2, PoundSterling, Star, Zap, Crown, Gift, ArrowRight, Check, X, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -93,6 +94,66 @@ export default function SubscriptionPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<"monthly" | "yearly">("monthly");
   const [showPlans, setShowPlans] = useState(false);
+  
+  // Define subscription plans for the enhanced component
+  const subscriptionPlans = [
+    {
+      name: "FREE",
+      price: "0",
+      yearlyPrice: "0",
+      period: "forever",
+      features: [
+        "Limited gig entries (5 max)",
+        "Basic expense tracking",
+        "Simple dashboard",
+        "Community support",
+      ],
+      description: "Perfect for solo musicians just starting out",
+      buttonText: "Current Plan",
+      isPopular: false,
+      disabled: true,
+    },
+    {
+      name: "JAMJAR PRO",
+      price: "9.99",
+      yearlyPrice: "95.88",
+      period: "month",
+      features: [
+        "Unlimited gig entries",
+        "Comprehensive expense tracking & categorization",
+        "Advanced dashboard with insights",
+        "Financial reports & insights",
+        "Data export for accounting",
+        "Multi-user access (1 collaborator)",
+        "Priority support",
+      ],
+      description: "Everything you need for career growth",
+      buttonText: isSubscribed ? "Current Plan" : isTrialActive ? "Upgrade Now" : "Start Free Trial",
+      onClick: () => !isSubscribed && handleSubscribe(),
+      isPopular: true,
+      disabled: isSubscribed,
+    },
+    {
+      name: "MANAGER",
+      price: "15.99",
+      yearlyPrice: "153.50",
+      period: "month",
+      features: [
+        "All Pro tier features included",
+        "Multi-Artist Dashboard (up to 10 artists)",
+        "Collaborative Calendar & Scheduling",
+        "Financial Overview Across All Artists",
+        "Document Repository & Communication Hub",
+        "Task Assignment & Permission Controls",
+        "Advanced Reporting & Analytics",
+        "Dedicated account manager",
+      ],
+      description: "Advanced collaboration tools for manager-artist relationships",
+      buttonText: "Contact Sales",
+      onClick: () => window.location.href = "mailto:support@jamjar.com?subject=Manager Plan Inquiry",
+      isPopular: false,
+    },
+  ];
   
   // Check if user is on trial
   const isTrialActive = user?.subscriptionStatus === 'free_trial';
@@ -478,25 +539,14 @@ export default function SubscriptionPage() {
           </Card>
         )}
 
-        {/* Mobile Quick Plans Preview */}
-        {isMobile && !clientSecret && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Available Plans</h2>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setShowPlans(true)}
-              >
-                View All
-                <ArrowRight className="ml-1 h-4 w-4" />
-              </Button>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-3">
-              <MobilePlanCard plan="Free" price="£0" />
-              <MobilePlanCard plan="Pro" price="£9.99" isPopular={true} />
-            </div>
+        {/* Enhanced Pricing Component */}
+        {!clientSecret && (
+          <div className="mt-8">
+            <Pricing 
+              plans={subscriptionPlans}
+              title="Choose Your Plan"
+              description="Select the plan that best fits your music career needs"
+            />
           </div>
         )}
 
@@ -518,351 +568,7 @@ export default function SubscriptionPage() {
           </Card>
         )}
 
-        {/* Plans Comparison - Desktop */}
-        {!clientSecret && !isMobile && (
-          <Tabs value={selectedPlan} onValueChange={(value) => setSelectedPlan(value as "monthly" | "yearly")} className="mb-8">
-            <div className="flex justify-center mb-6">
-              <TabsList>
-                <TabsTrigger value="monthly">Monthly Billing</TabsTrigger>
-                <TabsTrigger value="yearly">Annual Billing (20% off)</TabsTrigger>
-              </TabsList>
-            </div>
-            
-            <TabsContent value="monthly">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Free Plan */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Free</CardTitle>
-                    <CardDescription>Basic features for music professionals</CardDescription>
-                    <div className="mt-4">
-                      <span className="text-3xl font-bold">£0</span>
-                      <span className="text-muted-foreground"> / month</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Limited gig entries (up to 5)</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Basic expense tracking</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Simple dashboard</span>
-                      </div>
-                      <div className="flex items-start">
-                        <XCircle className="h-5 w-5 text-muted-foreground mt-0.5 mr-2" />
-                        <span className="text-muted-foreground">Financial insights & reports</span>
-                      </div>
-                      <div className="flex items-start">
-                        <XCircle className="h-5 w-5 text-muted-foreground mt-0.5 mr-2" />
-                        <span className="text-muted-foreground">Data export</span>
-                      </div>
-                      <div className="flex items-start">
-                        <XCircle className="h-5 w-5 text-muted-foreground mt-0.5 mr-2" />
-                        <span className="text-muted-foreground">Advanced analytics</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button variant="outline" className="w-full" disabled>
-                      Current Plan
-                    </Button>
-                  </CardFooter>
-                </Card>
-                
-                {/* Pro Plan */}
-                <Card className="border-primary">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle>Pro</CardTitle>
-                        <CardDescription>Everything you need for career growth</CardDescription>
-                      </div>
-                      <Badge>Recommended</Badge>
-                    </div>
-                    <div className="mt-4">
-                      <span className="text-3xl font-bold">£9.99</span>
-                      <span className="text-muted-foreground"> / month</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Unlimited gig entries</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Comprehensive expense tracking & categorization</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Advanced dashboard with insights</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Financial reports & insights</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Data export for accounting</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Advanced analytics & predictions</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button 
-                      className="w-full" 
-                      onClick={handleSubscribe}
-                      disabled={isSubscribed}
-                    >
-                      {isSubscribed 
-                        ? 'Current Plan' 
-                        : isTrialActive 
-                          ? 'Upgrade Now' 
-                          : 'Subscribe'}
-                    </Button>
-                  </CardFooter>
-                </Card>
-
-                {/* Manager Plan */}
-                <Card className="border-purple-200 bg-purple-50">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle className="text-purple-800">Manager</CardTitle>
-                        <CardDescription>Advanced collaboration tools for manager-artist relationships</CardDescription>
-                      </div>
-                      <Badge className="bg-purple-600 hover:bg-purple-700">Premium</Badge>
-                    </div>
-                    <div className="mt-4">
-                      <span className="text-3xl font-bold text-purple-800">£15.99</span>
-                      <span className="text-muted-foreground"> / month</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>All Pro tier features included</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Multi-Artist Dashboard (up to 10 artists)</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Collaborative Calendar & Scheduling</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Financial Overview Across All Artists</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Document Repository & Communication Hub</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Task Assignment & Permission Controls</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button 
-                      className="w-full bg-purple-600 hover:bg-purple-700" 
-                      onClick={handleSubscribe}
-                      disabled={isSubscribed}
-                    >
-                      {isSubscribed 
-                        ? 'Current Plan' 
-                        : isTrialActive 
-                          ? 'Upgrade to Manager' 
-                          : 'Subscribe to Manager'}
-                    </Button>
-                  </CardFooter>
-                </Card>
-              </div>
-            </TabsContent>
-            
-            <TabsContent value="yearly">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Free Plan */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Free</CardTitle>
-                    <CardDescription>Basic features for music professionals</CardDescription>
-                    <div className="mt-4">
-                      <span className="text-3xl font-bold">£0</span>
-                      <span className="text-muted-foreground"> / year</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Limited gig entries (up to 5)</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Basic expense tracking</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Simple dashboard</span>
-                      </div>
-                      <div className="flex items-start">
-                        <XCircle className="h-5 w-5 text-muted-foreground mt-0.5 mr-2" />
-                        <span className="text-muted-foreground">Financial insights & reports</span>
-                      </div>
-                      <div className="flex items-start">
-                        <XCircle className="h-5 w-5 text-muted-foreground mt-0.5 mr-2" />
-                        <span className="text-muted-foreground">Data export</span>
-                      </div>
-                      <div className="flex items-start">
-                        <XCircle className="h-5 w-5 text-muted-foreground mt-0.5 mr-2" />
-                        <span className="text-muted-foreground">Advanced analytics</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button variant="outline" className="w-full" disabled>
-                      Current Plan
-                    </Button>
-                  </CardFooter>
-                </Card>
-                
-                {/* Pro Plan */}
-                <Card className="border-primary">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle>Pro</CardTitle>
-                        <CardDescription>Everything you need for career growth</CardDescription>
-                      </div>
-                      <Badge>Save 20%</Badge>
-                    </div>
-                    <div className="mt-4">
-                      <span className="text-3xl font-bold">£95.88</span>
-                      <span className="text-muted-foreground"> / year</span>
-                      <p className="text-sm text-muted-foreground mt-1">Equivalent to £7.99/month</p>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Unlimited gig entries</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Comprehensive expense tracking & categorization</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Advanced dashboard with insights</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Financial reports & insights</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Data export for accounting</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Advanced analytics & predictions</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button 
-                      className="w-full" 
-                      onClick={handleSubscribe}
-                      disabled={isSubscribed}
-                    >
-                      {isSubscribed 
-                        ? 'Current Plan' 
-                        : isTrialActive 
-                          ? 'Upgrade Now' 
-                          : 'Subscribe'}
-                    </Button>
-                  </CardFooter>
-                </Card>
-
-                {/* Manager Plan - Yearly */}
-                <Card className="border-purple-200 bg-purple-50">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle className="text-purple-800">Manager</CardTitle>
-                        <CardDescription>Advanced collaboration tools for manager-artist relationships</CardDescription>
-                      </div>
-                      <Badge className="bg-purple-600 hover:bg-purple-700">Premium</Badge>
-                    </div>
-                    <div className="mt-4">
-                      <span className="text-3xl font-bold text-purple-800">£153.50</span>
-                      <span className="text-muted-foreground"> / year</span>
-                      <div className="text-sm text-green-600 font-medium mt-1">
-                        Save £38/year
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>All Pro tier features included</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Multi-Artist Dashboard (up to 10 artists)</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Collaborative Calendar & Scheduling</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Financial Overview Across All Artists</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Document Repository & Communication Hub</span>
-                      </div>
-                      <div className="flex items-start">
-                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 mr-2" />
-                        <span>Task Assignment & Permission Controls</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                  <CardFooter>
-                    <Button 
-                      className="w-full bg-purple-600 hover:bg-purple-700" 
-                      onClick={handleSubscribe}
-                      disabled={isSubscribed}
-                    >
-                      {isSubscribed 
-                        ? 'Current Plan' 
-                        : isTrialActive 
-                          ? 'Upgrade to Manager' 
-                          : 'Subscribe to Manager'}
-                    </Button>
-                  </CardFooter>
-                </Card>
-              </div>
-            </TabsContent>
-          </Tabs>
-        )}
+        
         
         {/* Features Section */}
         <div className="mb-8">
