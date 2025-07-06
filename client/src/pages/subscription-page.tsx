@@ -101,6 +101,21 @@ export default function SubscriptionPage() {
   const isPastDue = user?.subscriptionStatus === 'past_due';
   const isCancelled = user?.subscriptionStatus === 'cancelled';
   
+  // Create subscription - moved before subscription plans to fix initialization error
+  const handleSubscribe = async () => {
+    try {
+      const response = await apiRequest("POST", "/api/create-subscription");
+      const data = await response.json();
+      setClientSecret(data.clientSecret);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Could not initialize subscription. Please try again later.",
+        variant: "destructive",
+      });
+    }
+  };
+  
   // Define subscription plans for the enhanced component
   const subscriptionPlans = [
     {
@@ -169,20 +184,7 @@ export default function SubscriptionPage() {
   // Trial progress percentage
   const trialProgress = isTrialActive ? Math.max(0, 100 - (trialDaysRemaining / 30) * 100) : 0;
   
-  // Create subscription
-  const handleSubscribe = async () => {
-    try {
-      const response = await apiRequest("POST", "/api/create-subscription");
-      const data = await response.json();
-      setClientSecret(data.clientSecret);
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Could not initialize subscription. Please try again later.",
-        variant: "destructive",
-      });
-    }
-  };
+
   
   // Cancel subscription
   const handleCancelSubscription = async () => {
