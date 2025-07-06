@@ -89,7 +89,8 @@ export default function PricingPage() {
         <Pricing 
           plans={jamjarPlans}
           title="Simple, Transparent Pricing"
-          description="Choose the perfect plan for your music career, whether you're just starting out or managing multiple bands.\nNo hidden fees, no surprises. Start with a 30-day free trial."
+          description="Choose the perfect plan for your music career, whether you're just starting out or managing multiple bands.
+No hidden fees, no surprises. Start with a 30-day free trial."
         />
 
         {/* FAQ Section */}
