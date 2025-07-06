@@ -9,8 +9,12 @@ export const expenseCategoryEnum = pgEnum('expense_category', [
 ]);
 export const paymentStatusEnum = pgEnum('payment_status', ['not_paid', 'deposit_paid', 'fully_paid']);
 export const subscriptionStatusEnum = pgEnum('subscription_status', ['free_trial', 'active', 'past_due', 'cancelled']);
+export const subscriptionTierEnum = pgEnum('subscription_tier', ['free', 'pro', 'manager']);
 export const accountTypeEnum = pgEnum('account_type', ['individual', 'band', 'manager']);
 export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled']);
+export const permissionLevelEnum = pgEnum('permission_level', ['view', 'edit', 'admin']);
+export const taskStatusEnum = pgEnum('task_status', ['pending', 'in_progress', 'completed', 'cancelled']);
+export const messageStatusEnum = pgEnum('message_status', ['sent', 'delivered', 'read']);
 
 // Users table
 export const users = pgTable("users", {
@@ -127,6 +131,71 @@ export const invoices = pgTable("invoices", {
   
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Manager-Artist Relationships
+export const managerArtists = pgTable("manager_artists", {
+  id: serial("id").primaryKey(),
+  managerId: integer("manager_id").references(() => users.id).notNull(),
+  artistId: integer("artist_id").references(() => users.id).notNull(),
+  permissions: permissionLevelEnum("permissions").default('edit'),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Tasks for Manager-Artist collaboration
+export const tasks = pgTable("tasks", {
+  id: serial("id").primaryKey(),
+  managerId: integer("manager_id").references(() => users.id).notNull(),
+  artistId: integer("artist_id").references(() => users.id).notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: taskStatusEnum("status").default('pending'),
+  priority: text("priority").default('medium'), // low, medium, high
+  dueDate: date("due_date"),
+  assignedTo: text("assigned_to"), // 'manager' or 'artist'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Messages for Manager-Artist communication
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  senderId: integer("sender_id").references(() => users.id).notNull(),
+  receiverId: integer("receiver_id").references(() => users.id).notNull(),
+  content: text("content").notNull(),
+  status: messageStatusEnum("status").default('sent'),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Document Repository
+export const documents = pgTable("documents", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  managerId: integer("manager_id").references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  fileName: text("file_name").notNull(),
+  fileType: text("file_type").notNull(),
+  fileSize: integer("file_size").notNull(),
+  filePath: text("file_path").notNull(),
+  category: text("category").default('general'), // contracts, riders, invoices, receipts, other
+  isShared: boolean("is_shared").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Notifications
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  type: text("type").notNull(), // task, message, gig, invoice, etc.
+  isRead: boolean("is_read").default(false),
+  actionUrl: text("action_url"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Schemas for API validation
@@ -252,3 +321,57 @@ export type InsertActivity = z.infer<typeof insertActivitySchema>;
 
 export type Invoice = typeof invoices.$inferSelect;
 export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+
+// Manager tier types
+export type ManagerArtist = typeof managerArtists.$inferSelect;
+export type InsertManagerArtist = typeof managerArtists.$inferInsert;
+
+export type Task = typeof tasks.$inferSelect;
+export type InsertTask = typeof tasks.$inferInsert;
+
+export type Message = typeof messages.$inferSelect;
+export type InsertMessage = typeof messages.$inferInsert;
+
+export type Document = typeof documents.$inferSelect;
+export type InsertDocument = typeof documents.$inferInsert;
+
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
+
+// Manager tier schemas for validation
+export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
+  artistId: true,
+  permissions: true,
+});
+
+export const insertTaskSchema = createInsertSchema(tasks).pick({
+  artistId: true,
+  title: true,
+  description: true,
+  priority: true,
+  dueDate: true,
+  assignedTo: true,
+});
+
+export const insertMessageSchema = createInsertSchema(messages).pick({
+  receiverId: true,
+  content: true,
+});
+
+export const insertDocumentSchema = createInsertSchema(documents).pick({
+  title: true,
+  description: true,
+  fileName: true,
+  fileType: true,
+  fileSize: true,
+  filePath: true,
+  category: true,
+  isShared: true,
+});
+
+export const insertNotificationSchema = createInsertSchema(notifications).pick({
+  title: true,
+  content: true,
+  type: true,
+  actionUrl: true,
+});
