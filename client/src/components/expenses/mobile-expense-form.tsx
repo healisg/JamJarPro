@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -61,6 +61,32 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
     },
   });
 
+  // Reset form when defaultValues change (for editing)
+  useEffect(() => {
+    if (defaultValues && open) {
+      form.reset({
+        title: defaultValues.title || "",
+        amount: defaultValues.amount || "",
+        category: defaultValues.category || "other",
+        date: defaultValues.date || new Date(),
+        notes: defaultValues.notes || "",
+        receiptUrl: defaultValues.receiptUrl || "",
+        gigId: defaultValues.gigId,
+      });
+    } else if (open && !defaultValues) {
+      // Reset to empty form for new expense
+      form.reset({
+        title: "",
+        amount: "",
+        category: "other",
+        date: new Date(),
+        notes: "",
+        receiptUrl: "",
+        gigId: undefined,
+      });
+    }
+  }, [defaultValues, open, form]);
+
   // Fetch gigs for dropdown
   const { data: gigs } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
@@ -117,6 +143,13 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
     form.reset();
     setCurrentStep(0);
   };
+
+  // Reset current step when opening/closing
+  useEffect(() => {
+    if (open) {
+      setCurrentStep(0);
+    }
+  }, [open]);
 
   const progressPercentage = ((currentStep + 1) / steps.length) * 100;
 
