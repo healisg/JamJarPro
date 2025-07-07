@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format } from "date-fns";
-import { CalendarIcon, Receipt, DollarSign, FileText, X, ArrowLeft, ArrowRight } from "lucide-react";
+import { CalendarIcon, Receipt, DollarSign, FileText, X, ArrowLeft, ArrowRight, Camera, Upload, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +41,12 @@ interface MobileExpenseFormProps {
 
 export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues }: MobileExpenseFormProps) {
   const [currentStep, setCurrentStep] = useState(0);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   const [quickTemplates] = useState([
     { name: "Travel", category: "travel", amount: "50", icon: "✈️" },
     { name: "Equipment", category: "equipment", amount: "200", icon: "🎸" },
@@ -148,8 +154,76 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
   useEffect(() => {
     if (open) {
       setCurrentStep(0);
+    } else {
+      // Clean up camera when closing
+      stopCamera();
+      setCapturedImage(null);
     }
   }, [open]);
+
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } // Use back camera on mobile
+      });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        setShowCamera(true);
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      alert('Unable to access camera. Please check permissions.');
+    }
+  };
+
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+      tracks.forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    setShowCamera(false);
+  };
+
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const canvas = canvasRef.current;
+      const video = videoRef.current;
+      
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(video, 0, 0);
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        setCapturedImage(imageData);
+        setValue('receiptUrl', imageData);
+        stopCamera();
+      }
+    }
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        setCapturedImage(result);
+        setValue('receiptUrl', result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    setCapturedImage(null);
+    setValue('receiptUrl', '');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const progressPercentage = ((currentStep + 1) / steps.length) * 100;
 
@@ -371,19 +445,124 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
                     />
                   </div>
 
-                  {/* Receipt URL */}
-                  <div className="space-y-2">
-                    <Label htmlFor="receiptUrl" className="text-sm font-medium text-gray-700">
-                      Receipt URL (Optional)
+                  {/* Receipt Section */}
+                  <div className="space-y-4">
+                    <Label className="text-sm font-medium text-gray-700">
+                      Receipt (Optional)
                     </Label>
-                    <Input
-                      id="receiptUrl"
-                      placeholder="URL to receipt image"
-                      {...form.register("receiptUrl")}
+                    
+                    {/* Camera/Upload Options */}
+                    {!capturedImage && !showCamera && (
+                      <div className="grid grid-cols-3 gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-20 flex flex-col items-center justify-center gap-1 text-xs"
+                          onClick={startCamera}
+                        >
+                          <Camera className="w-5 h-5" />
+                          <span>Camera</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="h-20 flex flex-col items-center justify-center gap-1 text-xs"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <Upload className="w-5 h-5" />
+                          <span>Upload</span>
+                        </Button>
+                        <div className="h-20 flex flex-col items-center justify-center gap-1 text-xs text-gray-500 border border-dashed border-gray-200 rounded">
+                          <FileText className="w-5 h-5" />
+                          <span>URL Below</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Hidden file input */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileUpload}
+                      className="hidden"
                     />
-                    <p className="text-xs text-gray-500">
-                      Enter a URL to your receipt image
-                    </p>
+
+                    {/* Camera View */}
+                    {showCamera && (
+                      <div className="space-y-3">
+                        <div className="relative">
+                          <video
+                            ref={videoRef}
+                            autoPlay
+                            playsInline
+                            className="w-full rounded-lg bg-black"
+                            style={{ aspectRatio: '4/3' }}
+                          />
+                          <canvas ref={canvasRef} className="hidden" />
+                        </div>
+                        <div className="flex justify-center space-x-3">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={stopCamera}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={capturePhoto}
+                            className="bg-blue-600 hover:bg-blue-700"
+                          >
+                            <Camera className="w-4 h-4 mr-2" />
+                            Capture
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Captured Image Preview */}
+                    {capturedImage && (
+                      <div className="space-y-3">
+                        <div className="relative">
+                          <img
+                            src={capturedImage}
+                            alt="Receipt preview"
+                            className="w-full rounded-lg border"
+                            style={{ maxHeight: '200px', objectFit: 'cover' }}
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="absolute top-2 right-2"
+                            onClick={removeImage}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        <p className="text-xs text-gray-500 text-center">
+                          Receipt image captured successfully
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Receipt URL Field - Always visible */}
+                    <div className="space-y-2">
+                      <Label htmlFor="receiptUrl" className="text-sm font-medium text-gray-700">
+                        Or enter receipt URL
+                      </Label>
+                      <Input
+                        id="receiptUrl"
+                        placeholder="URL to receipt image"
+                        {...form.register("receiptUrl")}
+                        value={capturedImage ? '' : watchedValues.receiptUrl || ''}
+                        disabled={!!capturedImage}
+                      />
+                      <p className="text-xs text-gray-500">
+                        {capturedImage ? 'Using captured image instead' : 'Enter a URL to your receipt image'}
+                      </p>
+                    </div>
                   </div>
 
                   {/* Summary */}
