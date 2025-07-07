@@ -139,6 +139,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
             <DialogTitle className="text-lg font-semibold text-gray-900">
               Add New Gig
             </DialogTitle>
+          </DialogHeader>
 
         <ScrollArea className="flex-1 px-4">
           <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 pb-4">
