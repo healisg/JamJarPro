@@ -134,19 +134,9 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
         <div className="flex flex-col h-full max-h-[95vh]">
           {/* Header */}
           <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 to-purple-50">
-            <div className="flex items-center justify-between">
-              <DialogTitle className="text-lg font-semibold text-gray-900">
-                Add Expense
-              </DialogTitle>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onOpenChange(false)}
-                className="h-8 w-8 p-0"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+            <DialogTitle className="text-lg font-semibold text-gray-900">
+              Add Expense
+            </DialogTitle>
             
             {/* Progress Bar */}
             <div className="mt-3">
