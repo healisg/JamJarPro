@@ -1,49 +1,53 @@
-import { Switch, Route } from "wouter";
-import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { Route, Switch } from "wouter";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "next-themes";
-import NotFound from "@/pages/not-found";
+import { ThemeProvider } from "@/lib/ThemeProvider";
+import ProtectedRoute from "@/lib/protected-route";
+
+// Pages
+import LandingPage from "@/pages/landing-page";
 import HomePage from "@/pages/home-page";
+import AuthPage from "@/pages/auth-page";
 import GigsPage from "@/pages/gigs-page";
-import GigDetailPage from "@/pages/gig-detail";
 import ExpensesPage from "@/pages/expenses-page";
-import ExpenseDetailPage from "@/pages/expense-detail";
-import InvoicesPage from "@/pages/invoices-page";
-import SubscriptionPage from "@/pages/subscription-page";
+import ReportsPage from "@/pages/reports-page";
 import ProfilePage from "@/pages/profile-page";
 import CalendarPage from "@/pages/calendar-page";
-import DocumentsPage from "@/pages/documents-page";
-import ReportsPage from "@/pages/reports-page";
-import BudgetPage from "@/pages/budget-page";
 import IncomePage from "@/pages/income-page";
-import ManagerDashboardPage from "@/pages/manager-dashboard-page";
+import BudgetPage from "@/pages/budget-page";
+import InvoicesPage from "@/pages/invoices-page";
+import DocumentsPage from "@/pages/documents-page";
 import PricingPage from "@/pages/pricing-page";
-import AuthPage from "@/pages/auth-page";
-import { ProtectedRoute } from "@/lib/protected-route";
-import { AuthProvider } from "@/hooks/use-auth";
+import SubscriptionPage from "@/pages/subscription-page";
+import ManagerDashboardPage from "@/pages/manager-dashboard-page";
+import GigDetailPage from "@/pages/gig-detail";
+import ExpenseDetailPage from "@/pages/expense-detail";
+import NotFoundPage from "@/pages/not-found";
+
+const queryClient = new QueryClient();
 
 function Router() {
   return (
     <Switch>
-      <ProtectedRoute path="/" component={HomePage} />
-      <ProtectedRoute path="/gigs" component={GigsPage} />
-      <ProtectedRoute path="/gigs/:id" component={GigDetailPage} />
-      <ProtectedRoute path="/expenses" component={ExpensesPage} />
-      <ProtectedRoute path="/expenses/:id" component={ExpenseDetailPage} />
-      <ProtectedRoute path="/invoices" component={InvoicesPage} />
-      <ProtectedRoute path="/subscription" component={SubscriptionPage} />
-      <ProtectedRoute path="/profile" component={ProfilePage} />
-      <ProtectedRoute path="/calendar" component={CalendarPage} />
-      <ProtectedRoute path="/documents" component={DocumentsPage} />
-      <ProtectedRoute path="/reports" component={ReportsPage} />
-      <ProtectedRoute path="/budget" component={BudgetPage} />
-      <ProtectedRoute path="/income" component={IncomePage} />
-      <ProtectedRoute path="/manager" component={ManagerDashboardPage} />
-      <ProtectedRoute path="/pricing" component={PricingPage} />
+      <Route path="/landing" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
-      <Route component={NotFound} />
+      <Route path="/" component={() => <ProtectedRoute><HomePage /></ProtectedRoute>} />
+      <Route path="/gigs" component={() => <ProtectedRoute><GigsPage /></ProtectedRoute>} />
+      <Route path="/gigs/:id" component={() => <ProtectedRoute><GigDetailPage /></ProtectedRoute>} />
+      <Route path="/expenses" component={() => <ProtectedRoute><ExpensesPage /></ProtectedRoute>} />
+      <Route path="/expenses/:id" component={() => <ProtectedRoute><ExpenseDetailPage /></ProtectedRoute>} />
+      <Route path="/reports" component={() => <ProtectedRoute><ReportsPage /></ProtectedRoute>} />
+      <Route path="/profile" component={() => <ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+      <Route path="/calendar" component={() => <ProtectedRoute><CalendarPage /></ProtectedRoute>} />
+      <Route path="/income" component={() => <ProtectedRoute><IncomePage /></ProtectedRoute>} />
+      <Route path="/budget" component={() => <ProtectedRoute><BudgetPage /></ProtectedRoute>} />
+      <Route path="/invoices" component={() => <ProtectedRoute><InvoicesPage /></ProtectedRoute>} />
+      <Route path="/documents" component={() => <ProtectedRoute><DocumentsPage /></ProtectedRoute>} />
+      <Route path="/pricing" component={() => <ProtectedRoute><PricingPage /></ProtectedRoute>} />
+      <Route path="/subscription" component={() => <ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
+      <Route path="/manager-dashboard" component={() => <ProtectedRoute><ManagerDashboardPage /></ProtectedRoute>} />
+      <Route component={NotFoundPage} />
     </Switch>
   );
 }
@@ -53,10 +57,8 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="light">
         <AuthProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
+          <Toaster />
+          <Router />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
