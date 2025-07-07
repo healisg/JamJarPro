@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -85,7 +84,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
   const applyTemplate = (template: typeof quickTemplates[0]) => {
     setValue("amount", template.amount);
     setValue("time", template.time);
-    
+
     // Always update title, or if it's empty or looks like a previous template
     const currentTitle = watchedValues.title;
     const isTemplateTitle = currentTitle.includes("Performance") || 
@@ -93,7 +92,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                            currentTitle.includes("Corporate Event") || 
                            currentTitle.includes("Private Party") || 
                            currentTitle.includes("Festival");
-    
+
     if (!currentTitle || isTemplateTitle) {
       setValue("title", `${template.name} Performance`);
     }
@@ -135,46 +134,12 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-full max-w-md mx-auto h-[85vh] flex flex-col p-0 gap-0">
-        <DialogHeader className="p-4 pb-2 shrink-0">
-          <div className="flex items-center justify-between">
-            <DialogTitle className="text-lg font-semibold">Add New Gig</DialogTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-          
-          {/* Progress Indicator */}
-          <div className="flex items-center gap-2 mt-3">
-            {steps.map((step, index) => (
-              <div key={index} className="flex items-center flex-1">
-                <div className={`
-                  flex items-center justify-center w-8 h-8 rounded-full text-xs font-medium
-                  ${index <= currentStep 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'bg-muted text-muted-foreground'
-                  }
-                `}>
-                  {index < currentStep ? '✓' : index + 1}
-                </div>
-                {index < steps.length - 1 && (
-                  <div className={`
-                    flex-1 h-0.5 mx-2
-                    ${index < currentStep ? 'bg-primary' : 'bg-muted'}
-                  `} />
-                )}
-              </div>
-            ))}
-          </div>
-          
-          <p className="text-sm text-muted-foreground mt-2">
-            {steps[currentStep].title}
-          </p>
-        </DialogHeader>
+        {/* Header */}
+          <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 to-purple-50">
+            <DialogTitle className="text-lg font-semibold text-gray-900">
+              Add New Gig
+            </DialogTitle>
+          </DialogHeader>
 
         <ScrollArea className="flex-1 px-4">
           <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 pb-4">
@@ -396,7 +361,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
           >
             Previous
           </Button>
-          
+
           {currentStep < steps.length - 1 ? (
             <Button
               type="button"
