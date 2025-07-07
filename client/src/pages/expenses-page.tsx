@@ -706,7 +706,7 @@ export default function ExpensesPage() {
           date: new Date(editingExpense.date),
           gigId: editingExpense.gigId,
           notes: editingExpense.notes || "",
-          receiptUrl: editingExpense.receiptUrl || "",
+          receiptUrl: editingExpense.receipt || "",
         } : undefined}
       />
     </DashboardLayout>
