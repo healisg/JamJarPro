@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -137,7 +136,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
             <DialogTitle className="text-lg font-semibold text-gray-900">
               Add Expense
             </DialogTitle>
-            
+
             {/* Progress Bar */}
             <div className="mt-3">
               <div className="flex justify-between text-xs text-gray-600 mb-2">
@@ -146,7 +145,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
               </div>
               <Progress value={progressPercentage} className="h-2" />
             </div>
-            
+
             {/* Step Indicators */}
             <div className="flex justify-center mt-3 space-x-2">
               {steps.map((step, index) => (
@@ -189,7 +188,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
                         >
                           <span className="text-lg leading-none">{template.icon}</span>
                           <span className="font-medium leading-none">{template.name}</span>
-                          <span className="text-gray-500 leading-none">${template.amount}</span>
+                          <span className="text-gray-500 leading-none">£{template.amount}</span>
                         </Button>
                       ))}
                     </div>
@@ -214,7 +213,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
                   {/* Amount */}
                   <div className="space-y-2">
                     <Label htmlFor="amount" className="text-sm font-medium text-gray-700">
-                      Amount ($) *
+                      Amount (£) *
                     </Label>
                     <Input
                       id="amount"
@@ -359,7 +358,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
                     <h4 className="font-medium text-gray-900">Summary</h4>
                     <div className="text-sm text-gray-600 space-y-1">
                       <p><span className="font-medium">Title:</span> {watchedValues.title || "Not set"}</p>
-                      <p><span className="font-medium">Amount:</span> ${watchedValues.amount || "0.00"}</p>
+                      <p><span className="font-medium">Amount:</span> £{watchedValues.amount || "0.00"}</p>
                       <p><span className="font-medium">Category:</span> {watchedValues.category || "Other"}</p>
                       <p><span className="font-medium">Date:</span> {watchedValues.date ? format(watchedValues.date, "PPP") : "Not set"}</p>
                     </div>

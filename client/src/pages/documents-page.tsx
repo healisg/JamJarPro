@@ -1040,7 +1040,7 @@ export default function DocumentsPage() {
                         <TableRow key={gig.id}>
                           <TableCell className="font-medium">{gig.title}</TableCell>
                           <TableCell>{formatDate(gig.date)}</TableCell>
-                          <TableCell>{gig.amount ? `$${gig.amount}` : '-'}</TableCell>
+                          <TableCell>{gig.amount ? `£${gig.amount}` : '-'}</TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
                               <a 
