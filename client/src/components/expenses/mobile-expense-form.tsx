@@ -184,12 +184,12 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
                           key={template.name}
                           type="button"
                           variant="outline"
-                          className="h-16 flex-col space-y-1 text-xs"
+                          className="h-16 flex flex-col items-center justify-center gap-1 text-xs p-2"
                           onClick={() => handleTemplateSelect(template)}
                         >
-                          <span className="text-lg">{template.icon}</span>
-                          <span>{template.name}</span>
-                          <span className="text-gray-500">${template.amount}</span>
+                          <span className="text-lg leading-none">{template.icon}</span>
+                          <span className="font-medium leading-none">{template.name}</span>
+                          <span className="text-gray-500 leading-none">${template.amount}</span>
                         </Button>
                       ))}
                     </div>
