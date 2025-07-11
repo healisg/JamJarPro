@@ -13,18 +13,9 @@ export function ProtectedRoute({
   component: Component,
 }: ProtectedRouteProps) {
   const { user, isLoading } = useAuth();
-  const [shouldRedirect, setShouldRedirect] = useState(false);
   
   // Add debugging to track auth state
   console.log(`Protected route [${path}] - User:`, user ? `ID: ${user.id}` : 'null', "Loading:", isLoading);
-
-  useEffect(() => {
-    if (!isLoading && !user) {
-      setShouldRedirect(true);
-    } else if (user) {
-      setShouldRedirect(false);
-    }
-  }, [user, isLoading]);
 
   return (
     <Route path={path}>
@@ -32,14 +23,10 @@ export function ProtectedRoute({
         <div className="flex items-center justify-center min-h-screen">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      ) : shouldRedirect ? (
+      ) : !user ? (
         <Redirect to="/auth" />
-      ) : user ? (
-        <Component />
       ) : (
-        <div className="flex items-center justify-center min-h-screen">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <Component />
       )}
     </Route>
   );

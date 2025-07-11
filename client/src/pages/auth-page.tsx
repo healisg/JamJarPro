@@ -70,19 +70,11 @@ export default function AuthPage() {
   // Redirect to home if user is already logged in
   useEffect(() => {
     console.log("Auth page useEffect - User:", user);
-    if (user) {
-      console.log("Auth page redirecting to /");
-      navigate("/");
-    }
-  }, [user, navigate]);
-  
-  // Monitor login and registration mutations
-  useEffect(() => {
-    if (loginMutation.isSuccess || registerMutation.isSuccess) {
+    if (user && !isLoading) {
       console.log("Login/Registration successful, redirecting to /");
       navigate("/");
     }
-  }, [loginMutation.isSuccess, registerMutation.isSuccess, navigate]);
+  }, [user, isLoading, navigate]);
   
   // Don't render the form if being redirected
   if (user || loginMutation.isSuccess || registerMutation.isSuccess) {
