@@ -57,11 +57,11 @@ const invoiceStorage = multer.diskStorage({
 const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowedFileTypes = ['.pdf', '.docx'];
   const ext = path.extname(file.originalname).toLowerCase();
-  
+
   if (allowedFileTypes.includes(ext)) {
     return cb(null, true);
   }
-  
+
   cb(new Error('Only PDF and DOCX files are allowed'));
 };
 
@@ -76,37 +76,37 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication routes (keeping for backwards compatibility)
   setupAuth(app);
-  
+
   // Serve static files from uploads directory
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
-  
+
   // Add user endpoint for Supabase auth
   app.get("/api/user/supabase", (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: "Not authenticated" });
     }
-    
+
     // Return user without sensitive information
     const { password, ...userWithoutPassword } = req.user;
     res.json(userWithoutPassword);
   });
-  
+
   // User profile update endpoint
   app.put("/api/user", async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
-    
+
     try {
       // Use updateUserProfileSchema to validate the data if needed
-      
+
       // Remove password field if present in the request
       const { password, ...updateData } = req.body;
-      
+
       // Update the user
       const updatedUser = await storage.updateUser(req.user.id, updateData);
-      
+
       // Return user without sensitive information
       const { password: _, ...userWithoutPassword } = updatedUser;
-      
+
       // Create activity for profile update
       await storage.createActivity({
         userId: req.user.id,
@@ -115,7 +115,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: req.user.id,
         details: "Updated profile information"
       });
-      
+
       res.json(userWithoutPassword);
     } catch (error) {
       console.error("Error updating user profile:", error);
@@ -126,32 +126,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Gigs endpoints
   app.get("/api/gigs", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const userGigs = await storage.getGigsByUserId(req.user.id);
     res.json(userGigs);
   });
-  
+
   // Get a specific gig by ID
   app.get("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const gigId = parseInt(req.params.id);
       if (isNaN(gigId)) {
         return res.status(400).json({ error: "Invalid gig ID" });
       }
-      
+
       const gig = await storage.getGigById(gigId);
-      
+
       if (!gig) {
         return res.status(404).json({ error: "Gig not found" });
       }
-      
+
       // Make sure the user owns this gig
       if (gig.userId !== req.user.id) {
         return res.status(403).json({ error: "You don't have permission to view this gig" });
       }
-      
+
       res.json(gig);
     } catch (error) {
       console.error("Error fetching gig:", error);
@@ -162,17 +162,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // API endpoint to check for time conflicts
   app.post("/api/gigs/check-conflicts", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const { date, time, bufferHours, gigId } = req.body;
-      
+
       if (!date) {
         return res.status(400).json({ error: "Date is required" });
       }
-      
+
       // Convert date string to Date object
       const dateObj = new Date(date);
-      
+
       // Check for conflicts
       const result = await checkTimeConflict(
         req.user.id,
@@ -181,7 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         bufferHours || 2,
         gigId ? parseInt(gigId) : undefined
       );
-      
+
       res.json(result);
     } catch (error) {
       console.error("Error checking time conflicts:", error);
@@ -191,29 +191,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/gigs", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const validatedData = insertGigSchema.parse(req.body);
-      
+
       // Check for exact time conflicts before saving
       if (validatedData.date) {
         const dateObj = new Date(validatedData.date);
         const timeValue = validatedData.time || null;
-        
+
         const conflicts = await checkTimeConflict(
           req.user.id,
           dateObj,
           timeValue,
           2
         );
-        
+
         // Block creation if there's an exact time conflict
         if (conflicts.hasExactTimeConflict) {
           console.log("Exact time conflict detected, sending 409 response with:", {
             hasExactTimeConflict: true,
             conflictingGigs: conflicts.conflictingGigs
           });
-          
+
           return res.status(409).json({ 
             error: "Booking conflict", 
             message: "You already have a gig booked at this exact date and time.",
@@ -226,10 +226,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
       }
-      
+
       // No conflicts, proceed with creating the gig
       const gig = await storage.createGig({ ...validatedData, userId: req.user.id });
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -238,7 +238,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: gig.id,
         details: `Created gig: ${gig.title}`
       });
-      
+
       res.status(201).json(gig);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -246,26 +246,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
 
-  
+
   // File upload endpoint for gig invoices
   app.post("/api/gigs/:id/invoice", upload.single('invoice'), async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
-      
+
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
-      
+
       const gig = await storage.getGigById(id);
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
-      
+
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
-      
+
       // Get the file path relative to uploads directory
       const filePath = `/uploads/invoices/${path.basename(req.file.path)}`;
-      
+
       // If there's an existing invoice, delete it
       if (gig.invoice) {
         try {
@@ -278,10 +278,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Continue with the upload even if deletion fails
         }
       }
-      
+
       // Update the gig with the invoice path
       const updatedGig = await storage.updateGig(id, { invoice: filePath });
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -290,29 +290,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: id,
         details: `Added invoice to gig: ${gig.title}`
       });
-      
+
       res.json(updatedGig);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
-  
+
   // Delete invoice endpoint
   app.delete("/api/gigs/:id/invoice", async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
-      
+
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
-      
+
       const gig = await storage.getGigById(id);
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
-      
+
       if (!gig.invoice) {
         return res.status(404).json({ error: "No invoice found for this gig" });
       }
-      
+
       // Delete the file
       try {
         const filePath = path.join(process.cwd(), gig.invoice.replace(/^\//, ''));
@@ -323,10 +323,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error deleting invoice file:', err);
         // Continue with the database update even if file deletion fails
       }
-      
+
       // Update the gig to remove invoice reference
       const updatedGig = await storage.updateGig(id, { invoice: null });
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -335,7 +335,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: id,
         details: `Removed invoice from gig: ${gig.title}`
       });
-      
+
       res.json(updatedGig);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -344,22 +344,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
-    
+
     const gig = await storage.getGigById(id);
     if (!gig) return res.status(404).json({ error: "Gig not found" });
     if (gig.userId !== req.user.id) return res.sendStatus(403);
-    
+
     try {
       const validatedData = insertGigSchema.parse(req.body);
-      
+
       // Check for exact time conflicts before updating
       if (validatedData.date) {
         const dateObj = new Date(validatedData.date);
         const timeValue = validatedData.time || null;
-        
+
         const conflicts = await checkTimeConflict(
           req.user.id,
           dateObj,
@@ -367,7 +367,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           2,
           id // Exclude the current gig from conflict check
         );
-        
+
         // Block update if there's an exact time conflict
         if (conflicts.hasExactTimeConflict) {
           return res.status(409).json({ 
@@ -382,10 +382,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
       }
-      
+
       // No conflicts, proceed with updating the gig
       const updatedGig = await storage.updateGig(id, validatedData);
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -394,7 +394,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: id,
         details: `Updated gig: ${updatedGig.title}`
       });
-      
+
       res.json(updatedGig);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -403,16 +403,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
-    
+
     const gig = await storage.getGigById(id);
     if (!gig) return res.status(404).json({ error: "Gig not found" });
     if (gig.userId !== req.user.id) return res.sendStatus(403);
-    
+
     await storage.deleteGig(id);
-    
+
     // Create activity entry
     await storage.createActivity({
       userId: req.user.id,
@@ -421,24 +421,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       entityId: id,
       details: `Deleted gig: ${gig.title}`
     });
-    
+
     res.sendStatus(204);
   });
 
   // Expenses endpoints
   app.get("/api/expenses", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
-    const userExpenses = await storage.getExpensesByUserId(req.user.id);
-    res.json(userExpenses);
+
+    try {
+      const expenses = await storage.getExpensesByUserId(req.user.id);
+      res.json(expenses || []);
+    } catch (error: any) {
+      console.error('Error fetching expenses:', error);
+      res.status(500).json({ error: error.message });
+    }
   });
 
   app.post("/api/expenses", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const validatedData = insertExpenseSchema.parse(req.body);
-      
+
       // If gigId is provided, ensure it belongs to the user
       if (validatedData.gigId) {
         const gig = await storage.getGigById(validatedData.gigId);
@@ -446,9 +451,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ error: "Unauthorized access to this gig" });
         }
       }
-      
+
       const expense = await storage.createExpense({ ...validatedData, userId: req.user.id });
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -457,7 +462,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: expense.id,
         details: `Added expense: ${expense.title} ($${expense.amount})`
       });
-      
+
       res.status(201).json(expense);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -466,17 +471,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/expenses/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
-    
+
     const expense = await storage.getExpenseById(id);
     if (!expense) return res.status(404).json({ error: "Expense not found" });
     if (expense.userId !== req.user.id) return res.sendStatus(403);
-    
+
     res.json(expense);
   });
-  
+
   // Create receipts folder for storage
   const receiptStorage = multer.diskStorage({
     destination: function (req, file, cb) {
@@ -494,19 +499,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       cb(null, uniqueSuffix + ext);
     }
   });
-  
+
   // File filter to allow receipt files (PDF and images)
   const receiptFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
     const allowedFileTypes = ['.pdf', '.jpg', '.jpeg', '.png', '.gif'];
     const ext = path.extname(file.originalname).toLowerCase();
-    
+
     if (allowedFileTypes.includes(ext)) {
       return cb(null, true);
     }
-    
+
     cb(new Error('Only PDF and image files are allowed'));
   };
-  
+
   const receiptUpload = multer({ 
     storage: receiptStorage,
     fileFilter: receiptFileFilter,
@@ -514,7 +519,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       fileSize: 10 * 1024 * 1024 // 10MB max file size
     }
   });
-  
+
   // Create a helper function to list all receipts for an expense
   const listReceiptsForExpense = async (expenseId: number): Promise<string[]> => {
     try {
@@ -524,17 +529,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fs.mkdirSync(receiptDir, { recursive: true });
         return [];
       }
-      
+
       // Get all files in the receipts directory
       const allFiles = fs.readdirSync(receiptDir);
-      
+
       // Create a pattern to match expense ID in filenames
       // Format: expense_123_timestamp.ext
       const expensePrefix = `expense_${expenseId}_`;
-      
+
       // Filter files that belong to this expense
       const expenseFiles = allFiles.filter(file => file.startsWith(expensePrefix));
-      
+
       // Return full paths to the matched files
       return expenseFiles.map(file => `/uploads/receipts/${file}`);
     } catch (err) {
@@ -542,67 +547,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return [];
     }
   };
-  
+
   // API endpoint to get all receipts for an expense
   app.get("/api/expenses/:id/receipts", async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
-      
+
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
-      
+
       const expense = await storage.getExpenseById(id);
       if (!expense) return res.status(404).json({ error: "Expense not found" });
       if (expense.userId !== req.user.id) return res.sendStatus(403);
-      
+
       // Get all files for this expense
       const receipts = await listReceiptsForExpense(id);
-      
+
       // Add the main receipt if it exists and isn't already in the list
       if (expense.receipt && !receipts.includes(expense.receipt)) {
         receipts.push(expense.receipt);
       }
-      
+
       res.json({ receipts });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
-  
+
   // File upload endpoint for expense receipts - enhanced for multiple receipt support
   app.post("/api/expenses/:id/receipt", receiptUpload.single('receipt'), async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
-      
+
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
-      
+
       const expense = await storage.getExpenseById(id);
       if (!expense) return res.status(404).json({ error: "Expense not found" });
       if (expense.userId !== req.user.id) return res.sendStatus(403);
-      
+
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
-      
+
       // Create a unique filename that includes the expense ID
       const originalFilename = path.basename(req.file.path);
       const newFilename = `expense_${id}_${Date.now()}${path.extname(originalFilename)}`;
       const newFilePath = path.join(path.dirname(req.file.path), newFilename);
-      
+
       // Rename the file to include expense ID
       fs.renameSync(req.file.path, newFilePath);
-      
+
       // Get the file path relative to uploads directory
       const filePath = `/uploads/receipts/${newFilename}`;
-      
+
       // Only update the main receipt field if it's empty
       // This ensures we don't lose the reference to the main receipt
       let updatedExpense = expense;
       if (!expense.receipt) {
         updatedExpense = await storage.updateExpense(id, { receipt: filePath });
       }
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -611,15 +616,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: id,
         details: `Added receipt to expense: ${expense.title}`
       });
-      
+
       // Get all receipts for this expense
       const receipts = await listReceiptsForExpense(id);
-      
+
       // Add the main receipt if it exists and isn't already in the list
       if (updatedExpense.receipt && !receipts.includes(updatedExpense.receipt)) {
         receipts.push(updatedExpense.receipt);
       }
-      
+
       res.json({
         ...updatedExpense,
         receipts // Include all receipts in the response
@@ -628,23 +633,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message });
     }
   });
-  
+
   // Delete receipt endpoint (legacy - maintains backward compatibility)
   app.delete("/api/expenses/:id/receipt", async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
-      
+
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
-      
+
       const expense = await storage.getExpenseById(id);
       if (!expense) return res.status(404).json({ error: "Expense not found" });
       if (expense.userId !== req.user.id) return res.sendStatus(403);
-      
+
       if (!expense.receipt) {
         return res.status(404).json({ error: "No receipt found for this expense" });
       }
-      
+
       // Delete the file
       try {
         const filePath = path.join(process.cwd(), expense.receipt.replace(/^\//, ''));
@@ -655,10 +660,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error deleting receipt file:', err);
         // Continue with the database update even if file deletion fails
       }
-      
+
       // Update the expense to remove receipt reference
       const updatedExpense = await storage.updateExpense(id, { receipt: null });
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -667,32 +672,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: id,
         details: `Removed receipt from expense: ${expense.title}`
       });
-      
+
       res.json(updatedExpense);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
-  
+
   // Delete receipt by filename endpoint (for multiple receipts support)
   app.delete("/api/expenses/:id/receipt/:filename", async (req, res) => {
     try {
       if (!req.isAuthenticated()) return res.sendStatus(401);
-      
+
       const id = parseInt(req.params.id);
       if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
-      
+
       const filename = req.params.filename;
       if (!filename) return res.status(400).json({ error: "Filename is required" });
-      
+
       const expense = await storage.getExpenseById(id);
       if (!expense) return res.status(404).json({ error: "Expense not found" });
       if (expense.userId !== req.user.id) return res.sendStatus(403);
-      
+
       // Create the full path to the file in the receipts directory
       const receiptBasePath = path.join(process.cwd(), 'uploads/receipts');
       const filePath = path.join(receiptBasePath, filename);
-      
+
       // Check if the file exists and delete it
       try {
         if (fs.existsSync(filePath)) {
@@ -705,12 +710,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error deleting receipt file:', err);
         return res.status(500).json({ error: "Failed to delete receipt file" });
       }
-      
+
       // For multiple receipts, we would need a way to track all receipt paths
       // For now, we'll update the receipt only if it matches the current one
       if (expense.receipt && expense.receipt.includes(filename)) {
         const updatedExpense = await storage.updateExpense(id, { receipt: null });
-        
+
         // Create activity entry
         await storage.createActivity({
           userId: req.user.id,
@@ -719,7 +724,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           entityId: id,
           details: `Removed receipt from expense: ${expense.title}`
         });
-        
+
         res.json(updatedExpense);
       } else {
         // Return success even if the receipt wasn't in the database
@@ -733,17 +738,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/expenses/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
-    
+
     const expense = await storage.getExpenseById(id);
     if (!expense) return res.status(404).json({ error: "Expense not found" });
     if (expense.userId !== req.user.id) return res.sendStatus(403);
-    
+
     try {
       const validatedData = insertExpenseSchema.parse(req.body);
-      
+
       // If gigId is provided, ensure it belongs to the user
       if (validatedData.gigId) {
         const gig = await storage.getGigById(validatedData.gigId);
@@ -751,9 +756,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(403).json({ error: "Unauthorized access to this gig" });
         }
       }
-      
+
       const updatedExpense = await storage.updateExpense(id, validatedData);
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -762,7 +767,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: id,
         details: `Updated expense: ${updatedExpense.title}`
       });
-      
+
       res.json(updatedExpense);
     } catch (error) {
       res.status(400).json({ error: error.message });
@@ -771,16 +776,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/expenses/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
-    
+
     const expense = await storage.getExpenseById(id);
     if (!expense) return res.status(404).json({ error: "Expense not found" });
     if (expense.userId !== req.user.id) return res.sendStatus(403);
-    
+
     await storage.deleteExpense(id);
-    
+
     // Create activity entry
     await storage.createActivity({
       userId: req.user.id,
@@ -789,14 +794,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       entityId: id,
       details: `Deleted expense: ${expense.title}`
     });
-    
+
     res.sendStatus(204);
   });
 
   // Activities endpoints
   app.get("/api/activities", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const userActivities = await storage.getActivitiesByUserId(req.user.id);
     res.json(userActivities);
   });
@@ -804,14 +809,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Statistics endpoints
   app.get("/api/stats", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     const userId = req.user.id;
     const gigCount = await storage.getGigCount(userId);
     const pendingGigs = await storage.getPendingGigCount(userId);
     const totalIncome = await storage.getTotalIncome(userId);
     const totalExpenses = await storage.getTotalExpenses(userId);
     const pendingPayments = await storage.getPendingPayments(userId);
-    
+
     res.json({
       gigCount,
       pendingGigs,
@@ -827,13 +832,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Authentication required" });
       }
-  
+
       const user = req.user;
-  
+
       if (user.stripeSubscriptionId) {
         try {
           const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
-          
+
           res.send({
             subscriptionId: subscription.id,
             clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
@@ -843,20 +848,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         return;
       }
-      
+
       if (!user.email) {
         return res.status(400).json({ error: { message: 'No user email on file' } });
       }
-  
+
       try {
         // Create Stripe customer
         const customer = await stripe.customers.create({
           email: user.email,
           name: user.fullName || user.username,
         });
-  
+
         await storage.updateStripeCustomerId(user.id, customer.id);
-  
+
         // Create subscription with 14-day trial
         const subscription = await stripe.subscriptions.create({
           customer: customer.id,
@@ -867,14 +872,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           expand: ['latest_invoice.payment_intent'],
           trial_period_days: 14,
         });
-  
+
         await storage.updateUserStripeInfo(user.id, {
           stripeCustomerId: customer.id,
           stripeSubscriptionId: subscription.id,
           subscriptionStatus: 'free_trial',
           subscriptionEndDate: new Date(subscription.trial_end * 1000)
         });
-    
+
         res.send({
           subscriptionId: subscription.id,
           clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
@@ -883,26 +888,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: { message: error.message } });
       }
     });
-  
+
     app.post('/api/cancel-subscription', async (req, res) => {
       if (!req.isAuthenticated()) {
         return res.status(401).json({ error: "Authentication required" });
       }
-  
+
       const user = req.user;
-  
+
       if (!user.stripeSubscriptionId) {
         return res.status(400).json({ error: { message: 'No active subscription found' } });
       }
-  
+
       try {
         const subscription = await stripe.subscriptions.del(user.stripeSubscriptionId);
-        
+
         await storage.updateUserStripeInfo(user.id, {
           subscriptionStatus: 'cancelled',
           subscriptionEndDate: new Date(subscription.current_period_end * 1000)
         });
-  
+
         res.json({ success: true, message: 'Subscription cancelled' });
       } catch (error) {
         return res.status(400).json({ error: { message: error.message } });
@@ -913,18 +918,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Calendar Sync Endpoints - iCal Integration
   app.get("/api/calendar/export", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       // Generate iCal content from user's gigs
       const icalContent = await generateICalFromGigs(req.user.id);
-      
+
       // Set headers for file download
       res.setHeader('Content-Type', 'text/calendar');
       res.setHeader('Content-Disposition', 'attachment; filename="jamjar-gigs.ics"');
-      
+
       // Send the calendar data
       res.send(icalContent);
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -938,18 +943,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message || "Failed to export calendar" });
     }
   });
-  
+
   // Endpoint to temporarily serve iCal file
   app.get("/api/calendar/preview", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       // Generate iCal content from user's gigs
       const icalContent = await generateICalFromGigs(req.user.id);
-      
+
       // Save to temporary file and get path
       const filePath = saveICalToTempFile(icalContent);
-      
+
       // Return the path where the file can be accessed
       res.json({ filePath });
     } catch (error: any) {
@@ -957,7 +962,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message || "Failed to create calendar preview" });
     }
   });
-  
+
   // Setup file upload for iCal imports
   const calendarStorage = multer.diskStorage({
     destination: function (req, file, cb) {
@@ -975,19 +980,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       cb(null, 'import_' + uniqueSuffix + ext);
     }
   });
-  
+
   // File filter to allow only iCal files
   const icalFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
     const allowedFileTypes = ['.ics', '.ical', '.icalendar'];
     const ext = path.extname(file.originalname).toLowerCase();
-    
+
     if (allowedFileTypes.includes(ext) || file.mimetype === 'text/calendar') {
       return cb(null, true);
     }
-    
+
     cb(new Error('Only iCal (.ics) files are allowed'));
   };
-  
+
   const calendarUpload = multer({ 
     storage: calendarStorage,
     fileFilter: icalFileFilter,
@@ -995,23 +1000,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       fileSize: 5 * 1024 * 1024 // 5MB max file size
     }
   });
-  
+
   // Import calendar endpoint
   app.post("/api/calendar/import", calendarUpload.single('calendar'), async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       if (!req.file) {
         return res.status(400).json({ error: "No file uploaded" });
       }
-      
+
       // Read the file content
       const filePath = path.join(process.cwd(), req.file.path);
       const fileContent = fs.readFileSync(filePath, 'utf8');
-      
+
       // Process the iCal file and create gigs
       const createdGigs = await processICalFile(fileContent, req.user.id);
-      
+
       // Delete the temporary file
       try {
         fs.unlinkSync(filePath);
@@ -1019,7 +1024,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error deleting temporary calendar file:', err);
         // Continue even if file deletion fails
       }
-      
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -1028,7 +1033,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: null,
         details: `Imported ${createdGigs.length} gigs from iCal file`
       });
-      
+
       res.status(201).json({
         success: true,
         message: `Successfully imported ${createdGigs.length} gigs`,
@@ -1039,18 +1044,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message || "Failed to import calendar" });
     }
   });
-  
+
   // Google Calendar API integration
   app.get("/api/calendar/google/auth", (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       console.log("Google Calendar Auth Request - User:", req.user.id);
-      
+
       // Get the auth URL from Google
       const authUrl = getAuthUrl();
       console.log("Generated Google Auth URL:", authUrl);
-      
+
       // Return auth URL to client
       res.json({ authUrl });
     } catch (error) {
@@ -1058,29 +1063,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Failed to generate Google authorization URL" });
     }
   });
-  
+
   app.get("/api/calendar/google/callback", async (req, res) => {
     const code = req.query.code as string;
-    
+
     if (!code) {
       return res.status(400).json({ error: "No authorization code provided" });
     }
-    
+
     try {
       // Exchange auth code for tokens
       const { tokens, userInfo } = await setCredentialsFromCode(code);
-      
+
       if (!req.isAuthenticated()) {
         // User not authenticated, redirect to login
         return res.redirect('/auth?googleAuth=pending');
       }
-      
+
       // Save the tokens to the user's profile
       await storage.updateUser(req.user.id, {
         googleCalendarTokens: JSON.stringify(tokens),
         googleCalendarConnected: true
       });
-      
+
       // Create activity
       await storage.createActivity({
         userId: req.user.id,
@@ -1089,15 +1094,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: null,
         details: "Connected Google Calendar"
       });
-      
+
       // Redirect to the calendar page
       res.redirect('/calendar?connected=true');
     } catch (error) {
       console.error("Error in Google callback:", error);
-      
+
       // Better error handling with specific error types
       let errorCode = 'auth_failed';
-      
+
       if (error.message && error.message.includes('invalid_client')) {
         errorCode = 'invalid_client';
         console.error("OAuth client credentials mismatch. Please check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET");
@@ -1108,14 +1113,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         errorCode = 'redirect_uri_mismatch';
         console.error("Redirect URI doesn't match what's configured in Google Cloud Console");
       }
-      
+
       res.redirect(`/calendar?error=${errorCode}`);
     }
   });
-  
+
   app.post("/api/calendar/google/disconnect", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       // Update user to remove Google Calendar integration
       await storage.updateUser(req.user.id, {
@@ -1123,7 +1128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         googleCalendarConnected: false,
         googleCalendarSyncEnabled: false
       });
-      
+
       // Create activity
       await storage.createActivity({
         userId: req.user.id,
@@ -1132,44 +1137,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: null,
         details: "Disconnected Google Calendar"
       });
-      
+
       res.json({ success: true });
     } catch (error) {
       console.error("Error disconnecting Google Calendar:", error);
       res.status(500).json({ error: "Failed to disconnect Google Calendar" });
     }
   });
-  
+
   app.post("/api/calendar/google/export", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const user = req.user;
-      
+
       if (!user.googleCalendarConnected || !user.googleCalendarTokens) {
         return res.status(400).json({ error: "Google Calendar not connected" });
       }
-      
+
       // Parse tokens from string
       const tokens = JSON.parse(user.googleCalendarTokens);
-      
+
       // Verify tokens are valid
       const { valid, tokens: refreshedTokens } = await verifyTokens(tokens);
-      
+
       if (!valid) {
         return res.status(401).json({ error: "Google Calendar authorization expired" });
       }
-      
+
       // If tokens were refreshed, update them
       if (refreshedTokens && refreshedTokens !== tokens) {
         await storage.updateUser(user.id, {
           googleCalendarTokens: JSON.stringify(refreshedTokens)
         });
       }
-      
+
       // Export gigs to Google Calendar
       const result = await exportGigsToGoogleCalendar(user.id, refreshedTokens || tokens);
-      
+
       // Create activity
       await storage.createActivity({
         userId: user.id,
@@ -1178,44 +1183,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: null,
         details: `Exported ${result.exported} gigs to Google Calendar`
       });
-      
+
       res.json(result);
     } catch (error) {
       console.error("Error exporting to Google Calendar:", error);
       res.status(500).json({ error: "Failed to export gigs to Google Calendar" });
     }
   });
-  
+
   app.post("/api/calendar/google/import", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const user = req.user;
-      
+
       if (!user.googleCalendarConnected || !user.googleCalendarTokens) {
         return res.status(400).json({ error: "Google Calendar not connected" });
       }
-      
+
       // Parse tokens from string
       const tokens = JSON.parse(user.googleCalendarTokens);
-      
+
       // Verify tokens are valid
       const { valid, tokens: refreshedTokens } = await verifyTokens(tokens);
-      
+
       if (!valid) {
         return res.status(401).json({ error: "Google Calendar authorization expired" });
       }
-      
+
       // If tokens were refreshed, update them
       if (refreshedTokens && refreshedTokens !== tokens) {
         await storage.updateUser(user.id, {
           googleCalendarTokens: JSON.stringify(refreshedTokens)
         });
       }
-      
+
       // Import events from Google Calendar
       const result = await importEventsFromGoogleCalendar(user.id, refreshedTokens || tokens);
-      
+
       // Create activity
       if (result.imported.length > 0) {
         await storage.createActivity({
@@ -1226,25 +1231,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           details: `Imported ${result.imported.length} events from Google Calendar`
         });
       }
-      
+
       res.json(result);
     } catch (error) {
       console.error("Error importing from Google Calendar:", error);
       res.status(500).json({ error: "Failed to import events from Google Calendar" });
     }
   });
-  
+
   app.post("/api/calendar/google/sync/toggle", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const enabled = req.body.enabled === true;
-      
+
       // Update user settings
       const user = await storage.updateUser(req.user.id, {
         googleCalendarSyncEnabled: enabled
       });
-      
+
       // Create activity
       await storage.createActivity({
         userId: req.user.id,
@@ -1253,7 +1258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         entityId: null,
         details: `${enabled ? 'Enabled' : 'Disabled'} Google Calendar sync`
       });
-      
+
       // Return updated user
       const { password, ...userWithoutPassword } = user;
       res.json(userWithoutPassword);
@@ -1266,7 +1271,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Invoice routes
   app.get("/api/invoices", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const userInvoices = await storage.getInvoicesByUserId(req.user.id);
       res.json(userInvoices);
@@ -1278,7 +1283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/invoices/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const invoice = await storage.getInvoiceById(parseInt(req.params.id));
       if (!invoice || invoice.userId !== req.user.id) {
@@ -1293,7 +1298,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/invoices", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const invoiceData = insertInvoiceSchema.parse(req.body);
       const invoice = await storage.createInvoice({
@@ -1319,11 +1324,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/invoices/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const invoiceId = parseInt(req.params.id);
       const existingInvoice = await storage.getInvoiceById(invoiceId);
-      
+
       if (!existingInvoice || existingInvoice.userId !== req.user.id) {
         return res.status(404).json({ error: "Invoice not found" });
       }
@@ -1349,11 +1354,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/invoices/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const invoiceId = parseInt(req.params.id);
       const existingInvoice = await storage.getInvoiceById(invoiceId);
-      
+
       if (!existingInvoice || existingInvoice.userId !== req.user.id) {
         return res.status(404).json({ error: "Invoice not found" });
       }
@@ -1378,11 +1383,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/gigs/:id/invoices", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
-    
+
     try {
       const gigId = parseInt(req.params.id);
       const gig = await storage.getGigById(gigId);
-      
+
       if (!gig || gig.userId !== req.user.id) {
         return res.status(404).json({ error: "Gig not found" });
       }
