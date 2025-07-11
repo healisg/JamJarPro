@@ -103,14 +103,38 @@ export default function ExpensesPage() {
   const [filterDate, setFilterDate] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
 
-  // Fetch expenses
-  const { data: expenses, isLoading, isError } = useQuery<Expense[]>({
+  // Fetch expenses - with proper authentication handling
+  const { data: expenses, isLoading, isError, error } = useQuery<Expense[]>({
     queryKey: ["/api/expenses"],
+    queryFn: async () => {
+      const res = await fetch("/api/expenses", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
+
+
 
   // Fetch gigs for the dropdown
   const { data: gigs } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
+    queryFn: async () => {
+      const res = await fetch("/api/gigs", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
 
   // Delete expense mutation
@@ -367,6 +391,8 @@ export default function ExpensesPage() {
 
     return matchesSearch && matchesCategory && matchesDate;
   });
+
+
 
   // Calculate total expenses
   const totalExpenses = filteredExpenses?.reduce((sum, expense) => sum + Number(expense.amount), 0) || 0;
