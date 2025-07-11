@@ -129,6 +129,17 @@ export default function ReportsPage() {
     error: gigsError
   } = useQuery<Gig[]>({
     queryKey: ['/api/gigs'],
+    queryFn: async () => {
+      const res = await fetch("/api/gigs", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
 
   // Fetch expenses data
@@ -138,6 +149,17 @@ export default function ReportsPage() {
     error: expensesError
   } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
+    queryFn: async () => {
+      const res = await fetch("/api/expenses", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
 
   // Filter data based on selected time period
