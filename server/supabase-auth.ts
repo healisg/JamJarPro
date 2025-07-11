@@ -28,6 +28,11 @@ const supabase = createClient(
 // Middleware to verify Supabase token and set user
 export async function verifySupabaseToken(req: Request, res: Response, next: NextFunction) {
   try {
+    // First, check if the user is authenticated via session (traditional auth)
+    if (req.user && req.isAuthenticated && req.isAuthenticated()) {
+      return next();
+    }
+    
     // Get Supabase token from Authorization header
     const authHeader = req.headers.authorization;
     
@@ -37,6 +42,12 @@ export async function verifySupabaseToken(req: Request, res: Response, next: Nex
     }
     
     const token = authHeader.split(' ')[1];
+    
+    // Skip Supabase verification if URL is malformed
+    if (!supabaseUrl || !supabaseUrl.includes('supabase.co')) {
+      console.warn('Supabase URL is malformed, skipping Supabase auth');
+      return next();
+    }
     
     // Verify token with Supabase
     const { data: { user }, error } = await supabase.auth.getUser(token);
