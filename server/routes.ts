@@ -541,7 +541,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const expenseFiles = allFiles.filter(file => file.startsWith(expensePrefix));
 
       // Return full paths to the matched files
-      return expenseFiles.map(file => `/uploads/receipts/${file}`;
+      return expenseFiles.map(file => `/uploads/receipts/${file}`);
     } catch (err) {
       console.error('Error listing receipts:', err);
       return [];
