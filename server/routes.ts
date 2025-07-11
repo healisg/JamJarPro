@@ -25,6 +25,7 @@ import {
   verifyTokens
 } from "./google-calendar";
 import { checkTimeConflict } from "./utils/time-conflicts";
+import { verifySupabaseToken } from "./supabase-auth";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -77,10 +78,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication routes (keeping for backwards compatibility)
   setupAuth(app);
 
+  // Add Supabase authentication middleware for all API routes
+  app.use('/api', verifySupabaseToken);
+
   // Serve static files from uploads directory
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   // Add user endpoint for Supabase auth
+  app.get("/api/user", (req, res) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    // Return user without sensitive information
+    const { password, ...userWithoutPassword } = req.user;
+    res.json(userWithoutPassword);
+  });
+
+  // Keep the old endpoint for backwards compatibility
   app.get("/api/user/supabase", (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: "Not authenticated" });
