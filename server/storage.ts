@@ -36,7 +36,7 @@ export interface IStorage {
     subscriptionStatus?: string,
     subscriptionEndDate?: Date
   }): Promise<User>;
-  
+
   // Gig methods
   getGigById(id: number): Promise<Gig | undefined>;
   getGigsByUserId(userId: number): Promise<Gig[]>;
@@ -46,7 +46,7 @@ export interface IStorage {
   getPendingGigCount(userId: number): Promise<number>;
   getGigCount(userId: number): Promise<number>;
   getPendingPayments(userId: number): Promise<number>;
-  
+
   // Expense methods
   getExpenseById(id: number): Promise<Expense | undefined>;
   getExpensesByUserId(userId: number): Promise<Expense[]>;
@@ -55,11 +55,11 @@ export interface IStorage {
   updateExpense(id: number, data: Partial<InsertExpense>): Promise<Expense>;
   deleteExpense(id: number): Promise<void>;
   getTotalExpenses(userId: number): Promise<number>;
-  
+
   // Activity methods
   createActivity(activity: InsertActivity & { userId: number }): Promise<Activity>;
   getActivitiesByUserId(userId: number): Promise<Activity[]>;
-  
+
   // Invoice methods
   getInvoiceById(id: number): Promise<Invoice | undefined>;
   getInvoicesByUserId(userId: number): Promise<Invoice[]>;
@@ -68,10 +68,10 @@ export interface IStorage {
   updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice>;
   deleteInvoice(id: number): Promise<void>;
   generateInvoiceNumber(userId: number): Promise<string>;
-  
+
   // Financial methods
   getTotalIncome(userId: number): Promise<number>;
-  
+
   // Session store
   sessionStore: session.SessionStore;
 }
@@ -126,7 +126,7 @@ export class MemStorage implements IStorage {
   async createUser(userData: InsertUser): Promise<User> {
     const id = this.userIdCounter++;
     const createdAt = new Date();
-    
+
     const user: User = {
       id,
       ...userData,
@@ -137,7 +137,7 @@ export class MemStorage implements IStorage {
       subscriptionEndDate: null,
       createdAt
     };
-    
+
     this.users.set(id, user);
     return user;
   }
@@ -145,20 +145,20 @@ export class MemStorage implements IStorage {
   async updateUser(id: number, data: Partial<InsertUser>): Promise<User> {
     const user = await this.getUser(id);
     if (!user) throw new Error('User not found');
-    
+
     const updatedUser = { ...user, ...data };
     this.users.set(id, updatedUser);
-    
+
     return updatedUser;
   }
 
   async updateStripeCustomerId(id: number, customerId: string): Promise<User> {
     const user = await this.getUser(id);
     if (!user) throw new Error('User not found');
-    
+
     const updatedUser = { ...user, stripeCustomerId: customerId };
     this.users.set(id, updatedUser);
-    
+
     return updatedUser;
   }
 
@@ -170,10 +170,10 @@ export class MemStorage implements IStorage {
   }): Promise<User> {
     const user = await this.getUser(id);
     if (!user) throw new Error('User not found');
-    
+
     const updatedUser = { ...user, ...data };
     this.users.set(id, updatedUser);
-    
+
     return updatedUser;
   }
 
@@ -191,13 +191,13 @@ export class MemStorage implements IStorage {
   async createGig(gigData: InsertGig & { userId: number }): Promise<Gig> {
     const id = this.gigIdCounter++;
     const createdAt = new Date();
-    
+
     const gig: Gig = {
       id,
       ...gigData,
       createdAt
     };
-    
+
     this.gigs.set(id, gig);
     return gig;
   }
@@ -205,10 +205,10 @@ export class MemStorage implements IStorage {
   async updateGig(id: number, data: Partial<InsertGig>): Promise<Gig> {
     const gig = await this.getGigById(id);
     if (!gig) throw new Error('Gig not found');
-    
+
     const updatedGig = { ...gig, ...data };
     this.gigs.set(id, updatedGig);
-    
+
     return updatedGig;
   }
 
@@ -218,7 +218,7 @@ export class MemStorage implements IStorage {
     for (const expense of expensesToDelete) {
       await this.deleteExpense(expense.id);
     }
-    
+
     this.gigs.delete(id);
   }
 
@@ -239,7 +239,7 @@ export class MemStorage implements IStorage {
     const pendingPaymentGigs = userGigs.filter(
       gig => gig.paymentStatus !== 'fully_paid' && gig.amount != null
     );
-    
+
     return pendingPaymentGigs.reduce((total, gig) => {
       return total + Number(gig.amount || 0);
     }, 0);
@@ -265,13 +265,13 @@ export class MemStorage implements IStorage {
   async createExpense(expenseData: InsertExpense & { userId: number }): Promise<Expense> {
     const id = this.expenseIdCounter++;
     const createdAt = new Date();
-    
+
     const expense: Expense = {
       id,
       ...expenseData,
       createdAt
     };
-    
+
     this.expenses.set(id, expense);
     return expense;
   }
@@ -279,10 +279,10 @@ export class MemStorage implements IStorage {
   async updateExpense(id: number, data: Partial<InsertExpense>): Promise<Expense> {
     const expense = await this.getExpenseById(id);
     if (!expense) throw new Error('Expense not found');
-    
+
     const updatedExpense = { ...expense, ...data };
     this.expenses.set(id, updatedExpense);
-    
+
     return updatedExpense;
   }
 
@@ -301,13 +301,13 @@ export class MemStorage implements IStorage {
   async createActivity(activityData: InsertActivity & { userId: number }): Promise<Activity> {
     const id = this.activityIdCounter++;
     const createdAt = new Date();
-    
+
     const activity: Activity = {
       id,
       ...activityData,
       createdAt
     };
-    
+
     this.activities.set(id, activity);
     return activity;
   }
@@ -410,7 +410,7 @@ export class MemStorage implements IStorage {
     const completedGigs = userGigs.filter(
       gig => gig.status === 'confirmed' && gig.amount != null
     );
-    
+
     return completedGigs.reduce((total, gig) => {
       return total + Number(gig.amount || 0);
     }, 0);
@@ -509,7 +509,7 @@ export class DatabaseStorage implements IStorage {
     const userGigs = await db.select()
       .from(gigs)
       .where(eq(gigs.userId, userId));
-    
+
     const now = new Date();
     return userGigs.filter(gig => new Date(gig.date) > now).length;
   }
@@ -518,7 +518,7 @@ export class DatabaseStorage implements IStorage {
     const userGigs = await db.select()
       .from(gigs)
       .where(eq(gigs.userId, userId));
-    
+
     const now = new Date();
     return userGigs.filter(gig => new Date(gig.date) <= now).length;
   }
@@ -530,7 +530,7 @@ export class DatabaseStorage implements IStorage {
         eq(gigs.userId, userId),
         eq(gigs.paymentStatus, 'not_paid')
       ));
-    
+
     return pendingGigs.reduce((total, gig) => {
       return total + Number(gig.amount || 0);
     }, 0);
@@ -606,7 +606,7 @@ export class DatabaseStorage implements IStorage {
   async createInvoice(invoiceData: InsertInvoice & { userId: number }): Promise<Invoice> {
     // Generate invoice number if not provided
     const invoiceNumber = await this.generateInvoiceNumber(invoiceData.userId);
-    
+
     // Calculate total amount
     const amount = Number(invoiceData.amount || 0);
     const taxAmount = Number(invoiceData.taxAmount || 0);
@@ -619,7 +619,7 @@ export class DatabaseStorage implements IStorage {
       taxAmount: taxAmount.toString(),
       totalAmount: totalAmount.toString(),
     }).returning();
-    
+
     return invoice;
   }
 
@@ -628,7 +628,7 @@ export class DatabaseStorage implements IStorage {
       .set({ ...data, updatedAt: new Date() })
       .where(eq(invoices.id, id))
       .returning();
-    
+
     return invoice;
   }
 
@@ -651,7 +651,7 @@ export class DatabaseStorage implements IStorage {
         eq(gigs.userId, userId),
         eq(gigs.status, 'confirmed')
       ));
-    
+
     return confirmedGigs.reduce((total, gig) => {
       return total + Number(gig.amount || 0);
     }, 0);
