@@ -342,15 +342,6 @@ export function WelcomeCard() {
               <Button 
                 variant="outline" 
                 size="sm"
-                onClick={() => setLocation('/gigs')}
-                className="text-xs"
-              >
-                <Calendar className="mr-1 h-3 w-3" />
-                Add Gig
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm"
                 onClick={() => setLocation('/expenses')}
                 className="text-xs"
               >
