@@ -170,7 +170,7 @@ export function Pricing({
                     className="tabular-nums mt-[-8px] mb-[-8px]"
                   />
                 </span>
-                {plan.period !== "Next 3 months" && plan.price !== "0" && (
+                {plan.period !== "Next 3 months" && plan.price !== "0" && isMonthly && (
                   <span className="text-sm font-semibold leading-6 tracking-wide text-muted-foreground">
                     / {plan.period}
                   </span>
