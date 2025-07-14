@@ -13,7 +13,7 @@ import {
 } from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
-import { eq, and, desc, asc, sql, isNotNull } from "drizzle-orm";
+import { eq, and, desc, asc, sql } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import createMemoryStore from "memorystore";
@@ -695,7 +695,7 @@ export class DatabaseStorage implements IStorage {
     .from(gigs)
     .where(and(
       eq(gigs.userId, userId),
-      isNotNull(gigs.rate)
+      sql`${gigs.rate} IS NOT NULL`
     ));
 
     return result[0]?.total || 0;
@@ -713,7 +713,7 @@ export class DatabaseStorage implements IStorage {
     .where(and(
       eq(gigs.userId, userId),
       eq(gigs.status, 'confirmed'),
-      isNotNull(gigs.rate),
+      sql`${gigs.rate} IS NOT NULL`,
       sql`${gigs.date} >= CURRENT_DATE`
     ));
 
