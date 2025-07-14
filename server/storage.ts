@@ -13,7 +13,7 @@ import {
 } from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, asc, sql, isNotNull } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import createMemoryStore from "memorystore";
@@ -655,6 +655,69 @@ export class DatabaseStorage implements IStorage {
     return confirmedGigs.reduce((total, gig) => {
       return total + Number(gig.amount || 0);
     }, 0);
+  }
+  
+  // Dashboard-specific methods
+  async getGigCount(userId: number): Promise<number> {
+    const result = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(gigs)
+      .where(eq(gigs.userId, userId));
+
+    return result[0]?.count || 0;
+  }
+
+  async getPendingGigCount(userId: number): Promise<number> {
+    const result = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(gigs)
+      .where(and(
+        eq(gigs.userId, userId),
+        eq(gigs.status, 'confirmed'),
+        sql`${gigs.date} >= CURRENT_DATE`
+      ));
+
+    return result[0]?.count || 0;
+  }
+
+  async getTotalExpensesByUserId(userId: number): Promise<number> {
+    const result = await db.select({ 
+      total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)` 
+    })
+    .from(expenses)
+    .where(eq(expenses.userId, userId));
+
+    return result[0]?.total || 0;
+  }
+
+  async getTotalIncome(userId: number): Promise<number> {
+    const result = await db.select({ 
+      total: sql<number>`COALESCE(SUM(${gigs.rate}), 0)` 
+    })
+    .from(gigs)
+    .where(and(
+      eq(gigs.userId, userId),
+      isNotNull(gigs.rate)
+    ));
+
+    return result[0]?.total || 0;
+  }
+
+  async getTotalExpenses(userId: number): Promise<number> {
+    return this.getTotalExpensesByUserId(userId);
+  }
+
+  async getPendingPayments(userId: number): Promise<number> {
+    const result = await db.select({ 
+      total: sql<number>`COALESCE(SUM(${gigs.rate}), 0)` 
+    })
+    .from(gigs)
+    .where(and(
+      eq(gigs.userId, userId),
+      eq(gigs.status, 'confirmed'),
+      isNotNull(gigs.rate),
+      sql`${gigs.date} >= CURRENT_DATE`
+    ));
+
+    return result[0]?.total || 0;
   }
 }
 

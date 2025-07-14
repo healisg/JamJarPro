@@ -847,16 +847,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const userId = req.user.id;
     const gigCount = await storage.getGigCount(userId);
-    const pendingGigs = await storage.getPendingGigCount(userId);
-    const totalIncome = await storage.getTotalIncome(userId);
-    const totalExpenses = await storage.getTotalExpenses(userId);
+    const upcomingGigsCount = await storage.getPendingGigCount(userId);
+    const monthlyIncome = await storage.getTotalIncome(userId);
+    const monthlyExpenses = await storage.getTotalExpenses(userId);
     const pendingPayments = await storage.getPendingPayments(userId);
 
     res.json({
       gigCount,
-      pendingGigs,
-      totalIncome,
-      totalExpenses,
+      upcomingGigsCount,
+      monthlyIncome,
+      monthlyExpenses,
       pendingPayments
     });
   });
@@ -865,25 +865,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const userId = req.user.id;
-    const period = req.query.period as string || "month";
+    const period = req.query.period as string || "quarter";
 
     // Get basic financial data
     const totalIncome = await storage.getTotalIncome(userId);
     const totalExpenses = await storage.getTotalExpenses(userId);
     const netIncome = totalIncome - totalExpenses;
 
-    // For now, return simple monthly data - you can enhance this later
-    const monthlyData = [
-      { name: "Income", value: totalIncome },
-      { name: "Expenses", value: totalExpenses },
-      { name: "Net", value: netIncome }
-    ];
+    // Create sample time series data based on period
+    const labels = period === "month" ? 
+      ["Week 1", "Week 2", "Week 3", "Week 4"] :
+      period === "quarter" ?
+      ["Month 1", "Month 2", "Month 3"] :
+      ["Q1", "Q2", "Q3", "Q4"];
+
+    // For now, distribute the data evenly across the period
+    const income = labels.map(() => totalIncome / labels.length);
+    const expenses = labels.map(() => totalExpenses / labels.length);
+    const profit = labels.map((_, i) => income[i] - expenses[i]);
 
     res.json({
+      labels,
+      income,
+      expenses,
+      profit,
       totalIncome,
       totalExpenses,
       netIncome,
-      monthlyData,
       period
     });
   });
