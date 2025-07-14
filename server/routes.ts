@@ -841,6 +841,74 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  // Dashboard-specific endpoints
+  app.get("/api/dashboard/stats", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const userId = req.user.id;
+    const gigCount = await storage.getGigCount(userId);
+    const pendingGigs = await storage.getPendingGigCount(userId);
+    const totalIncome = await storage.getTotalIncome(userId);
+    const totalExpenses = await storage.getTotalExpenses(userId);
+    const pendingPayments = await storage.getPendingPayments(userId);
+
+    res.json({
+      gigCount,
+      pendingGigs,
+      totalIncome,
+      totalExpenses,
+      pendingPayments
+    });
+  });
+
+  app.get("/api/dashboard/financial", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const userId = req.user.id;
+    const period = req.query.period as string || "month";
+
+    // Get basic financial data
+    const totalIncome = await storage.getTotalIncome(userId);
+    const totalExpenses = await storage.getTotalExpenses(userId);
+    const netIncome = totalIncome - totalExpenses;
+
+    // For now, return simple monthly data - you can enhance this later
+    const monthlyData = [
+      { name: "Income", value: totalIncome },
+      { name: "Expenses", value: totalExpenses },
+      { name: "Net", value: netIncome }
+    ];
+
+    res.json({
+      totalIncome,
+      totalExpenses,
+      netIncome,
+      monthlyData,
+      period
+    });
+  });
+
+  app.get("/api/dashboard/expense-categories", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const userId = req.user.id;
+    const expenses = await storage.getExpensesByUserId(userId);
+
+    // Group expenses by category
+    const categoryMap = new Map();
+    expenses.forEach(expense => {
+      const category = expense.category || "Other";
+      const current = categoryMap.get(category) || { name: category, value: 0, count: 0 };
+      current.value += Number(expense.amount || 0);
+      current.count += 1;
+      categoryMap.set(category, current);
+    });
+
+    const categories = Array.from(categoryMap.values());
+
+    res.json(categories);
+  });
+
   // Stripe Subscription Integration
   if (stripe) {
     app.post('/api/create-subscription', async (req, res) => {
