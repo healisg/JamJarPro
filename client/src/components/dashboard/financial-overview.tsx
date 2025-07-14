@@ -21,11 +21,33 @@ export function FinancialOverview() {
   // Fetch actual gig data
   const { data: gigs, isLoading: isGigsLoading } = useQuery<Gig[]>({
     queryKey: ['/api/gigs'],
+    queryFn: async () => {
+      const res = await fetch("/api/gigs", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
   
   // Fetch actual expense data
   const { data: expenses, isLoading: isExpensesLoading } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
+    queryFn: async () => {
+      const res = await fetch("/api/expenses", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
   
   // Process the data to create monthly summaries

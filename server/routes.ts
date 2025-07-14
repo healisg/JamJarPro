@@ -846,46 +846,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const userId = req.user.id;
-    const gigCount = await storage.getGigCount(userId);
-    const pendingGigs = await storage.getPendingGigCount(userId);
-    const totalIncome = await storage.getTotalIncome(userId);
-    const totalExpenses = await storage.getTotalExpenses(userId);
-    const pendingPayments = await storage.getPendingPayments(userId);
 
-    res.json({
-      gigCount,
-      pendingGigs,
-      totalIncome,
-      totalExpenses,
-      pendingPayments
-    });
+    try {
+      // Get current date for monthly calculations
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+
+      // Get all gigs and expenses for the user
+      const allGigs = await storage.getGigsByUserId(userId);
+      const allExpenses = await storage.getExpensesByUserId(userId);
+
+      // Calculate monthly income and expenses
+      const monthlyIncome = allGigs
+        .filter(gig => {
+          const gigDate = new Date(gig.date);
+          return gigDate.getMonth() === currentMonth && 
+                 gigDate.getFullYear() === currentYear &&
+                 gig.status === 'completed';
+        })
+        .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+
+      const monthlyExpenses = allExpenses
+        .filter(expense => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate.getMonth() === currentMonth && 
+                 expenseDate.getFullYear() === currentYear;
+        })
+        .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+      // Calculate upcoming gigs (future gigs)
+      const upcomingGigs = allGigs.filter(gig => {
+        const gigDate = new Date(gig.date);
+        return gigDate >= now;
+      });      // Calculate pending payments (confirmed gigs with no payment status)
+      const pendingPayments = allGigs
+        .filter(gig => 
+          gig.status === 'confirmed' && 
+          (!gig.paymentStatus || gig.paymentStatus === 'pending')
+        )
+        .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+
+      res.json({
+        monthlyIncome,
+        monthlyExpenses,
+        upcomingGigsCount: upcomingGigs.length,
+        pendingPayments,
+        totalIncome: allGigs.reduce((sum, gig) => sum + Number(gig.payment || 0), 0),
+        totalExpenses: allExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0)
+      });
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
+      res.status(500).json({ error: 'Failed to fetch dashboard stats' });
+    }
   });
 
   app.get("/api/dashboard/financial", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const userId = req.user.id;
-    const period = req.query.period as string || "month";
+    const period = req.query.period as string || "quarter";
 
-    // Get basic financial data
-    const totalIncome = await storage.getTotalIncome(userId);
-    const totalExpenses = await storage.getTotalExpenses(userId);
-    const netIncome = totalIncome - totalExpenses;
+    try {
+      // Get all gigs and expenses for the user
+      const allGigs = await storage.getGigsByUserId(userId);
+      const allExpenses = await storage.getExpensesByUserId(userId);
 
-    // For now, return simple monthly data - you can enhance this later
-    const monthlyData = [
-      { name: "Income", value: totalIncome },
-      { name: "Expenses", value: totalExpenses },
-      { name: "Net", value: netIncome }
-    ];
+      // Calculate periods based on request
+      const now = new Date();
+      let periods = [];
 
-    res.json({
-      totalIncome,
-      totalExpenses,
-      netIncome,
-      monthlyData,
-      period
-    });
+      if (period === "month") {
+        // Last 6 months
+        for (let i = 5; i >= 0; i--) {
+          const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          periods.push({
+            name: date.toLocaleDateString('en-US', { month: 'short' }),
+            month: date.getMonth(),
+            year: date.getFullYear()
+          });
+        }
+      } else if (period === "quarter") {
+        // Last 4 quarters
+        for (let i = 3; i >= 0; i--) {
+          const quarterStart = new Date(now.getFullYear(), now.getMonth() - (i * 3), 1);
+          periods.push({
+            name: `Q${Math.floor(quarterStart.getMonth() / 3) + 1}`,
+            month: quarterStart.getMonth(),
+            year: quarterStart.getFullYear()
+          });
+        }
+      } else {
+        // Last 3 years
+        for (let i = 2; i >= 0; i--) {
+          const year = now.getFullYear() - i;
+          periods.push({
+            name: year.toString(),
+            month: 0,
+            year: year
+          });
+        }
+      }
+
+      // Calculate data for each period
+      const labels = periods.map(p => p.name);
+      const income = periods.map(p => {
+        return allGigs
+          .filter(gig => {
+            const gigDate = new Date(gig.date);
+            if (period === "year") {
+              return gigDate.getFullYear() === p.year;
+            } else if (period === "quarter") {
+              const quarterStart = Math.floor(p.month / 3) * 3;
+              return gigDate.getFullYear() === p.year && 
+                     gigDate.getMonth() >= quarterStart && 
+                     gigDate.getMonth() < quarterStart + 3;
+            } else {
+              return gigDate.getFullYear() === p.year && 
+                     gigDate.getMonth() === p.month;
+            }
+          })
+          .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+      });
+
+      const expenses = periods.map(p => {
+        return allExpenses
+          .filter(expense => {
+            const expenseDate = new Date(expense.date);
+            if (period === "year") {
+              return expenseDate.getFullYear() === p.year;
+            } else if (period === "quarter") {
+              const quarterStart = Math.floor(p.month / 3) * 3;
+              return expenseDate.getFullYear() === p.year && 
+                     expenseDate.getMonth() >= quarterStart && 
+                     expenseDate.getMonth() < quarterStart + 3;
+            } else {
+              return expenseDate.getFullYear() === p.year && 
+                     expenseDate.getMonth() === p.month;
+            }
+          })
+          .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+      });
+
+      const profit = income.map((inc, idx) => inc - expenses[idx]);
+
+      res.json({
+        labels,
+        income,
+        expenses,
+        profit,
+        period
+      });
+    } catch (error) {
+      console.error('Error fetching financial data:', error);
+      res.status(500).json({ error: 'Failed to fetch financial data' });
+    }
   });
 
   app.get("/api/dashboard/expense-categories", async (req, res) => {

@@ -13,6 +13,17 @@ import {
 export function StatsOverview() {
   const { data: stats, isLoading } = useQuery({
     queryKey: ["/api/stats"],
+    queryFn: async () => {
+      const res = await fetch("/api/stats", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
 
   if (isLoading) {

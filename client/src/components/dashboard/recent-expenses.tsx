@@ -55,6 +55,17 @@ const categoryTextColors = {
 export function RecentExpenses() {
   const { data: expenses, isLoading } = useQuery<Expense[]>({
     queryKey: ["/api/expenses"],
+    queryFn: async () => {
+      const res = await fetch("/api/expenses", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
   
   // Sort and get recent expenses
