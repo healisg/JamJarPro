@@ -11,6 +11,17 @@ import { MapPin, Calendar, Clock } from "lucide-react";
 export function UpcomingGigs() {
   const { data: gigs, isLoading } = useQuery<Gig[]>({ 
     queryKey: ["/api/gigs"],
+    queryFn: async () => {
+      const res = await fetch("/api/gigs", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
   });
   
   // Filter and sort upcoming gigs

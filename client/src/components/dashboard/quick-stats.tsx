@@ -20,6 +20,17 @@ type ColorKey = 'emerald' | 'violet' | 'amber' | 'blue';
 export function QuickStats() {
   const { data: stats = {} as StatsData } = useQuery<StatsData>({
     queryKey: ["/api/stats"],
+    queryFn: async () => {
+      const res = await fetch("/api/stats", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
     refetchOnWindowFocus: false,
   });
 
