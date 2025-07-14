@@ -690,12 +690,12 @@ export class DatabaseStorage implements IStorage {
 
   async getTotalIncome(userId: number): Promise<number> {
     const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.rate}), 0)` 
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
     })
     .from(gigs)
     .where(and(
       eq(gigs.userId, userId),
-      sql`${gigs.rate} IS NOT NULL`
+      sql`${gigs.amount} IS NOT NULL`
     ));
 
     return result[0]?.total || 0;
@@ -707,13 +707,13 @@ export class DatabaseStorage implements IStorage {
 
   async getPendingPayments(userId: number): Promise<number> {
     const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.rate}), 0)` 
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
     })
     .from(gigs)
     .where(and(
       eq(gigs.userId, userId),
       eq(gigs.status, 'confirmed'),
-      sql`${gigs.rate} IS NOT NULL`,
+      sql`${gigs.amount} IS NOT NULL`,
       sql`${gigs.date} >= CURRENT_DATE`
     ));
 
