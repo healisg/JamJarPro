@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -17,6 +18,8 @@ import {
   X,
   LogOut,
   BarChart,
+  PiggyBank,
+  CreditCard,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -38,7 +41,7 @@ export default function Sidebar({ className }: SidebarProps) {
     logoutMutation.mutate();
   };
 
-  // Navigation items
+  // Navigation items - matching the first screenshot
   const navItems = [
     {
       title: "Dashboard",
@@ -56,11 +59,6 @@ export default function Sidebar({ className }: SidebarProps) {
       icon: <DollarSign className="h-5 w-5" />,
     },
     {
-      title: "Invoices",
-      href: "/invoices",
-      icon: <FileText className="h-5 w-5" />,
-    },
-    {
       title: "Income",
       href: "/income",
       icon: <DollarSign className="h-5 w-5" />,
@@ -68,7 +66,7 @@ export default function Sidebar({ className }: SidebarProps) {
     {
       title: "Budget",
       href: "/budget",
-      icon: <BarChart className="h-5 w-5" />,
+      icon: <PiggyBank className="h-5 w-5" />,
     },
     {
       title: "Reports",
@@ -86,9 +84,9 @@ export default function Sidebar({ className }: SidebarProps) {
       icon: <FileText className="h-5 w-5" />,
     },
     {
-      title: "Settings",
-      href: "/settings",
-      icon: <Settings className="h-5 w-5" />,
+      title: "Pricing",
+      href: "/pricing",
+      icon: <CreditCard className="h-5 w-5" />,
     },
   ];
 
@@ -104,10 +102,19 @@ export default function Sidebar({ className }: SidebarProps) {
         </Button>
       </div>
 
+      {/* Mobile overlay with blur effect */}
+      <div 
+        className={cn(
+          "fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity lg:hidden",
+          isMobileOpen ? "opacity-100" : "opacity-0 pointer-events-none"
+        )}
+        onClick={() => setIsMobileOpen(false)}
+      />
+
       {/* Sidebar */}
       <aside
         className={cn(
-          "bg-white dark:bg-sidebar-background border-r border-border w-64 fixed h-full z-40 transition-all duration-300 flex flex-col",
+          "bg-white dark:bg-sidebar-background border-r border-border w-64 fixed h-full z-50 transition-all duration-300 flex flex-col",
           isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           className
         )}
@@ -127,7 +134,7 @@ export default function Sidebar({ className }: SidebarProps) {
         <div className="p-6 border-b border-border">
           <div className="flex items-center">
             <Logo width={32} height={32} />
-            <span className="ml-3 text-xl font-semibold text-foreground">JamJar</span>
+            <span className="ml-3 text-xl font-semibold text-foreground">JamJar Pro</span>
           </div>
         </div>
 
@@ -155,18 +162,20 @@ export default function Sidebar({ className }: SidebarProps) {
         {/* Subscription status */}
         <div className="mt-auto p-6 border-t border-border">
           <div className="bg-primary/10 dark:bg-primary/20 rounded-lg p-4">
-            <p className="text-sm font-medium text-primary">
-              {user?.subscriptionStatus === "active"
-                ? "Premium Plan"
-                : "Free Trial"}
-            </p>
-            {user?.subscriptionStatus === "free_trial" && user?.trialEndsAt && (
-              <p className="text-xs text-muted-foreground mt-1">
-                {new Date(user.trialEndsAt) > new Date()
-                  ? `Expires ${formatTimeAgo(user.trialEndsAt)}`
-                  : "Trial expired"}
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-sm font-medium text-primary">
+                {user?.subscriptionStatus === "active"
+                  ? "Premium Plan"
+                  : "Free Trial"}
               </p>
-            )}
+              {user?.subscriptionStatus === "free_trial" && user?.trialEndsAt && (
+                <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">
+                  {new Date(user.trialEndsAt) > new Date()
+                    ? `${Math.ceil((new Date(user.trialEndsAt).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))} days left`
+                    : "Trial expired"}
+                </span>
+              )}
+            </div>
             <Button
               className="mt-3 w-full"
               size="sm"
@@ -175,7 +184,7 @@ export default function Sidebar({ className }: SidebarProps) {
             >
               {user?.subscriptionStatus === "active"
                 ? "Manage Subscription"
-                : "Upgrade Plan"}
+                : "Upgrade Now"}
             </Button>
           </div>
         </div>

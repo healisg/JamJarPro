@@ -13,7 +13,10 @@ import {
   Settings,
   PieChart,
   PiggyBank,
-  CreditCard
+  CreditCard,
+  Calendar,
+  BarChart,
+  LogOut
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,16 +28,69 @@ interface SidebarProps {
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const [location, navigate] = useLocation();
-  const { user } = useAuth();
+  const { user, logoutMutation } = useAuth();
 
   const isSubscriptionTrial = user?.subscriptionStatus === 'free_trial';
   const trialDaysRemaining = user?.subscriptionEndDate 
     ? Math.max(0, Math.floor((new Date(user.subscriptionEndDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))
     : 30;
 
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
+
+  // Navigation items - matching the dashboard sidebar
+  const navItems = [
+    {
+      title: "Dashboard",
+      href: "/",
+      icon: <LayoutDashboard className="h-5 w-5" />,
+    },
+    {
+      title: "Gigs",
+      href: "/gigs",
+      icon: <Calendar className="h-5 w-5" />,
+    },
+    {
+      title: "Expenses",
+      href: "/expenses",
+      icon: <DollarSign className="h-5 w-5" />,
+    },
+    {
+      title: "Income",
+      href: "/income",
+      icon: <DollarSign className="h-5 w-5" />,
+    },
+    {
+      title: "Budget",
+      href: "/budget",
+      icon: <PiggyBank className="h-5 w-5" />,
+    },
+    {
+      title: "Reports",
+      href: "/reports",
+      icon: <BarChart className="h-5 w-5" />,
+    },
+    {
+      title: "Calendar",
+      href: "/calendar",
+      icon: <CalendarDays className="h-5 w-5" />,
+    },
+    {
+      title: "Documents",
+      href: "/documents",
+      icon: <FileText className="h-5 w-5" />,
+    },
+    {
+      title: "Pricing",
+      href: "/pricing",
+      icon: <CreditCard className="h-5 w-5" />,
+    },
+  ];
+
   return (
     <>
-      {/* Mobile overlay */}
+      {/* Mobile overlay with blur effect */}
       <div 
         className={cn(
           "fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity lg:hidden",
@@ -42,13 +98,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         )}
         onClick={onClose}
       />
-      {/* Sidebar - Updated to match Wise clean UI */}
+
+      {/* Sidebar */}
       <aside className={cn(
         "bg-white text-gray-800 flex flex-col w-[280px] h-full fixed z-50 transition-all duration-300 border-r border-gray-100",
         open ? "left-0" : "-left-[280px] lg:left-0"
       )}>
-        {/* Logo and close button - Simplified Wise-style */}
-        <div className="p-5 flex justify-between items-center">
+        {/* Logo and close button */}
+        <div className="p-5 flex justify-between items-center border-b border-gray-100">
           <Link href="/" className="flex items-center">
             <span className="text-xl font-bold text-primary">JamJar Pro</span>
           </Link>
@@ -60,159 +117,64 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        {/* Navigation - Simplified Wise-style menu */}
-        <nav className="py-6 flex-1 overflow-y-auto">
-          <ul className="space-y-4">
-            <li>
-              <Link 
-                href="/" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <LayoutDashboard className="h-5 w-5 mr-3" />
-                <span>Dashboard</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/gigs" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/gigs" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <CalendarDays className="h-5 w-5 mr-3" />
-                <span>Gigs</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/expenses" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/expenses" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <DollarSign className="h-5 w-5 mr-3" />
-                <span>Expenses</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/budget" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/budget" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <PiggyBank className="h-5 w-5 mr-3" />
-                <span>Budget</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/calendar" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/calendar" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <CalendarDays className="h-5 w-5 mr-3" />
-                <span>Calendar</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/documents" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/documents" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <FileText className="h-5 w-5 mr-3" />
-                <span>Documents</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/reports" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/reports" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <PieChart className="h-5 w-5 mr-3" />
-                <span>Reports</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/pricing" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/pricing" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <CreditCard className="h-5 w-5 mr-3" />
-                <span>Pricing</span>
-              </Link>
-            </li>
-
-            <li>
-              <Link 
-                href="/settings" 
-                className={cn(
-                  "flex items-center px-4 py-2 text-gray-700 hover:text-primary rounded-lg transition-colors",
-                  location === "/settings" && "text-primary font-medium bg-primary/5"
-                )}
-                onClick={onClose}
-              >
-                <Settings className="h-5 w-5 mr-3" />
-                <span>Settings</span>
-              </Link>
-            </li>
+        {/* Navigation */}
+        <nav className="py-4 flex-1 overflow-y-auto">
+          <ul className="space-y-1">
+            {navItems.map((item, index) => (
+              <li key={index} className="px-4">
+                <Link 
+                  href={item.href} 
+                  className={cn(
+                    "flex items-center px-3 py-3 text-gray-700 hover:text-primary rounded-lg transition-colors font-medium",
+                    location === item.href && "text-primary font-medium bg-primary/10"
+                  )}
+                  onClick={onClose}
+                >
+                  <span className="flex-shrink-0 mr-3">{item.icon}</span>
+                  <span className="text-sm">{item.title}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
 
-        {/* Subscription Status - Simplified */}
+        {/* Subscription Status */}
         <div className="px-4 py-4 border-t border-gray-100 mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-medium text-gray-900">
-              {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
-            </p>
-            {isSubscriptionTrial && (
-              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                {trialDaysRemaining} days left
-              </Badge>
-            )}
+          <div className="bg-primary/10 rounded-lg p-4">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-sm font-medium text-primary">
+                {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
+              </p>
+              {isSubscriptionTrial && (
+                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                  {trialDaysRemaining} days left
+                </Badge>
+              )}
+            </div>
+            <Button 
+              variant={isSubscriptionTrial ? "default" : "outline"}
+              className="w-full text-sm" 
+              size="sm"
+              onClick={() => {
+                onClose();
+                navigate('/pricing');
+              }}
+            >
+              {isSubscriptionTrial ? 'Upgrade Now' : 'Manage Plan'}
+            </Button>
           </div>
-          <Button 
-            variant={isSubscriptionTrial ? "default" : "outline"}
-            className="w-full text-sm pt-[0px] pb-[0px] mt-[37px] mb-[37px]" 
-            size="sm"
-            onClick={() => {
-              onClose();
-              navigate('/subscription');
-            }}
+        </div>
+
+        {/* Logout button */}
+        <div className="px-4 pb-6 border-t border-gray-100">
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-muted-foreground hover:text-destructive mt-4"
+            onClick={handleLogout}
+            disabled={logoutMutation.isPending}
           >
-            {isSubscriptionTrial ? 'Upgrade Now' : 'Manage Plan'}
+            <LogOut className="h-5 w-5 mr-2" />
+            {logoutMutation.isPending ? "Logging out..." : "Logout"}
           </Button>
         </div>
       </aside>
