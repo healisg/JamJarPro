@@ -59,11 +59,6 @@ export default function Sidebar({ className }: SidebarProps) {
       icon: <DollarSign className="h-5 w-5" />,
     },
     {
-      title: "Invoices",
-      href: "/invoices",
-      icon: <FileText className="h-5 w-5" />,
-    },
-    {
       title: "Income",
       href: "/income",
       icon: <DollarSign className="h-5 w-5" />,
