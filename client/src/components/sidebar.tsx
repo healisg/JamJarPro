@@ -107,7 +107,7 @@ export default function Sidebar({ className }: SidebarProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "bg-white dark:bg-sidebar-background border-r border-border w-64 fixed h-full z-40 transition-all duration-300",
+          "bg-white dark:bg-sidebar-background border-r border-border w-64 fixed h-full z-40 transition-all duration-300 flex flex-col",
           isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           className
         )}
@@ -132,19 +132,20 @@ export default function Sidebar({ className }: SidebarProps) {
         </div>
 
         {/* Navigation */}
-        <nav className="py-4">
-          <ul>
+        <nav className="py-4 flex-1 overflow-y-auto">
+          <ul className="space-y-1">
             {navItems.map((item, index) => (
-              <li key={index} className="px-4 py-1">
+              <li key={index} className="px-4">
                 <Link href={item.href} 
                   className={cn(
-                    "flex items-center text-muted-foreground hover:text-primary font-medium px-2 py-2 rounded-md transition-colors duration-200",
+                    "flex items-center text-muted-foreground hover:text-primary font-medium px-3 py-3 rounded-md transition-colors duration-200 w-full",
                     location === item.href &&
                       "text-primary bg-primary/10 dark:bg-primary/20"
                   )}
+                  onClick={() => setIsMobileOpen(false)}
                 >
-                  {item.icon}
-                  <span className="ml-3">{item.title}</span>
+                  <span className="flex-shrink-0">{item.icon}</span>
+                  <span className="ml-3 text-sm">{item.title}</span>
                 </Link>
               </li>
             ))}
@@ -152,7 +153,7 @@ export default function Sidebar({ className }: SidebarProps) {
         </nav>
 
         {/* Subscription status */}
-        <div className="absolute bottom-20 w-full p-6 border-t border-border">
+        <div className="mt-auto p-6 border-t border-border">
           <div className="bg-primary/10 dark:bg-primary/20 rounded-lg p-4">
             <p className="text-sm font-medium text-primary">
               {user?.subscriptionStatus === "active"
@@ -180,7 +181,7 @@ export default function Sidebar({ className }: SidebarProps) {
         </div>
         
         {/* Logout button */}
-        <div className="absolute bottom-0 w-full p-6 border-t border-border">
+        <div className="p-6 border-t border-border">
           <Button
             variant="ghost"
             className="w-full justify-start text-muted-foreground hover:text-destructive"
