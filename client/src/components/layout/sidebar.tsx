@@ -91,6 +91,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       href: "/settings",
       icon: <Settings className="h-5 w-5" />,
     },
+    {
+      title: "Pricing",
+      href: "/pricing",
+      icon: <CreditCard className="h-5 w-5" />,
+    },
   ];
 
   return (
