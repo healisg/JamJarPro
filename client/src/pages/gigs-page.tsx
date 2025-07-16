@@ -35,8 +35,21 @@ export default function GigsPage() {
   const isMobile = useMediaQuery("(max-width: 768px)");
 
   // Fetch gigs
-  const { data: gigs, isLoading, isError } = useQuery<Gig[]>({
+  const { data: gigs, isLoading, isError, error } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
+    queryFn: async () => {
+      const res = await fetch("/api/gigs", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`Failed to load gigs: ${res.status}`);
+      }
+      
+      return res.json();
+    },
+    retry: 3,
+    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
   // Delete gig mutation
@@ -424,18 +437,17 @@ export default function GigsPage() {
           </div>
         )}
 
-        {/* Error State */}
-        {isError && (
-          <Alert variant="destructive" className="mb-6">
-            <AlertDescription>
-              There was an error loading your gigs. Please try again later.
-            </AlertDescription>
-          </Alert>
-        )}
-
         {/* Upcoming Gigs */}
         <TabsContent value="upcoming" className="space-y-4">
-          {!isLoading && upcomingGigs.length === 0 && (
+          {isError && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertDescription>
+                There was an error loading your gigs. Please try again later.
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {!isLoading && !isError && upcomingGigs.length === 0 && (
             <div className="text-center py-16 bg-gradient-to-b from-blue-50 to-white rounded-2xl">
               <div className="w-16 h-16 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center">
                 <Music className="h-8 w-8 text-blue-600" />
@@ -454,12 +466,20 @@ export default function GigsPage() {
             </div>
           )}
 
-          {!isLoading && upcomingGigs.map(renderMobileGigCard)}
+          {!isLoading && !isError && upcomingGigs.map(renderMobileGigCard)}
         </TabsContent>
 
         {/* Past Gigs */}
         <TabsContent value="past" className="space-y-4">
-          {!isLoading && pastGigs.length === 0 && (
+          {isError && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertDescription>
+                There was an error loading your gigs. Please try again later.
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {!isLoading && !isError && pastGigs.length === 0 && (
             <div className="text-center py-16 bg-gradient-to-b from-gray-50 to-white rounded-2xl">
               <div className="w-16 h-16 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
                 <Calendar className="h-8 w-8 text-gray-600" />
@@ -471,7 +491,7 @@ export default function GigsPage() {
             </div>
           )}
 
-          {!isLoading && pastGigs.map(renderMobileGigCard)}
+          {!isLoading && !isError && pastGigs.map(renderMobileGigCard)}
         </TabsContent>
       </Tabs>
 
