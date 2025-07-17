@@ -14,8 +14,7 @@ import {
   Car,
   Pizza,
   Upload,
-  Plus,
-  CalendarIcon
+  Plus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -39,8 +38,6 @@ import {
   Legend,
   Filler
 } from 'chart.js';
-import { MonthlyCalendar } from "@/components/dashboard/monthly-calendar";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
 
 ChartJS.register(
   CategoryScale,
@@ -176,8 +173,15 @@ export default function HomePage() {
     .slice(0, 3);
 
   return (
-    <DashboardLayout title="Dashboard">
-      <div className="min-h-screen bg-gradient-to-br from-[#18181c] via-[#111114] to-[#0e0e10] -m-8 p-8">
+    <div className="min-h-screen bg-gradient-to-br from-[#18181c] via-[#111114] to-[#0e0e10] font-['Inter'] text-white antialiased">
+      {/* Background texture */}
+      <div className="fixed inset-0 -z-10 bg-[url('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&q=80&w=3840')] bg-cover bg-center opacity-10"></div>
+
+      {/* Wrapper */}
+      <div className="flex flex-col items-center pt-6 pb-12 px-4 lg:px-0">
+        
+        {/* Shell */}
+        <div className="w-full max-w-7xl rounded-3xl border border-white/5 shadow-2xl overflow-hidden bg-[#0e0e10]">
           
           {/* Top bar */}
           <header className="flex items-center justify-between px-6 lg:px-10 py-6 border-b border-white/10 bg-gradient-to-r from-[#0e0e10] to-[#141417]">
@@ -345,32 +349,6 @@ export default function HomePage() {
               </motion.div>
             </section>
 
-            {/* Calendar Section */}
-            <section className="space-y-6">
-              <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-                  <CalendarIcon className="h-6 w-6 text-yellow-400" />
-                  Monthly Calendar
-                </h2>
-                <Link href="/calendar">
-                  <Button variant="outline" className="text-sm">
-                    View Full Calendar
-                  </Button>
-                </Link>
-              </div>
-
-              <motion.div 
-                className="bg-[#19191d] rounded-2xl border border-white/5 overflow-hidden"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.35 }}
-              >
-                <div className="calendar-dark-theme">
-                  <MonthlyCalendar />
-                </div>
-              </motion.div>
-            </section>
-
             {/* Tables */}
             <section className="grid lg:grid-cols-2 gap-6">
               {/* Upcoming gigs table */}
@@ -465,6 +443,7 @@ export default function HomePage() {
               </Button>
             </div>
           </main>
+        </div>
       </div>
 
       {/* Add Gig Modal */}
@@ -476,6 +455,6 @@ export default function HomePage() {
           <MobileGigForm onSubmit={handleMobileSubmit} />
         </DialogContent>
       </Dialog>
-    </DashboardLayout>
+    </div>
   );
 }
