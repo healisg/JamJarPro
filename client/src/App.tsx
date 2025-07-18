@@ -16,7 +16,6 @@ import ProfilePage from "@/pages/profile-page";
 import CalendarPage from "@/pages/calendar-page";
 import IncomePage from "@/pages/income-page";
 import BudgetPage from "@/pages/budget-page";
-import InvoicesPage from "@/pages/invoices-page";
 import DocumentsPage from "@/pages/documents-page";
 import PricingPage from "@/pages/pricing-page";
 import SubscriptionPage from "@/pages/subscription-page";
@@ -42,7 +41,6 @@ function Router() {
       <ProtectedRoute path="/calendar" component={CalendarPage} />
       <ProtectedRoute path="/income" component={IncomePage} />
       <ProtectedRoute path="/budget" component={BudgetPage} />
-      <ProtectedRoute path="/invoices" component={InvoicesPage} />
       <ProtectedRoute path="/documents" component={DocumentsPage} />
       <ProtectedRoute path="/pricing" component={PricingPage} />
       <ProtectedRoute path="/subscription" component={SubscriptionPage} />

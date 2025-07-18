@@ -44,6 +44,13 @@ export default function DocumentsPage() {
   const gigIdFromUrl = urlParams.get('gig');
   const tabFromUrl = urlParams.get('tab');
 
+  // Set active tab when coming from URL
+  useEffect(() => {
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
+
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ["/api/invoices"],
   });
@@ -138,24 +145,27 @@ export default function DocumentsPage() {
 
   // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
-    if (gigIdFromUrl && selectedGig && gigs) {
+    if (gigIdFromUrl && selectedGig && gigs && !isInvoiceDialogOpen) {
       setIsInvoiceDialogOpen(true);
-      form.reset({
-        gigId: selectedGig.id,
-        clientName: selectedGig.venueName || "",
-        clientEmail: "",
-        clientAddress: selectedGig.venueAddress || "",
-        clientPhone: "",
-        issueDate: format(new Date(), "yyyy-MM-dd"),
-        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-        amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
-        taxAmount: 0,
-        paymentTerms: "Net 30",
-        notes: `Invoice for performance: ${selectedGig.title}`,
-        status: "draft",
-      });
+      // Use setTimeout to ensure form is reset after dialog opens
+      setTimeout(() => {
+        form.reset({
+          gigId: selectedGig.id,
+          clientName: selectedGig.venueName || "",
+          clientEmail: "",
+          clientAddress: selectedGig.venueAddress || "",
+          clientPhone: "",
+          issueDate: format(new Date(), "yyyy-MM-dd"),
+          dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+          amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
+          taxAmount: 0,
+          paymentTerms: "Net 30",
+          notes: `Invoice for performance: ${selectedGig.title}`,
+          status: "draft",
+        });
+      }, 100);
     }
-  }, [gigIdFromUrl, selectedGig, gigs, form]);
+  }, [gigIdFromUrl, selectedGig, gigs, isInvoiceDialogOpen, form]);
 
   // Quick invoice templates for mobile
   const quickInvoiceTemplates = [
@@ -246,19 +256,22 @@ export default function DocumentsPage() {
 
   const resetForm = () => {
     setEditingInvoice(null);
-    form.reset({
-      clientName: "",
-      clientEmail: "",
-      clientAddress: "",
-      clientPhone: "",
-      issueDate: format(new Date(), "yyyy-MM-dd"),
-      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-      amount: 0,
-      taxAmount: 0,
-      paymentTerms: "Net 30",
-      notes: "",
-      status: "draft",
-    });
+    // Only reset if not pre-populating from a gig
+    if (!gigIdFromUrl) {
+      form.reset({
+        clientName: "",
+        clientEmail: "",
+        clientAddress: "",
+        clientPhone: "",
+        issueDate: format(new Date(), "yyyy-MM-dd"),
+        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+        amount: 0,
+        taxAmount: 0,
+        paymentTerms: "Net 30",
+        notes: "",
+        status: "draft",
+      });
+    }
   };
 
   // Function to generate professional PDF invoice
@@ -479,7 +492,12 @@ export default function DocumentsPage() {
 
   // Mobile Quick Add Sheet Component
   const QuickAddSheet = () => (
-    <Sheet open={isQuickAddOpen} onOpenChange={(open) => { setIsQuickAddOpen(open); if (!open) resetForm(); }}>
+    <Sheet open={isQuickAddOpen} onOpenChange={(open) => { 
+      setIsQuickAddOpen(open); 
+      if (!open && !gigIdFromUrl) {
+        resetForm();
+      }
+    }}>
       <SheetContent side="bottom" className="h-[90vh] overflow-y-auto">
         <SheetHeader className="pb-4">
           <SheetTitle>{editingInvoice ? "Edit Invoice" : "Create Invoice"}</SheetTitle>
@@ -637,7 +655,12 @@ export default function DocumentsPage() {
               <Button 
                 type="button" 
                 variant="outline" 
-                onClick={() => { setIsQuickAddOpen(false); resetForm(); }}
+                onClick={() => { 
+                  setIsQuickAddOpen(false); 
+                  if (!gigIdFromUrl) {
+                    resetForm();
+                  }
+                }}
                 className="flex-1"
               >
                 Cancel
@@ -1228,7 +1251,12 @@ export default function DocumentsPage() {
 
       {/* Desktop Invoice Creation Dialog */}
       {!isMobile && (
-        <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { setIsInvoiceDialogOpen(open); if (!open) resetForm(); }}>
+        <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { 
+          setIsInvoiceDialogOpen(open); 
+          if (!open && !gigIdFromUrl) {
+            resetForm();
+          }
+        }}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingInvoice ? "Edit Invoice" : "Create New Invoice"}</DialogTitle>
@@ -1459,7 +1487,12 @@ export default function DocumentsPage() {
                   <Button 
                     type="button" 
                     variant="outline" 
-                    onClick={() => { setIsInvoiceDialogOpen(false); resetForm(); }}
+                    onClick={() => { 
+                      setIsInvoiceDialogOpen(false); 
+                      if (!gigIdFromUrl) {
+                        resetForm();
+                      }
+                    }}
                   >
                     Cancel
                   </Button>

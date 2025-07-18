@@ -33,6 +33,7 @@ import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { MobileExpenseForm } from "@/components/expenses/mobile-expense-form";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 // Category colors for icons
 const categoryColors: Record<string, string> = {
@@ -102,6 +103,8 @@ export default function ExpensesPage() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterDate, setFilterDate] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
+  const [expenseToDelete, setExpenseToDelete] = useState<number | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   // Fetch expenses - with proper authentication handling
   const { data: expenses, isLoading, isError, error } = useQuery<Expense[]>({
@@ -144,10 +147,13 @@ export default function ExpensesPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       toast({
         title: "Expense deleted",
         description: "The expense has been deleted successfully.",
       });
+      setExpenseToDelete(null);
+      setIsDeleteDialogOpen(false);
     },
     onError: (error) => {
       toast({
@@ -352,8 +358,14 @@ export default function ExpensesPage() {
 
   // Handle expense deletion
   const handleDeleteExpense = (expenseId: number) => {
-    if (confirm("Are you sure you want to delete this expense?")) {
-      deleteExpenseMutation.mutate(expenseId);
+    setExpenseToDelete(expenseId);
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Confirm deletion in the dialog
+  const confirmExpenseDelete = () => {
+    if (expenseToDelete) {
+      deleteExpenseMutation.mutate(expenseToDelete);
     }
   };
 
@@ -735,6 +747,27 @@ export default function ExpensesPage() {
           receiptUrl: editingExpense.receipt || "",
         } : undefined}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this expense. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setExpenseToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmExpenseDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }
