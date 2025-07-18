@@ -128,24 +128,27 @@ export default function InvoicesPage() {
 
   // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
-    if (gigIdFromUrl && selectedGig && gigs) {
+    if (gigIdFromUrl && selectedGig && gigs && !isOpen) {
       setIsOpen(true);
-      form.reset({
-        gigId: selectedGig.id,
-        clientName: selectedGig.venueName || "",
-        clientEmail: "",
-        clientAddress: selectedGig.venueAddress || "",
-        clientPhone: "",
-        issueDate: format(new Date(), "yyyy-MM-dd"),
-        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-        amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
-        taxAmount: 0,
-        paymentTerms: "Net 30",
-        notes: `Invoice for performance: ${selectedGig.title}`,
-        status: "draft",
-      });
+      // Use setTimeout to ensure form is reset after dialog opens
+      setTimeout(() => {
+        form.reset({
+          gigId: selectedGig.id,
+          clientName: selectedGig.venueName || "",
+          clientEmail: "",
+          clientAddress: selectedGig.venueAddress || "",
+          clientPhone: "",
+          issueDate: format(new Date(), "yyyy-MM-dd"),
+          dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+          amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
+          taxAmount: 0,
+          paymentTerms: "Net 30",
+          notes: `Invoice for performance: ${selectedGig.title}`,
+          status: "draft",
+        });
+      }, 100);
     }
-  }, [gigIdFromUrl, selectedGig, gigs, form]);
+  }, [gigIdFromUrl, selectedGig, gigs, isOpen, form]);
 
   const onSubmit = (data: InvoiceFormData) => {
     if (editingInvoice) {
@@ -206,19 +209,22 @@ export default function InvoicesPage() {
 
   const resetForm = () => {
     setEditingInvoice(null);
-    form.reset({
-      clientName: "",
-      clientEmail: "",
-      clientAddress: "",
-      clientPhone: "",
-      issueDate: format(new Date(), "yyyy-MM-dd"),
-      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-      amount: 0,
-      taxAmount: 0,
-      paymentTerms: "Net 30",
-      notes: "",
-      status: "draft",
-    });
+    // Only reset if not pre-populating from a gig
+    if (!gigIdFromUrl) {
+      form.reset({
+        clientName: "",
+        clientEmail: "",
+        clientAddress: "",
+        clientPhone: "",
+        issueDate: format(new Date(), "yyyy-MM-dd"),
+        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+        amount: 0,
+        taxAmount: 0,
+        paymentTerms: "Net 30",
+        notes: "",
+        status: "draft",
+      });
+    }
   };
 
   const generatePDF = (invoice: Invoice) => {
@@ -315,7 +321,12 @@ export default function InvoicesPage() {
             Manage your invoices and billing
           </p>
         </div>
-        <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
+        <Dialog open={isOpen} onOpenChange={(open) => { 
+          setIsOpen(open); 
+          if (!open && !gigIdFromUrl) {
+            resetForm();
+          }
+        }}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
@@ -552,7 +563,12 @@ export default function InvoicesPage() {
                   <Button 
                     type="button" 
                     variant="outline" 
-                    onClick={() => { setIsOpen(false); resetForm(); }}
+                    onClick={() => { 
+                      setIsOpen(false); 
+                      if (!gigIdFromUrl) {
+                        resetForm();
+                      }
+                    }}
                   >
                     Cancel
                   </Button>
