@@ -52,10 +52,10 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     hasExactTimeConflict: boolean;
     hasSameDayConflict?: boolean;
   } | null>(null);
-  
+
   // Parse amount for editing
   const defaultAmount = gig?.amount ? Number(gig.amount).toString() : '';
-  
+
   // Default form values
   const defaultValues: GigFormValues = {
     title: gig?.title || "",
@@ -70,22 +70,22 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     paymentStatus: gig?.paymentStatus || "not_paid",
     notes: gig?.notes || "",
   };
-  
+
   // Initialize the form
   const form = useForm<GigFormValues>({
     resolver: zodResolver(gigFormSchema),
     defaultValues,
   });
-  
+
   // Check for time conflicts function
   const checkTimeConflicts = async (date: string, time: string) => {
     if (!date || !time) return;
-    
+
     setIsCheckingConflicts(true);
     try {
       // Create a date object from the form values
       const dateObj = new Date(date);
-      
+
       // Send the date and time to check for conflicts
       const response = await apiRequest("POST", "/api/gigs/check-conflicts", {
         date: dateObj.toISOString(),
@@ -93,10 +93,10 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         bufferHours: 2,
         gigId: gig?.id
       });
-      
+
       const result = await response.json();
       console.log("Conflict check result:", result);
-      
+
       // Update the conflicts state
       setTimeConflicts({
         hasConflict: result.hasConflict || false,
@@ -104,7 +104,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         hasExactTimeConflict: result.hasExactTimeConflict || false,
         hasSameDayConflict: result.hasSameDayConflict || false
       });
-      
+
       // If exact time conflict exists, show notification
       if (result.hasExactTimeConflict) {
         toast({
@@ -126,7 +126,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       setIsCheckingConflicts(false);
     }
   };
-  
+
   // Watch for date and time changes
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
@@ -135,11 +135,11 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         checkTimeConflicts(value.date as string, value.time as string);
       }
     });
-    
+
     // Clean up the subscription
     return () => subscription.unsubscribe();
   }, [form.watch]);
-  
+
   // Create gig mutation
   const createGigMutation = useMutation({
     mutationFn: async (data: GigFormValues) => {
@@ -152,18 +152,18 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         time: data.time || null,
         notes: data.notes || null,
       };
-      
+
       const res = await apiRequest("POST", "/api/gigs", gigData);
       return await res.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
-      
+
       // Store the created gig data and show centered dialog
       setCreatedGigData(data);
       setShowInvoiceDialog(true);
-      
+
       toast({
         title: "Gig created successfully!",
         description: "Your gig has been saved.",
@@ -180,12 +180,12 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       setIsSubmitting(false);
     }
   });
-  
+
   // Update gig mutation
   const updateGigMutation = useMutation({
     mutationFn: async (data: GigFormValues) => {
       if (!gig) throw new Error("No gig to update");
-      
+
       // The amount conversion is now handled by the schema
       const gigData = {
         ...data,
@@ -195,18 +195,18 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         time: data.time || null,
         notes: data.notes || null,
       };
-      
+
       const res = await apiRequest("PUT", `/api/gigs/${gig.id}`, gigData);
       return await res.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
-      
+
       // Store the gig data and show centered dialog
       setCreatedGigData({ ...data, id: gig?.id });
       setShowInvoiceDialog(true);
-      
+
       toast({
         title: "Gig updated successfully!",
         description: "Your gig has been saved.",
@@ -223,14 +223,14 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       setIsSubmitting(false);
     }
   });
-  
+
   // Form submission handler
   const onSubmit = async (values: GigFormValues) => {
     // Check for conflicts before submitting
     if (values.date && values.time) {
       // Perform one last conflict check
       await checkTimeConflicts(values.date, values.time);
-      
+
       // If there's an exact time conflict, block submission
       if (timeConflicts?.hasExactTimeConflict) {
         toast({
@@ -242,7 +242,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         return;
       }
     }
-    
+
     setIsSubmitting(true);
     if (gig) {
       updateGigMutation.mutate(values);
@@ -250,7 +250,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       createGigMutation.mutate(values);
     }
   };
-  
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -271,7 +271,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div>
             <FormField
               control={form.control}
@@ -287,7 +287,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div>
             <FormField
               control={form.control}
@@ -299,7 +299,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                     <Input type="time" {...field} />
                   </FormControl>
                   <FormMessage />
-                  
+
                   {/* Booking Conflict Warning */}
                   {timeConflicts?.hasExactTimeConflict && (
                     <Alert className="mt-2 border-2 border-red-600 bg-red-100 dark:bg-red-950/30 text-red-900 dark:text-red-200">
@@ -310,7 +310,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                           You already have a gig scheduled at this exact date and time.
                           Booking multiple gigs at the same time is not allowed.
                         </p>
-                        
+
                         {timeConflicts.conflictingGigs?.length > 0 && (
                           <div className="text-sm mt-3">
                             <div className="font-medium mb-1">Existing gig(s) at this time:</div>
@@ -323,14 +323,14 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                             </ul>
                           </div>
                         )}
-                        
+
                         <p className="text-sm mt-2 font-medium text-red-700">
                           Please select a different time to continue.
                         </p>
                       </AlertDescription>
                     </Alert>
                   )}
-                  
+
                   {/* Proximity Warning - Nearby Gigs */}
                   {timeConflicts?.hasConflict && !timeConflicts.hasExactTimeConflict && (
                     <Alert className="mt-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
@@ -341,7 +341,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                           Hey there! You may want to think about the journey time and sound check between gigs. 
                           You have {timeConflicts.conflictingGigs.length} other gig(s) within 2 hours of this time.
                         </p>
-                        
+
                         {timeConflicts.conflictingGigs?.length > 0 && (
                           <div className="text-xs mt-2">
                             <div className="font-medium mb-1">Nearby gigs (within 2 hours):</div>
@@ -361,7 +361,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div className="md:col-span-2">
             <FormField
               control={form.control}
@@ -377,7 +377,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div className="md:col-span-2">
             <FormField
               control={form.control}
@@ -393,7 +393,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div>
             <FormField
               control={form.control}
@@ -409,7 +409,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div>
             <FormField
               control={form.control}
@@ -425,7 +425,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           {/* Status Fields */}
           <div>
             <FormField
@@ -454,7 +454,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div>
             <FormField
               control={form.control}
@@ -482,7 +482,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           {/* Payment Details */}
           <div>
             <FormField
@@ -516,7 +516,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               )}
             />
           </div>
-          
+
           <div className="md:col-span-2">
             <FormField
               control={form.control}
@@ -538,7 +538,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
             />
           </div>
         </div>
-        
+
         <div className="flex justify-end space-x-3 mt-6">
           <Button
             type="button"
@@ -556,7 +556,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
           </Button>
         </div>
       </form>
-      
+
       {/* Centered Invoice Creation Dialog */}
       <Dialog open={showInvoiceDialog} onOpenChange={setShowInvoiceDialog}>
         <DialogContent className="sm:max-w-md">
