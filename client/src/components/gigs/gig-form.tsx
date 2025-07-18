@@ -571,8 +571,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               onClick={() => {
                 setShowInvoiceDialog(false);
                 if (createdGigData?.id) {
-                  // Navigate to invoices page with gig parameter for invoice creation
-                  window.location.href = `/invoices?gig=${createdGigData.id}`;
+                  // Navigate to documents page with gig parameter for invoice creation
+                  window.location.href = `/documents?gig=${createdGigData.id}&tab=created-invoices`;
                 }
               }}
               className="w-full"
