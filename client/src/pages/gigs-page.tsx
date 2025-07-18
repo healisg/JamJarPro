@@ -59,6 +59,7 @@ export default function GigsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       toast({
         title: "Gig deleted",
         description: "The gig has been deleted successfully.",
@@ -243,8 +244,7 @@ export default function GigsPage() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      setGigToDelete(gig.id);
-                      setIsDeleteDialogOpen(true);
+                      handleDeleteGig(gig.id);
                     }} 
                     className="text-destructive"
                   >

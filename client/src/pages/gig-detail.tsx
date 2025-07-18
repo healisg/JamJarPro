@@ -36,7 +36,7 @@ export default function GigDetailPage() {
     queryFn: getQueryFn({ on401: 'throw' }),
     enabled: !!gigId,
   });
-  
+
   // Delete gig mutation
   const deleteGigMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -45,6 +45,8 @@ export default function GigDetailPage() {
     onSuccess: () => {
       // Invalidate gigs query cache
       queryClient.invalidateQueries({ queryKey: ['/api/gigs'] });
+      // Invalidate stats query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
       // Show success toast
       toast({
         title: "Gig deleted",
@@ -74,7 +76,7 @@ export default function GigDetailPage() {
           </Button>
           <Skeleton className="h-8 w-48" />
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="md:col-span-2 space-y-6">
             <Card>
@@ -88,7 +90,7 @@ export default function GigDetailPage() {
               </CardContent>
             </Card>
           </div>
-          
+
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -128,7 +130,7 @@ export default function GigDetailPage() {
     gig.city,
     gig.country
   ].filter(Boolean).join(', ');
-  
+
   // Safely format the date without time to avoid Invalid time value errors
   const formattedDate = gig.date ? new Date(gig.date).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -165,7 +167,7 @@ export default function GigDetailPage() {
             <Edit2Icon className="h-4 w-4 mr-2" />
             Edit
           </Button>
-          
+
           <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
             <AlertDialogTrigger asChild>
               <Button variant="destructive" className="flex items-center">
@@ -197,7 +199,7 @@ export default function GigDetailPage() {
           </AlertDialog>
         </div>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 space-y-6">
           <Card>
@@ -213,7 +215,7 @@ export default function GigDetailPage() {
                     <p className="text-sm text-gray-500">{formattedAddress}</p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-start">
                   <CalendarIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
@@ -224,9 +226,9 @@ export default function GigDetailPage() {
                   </div>
                 </div>
               </div>
-              
+
               <Separator />
-              
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex items-start">
                   <DollarSignIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
@@ -241,7 +243,7 @@ export default function GigDetailPage() {
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="flex items-start">
                   <ClockIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
@@ -254,7 +256,7 @@ export default function GigDetailPage() {
                   </div>
                 </div>
               </div>
-              
+
               {gig.notes && (
                 <>
                   <Separator />
@@ -267,7 +269,7 @@ export default function GigDetailPage() {
             </CardContent>
           </Card>
         </div>
-        
+
         <div className="space-y-6">
           <Tabs defaultValue="invoice" className="w-full">
             <TabsList className="grid w-full grid-cols-1">
@@ -282,7 +284,7 @@ export default function GigDetailPage() {
           </Tabs>
         </div>
       </div>
-      
+
       {isEditGigOpen && (
         <GigForm
           open={isEditGigOpen}
@@ -302,6 +304,30 @@ export default function GigDetailPage() {
           }}
         />
       )}
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this gig. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (gigId) {
+                  deleteGigMutation.mutate(gigId);
+                }
+              }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Layout>
   );
 }
