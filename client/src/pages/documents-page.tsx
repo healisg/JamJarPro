@@ -145,11 +145,29 @@ export default function DocumentsPage() {
 
   // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
-    if (gigIdFromUrl && selectedGig && gigs && !isInvoiceDialogOpen) {
-      setIsInvoiceDialogOpen(true);
+    console.log('Invoice form useEffect triggered:', {
+      gigIdFromUrl,
+      selectedGig: selectedGig?.id,
+      gigsLoaded: !!gigs,
+      gigsLoading,
+      isInvoiceDialogOpen,
+      isQuickAddOpen,
+      isMobile
+    });
+    
+    // Only proceed if we have a gig ID, gigs are loaded, and dialog isn't already open
+    if (gigIdFromUrl && selectedGig && gigs && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
+      console.log('Opening invoice dialog with gig data:', selectedGig);
+      
+      if (isMobile) {
+        setIsQuickAddOpen(true);
+      } else {
+        setIsInvoiceDialogOpen(true);
+      }
+      
       // Use setTimeout to ensure form is reset after dialog opens
       setTimeout(() => {
-        form.reset({
+        const formData = {
           gigId: selectedGig.id,
           clientName: selectedGig.venueName || "",
           clientEmail: "",
@@ -162,10 +180,12 @@ export default function DocumentsPage() {
           paymentTerms: "Net 30",
           notes: `Invoice for performance: ${selectedGig.title}`,
           status: "draft",
-        });
-      }, 100);
+        };
+        console.log('Resetting form with data:', formData);
+        form.reset(formData);
+      }, 200);
     }
-  }, [gigIdFromUrl, selectedGig, gigs, isInvoiceDialogOpen, form]);
+  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading, isInvoiceDialogOpen, isQuickAddOpen, isMobile, form]);
 
   // Quick invoice templates for mobile
   const quickInvoiceTemplates = [
