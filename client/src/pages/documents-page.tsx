@@ -55,9 +55,28 @@ export default function DocumentsPage() {
     queryKey: ["/api/invoices"],
   });
 
-  const { data: gigs, isLoading: gigsLoading } = useQuery({
+  const { data: gigs, isLoading: gigsLoading, error: gigsError, refetch: refetchGigs } = useQuery({
     queryKey: ["/api/gigs"],
   });
+  
+  // Force refetch gigs when we have a gig parameter from URL
+  useEffect(() => {
+    if (gigIdFromUrl && !gigsLoading) {
+      console.log('Forcing gigs refetch due to gig parameter');
+      refetchGigs();
+    }
+  }, [gigIdFromUrl, gigsLoading, refetchGigs]);
+  
+  // Debug gigs query
+  useEffect(() => {
+    console.log('Gigs query debug:', {
+      gigs: gigs,
+      gigsLoading,
+      gigsError,
+      gigsType: typeof gigs,
+      isArray: Array.isArray(gigs)
+    });
+  }, [gigs, gigsLoading, gigsError]);
 
   const { data: expenses, isLoading: expensesLoading } = useQuery({
     queryKey: ["/api/expenses"],
@@ -65,6 +84,19 @@ export default function DocumentsPage() {
 
   // Find the gig if we have a gigIdFromUrl
   const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
+  
+  // Debug logging
+  useEffect(() => {
+    if (gigIdFromUrl) {
+      console.log('Gig search debug:', {
+        gigIdFromUrl,
+        gigsArray: gigs,
+        gigsCount: Array.isArray(gigs) ? gigs.length : 'not array',
+        selectedGig: selectedGig?.id,
+        gigIds: Array.isArray(gigs) ? gigs.map(g => g.id.toString()) : 'no gigs'
+      });
+    }
+  }, [gigIdFromUrl, gigs, selectedGig]);
 
   const createMutation = useMutation({
     mutationFn: (data: InvoiceFormData) => apiRequest("POST", "/api/invoices", data),
