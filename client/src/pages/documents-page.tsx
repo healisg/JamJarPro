@@ -148,15 +148,15 @@ export default function DocumentsPage() {
     console.log('Invoice form useEffect triggered:', {
       gigIdFromUrl,
       selectedGig: selectedGig?.id,
-      gigsLoaded: !!gigs,
+      gigs: gigs ? `Array with ${gigs.length} items` : gigs,
       gigsLoading,
       isInvoiceDialogOpen,
       isQuickAddOpen,
       isMobile
     });
     
-    // Only proceed if we have a gig ID, gigs are loaded, and dialog isn't already open
-    if (gigIdFromUrl && selectedGig && gigs && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
+    // Only proceed if we have a gig ID, gigs are loaded, we found the gig, and dialog isn't already open
+    if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
       console.log('Opening invoice dialog with gig data:', selectedGig);
       
       if (isMobile) {
