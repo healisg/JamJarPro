@@ -155,7 +155,7 @@ export default function GigDetailPage() {
             variant="outline" 
             className="flex items-center"
             onClick={() => {
-              const url = `/invoices?gig=${gigId}`;
+              const url = `/documents?gig=${gigId}&tab=created-invoices`;
               console.log('Navigating to:', url);
               navigate(url);
             }}
