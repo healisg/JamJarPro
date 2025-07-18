@@ -72,6 +72,13 @@ export default function DocumentsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       setIsInvoiceDialogOpen(false);
       setIsQuickAddOpen(false);
+      resetForm();
+      
+      // Clear URL parameters after successful creation
+      if (gigIdFromUrl) {
+        window.history.replaceState({}, '', '/documents');
+      }
+      
       toast({
         title: "Success",
         description: "Invoice created successfully",
@@ -128,44 +135,47 @@ export default function DocumentsPage() {
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
     defaultValues: {
-      clientName: selectedGig?.venueName || "",
+      clientName: "",
       clientEmail: "",
-      clientAddress: selectedGig?.venueAddress || "",
+      clientAddress: "",
       clientPhone: "",
       issueDate: format(new Date(), "yyyy-MM-dd"),
       dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-      amount: selectedGig?.amount ? Number(selectedGig.amount) : 0,
+      amount: 0,
       taxAmount: 0,
       paymentTerms: "Net 30",
-      notes: selectedGig ? `Invoice for performance: ${selectedGig.title}` : "",
+      notes: "",
       status: "draft",
-      gigId: selectedGig?.id || null,
+      gigId: null,
     },
   });
 
   // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
-    if (gigIdFromUrl && selectedGig && gigs && !isInvoiceDialogOpen) {
+    if (gigIdFromUrl && selectedGig && gigs) {
+      console.log('Auto-opening invoice dialog for gig:', selectedGig);
       setIsInvoiceDialogOpen(true);
-      // Use setTimeout to ensure form is reset after dialog opens
-      setTimeout(() => {
-        form.reset({
-          gigId: selectedGig.id,
-          clientName: selectedGig.venueName || "",
-          clientEmail: "",
-          clientAddress: selectedGig.venueAddress || "",
-          clientPhone: "",
-          issueDate: format(new Date(), "yyyy-MM-dd"),
-          dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-          amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
-          taxAmount: 0,
-          paymentTerms: "Net 30",
-          notes: `Invoice for performance: ${selectedGig.title}`,
-          status: "draft",
-        });
-      }, 100);
+      
+      // Set the active tab to created-invoices
+      setActiveTab("created-invoices");
+      
+      // Populate the form with gig data
+      form.reset({
+        gigId: selectedGig.id,
+        clientName: selectedGig.venueName || "",
+        clientEmail: "",
+        clientAddress: selectedGig.venueAddress || "",
+        clientPhone: "",
+        issueDate: format(new Date(), "yyyy-MM-dd"),
+        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+        amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
+        taxAmount: 0,
+        paymentTerms: "Net 30",
+        notes: `Invoice for performance: ${selectedGig.title}`,
+        status: "draft",
+      });
     }
-  }, [gigIdFromUrl, selectedGig, gigs, isInvoiceDialogOpen, form]);
+  }, [gigIdFromUrl, selectedGig, gigs, form]);
 
   // Quick invoice templates for mobile
   const quickInvoiceTemplates = [
@@ -256,22 +266,20 @@ export default function DocumentsPage() {
 
   const resetForm = () => {
     setEditingInvoice(null);
-    // Only reset if not pre-populating from a gig
-    if (!gigIdFromUrl) {
-      form.reset({
-        clientName: "",
-        clientEmail: "",
-        clientAddress: "",
-        clientPhone: "",
-        issueDate: format(new Date(), "yyyy-MM-dd"),
-        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-        amount: 0,
-        taxAmount: 0,
-        paymentTerms: "Net 30",
-        notes: "",
-        status: "draft",
-      });
-    }
+    form.reset({
+      clientName: "",
+      clientEmail: "",
+      clientAddress: "",
+      clientPhone: "",
+      issueDate: format(new Date(), "yyyy-MM-dd"),
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+      amount: 0,
+      taxAmount: 0,
+      paymentTerms: "Net 30",
+      notes: "",
+      status: "draft",
+      gigId: null,
+    });
   };
 
   // Function to generate professional PDF invoice
@@ -494,8 +502,12 @@ export default function DocumentsPage() {
   const QuickAddSheet = () => (
     <Sheet open={isQuickAddOpen} onOpenChange={(open) => { 
       setIsQuickAddOpen(open); 
-      if (!open && !gigIdFromUrl) {
+      if (!open) {
         resetForm();
+        // Clear URL parameters when sheet closes
+        if (gigIdFromUrl) {
+          window.history.replaceState({}, '', '/documents');
+        }
       }
     }}>
       <SheetContent side="bottom" className="h-[90vh] overflow-y-auto">
@@ -657,8 +669,10 @@ export default function DocumentsPage() {
                 variant="outline" 
                 onClick={() => { 
                   setIsQuickAddOpen(false); 
-                  if (!gigIdFromUrl) {
-                    resetForm();
+                  resetForm();
+                  // Clear URL parameters when canceling
+                  if (gigIdFromUrl) {
+                    window.history.replaceState({}, '', '/documents');
                   }
                 }}
                 className="flex-1"
@@ -1253,8 +1267,12 @@ export default function DocumentsPage() {
       {!isMobile && (
         <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { 
           setIsInvoiceDialogOpen(open); 
-          if (!open && !gigIdFromUrl) {
+          if (!open) {
             resetForm();
+            // Clear URL parameters when dialog closes
+            if (gigIdFromUrl) {
+              window.history.replaceState({}, '', '/documents');
+            }
           }
         }}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -1489,8 +1507,10 @@ export default function DocumentsPage() {
                     variant="outline" 
                     onClick={() => { 
                       setIsInvoiceDialogOpen(false); 
-                      if (!gigIdFromUrl) {
-                        resetForm();
+                      resetForm();
+                      // Clear URL parameters when canceling
+                      if (gigIdFromUrl) {
+                        window.history.replaceState({}, '', '/documents');
                       }
                     }}
                   >
