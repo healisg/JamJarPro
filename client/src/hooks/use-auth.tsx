@@ -205,3 +205,8 @@ export function useAuth() {
   }
   return context;
 }
+
+// Safe version that doesn't throw
+export function useAuthSafe() {
+  return useContext(AuthContext);
+}

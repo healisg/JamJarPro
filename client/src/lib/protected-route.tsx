@@ -1,7 +1,8 @@
-import { useAuth } from "@/hooks/use-auth";
+import { useContext } from "react";
+import { AuthContext } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 interface ProtectedRouteProps {
   path: string;
@@ -9,8 +10,19 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const authContext = useContext(AuthContext);
   const [location] = useLocation();
+  
+  // If no auth context, show loading (this shouldn't happen with proper setup)
+  if (!authContext) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+  
+  const { user, isLoading } = authContext;
 
 
 
