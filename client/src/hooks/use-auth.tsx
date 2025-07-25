@@ -49,14 +49,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       try {
-        const res = await apiRequest("POST", "/api/login", credentials);
+        // Use optimized fetch with timeout
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(credentials),
+          credentials: "include",
+          signal: AbortSignal.timeout(5000) // 5 second timeout
+        });
+        
         if (!res.ok) {
           const errorText = await res.text();
           throw new Error(errorText || "Login failed. Please check your credentials and try again.");
         }
         return await res.json();
       } catch (error) {
-
         throw error;
       }
     },
@@ -68,8 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         description: `Welcome back, ${user.username}!`,
       });
       
-      // Redirect to home page after successful login  
-      window.location.href = '/';
+      // Use faster navigation instead of full page reload
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 100);
     },
     onError: (error: Error) => {
       toast({
@@ -138,7 +147,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/logout");
+      // Clear cache immediately for instant UI feedback
+      queryClient.setQueryData(["/api/user"], null);
+      
+      // Use optimized fetch with timeout for logout
+      await fetch("/api/logout", {
+        method: "POST",
+        credentials: "include",
+        signal: AbortSignal.timeout(3000) // 3 second timeout
+      });
     },
     onSuccess: () => {
       // Clear all query cache

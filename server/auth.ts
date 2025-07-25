@@ -223,14 +223,14 @@ export function setupAuth(app: Express) {
         
         console.log('User logged in successfully:', user.id);
         
-        // Log login activity
+        // Log login activity asynchronously to avoid blocking response
         storage.createActivity({
           userId: user.id,
           action: "logged_in",
           entityType: "user",
           entityId: user.id,
           details: "Logged in successfully"
-        });
+        }).catch(console.error);
         
         // Return user without password
         const { password, ...userWithoutPassword } = user;
@@ -243,14 +243,14 @@ export function setupAuth(app: Express) {
     if (req.isAuthenticated()) {
       const userId = req.user.id;
       
-      // Log logout activity
+      // Log logout activity asynchronously to avoid blocking response
       storage.createActivity({
         userId,
         action: "logged_out",
         entityType: "user",
         entityId: userId,
         details: "Logged out successfully"
-      });
+      }).catch(console.error);
     }
     
     req.logout((err) => {
