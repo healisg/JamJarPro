@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
-import { Redirect, Route, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useEffect, useState } from "react";
 
 interface ProtectedRouteProps {
@@ -10,7 +10,7 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
-  const [location, navigate] = useLocation();
+  const [location] = useLocation();
 
   console.log("Protected route [" + location + "] - User:", user ? `ID: ${user.id}` : user, "Loading:", isLoading);
 
