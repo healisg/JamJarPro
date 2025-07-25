@@ -140,15 +140,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Gigs endpoints
   app.get("/api/gigs", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
-    const userGigs = await storage.getGigsByUserId(req.user.id);
-    res.json(userGigs);
+    try {
+      const userGigs = await storage.getGigsByUserId(req.user.id);
+      res.json(userGigs || []);
+    } catch (error) {
+      console.error("Error fetching gigs:", error);
+      res.status(500).json({ error: "Failed to fetch gigs" });
+    }
   });
 
   // Get a specific gig by ID
   app.get("/api/gigs/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
     try {
       const gigId = parseInt(req.params.id);
@@ -176,7 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // API endpoint to check for time conflicts
   app.post("/api/gigs/check-conflicts", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
     try {
       const { date, time, bufferHours, gigId } = req.body;
@@ -205,7 +210,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/gigs", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
     try {
       const validatedData = insertGigSchema.parse(req.body);

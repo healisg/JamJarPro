@@ -95,7 +95,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       });
 
       const result = await response.json();
-      console.log("Conflict check result:", result);
+      
 
       // Update the conflicts state
       setTimeConflicts({

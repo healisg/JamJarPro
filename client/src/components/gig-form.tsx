@@ -157,7 +157,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       });
       
       const result = await response.json();
-      console.log("Conflict check result:", result);
+      
       
       // Make sure we enhance the result with all required fields if they're missing
       const enhancedResult = {
@@ -168,7 +168,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       };
       
       setTimeConflicts(enhancedResult);
-      console.log("Updated timeConflicts state:", enhancedResult);
+      
       
       // If an exact time conflict exists, show a toast notification immediately
       if (enhancedResult.hasExactTimeConflict) {
@@ -216,7 +216,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
         
         // Handle conflict errors (HTTP 409)
         if (response.status === 409) {
-          console.log("SERVER DETECTED A CONFLICT:", errorData);
+          
           
           // This will be caught by the onError handler
           throw new Error("You already have a gig scheduled at this exact date and time");
@@ -248,7 +248,7 @@ export default function GigForm({ open, onOpenChange, defaultValues, gigId }: Gi
       if (error.cause && error.cause.status === 409) {
         // Try to parse the error response
         error.cause.json().then((errorData: any) => {
-          console.log("Server returned conflict data:", errorData);
+          
           
           // Extract conflicts data if available
           if (errorData.conflicts) {

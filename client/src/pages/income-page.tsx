@@ -289,7 +289,7 @@ function QuickIncomeEntryForm({ isOpen, onClose }: { isOpen: boolean; onClose: (
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Handle quick income entry
-    console.log('Quick income entry:', formData);
+    
     onClose();
   };
 
@@ -636,7 +636,7 @@ export default function IncomePage() {
 
   const handleViewDetails = (gig: Gig) => {
     // Navigate to gig details or show details modal
-    console.log('View gig details:', gig);
+    
   };
 
   if (isMobile) {

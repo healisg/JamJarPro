@@ -11,17 +11,8 @@ import { MapPin, Calendar, Clock } from "lucide-react";
 export function UpcomingGigs() {
   const { data: gigs, isLoading } = useQuery<Gig[]>({ 
     queryKey: ["/api/gigs"],
-    queryFn: async () => {
-      const res = await fetch("/api/gigs", {
-        credentials: "include",
-      });
-      
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-      
-      return res.json();
-    },
+    staleTime: 2 * 60 * 1000, // 2 minutes - reuse cached data
+    select: (data) => data || [], // Prevent undefined issues
   });
   
   // Filter and sort upcoming gigs
@@ -92,7 +83,7 @@ export function UpcomingGigs() {
                         variant={statusColor === 'success' ? 'default' : statusColor === 'warning' ? 'outline' : 'destructive'}
                         className={`${statusColor === 'success' ? 'bg-secondary/20 text-secondary hover:bg-secondary/30' : ''}`}
                       >
-                        {gig.status.charAt(0).toUpperCase() + gig.status.slice(1)}
+                        {gig.status ? gig.status.charAt(0).toUpperCase() + gig.status.slice(1) : 'Unknown'}
                       </Badge>
                       {gig.amount && (
                         <span className="ml-3 text-sm font-medium">

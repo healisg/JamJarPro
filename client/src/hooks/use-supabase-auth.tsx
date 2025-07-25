@@ -75,7 +75,7 @@ export function SupabaseAuthProvider({ children }: { children: ReactNode }) {
       // Set up auth state listener
       const { data: authListener } = supabase.auth.onAuthStateChange(
         async (event, newSession) => {
-          console.log("Auth state changed:", event);
+          
           setSession(newSession);
           setUser(newSession?.user || null);
           

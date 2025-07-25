@@ -115,20 +115,15 @@ export default function HomePage() {
         </div>
       </motion.div>
       
-      {/* Interactive Welcome Card with Animation - New Component */}
+      {/* Interactive Welcome Card - Removed heavy animation */}
       <div className="mb-8">
         <WelcomeCard />
       </div>
       
-      {/* Colorful QuickStats with Animation - New Component */}
-      <motion.div
-        className="mb-8"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.4 }}
-      >
+      {/* QuickStats - Simplified animations */}
+      <div className="mb-8">
         <QuickStats />
-      </motion.div>
+      </div>
       
       {/* Interactive Action Cards with Animations */}
       <motion.div
