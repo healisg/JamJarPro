@@ -44,12 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<User | null, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    cacheTime: 10 * 60 * 1000, // 10 minutes cache
-    refetchOnWindowFocus: false,
-    refetchOnMount: true,
-    retry: 1, // Reduce retry attempts
-    retryDelay: 1000, // Faster retry
   });
 
   const loginMutation = useMutation({
@@ -62,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         return await res.json();
       } catch (error) {
-        console.error("Login error:", error);
+
         throw error;
       }
     },
@@ -73,9 +67,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Login successful",
         description: `Welcome back, ${user.username}!`,
       });
+      
+      // Redirect to home page after successful login  
+      window.location.href = '/';
     },
     onError: (error: Error) => {
-      console.error("Login mutation error:", error);
       toast({
         title: "Login failed",
         description: error.message || "Please check your credentials and try again.",

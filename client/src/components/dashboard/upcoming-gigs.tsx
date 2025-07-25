@@ -11,8 +11,6 @@ import { MapPin, Calendar, Clock } from "lucide-react";
 export function UpcomingGigs() {
   const { data: gigs, isLoading } = useQuery<Gig[]>({ 
     queryKey: ["/api/gigs"],
-    staleTime: 2 * 60 * 1000, // 2 minutes - reuse cached data
-    select: (data) => data || [], // Prevent undefined issues
   });
   
   // Filter and sort upcoming gigs
