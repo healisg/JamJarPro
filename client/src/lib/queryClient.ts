@@ -87,10 +87,12 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
       staleTime: 30000, // 30 seconds - shorter for responsiveness
       retry: 1,
-      retryDelay: 1000,
+      retryDelay: 500, // Faster retry
+      networkMode: 'online', // Skip offline checks for speed
     },
     mutations: {
       retry: 0,
+      networkMode: 'online', // Skip offline checks for speed
     },
   },
 });
