@@ -69,15 +69,13 @@ export default function AuthPage() {
   
   // Redirect to home if user is already logged in
   useEffect(() => {
-    
     if (user && !isLoading) {
-      
       navigate("/");
     }
   }, [user, isLoading, navigate]);
   
-  // Don't render the form if being redirected
-  if (user || loginMutation.isSuccess || registerMutation.isSuccess) {
+  // Don't render the form if user is authenticated
+  if (user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

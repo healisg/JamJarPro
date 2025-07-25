@@ -13,9 +13,6 @@ export function ProtectedRoute({
   component: Component,
 }: ProtectedRouteProps) {
   const { user, isLoading } = useAuth();
-  
-  // Add debugging to track auth state
-  
 
   return (
     <Route path={path}>

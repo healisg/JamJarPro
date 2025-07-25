@@ -44,10 +44,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<User | null, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
-    staleTime: 10 * 60 * 1000, // 10 minutes - auth data rarely changes
-    cacheTime: 15 * 60 * 1000, // 15 minutes cache
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    cacheTime: 10 * 60 * 1000, // 10 minutes cache
     refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    refetchOnMount: true,
+    retry: 1, // Reduce retry attempts
+    retryDelay: 1000, // Faster retry
   });
 
   const loginMutation = useMutation({
@@ -65,17 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (user: User) => {
-      
+      // Immediately set the user data in cache to avoid additional API calls
       queryClient.setQueryData(["/api/user"], user);
-      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
         title: "Login successful",
         description: `Welcome back, ${user.username}!`,
       });
-      // Force reload user data
-      window.setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ["/api/user"] });
-      }, 100);
     },
     onError: (error: Error) => {
       console.error("Login mutation error:", error);
