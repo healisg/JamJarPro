@@ -31,20 +31,76 @@ function Router() {
     <Switch>
       <Route path="/landing" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
-      <ProtectedRoute path="/" component={HomePage} />
-      <ProtectedRoute path="/gigs" component={GigsPage} />
-      <ProtectedRoute path="/gigs/:id" component={GigDetailPage} />
-      <ProtectedRoute path="/expenses" component={ExpensesPage} />
-      <ProtectedRoute path="/expenses/:id" component={ExpenseDetailPage} />
-      <ProtectedRoute path="/reports" component={ReportsPage} />
-      <ProtectedRoute path="/profile" component={ProfilePage} />
-      <ProtectedRoute path="/calendar" component={CalendarPage} />
-      <ProtectedRoute path="/income" component={IncomePage} />
-      <ProtectedRoute path="/budget" component={BudgetPage} />
-      <ProtectedRoute path="/documents" component={DocumentsPage} />
-      <ProtectedRoute path="/pricing" component={PricingPage} />
-      <ProtectedRoute path="/subscription" component={SubscriptionPage} />
-      <ProtectedRoute path="/manager-dashboard" component={ManagerDashboardPage} />
+      <Route path="/">
+        <ProtectedRoute>
+          <HomePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/gigs">
+        <ProtectedRoute>
+          <GigsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/gigs/:id">
+        <ProtectedRoute>
+          <GigDetailPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/expenses">
+        <ProtectedRoute>
+          <ExpensesPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/expenses/:id">
+        <ProtectedRoute>
+          <ExpenseDetailPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/reports">
+        <ProtectedRoute>
+          <ReportsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/profile">
+        <ProtectedRoute>
+          <ProfilePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/calendar">
+        <ProtectedRoute>
+          <CalendarPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/income">
+        <ProtectedRoute>
+          <IncomePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/budget">
+        <ProtectedRoute>
+          <BudgetPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/documents">
+        <ProtectedRoute>
+          <DocumentsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/pricing">
+        <ProtectedRoute>
+          <PricingPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/subscription">
+        <ProtectedRoute>
+          <SubscriptionPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/manager-dashboard">
+        <ProtectedRoute>
+          <ManagerDashboardPage />
+        </ProtectedRoute>
+      </Route>
       <Route component={NotFoundPage} />
     </Switch>
   );
@@ -53,7 +109,7 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="light">
+      <ThemeProvider defaultTheme="light">
         <AuthProvider>
           <Toaster />
           <Router />

@@ -12,7 +12,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const [location] = useLocation();
 
-  console.log("Protected route [" + location + "] - User:", user ? `ID: ${user.id}` : user, "Loading:", isLoading);
+
 
   useEffect(() => {
     if (!isLoading && !user) {

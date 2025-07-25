@@ -18,17 +18,14 @@ type MonthlyData = {
 export function FinancialOverview() {
   const [timeFrame, setTimeFrame] = useState<TimeFrame>("quarter");
   
-  // Use shared data queries with better caching
+  // Fetch actual gig data
   const { data: gigs, isLoading: isGigsLoading } = useQuery<Gig[]>({
     queryKey: ['/api/gigs'],
-    staleTime: 2 * 60 * 1000, // 2 minutes for financial data
-    select: (data) => data || [], // Prevent undefined issues
   });
   
+  // Fetch actual expense data
   const { data: expenses, isLoading: isExpensesLoading } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
-    staleTime: 2 * 60 * 1000, // 2 minutes for financial data  
-    select: (data) => data || [], // Prevent undefined issues
   });
   
   // Process the data to create monthly summaries
