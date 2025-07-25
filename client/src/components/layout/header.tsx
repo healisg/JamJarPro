@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { BellIcon, MenuIcon, SearchIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,14 +21,23 @@ interface HeaderProps {
 
 export function Header({ title, onMenuClick }: HeaderProps) {
   const { user, logoutMutation } = useAuth();
+  const [, setLocation] = useLocation();
   
   // Set up initials for avatar fallback
   const initials = user?.fullName 
     ? user.fullName.split(' ').map(n => n[0]).join('').toUpperCase()
-    : user?.username.substring(0, 2).toUpperCase();
+    : user?.username?.substring(0, 2).toUpperCase();
   
-  const handleLogout = () => {
-    logoutMutation.mutate();
+  const handleLogout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+      // Force redirect to auth page after logout
+      setLocation("/auth");
+    } catch (error) {
+      console.error("Logout error:", error);
+      // Still redirect to auth page even if there's an error
+      setLocation("/auth");
+    }
   };
   
   return (
