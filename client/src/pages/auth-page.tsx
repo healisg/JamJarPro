@@ -63,15 +63,15 @@ export default function AuthPage() {
   
   // Handle registration form submission
   const onRegisterSubmit = async (data: z.infer<typeof registerSchema>) => {
-    console.log("Form submission data:", data);
+    
     registerMutation.mutate(data);
   };
   
   // Redirect to home if user is already logged in
   useEffect(() => {
-    console.log("Auth page useEffect - User:", user);
+    
     if (user && !isLoading) {
-      console.log("Login/Registration successful, redirecting to /");
+      
       navigate("/");
     }
   }, [user, isLoading, navigate]);

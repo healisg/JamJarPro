@@ -84,10 +84,12 @@ export const queryClient = new QueryClient({
     queries: {
       queryFn: getQueryFn({ on401: "throw" }),
       refetchInterval: false,
-      refetchOnWindowFocus: true,
-      staleTime: 30000, // 30 seconds
+      refetchOnWindowFocus: false, // Reduced aggressive refetching
+      staleTime: 5 * 60 * 1000, // 5 minutes - much longer stale time
+      cacheTime: 10 * 60 * 1000, // 10 minutes cache
       retry: 1,
       retryDelay: 1000,
+      refetchOnMount: false, // Don't refetch if data is fresh
     },
     mutations: {
       retry: 0,

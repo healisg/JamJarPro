@@ -229,7 +229,7 @@ export default function ReceiptUploader({ expenseId, existingReceiptPath, receip
         filePath = `/uploads/receipts/${filename}`;
       }
       
-      console.log('Opening receipt at path:', filePath);
+      
       window.open(filePath, '_blank');
     }
   };

@@ -15,7 +15,7 @@ export function ProtectedRoute({
   const { user, isLoading } = useAuth();
   
   // Add debugging to track auth state
-  console.log(`Protected route [${path}] - User:`, user ? `ID: ${user.id}` : 'null', "Loading:", isLoading);
+  
 
   return (
     <Route path={path}>

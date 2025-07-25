@@ -158,7 +158,7 @@ export default function GigDetailPage() {
               // Invalidate gigs cache to ensure fresh data in documents page
               queryClient.invalidateQueries({ queryKey: ['/api/gigs'] });
               const url = `/documents?gig=${gigId}&tab=created-invoices`;
-              console.log('Navigating to:', url);
+              
               navigate(url);
             }}
           >

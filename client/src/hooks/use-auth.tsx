@@ -44,6 +44,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   } = useQuery<User | null, Error>({
     queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
+    staleTime: 10 * 60 * 1000, // 10 minutes - auth data rarely changes
+    cacheTime: 15 * 60 * 1000, // 15 minutes cache
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const loginMutation = useMutation({
@@ -61,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (user: User) => {
-      console.log("Login successful, user data:", user);
+      
       queryClient.setQueryData(["/api/user"], user);
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
@@ -87,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mutationFn: async (data: RegisterData) => {
       // Remove confirmPassword before sending to server
       const { confirmPassword, ...registerData } = data;
-      console.log("Sending registration data:", registerData);
+      
       
       try {
         const response = await fetch("/api/register", {
@@ -97,13 +101,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           credentials: "include"
         });
         
-        console.log('Registration response status:', response.status);
+        
         
         let errorText = '';
         if (!response.ok) {
           try {
             const errorData = await response.json();
-            console.log('Registration error response:', errorData);
+            
             errorText = errorData.error || "Unknown error";
           } catch (e) {
             console.error('Error parsing registration error response', e);
@@ -114,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         
         const userResponse = await response.json();
-        console.log('Registration successful, received user data:', userResponse);
+        
         return userResponse;
       } catch (error) {
         console.error('Registration request error:', error);
@@ -122,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (user: User) => {
-      console.log('Registration mutation success, updating user data');
+      
       queryClient.setQueryData(["/api/user"], user);
       toast({
         title: "Registration successful",

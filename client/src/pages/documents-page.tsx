@@ -62,21 +62,9 @@ export default function DocumentsPage() {
   // Force refetch gigs when we have a gig parameter from URL
   useEffect(() => {
     if (gigIdFromUrl && !gigsLoading) {
-      console.log('Forcing gigs refetch due to gig parameter');
       refetchGigs();
     }
   }, [gigIdFromUrl, gigsLoading, refetchGigs]);
-  
-  // Debug gigs query
-  useEffect(() => {
-    console.log('Gigs query debug:', {
-      gigs: gigs,
-      gigsLoading,
-      gigsError,
-      gigsType: typeof gigs,
-      isArray: Array.isArray(gigs)
-    });
-  }, [gigs, gigsLoading, gigsError]);
 
   const { data: expenses, isLoading: expensesLoading } = useQuery({
     queryKey: ["/api/expenses"],
@@ -85,18 +73,7 @@ export default function DocumentsPage() {
   // Find the gig if we have a gigIdFromUrl
   const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
   
-  // Debug logging
-  useEffect(() => {
-    if (gigIdFromUrl) {
-      console.log('Gig search debug:', {
-        gigIdFromUrl,
-        gigsArray: gigs,
-        gigsCount: Array.isArray(gigs) ? gigs.length : 'not array',
-        selectedGig: selectedGig?.id,
-        gigIds: Array.isArray(gigs) ? gigs.map(g => g.id.toString()) : 'no gigs'
-      });
-    }
-  }, [gigIdFromUrl, gigs, selectedGig]);
+
 
   const createMutation = useMutation({
     mutationFn: (data: InvoiceFormData) => apiRequest("POST", "/api/invoices", data),
@@ -189,7 +166,7 @@ export default function DocumentsPage() {
     
     // Only proceed if we have a gig ID, gigs are loaded, we found the gig, and dialog isn't already open
     if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
-      console.log('Opening invoice dialog with gig data:', selectedGig);
+      
       
       if (isMobile) {
         setIsQuickAddOpen(true);
@@ -213,7 +190,7 @@ export default function DocumentsPage() {
           notes: `Invoice for performance: ${selectedGig.title}`,
           status: "draft",
         };
-        console.log('Resetting form with data:', formData);
+        
         form.reset(formData);
       }, 200);
     }
