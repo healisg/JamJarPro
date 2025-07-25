@@ -145,12 +145,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiRequest("POST", "/api/logout");
     },
     onSuccess: () => {
+      // Clear all query cache
+      queryClient.clear();
+      // Set user to null
       queryClient.setQueryData(["/api/user"], null);
-      queryClient.invalidateQueries();
+      
       toast({
         title: "Logged out",
         description: "You have been logged out successfully.",
       });
+      
+      // Force redirect to auth page after a short delay
+      setTimeout(() => {
+        window.location.href = '/auth';
+      }, 500);
     },
     onError: (error: Error) => {
       toast({

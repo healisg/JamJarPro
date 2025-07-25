@@ -70,9 +70,11 @@ export default function AuthPage() {
   // Redirect to home if user is already logged in
   useEffect(() => {
     if (user && !isLoading) {
-      navigate("/");
+      console.log("Login/Registration successful, redirecting to /");
+      // Use window.location for a clean redirect
+      window.location.href = "/";
     }
-  }, [user, isLoading, navigate]);
+  }, [user, isLoading]);
   
   // Don't render the form if user is authenticated
   if (user) {
