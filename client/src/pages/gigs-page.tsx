@@ -58,11 +58,6 @@ export default function GigsPage() {
   // Delete gig mutation
   const deleteGigMutation = useMutation({
     mutationFn: async (gigId: number) => {
-      // Check if already deleting this gig
-      if (deletingGigs.has(gigId)) {
-        throw new Error("Delete already in progress");
-      }
-      
       const response = await apiRequest("DELETE", `/api/gigs/${gigId}`);
       if (!response.ok) {
         const errorText = response.status === 404 ? "Gig not found or already deleted" : `Failed to delete gig: ${response.status}`;
@@ -137,6 +132,19 @@ export default function GigsPage() {
   // Confirm deletion in the dialog
   const confirmDelete = () => {
     if (gigToDelete) {
+      // Check if gig still exists before attempting deletion
+      const gigExists = gigs?.some(g => g.id === gigToDelete);
+      if (!gigExists) {
+        // Gig already deleted, just close dialog and show message
+        setIsDeleteDialogOpen(false);
+        setGigToDelete(null);
+        toast({
+          title: "Already deleted",
+          description: "This gig has already been deleted.",
+        });
+        return;
+      }
+      
       // Close dialog immediately
       setIsDeleteDialogOpen(false);
       setGigToDelete(null);
@@ -303,7 +311,9 @@ export default function GigsPage() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      if (!deletingGigs.has(gig.id)) {
+                      // Check if gig still exists in the current gigs list
+                      const gigExists = gigs?.some(g => g.id === gig.id);
+                      if (gigExists && !deletingGigs.has(gig.id)) {
                         handleDeleteGig(gig.id);
                       }
                     }} 
