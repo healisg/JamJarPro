@@ -51,9 +51,11 @@ export default function DocumentsPage() {
     }
   }, [tabFromUrl]);
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+  const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
   });
+  
+  console.log("Invoices query result:", { invoices, invoicesLoading, invoicesError });
 
   const { data: gigs, isLoading: gigsLoading, error: gigsError, refetch: refetchGigs } = useQuery({
     queryKey: ["/api/gigs"],
@@ -82,7 +84,10 @@ export default function DocumentsPage() {
     },
     onSuccess: (response) => {
       console.log("Invoice created successfully:", response);
+      
+      // Force refetch invoices to ensure UI updates
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      refetchInvoices();
       
       // Reset form and close dialogs
       resetForm();

@@ -1473,10 +1473,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Invoice routes
   app.get("/api/invoices", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    console.log("GET /api/invoices - isAuthenticated:", req.isAuthenticated());
+    console.log("GET /api/invoices - user:", req.user ? `User ID: ${req.user.id}` : "No user");
+    console.log("GET /api/invoices - session:", req.session ? "Session exists" : "No session");
+    
+    if (!req.isAuthenticated()) {
+      console.log("GET /api/invoices - Authentication failed, returning 401");
+      return res.sendStatus(401);
+    }
 
     try {
+      console.log("GET /api/invoices - Fetching invoices for user:", req.user.id);
       const userInvoices = await storage.getInvoicesByUserId(req.user.id);
+      console.log("GET /api/invoices - Found invoices:", userInvoices.length);
       res.json(userInvoices);
     } catch (error: any) {
       console.error("Error fetching invoices:", error);
