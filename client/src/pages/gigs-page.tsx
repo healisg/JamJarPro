@@ -52,16 +52,28 @@ export default function GigsPage() {
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
+  // Track which gigs are being deleted to prevent multiple attempts
+  const [deletingGigs, setDeletingGigs] = useState<Set<number>>(new Set());
+
   // Delete gig mutation
   const deleteGigMutation = useMutation({
     mutationFn: async (gigId: number) => {
+      // Check if already deleting this gig
+      if (deletingGigs.has(gigId)) {
+        throw new Error("Delete already in progress");
+      }
+      
       const response = await apiRequest("DELETE", `/api/gigs/${gigId}`);
       if (!response.ok) {
-        throw new Error(`Failed to delete gig: ${response.status}`);
+        const errorText = response.status === 404 ? "Gig not found or already deleted" : `Failed to delete gig: ${response.status}`;
+        throw new Error(errorText);
       }
       return gigId;
     },
     onMutate: async (gigId: number) => {
+      // Mark gig as being deleted
+      setDeletingGigs(prev => new Set([...prev, gigId]));
+      
       // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
       await queryClient.cancelQueries({ queryKey: ["/api/gigs"] });
 
@@ -71,21 +83,28 @@ export default function GigsPage() {
       // Optimistically update to remove the gig
       queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => {
         if (!old) return [];
-        console.log('Removing gig with ID:', gigId, 'from:', old);
-        const filtered = old.filter(gig => gig.id !== gigId);
-        console.log('After filtering:', filtered);
-        return filtered;
+        return old.filter(gig => gig.id !== gigId);
       });
 
       // Return a context object with the snapshotted value
       return { previousGigs };
     },
     onError: (err, gigId, context) => {
-      // If the mutation fails, use the context returned from onMutate to roll back
-      queryClient.setQueryData(["/api/gigs"], context?.previousGigs);
+      // Remove from deleting set
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(gigId);
+        return newSet;
+      });
+      
+      // If the mutation fails and it's not a 404, roll back the optimistic update
+      if (!err.message.includes("404") && !err.message.includes("not found")) {
+        queryClient.setQueryData(["/api/gigs"], context?.previousGigs);
+      }
+      
       toast({
         title: "Error",
-        description: `Failed to delete gig: ${err.message}`,
+        description: err.message,
         variant: "destructive",
       });
     },
@@ -95,7 +114,14 @@ export default function GigsPage() {
         description: "The gig has been deleted successfully.",
       });
     },
-    onSettled: () => {
+    onSettled: (data, error, gigId) => {
+      // Remove from deleting set
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(gigId);
+        return newSet;
+      });
+      
       // Always refetch after error or success to sync with server
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
@@ -277,15 +303,18 @@ export default function GigsPage() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleDeleteGig(gig.id);
+                      if (!deletingGigs.has(gig.id)) {
+                        handleDeleteGig(gig.id);
+                      }
                     }} 
-                    className="text-destructive"
+                    className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    disabled={deletingGigs.has(gig.id)}
                     onSelect={(e) => {
                       e.preventDefault();
                     }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
+                    {deletingGigs.has(gig.id) ? 'Deleting...' : 'Delete'}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
