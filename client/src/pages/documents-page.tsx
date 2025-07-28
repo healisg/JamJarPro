@@ -81,6 +81,14 @@ export default function DocumentsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       setIsInvoiceDialogOpen(false);
       setIsQuickAddOpen(false);
+      
+      // Clear URL parameters to prevent dialog from reopening
+      if (gigIdFromUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('gig');
+        window.history.replaceState({}, '', url.toString());
+      }
+      
       toast({
         title: "Success",
         description: "Invoice created successfully",
@@ -165,7 +173,7 @@ export default function DocumentsPage() {
     });
     
     // Only proceed if we have a gig ID, gigs are loaded, we found the gig, and dialog isn't already open
-    if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
+    if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen && !createMutation.isPending) {
       
       
       if (isMobile) {
