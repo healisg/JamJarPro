@@ -55,22 +55,46 @@ export default function GigsPage() {
   // Delete gig mutation
   const deleteGigMutation = useMutation({
     mutationFn: async (gigId: number) => {
-      await apiRequest("DELETE", `/api/gigs/${gigId}`);
+      const response = await apiRequest("DELETE", `/api/gigs/${gigId}`);
+      if (!response.ok) {
+        throw new Error(`Failed to delete gig: ${response.status}`);
+      }
+      return gigId;
+    },
+    onMutate: async (gigId: number) => {
+      // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
+      await queryClient.cancelQueries({ queryKey: ["/api/gigs"] });
+
+      // Snapshot the previous value
+      const previousGigs = queryClient.getQueryData<Gig[]>(["/api/gigs"]);
+
+      // Optimistically update to remove the gig
+      queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => 
+        old?.filter(gig => gig.id !== gigId) || []
+      );
+
+      // Return a context object with the snapshotted value
+      return { previousGigs };
+    },
+    onError: (err, gigId, context) => {
+      // If the mutation fails, use the context returned from onMutate to roll back
+      queryClient.setQueryData(["/api/gigs"], context?.previousGigs);
+      toast({
+        title: "Error",
+        description: `Failed to delete gig: ${err.message}`,
+        variant: "destructive",
+      });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       toast({
         title: "Gig deleted",
         description: "The gig has been deleted successfully.",
       });
     },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: `Failed to delete gig: ${error.message}`,
-        variant: "destructive",
-      });
+    onSettled: () => {
+      // Always refetch after error or success to sync with server
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
     },
   });
 
