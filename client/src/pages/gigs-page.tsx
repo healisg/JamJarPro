@@ -270,27 +270,10 @@ export default function GigsPage() {
       return 'bg-gray-50 text-gray-600 border-gray-200';
     };
 
-    const handleCardClick = (e: React.MouseEvent, gigId: number) => {
-      // Don't navigate if clicking on the dropdown menu or its children
-      const target = e.target as HTMLElement;
-      if (target.closest('.dropdown-menu-area') || 
-          target.closest('[data-radix-dropdown-menu-content]') ||
-          target.closest('[data-radix-dropdown-menu-item]') ||
-          target.closest('[data-radix-dropdown-menu-trigger]')) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-
-      // Navigate to gig detail page
-      window.location.href = `/gigs/${gigId}`;
-    };
-
     return (
       <Card 
         key={gig.id} 
-        className="hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4 border-l-primary active:scale-[0.98]" 
-        onClick={(e) => handleCardClick(e, gig.id)}
+        className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-primary" 
       >
         <CardContent className="p-5">
           {/* Header with title and menu */}
