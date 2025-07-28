@@ -76,9 +76,16 @@ export default function DocumentsPage() {
 
 
   const createMutation = useMutation({
-    mutationFn: (data: InvoiceFormData) => apiRequest("POST", "/api/invoices", data),
-    onSuccess: () => {
+    mutationFn: (data: InvoiceFormData) => {
+      console.log("Creating invoice with data:", data);
+      return apiRequest("POST", "/api/invoices", data);
+    },
+    onSuccess: (response) => {
+      console.log("Invoice created successfully:", response);
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      
+      // Reset form and close dialogs
+      resetForm();
       setIsInvoiceDialogOpen(false);
       setIsQuickAddOpen(false);
       
@@ -95,6 +102,7 @@ export default function DocumentsPage() {
       });
     },
     onError: (error: any) => {
+      console.error("Invoice creation error:", error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -108,8 +116,13 @@ export default function DocumentsPage() {
       apiRequest("PATCH", `/api/invoices/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      
+      // Reset form and close dialogs
+      resetForm();
       setIsInvoiceDialogOpen(false);
+      setIsQuickAddOpen(false);
       setEditingInvoice(null);
+      
       toast({
         title: "Success",
         description: "Invoice updated successfully",
@@ -255,6 +268,9 @@ export default function DocumentsPage() {
   };
 
   const onSubmit = (data: InvoiceFormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
+    
     if (editingInvoice) {
       updateMutation.mutate({ id: editingInvoice.id, data });
     } else {
