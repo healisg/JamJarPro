@@ -194,7 +194,10 @@ export default function GigsPage() {
 
     const handleCardClick = (e: React.MouseEvent, gigId: number) => {
       // Don't navigate if clicking on the dropdown menu or its children
-      if ((e.target as HTMLElement).closest('.dropdown-menu-area')) {
+      const target = e.target as HTMLElement;
+      if (target.closest('.dropdown-menu-area') || 
+          target.closest('[data-radix-dropdown-menu-content]') ||
+          target.closest('[data-radix-dropdown-menu-item]')) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -247,6 +250,9 @@ export default function GigsPage() {
                       handleDeleteGig(gig.id);
                     }} 
                     className="text-destructive"
+                    onSelect={(e) => {
+                      e.preventDefault();
+                    }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     Delete
