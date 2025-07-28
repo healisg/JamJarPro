@@ -54,6 +54,9 @@ export default function GigsPage() {
 
   // Track which gigs are being deleted to prevent multiple attempts
   const [deletingGigs, setDeletingGigs] = useState<Set<number>>(new Set());
+  
+  // Track which dropdown menus are open to manage state properly
+  const [openDropdowns, setOpenDropdowns] = useState<Set<number>>(new Set());
 
   // Delete gig mutation
   const deleteGigMutation = useMutation({
@@ -125,6 +128,13 @@ export default function GigsPage() {
 
   // Handle gig deletion
   const handleDeleteGig = (gigId: number) => {
+    // Close the dropdown menu immediately
+    setOpenDropdowns(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(gigId);
+      return newSet;
+    });
+    
     setGigToDelete(gigId);
     setIsDeleteDialogOpen(true);
   };
@@ -290,7 +300,20 @@ export default function GigsPage() {
             </div>
 
             <div className="dropdown-menu-area ml-2">
-              <DropdownMenu>
+              <DropdownMenu 
+                open={openDropdowns.has(gig.id)} 
+                onOpenChange={(open) => {
+                  setOpenDropdowns(prev => {
+                    const newSet = new Set(prev);
+                    if (open) {
+                      newSet.add(gig.id);
+                    } else {
+                      newSet.delete(gig.id);
+                    }
+                    return newSet;
+                  });
+                }}
+              >
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-8 w-8 dropdown-menu-area">
                     <MoreHorizontal className="h-4 w-4" />
@@ -308,19 +331,13 @@ export default function GigsPage() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      // Check if gig still exists in the current gigs list
-                      const gigExists = gigs?.some(g => g.id === gig.id);
-                      if (gigExists && !deletingGigs.has(gig.id)) {
-                        handleDeleteGig(gig.id);
-                      }
-                    }} 
                     className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
                     disabled={deletingGigs.has(gig.id)}
-                    onSelect={(e) => {
-                      e.preventDefault();
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      if (!deletingGigs.has(gig.id)) {
+                        handleDeleteGig(gig.id);
+                      }
                     }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
