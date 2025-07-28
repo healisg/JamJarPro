@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertInvoiceSchema, type Gig } from "@shared/schema";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
@@ -53,17 +53,13 @@ export default function DocumentsPage() {
 
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
+    queryFn: getQueryFn({ on401: "throw" }),
     retry: false,
     staleTime: 0,
     gcTime: 0,
   });
   
-  console.log("Invoices query result:", { invoices, invoicesLoading, invoicesError });
-  
-  // Also log the error details if available
-  if (invoicesError) {
-    console.error("Invoices query error details:", invoicesError);
-  }
+
 
   const { data: gigs, isLoading: gigsLoading, error: gigsError, refetch: refetchGigs } = useQuery({
     queryKey: ["/api/gigs"],
