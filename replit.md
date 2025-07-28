@@ -44,6 +44,14 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 
 ## Recent Changes
 
+### July 28, 2025
+- **Invoice System Fully Operational**: Resolved critical issue preventing invoice data display
+  - Fixed React Query v5 configuration missing `queryFn` for invoices endpoint
+  - Resolved authentication deserialization issues that caused 401 errors on invoice fetching
+  - Invoice creation, display, editing, and deletion now fully functional
+  - Documents page properly shows all created invoices with real-time updates
+  - Enhanced error handling and debugging for future maintenance
+
 ### January 6, 2025
 - **Manager Tier Subscription Implementation**: Added premium Manager tier for artist-manager collaboration
   - Pricing: £15.99/month (£153.50/yearly) positioned above Pro tier
@@ -79,6 +87,7 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 - Prioritize real-time data accuracy in dashboard
 - Maintain clean, intuitive UI for musicians
 - Ensure robust conflict detection for gig scheduling
+- Prefer thorough debugging and comprehensive solutions over quick fixes
 
 ## Technical Decisions
 - Using PostgreSQL for production database
