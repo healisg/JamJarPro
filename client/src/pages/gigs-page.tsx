@@ -54,15 +54,13 @@ export default function GigsPage() {
 
   // Track which gigs are being deleted to prevent multiple attempts
   const [deletingGigs, setDeletingGigs] = useState<Set<number>>(new Set());
+  
+  // Track which dropdown menus are open to manage state properly
+  const [openDropdowns, setOpenDropdowns] = useState<Set<number>>(new Set());
 
   // Delete gig mutation
   const deleteGigMutation = useMutation({
     mutationFn: async (gigId: number) => {
-      // Check if already deleting this gig
-      if (deletingGigs.has(gigId)) {
-        throw new Error("Delete already in progress");
-      }
-      
       const response = await apiRequest("DELETE", `/api/gigs/${gigId}`);
       if (!response.ok) {
         const errorText = response.status === 404 ? "Gig not found or already deleted" : `Failed to delete gig: ${response.status}`;
@@ -130,6 +128,13 @@ export default function GigsPage() {
 
   // Handle gig deletion
   const handleDeleteGig = (gigId: number) => {
+    // Close the dropdown menu immediately
+    setOpenDropdowns(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(gigId);
+      return newSet;
+    });
+    
     setGigToDelete(gigId);
     setIsDeleteDialogOpen(true);
   };
@@ -137,6 +142,19 @@ export default function GigsPage() {
   // Confirm deletion in the dialog
   const confirmDelete = () => {
     if (gigToDelete) {
+      // Check if gig still exists before attempting deletion
+      const gigExists = gigs?.some(g => g.id === gigToDelete);
+      if (!gigExists) {
+        // Gig already deleted, just close dialog and show message
+        setIsDeleteDialogOpen(false);
+        setGigToDelete(null);
+        toast({
+          title: "Already deleted",
+          description: "This gig has already been deleted.",
+        });
+        return;
+      }
+      
       // Close dialog immediately
       setIsDeleteDialogOpen(false);
       setGigToDelete(null);
@@ -282,7 +300,20 @@ export default function GigsPage() {
             </div>
 
             <div className="dropdown-menu-area ml-2">
-              <DropdownMenu>
+              <DropdownMenu 
+                open={openDropdowns.has(gig.id)} 
+                onOpenChange={(open) => {
+                  setOpenDropdowns(prev => {
+                    const newSet = new Set(prev);
+                    if (open) {
+                      newSet.add(gig.id);
+                    } else {
+                      newSet.delete(gig.id);
+                    }
+                    return newSet;
+                  });
+                }}
+              >
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-8 w-8 dropdown-menu-area">
                     <MoreHorizontal className="h-4 w-4" />
@@ -300,17 +331,13 @@ export default function GigsPage() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
+                    className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    disabled={deletingGigs.has(gig.id)}
+                    onSelect={(event) => {
+                      event.preventDefault();
                       if (!deletingGigs.has(gig.id)) {
                         handleDeleteGig(gig.id);
                       }
-                    }} 
-                    className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    disabled={deletingGigs.has(gig.id)}
-                    onSelect={(e) => {
-                      e.preventDefault();
                     }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
