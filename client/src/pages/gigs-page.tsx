@@ -69,23 +69,23 @@ export default function GigsPage() {
       return gigId;
     },
     onMutate: async (gigId: number) => {
-      // Mark gig as being deleted
-      setDeletingGigs(prev => {
-        const newSet = new Set(prev);
-        newSet.add(gigId);
-        return newSet;
-      });
-      
       // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
       await queryClient.cancelQueries({ queryKey: ["/api/gigs"] });
 
       // Snapshot the previous value
       const previousGigs = queryClient.getQueryData<Gig[]>(["/api/gigs"]);
 
-      // Optimistically update to remove the gig
+      // Optimistically update to remove the gig immediately
       queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => {
         if (!old) return [];
         return old.filter(gig => gig.id !== gigId);
+      });
+
+      // Mark gig as being deleted for UI feedback
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.add(gigId);
+        return newSet;
       });
 
       // Return a context object with the snapshotted value
@@ -146,24 +146,13 @@ export default function GigsPage() {
   // Confirm deletion in the dialog
   const confirmDelete = () => {
     if (gigToDelete) {
-      // Check if gig still exists before attempting deletion
-      const gigExists = gigs?.some(g => g.id === gigToDelete);
-      if (!gigExists) {
-        // Gig already deleted, just close dialog and show message
-        setIsDeleteDialogOpen(false);
-        setGigToDelete(null);
-        toast({
-          title: "Already deleted",
-          description: "This gig has already been deleted.",
-        });
-        return;
-      }
-      
-      // Close dialog immediately
+      // Close dialog immediately and trigger the deletion
       setIsDeleteDialogOpen(false);
+      const gigIdToDelete = gigToDelete;
       setGigToDelete(null);
-      // Then trigger the mutation
-      deleteGigMutation.mutate(gigToDelete);
+      
+      // Trigger the mutation which will handle optimistic updates
+      deleteGigMutation.mutate(gigIdToDelete);
     }
   };
 
