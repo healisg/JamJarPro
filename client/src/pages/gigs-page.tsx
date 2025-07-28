@@ -99,16 +99,21 @@ export default function GigsPage() {
         return newSet;
       });
       
-      // If the mutation fails and it's not a 404, roll back the optimistic update
+      // Roll back the optimistic update only for non-404 errors
       if (!err.message.includes("404") && !err.message.includes("not found")) {
         queryClient.setQueryData(["/api/gigs"], context?.previousGigs);
+        toast({
+          title: "Error",
+          description: err.message,
+          variant: "destructive",
+        });
+      } else {
+        // For 404 errors, the gig was already deleted, so keep the optimistic update
+        toast({
+          title: "Gig deleted",
+          description: "The gig has been deleted successfully.",
+        });
       }
-      
-      toast({
-        title: "Error",
-        description: err.message,
-        variant: "destructive",
-      });
     },
     onSuccess: () => {
       toast({
@@ -124,9 +129,13 @@ export default function GigsPage() {
         return newSet;
       });
       
-      // Always refetch after error or success to sync with server
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      // Only refetch stats, not gigs (to preserve optimistic update)
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      
+      // Only refetch gigs if there was an error to sync with server
+      if (error) {
+        queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      }
     },
   });
 
