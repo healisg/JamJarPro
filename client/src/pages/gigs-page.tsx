@@ -168,6 +168,9 @@ export default function GigsPage() {
   const handleSuccess = () => {
     setIsAddGigModalOpen(false);
     setEditingGig(null);
+    // Force refresh of gigs to ensure new gigs appear
+    queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+    queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
   };
 
   const handleMobileSubmit = async (data: any) => {
@@ -181,6 +184,7 @@ export default function GigsPage() {
       const res = await apiRequest("POST", "/api/gigs", gigData);
       const result = await res.json();
 
+      // Force refresh to ensure new gigs appear
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
 
