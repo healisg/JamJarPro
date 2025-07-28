@@ -70,7 +70,11 @@ export default function GigsPage() {
     },
     onMutate: async (gigId: number) => {
       // Mark gig as being deleted
-      setDeletingGigs(prev => new Set([...prev, gigId]));
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.add(gigId);
+        return newSet;
+      });
       
       // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
       await queryClient.cancelQueries({ queryKey: ["/api/gigs"] });
@@ -271,7 +275,8 @@ export default function GigsPage() {
       const target = e.target as HTMLElement;
       if (target.closest('.dropdown-menu-area') || 
           target.closest('[data-radix-dropdown-menu-content]') ||
-          target.closest('[data-radix-dropdown-menu-item]')) {
+          target.closest('[data-radix-dropdown-menu-item]') ||
+          target.closest('[data-radix-dropdown-menu-trigger]')) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -315,12 +320,31 @@ export default function GigsPage() {
                 }}
               >
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 dropdown-menu-area">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 dropdown-menu-area"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                  >
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setEditingGig(gig)}>
+                  <DropdownMenuItem 
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      setEditingGig(gig);
+                      // Close dropdown
+                      setOpenDropdowns(prev => {
+                        const newSet = new Set(prev);
+                        newSet.delete(gig.id);
+                        return newSet;
+                      });
+                    }}
+                  >
                     <Edit className="h-4 w-4 mr-2" />
                     Edit
                   </DropdownMenuItem>
