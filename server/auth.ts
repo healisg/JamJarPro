@@ -83,19 +83,12 @@ export function setupAuth(app: Express) {
   );
 
   // Serialize and deserialize user
-  passport.serializeUser((user, done) => {
-    console.log("Serializing user:", user.id);
-    done(null, user.id);
-  });
-  
+  passport.serializeUser((user, done) => done(null, user.id));
   passport.deserializeUser(async (id: number, done) => {
-    console.log("Deserializing user with ID:", id);
     try {
       const user = await storage.getUser(id);
-      console.log("Deserialized user:", user ? `Found user ${user.id}` : "User not found");
       done(null, user);
     } catch (error) {
-      console.error("Error deserializing user:", error);
       done(error);
     }
   });
