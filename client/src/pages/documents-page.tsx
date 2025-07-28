@@ -53,9 +53,17 @@ export default function DocumentsPage() {
 
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
   });
   
   console.log("Invoices query result:", { invoices, invoicesLoading, invoicesError });
+  
+  // Also log the error details if available
+  if (invoicesError) {
+    console.error("Invoices query error details:", invoicesError);
+  }
 
   const { data: gigs, isLoading: gigsLoading, error: gigsError, refetch: refetchGigs } = useQuery({
     queryKey: ["/api/gigs"],
