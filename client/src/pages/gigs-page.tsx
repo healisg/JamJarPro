@@ -69,9 +69,13 @@ export default function GigsPage() {
       const previousGigs = queryClient.getQueryData<Gig[]>(["/api/gigs"]);
 
       // Optimistically update to remove the gig
-      queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => 
-        old?.filter(gig => gig.id !== gigId) || []
-      );
+      queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => {
+        if (!old) return [];
+        console.log('Removing gig with ID:', gigId, 'from:', old);
+        const filtered = old.filter(gig => gig.id !== gigId);
+        console.log('After filtering:', filtered);
+        return filtered;
+      });
 
       // Return a context object with the snapshotted value
       return { previousGigs };
@@ -107,9 +111,11 @@ export default function GigsPage() {
   // Confirm deletion in the dialog
   const confirmDelete = () => {
     if (gigToDelete) {
-      deleteGigMutation.mutate(gigToDelete);
-      setGigToDelete(null);
+      // Close dialog immediately
       setIsDeleteDialogOpen(false);
+      setGigToDelete(null);
+      // Then trigger the mutation
+      deleteGigMutation.mutate(gigToDelete);
     }
   };
 
