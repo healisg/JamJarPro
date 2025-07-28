@@ -69,23 +69,23 @@ export default function GigsPage() {
       return gigId;
     },
     onMutate: async (gigId: number) => {
-      // Mark gig as being deleted
-      setDeletingGigs(prev => {
-        const newSet = new Set(prev);
-        newSet.add(gigId);
-        return newSet;
-      });
-      
       // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
       await queryClient.cancelQueries({ queryKey: ["/api/gigs"] });
 
       // Snapshot the previous value
       const previousGigs = queryClient.getQueryData<Gig[]>(["/api/gigs"]);
 
-      // Optimistically update to remove the gig
+      // Optimistically update to remove the gig immediately
       queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => {
         if (!old) return [];
         return old.filter(gig => gig.id !== gigId);
+      });
+
+      // Mark gig as being deleted for UI feedback
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.add(gigId);
+        return newSet;
       });
 
       // Return a context object with the snapshotted value
@@ -146,24 +146,13 @@ export default function GigsPage() {
   // Confirm deletion in the dialog
   const confirmDelete = () => {
     if (gigToDelete) {
-      // Check if gig still exists before attempting deletion
-      const gigExists = gigs?.some(g => g.id === gigToDelete);
-      if (!gigExists) {
-        // Gig already deleted, just close dialog and show message
-        setIsDeleteDialogOpen(false);
-        setGigToDelete(null);
-        toast({
-          title: "Already deleted",
-          description: "This gig has already been deleted.",
-        });
-        return;
-      }
-      
-      // Close dialog immediately
+      // Close dialog immediately and trigger the deletion
       setIsDeleteDialogOpen(false);
+      const gigIdToDelete = gigToDelete;
       setGigToDelete(null);
-      // Then trigger the mutation
-      deleteGigMutation.mutate(gigToDelete);
+      
+      // Trigger the mutation which will handle optimistic updates
+      deleteGigMutation.mutate(gigIdToDelete);
     }
   };
 
@@ -270,27 +259,10 @@ export default function GigsPage() {
       return 'bg-gray-50 text-gray-600 border-gray-200';
     };
 
-    const handleCardClick = (e: React.MouseEvent, gigId: number) => {
-      // Don't navigate if clicking on the dropdown menu or its children
-      const target = e.target as HTMLElement;
-      if (target.closest('.dropdown-menu-area') || 
-          target.closest('[data-radix-dropdown-menu-content]') ||
-          target.closest('[data-radix-dropdown-menu-item]') ||
-          target.closest('[data-radix-dropdown-menu-trigger]')) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-
-      // Navigate to gig detail page
-      window.location.href = `/gigs/${gigId}`;
-    };
-
     return (
       <Card 
         key={gig.id} 
-        className="hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4 border-l-primary active:scale-[0.98]" 
-        onClick={(e) => handleCardClick(e, gig.id)}
+        className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-primary" 
       >
         <CardContent className="p-5">
           {/* Header with title and menu */}
