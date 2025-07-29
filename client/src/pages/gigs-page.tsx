@@ -34,21 +34,9 @@ export default function GigsPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
 
-  // Fetch gigs
-  const { data: gigs, isLoading, isError, error } = useQuery<Gig[]>({
+  // Fetch gigs - Use the default queryFn for consistency with invalidation
+  const { data: gigs, isLoading, isError, error, refetch } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
-    queryFn: async () => {
-      const res = await fetch("/api/gigs", {
-        credentials: "include",
-      });
-      
-      if (!res.ok) {
-        throw new Error(`Failed to load gigs: ${res.status}`);
-      }
-      
-      return res.json();
-    },
-    retry: 3,
     staleTime: 0, // Always consider data stale so invalidation works
     refetchOnWindowFocus: false,
   });
@@ -96,8 +84,9 @@ export default function GigsPage() {
           title: "Gig deleted",
           description: "The gig has been deleted successfully.",
         });
-        // Force refetch data to sync with server
-        queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+        // Force immediate refetch to sync with server
+        console.log("Forcing refetch after 404 deletion");
+        refetch();
       } else {
         toast({
           title: "Error",
@@ -116,8 +105,9 @@ export default function GigsPage() {
         return newSet;
       });
 
-      // Force refetch data to show updated list immediately
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+      // Force immediate refetch to show updated list
+      console.log("Forcing refetch after successful deletion");
+      refetch();
       queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
       toast({
@@ -156,8 +146,9 @@ export default function GigsPage() {
   const handleSuccess = () => {
     setIsAddGigModalOpen(false);
     setEditingGig(null);
-    // Force refetch of gigs to ensure new gigs appear
-    queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+    // Force immediate refetch of gigs to ensure new gigs appear
+    console.log("Forcing refetch after gig creation success");
+    refetch();
     queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
   };
 
@@ -172,8 +163,9 @@ export default function GigsPage() {
       const res = await apiRequest("POST", "/api/gigs", gigData);
       const result = await res.json();
 
-      // Force refetch to ensure new gigs appear
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+      // Force immediate refetch to ensure new gigs appear
+      console.log("Forcing refetch after mobile gig creation");
+      refetch();
       queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
       toast({
