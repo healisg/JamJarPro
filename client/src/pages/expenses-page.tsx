@@ -106,10 +106,11 @@ export default function ExpensesPage() {
   const [expenseToDelete, setExpenseToDelete] = useState<number | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  // Fetch expenses - with proper authentication handling
-  const { data: expenses, isLoading, isError, error } = useQuery<Expense[]>({
+  // Fetch expenses - with proper authentication handling and explicit queryFn
+  const { data: expenses, isLoading, isError, error, refetch } = useQuery<Expense[]>({
     queryKey: ["/api/expenses"],
     queryFn: async () => {
+      console.log("Fetching expenses from /api/expenses");
       const res = await fetch("/api/expenses", {
         credentials: "include",
       });
@@ -118,7 +119,9 @@ export default function ExpensesPage() {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
       
-      return res.json();
+      const data = await res.json();
+      console.log("Successfully fetched expenses:", data?.length || 0);
+      return data;
     },
   });
 
@@ -145,9 +148,11 @@ export default function ExpensesPage() {
     mutationFn: async (expenseId: number) => {
       await apiRequest("DELETE", `/api/expenses/${expenseId}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    onSuccess: async () => {
+      console.log("Expense deletion successful, forcing refetch");
+      // Force immediate refetch to ensure UI updates
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
       toast({
         title: "Expense deleted",
         description: "The expense has been deleted successfully.",
@@ -170,9 +175,11 @@ export default function ExpensesPage() {
       const res = await apiRequest("POST", "/api/expenses", data);
       return await res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    onSuccess: async () => {
+      console.log("Expense creation successful, forcing refetch");
+      // Force immediate refetch to ensure new expense appears
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
       toast({
         title: "Expense added",
         description: "The expense has been added successfully.",
@@ -195,9 +202,11 @@ export default function ExpensesPage() {
       const res = await apiRequest("PUT", `/api/expenses/${id}`, data);
       return await res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    onSuccess: async () => {
+      console.log("Expense update successful, forcing refetch");
+      // Force immediate refetch to ensure UI updates
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
       toast({
         title: "Expense updated",
         description: "The expense has been updated successfully.",
@@ -283,9 +292,10 @@ export default function ExpensesPage() {
     setEditingExpense(expense);
   };
 
-  // Handle form submission
+  // Handle form submission - with direct refetch for immediate UI updates
   const handleSubmit = async (data: ExpenseFormValues) => {
     try {
+      console.log("Submitting expense form:", data);
       const response = await apiRequest("POST", "/api/expenses", {
         ...data,
         amount: parseFloat(data.amount),
@@ -293,8 +303,10 @@ export default function ExpensesPage() {
       });
 
       if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+        console.log("Expense form submission successful, forcing refetch");
+        // Force immediate refetch to ensure new expense appears
+        await refetch();
+        queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
         toast({
           title: "Success!",
@@ -305,6 +317,7 @@ export default function ExpensesPage() {
         form.reset();
       }
     } catch (error) {
+      console.error("Expense form submission error:", error);
       toast({
         title: "Error",
         description: "Failed to add expense. Please try again.",
@@ -313,17 +326,20 @@ export default function ExpensesPage() {
     }
   };
 
-  // Handle mobile form submission
+  // Handle mobile form submission - with direct refetch for immediate UI updates
   const handleMobileSubmit = async (data: any) => {
     try {
+      console.log("Submitting mobile expense form:", data);
       const response = await apiRequest("POST", "/api/expenses", {
         ...data,
         gigId: data.gigId || null,
       });
 
       if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+        console.log("Mobile expense form submission successful, forcing refetch");
+        // Force immediate refetch to ensure new expense appears
+        await refetch();
+        queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
         toast({
           title: "Success!",
@@ -333,6 +349,7 @@ export default function ExpensesPage() {
         setIsAddExpenseModalOpen(false);
       }
     } catch (error) {
+      console.error("Mobile expense form submission error:", error);
       toast({
         title: "Error",
         description: "Failed to add expense. Please try again.",
