@@ -34,11 +34,27 @@ export default function GigsPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
 
-  // Fetch gigs - Use the default queryFn for consistency with invalidation
+  // Fetch gigs with explicit queryFn
   const { data: gigs, isLoading, isError, error, refetch } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
+    queryFn: async () => {
+      console.log("Fetching gigs from /api/gigs");
+      const res = await fetch("/api/gigs", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        console.error(`Failed to fetch gigs: ${res.status} ${res.statusText}`);
+        throw new Error(`Failed to load gigs: ${res.status}`);
+      }
+      
+      const data = await res.json();
+      console.log("Successfully fetched gigs:", data.length);
+      return data;
+    },
     staleTime: 0, // Always consider data stale so invalidation works
     refetchOnWindowFocus: false,
+    retry: 1,
   });
 
   // Track which gigs are being deleted to prevent multiple attempts
@@ -143,12 +159,12 @@ export default function GigsPage() {
     }
   };
 
-  const handleSuccess = () => {
+  const handleSuccess = async () => {
     setIsAddGigModalOpen(false);
     setEditingGig(null);
     // Force immediate refetch of gigs to ensure new gigs appear
     console.log("Forcing refetch after gig creation success");
-    refetch();
+    await refetch();
     queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
   };
 
