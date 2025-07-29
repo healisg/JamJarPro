@@ -43,6 +43,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
   const [currentStep, setCurrentStep] = useState(0);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -139,25 +140,41 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
     setValue("amount", template.amount);
   };
 
-  const handleFormSubmit = (data: MobileExpenseFormValues) => {
-    const formattedData = {
-      ...data,
-      amount: parseFloat(data.amount),
-      gigId: data.gigId || undefined,
-    };
-    onSubmit(formattedData as any);
-    form.reset();
-    setCurrentStep(0);
+  const handleFormSubmit = async (data: MobileExpenseFormValues) => {
+    try {
+      setIsSubmitting(true);
+      const formattedData = {
+        ...data,
+        amount: parseFloat(data.amount),
+        gigId: data.gigId || undefined,
+      };
+      
+      console.log("Mobile form submitting data:", formattedData);
+      await onSubmit(formattedData as any);
+      
+      // Reset form and close dialog on success
+      form.reset();
+      setCurrentStep(0);
+      setCapturedImage(null);
+      onOpenChange(false);
+      
+    } catch (error) {
+      console.error("Mobile form submission error:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Reset current step when opening/closing
   useEffect(() => {
     if (open) {
       setCurrentStep(0);
+      setIsSubmitting(false); // Reset submitting state when opening
     } else {
       // Clean up camera when closing
       stopCamera();
       setCapturedImage(null);
+      setIsSubmitting(false); // Reset submitting state when closing
     }
   }, [open]);
 
@@ -607,10 +624,10 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
               <Button
                 type="button"
                 onClick={handleSubmit(handleFormSubmit)}
-                disabled={Object.keys(errors).length > 0}
+                disabled={Object.keys(errors).length > 0 || isSubmitting}
                 className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
               >
-                <span>Add Expense</span>
+                <span>{isSubmitting ? "Adding..." : "Add Expense"}</span>
                 <DollarSign className="w-4 h-4" />
               </Button>
             )}
