@@ -195,8 +195,8 @@ export default function DocumentsPage() {
     });
     
     // Only proceed if we have a gig ID, gigs are loaded, we found the gig, and dialog isn't already open
-    if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen && !createMutation.isPending) {
-      
+    if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
+      console.log('Opening invoice dialog for gig:', selectedGig.id);
       
       if (isMobile) {
         setIsQuickAddOpen(true);
@@ -221,6 +221,7 @@ export default function DocumentsPage() {
           status: "draft",
         };
         
+        console.log('Pre-filling invoice form with gig data:', formData);
         form.reset(formData);
       }, 200);
     }
