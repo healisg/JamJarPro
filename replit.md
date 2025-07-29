@@ -45,13 +45,20 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 ## Recent Changes
 
 ### July 29, 2025
-- **Real-Time Gig Updates Fixed**: Resolved critical issue preventing gig list from updating after create/delete operations
+- **Real-Time Updates Fixed for Both Gigs and Expenses**: Resolved critical issue preventing UI updates after create/delete operations 
   - Fixed React Query v5 "Missing queryFn" error by providing explicit queryFn instead of relying on default
-  - Implemented direct refetch() calls for immediate UI updates after gig operations
+  - Implemented direct refetch() calls for immediate UI updates after all operations
   - Fixed date comparison logic causing today's gigs to be miscategorized as "past"
-  - All gig operations (create, edit, delete) now show instant UI changes without page refresh
+  - Applied same solution pattern to expenses page for consistent behavior
+  - All operations (create, edit, delete) now show instant UI changes without page refresh
   - Enhanced debugging with comprehensive console logging for cache operations
-  - Confirmed working: deletion shows immediate removal, creation shows immediate addition with correct date categorization
+
+- **Mobile Expense Form with Attachments Fixed**: Resolved crash when submitting expenses with receipt attachments
+  - Fixed field mapping issue between mobile form (receiptUrl) and API (receipt)
+  - Added proper async handling and loading states to prevent button getting stuck
+  - Implemented proper dialog closing behavior after successful submission
+  - Enhanced error handling and state management for mobile form submissions
+  - Receipt capture and attachment functionality now fully operational
 
 ### July 28, 2025
 - **Invoice System Fully Operational**: Resolved critical issue preventing invoice data display
