@@ -16,6 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import { Gig } from "@shared/schema";
 
 const mobileExpenseSchema = z.object({
@@ -47,6 +48,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
   
   const [quickTemplates] = useState([
     { name: "Travel", category: "travel", amount: "50", icon: "✈️" },
@@ -212,11 +214,43 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
       
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.drawImage(video, 0, 0);
-        const imageData = canvas.toDataURL('image/jpeg', 0.8);
-        setCapturedImage(imageData);
-        setValue('receiptUrl', imageData);
-        stopCamera();
+        try {
+          ctx.drawImage(video, 0, 0);
+          const imageData = canvas.toDataURL('image/jpeg', 0.8);
+          
+          // Check the size of the captured image (base64 string size approximation)
+          const sizeInBytes = (imageData.length * 3) / 4;
+          const maxSize = 5 * 1024 * 1024; // 5MB
+          
+          if (sizeInBytes > maxSize) {
+            toast({
+              title: "Image too large",
+              description: "The captured image is too large. Please try capturing from a closer distance or with better lighting.",
+              variant: "destructive",
+            });
+            stopCamera();
+            return;
+          }
+          
+          setCapturedImage(imageData);
+          setValue('receiptUrl', imageData);
+          stopCamera();
+          
+          // Show success notification
+          toast({
+            title: "Photo captured successfully",
+            description: `Receipt photo (${(sizeInBytes / 1024 / 1024).toFixed(2)}MB) has been captured and attached.`,
+            variant: "default",
+          });
+        } catch (error) {
+          console.error('Error capturing photo:', error);
+          toast({
+            title: "Capture failed",
+            description: "There was an error capturing the photo. Please try again.",
+            variant: "destructive",
+          });
+          stopCamera();
+        }
       }
     }
   };
@@ -224,12 +258,62 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      // Check file size (limit to 5MB)
+      const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+      if (file.size > maxSize) {
+        toast({
+          title: "File too large",
+          description: "Please select an image smaller than 5MB.",
+          variant: "destructive",
+        });
+        // Reset file input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        return;
+      }
+
+      // Check file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        toast({
+          title: "Invalid file type",
+          description: "Please select a valid image file (JPEG, PNG, GIF, or WebP).",
+          variant: "destructive",
+        });
+        // Reset file input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (e) => {
         const result = e.target?.result as string;
         setCapturedImage(result);
         setValue('receiptUrl', result);
+        
+        // Show success notification
+        toast({
+          title: "Image uploaded successfully",
+          description: `Receipt image (${(file.size / 1024 / 1024).toFixed(2)}MB) has been attached.`,
+          variant: "default",
+        });
       };
+      
+      reader.onerror = () => {
+        toast({
+          title: "Upload failed",
+          description: "There was an error reading the file. Please try again.",
+          variant: "destructive",
+        });
+        // Reset file input
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      };
+      
       reader.readAsDataURL(file);
     }
   };
@@ -240,6 +324,12 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+    
+    toast({
+      title: "Image removed",
+      description: "Receipt image has been removed from the expense.",
+      variant: "default",
+    });
   };
 
   const progressPercentage = ((currentStep + 1) / steps.length) * 100;
@@ -500,7 +590,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
                       onChange={handleFileUpload}
                       className="hidden"
                     />
@@ -577,7 +667,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
                         disabled={!!capturedImage}
                       />
                       <p className="text-xs text-gray-500">
-                        {capturedImage ? 'Using captured image instead' : 'Enter a URL to your receipt image'}
+                        {capturedImage ? 'Using captured image instead' : 'Enter a URL to your receipt image (or upload/capture image - max 5MB)'}
                       </p>
                     </div>
                   </div>
