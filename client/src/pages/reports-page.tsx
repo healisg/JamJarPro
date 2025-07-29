@@ -770,7 +770,7 @@ export default function ReportsPage() {
                             cx="50%"
                             cy="50%"
                             labelLine={false}
-                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}
                             outerRadius={60}
                             fill="#8884d8"
                             dataKey="value"
@@ -779,7 +779,12 @@ export default function ReportsPage() {
                               <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                             ))}
                           </Pie>
-                          <Tooltip />
+                          <Tooltip formatter={(value, name) => [`${value} gigs`, name]} />
+                          <Legend 
+                            verticalAlign="bottom" 
+                            height={36}
+                            formatter={(value) => <span className="text-xs">{value}</span>}
+                          />
                         </PieChart>
                       </ResponsiveContainer>
                     ) : (
@@ -828,7 +833,7 @@ export default function ReportsPage() {
                             cx="50%"
                             cy="50%"
                             labelLine={false}
-                            label={({ name, percent }) => `${name.substring(0, 8)} ${(percent * 100).toFixed(0)}%`}
+                            label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                             outerRadius={60}
                             fill="#8884d8"
                             dataKey="value"
@@ -837,7 +842,12 @@ export default function ReportsPage() {
                               <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                             ))}
                           </Pie>
-                          <Tooltip formatter={(value) => [formatValue(value as number), 'Amount']} />
+                          <Tooltip formatter={(value, name) => [formatValue(value as number), name]} />
+                          <Legend 
+                            verticalAlign="bottom" 
+                            height={36}
+                            formatter={(value) => <span className="text-xs">{value}</span>}
+                          />
                         </PieChart>
                       </ResponsiveContainer>
                     ) : (
@@ -958,9 +968,7 @@ export default function ReportsPage() {
                               cx="50%"
                               cy="50%"
                               labelLine={false}
-                              label={({ name, percent }) => {
-                                return `${(percent * 100).toFixed(0)}%`;
-                              }}
+                              label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                               outerRadius={70}
                               fill="#8884d8"
                               dataKey="value"
@@ -969,7 +977,12 @@ export default function ReportsPage() {
                                 <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                               ))}
                             </Pie>
-                            <Tooltip formatter={(value) => [value, 'Count']} />
+                            <Tooltip formatter={(value, name) => [`${value} gigs`, name]} />
+                            <Legend 
+                              verticalAlign="bottom" 
+                              height={36}
+                              formatter={(value) => <span className="text-sm">{value}</span>}
+                            />
                           </PieChart>
                         </ResponsiveContainer>
                       ) : (
@@ -1037,9 +1050,7 @@ export default function ReportsPage() {
                               cx="50%"
                               cy="50%"
                               labelLine={false}
-                              label={({ name, percent }) => {
-                                return `${(percent * 100).toFixed(0)}%`;
-                              }}
+                              label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                               outerRadius={70}
                               fill="#8884d8"
                               dataKey="value"
@@ -1048,7 +1059,12 @@ export default function ReportsPage() {
                                 <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                               ))}
                             </Pie>
-                            <Tooltip formatter={(value) => [value, 'Count']} />
+                            <Tooltip formatter={(value, name) => [`${value} gigs`, name]} />
+                            <Legend 
+                              verticalAlign="bottom" 
+                              height={36}
+                              formatter={(value) => <span className="text-sm">{value}</span>}
+                            />
                           </PieChart>
                         </ResponsiveContainer>
                       ) : (
@@ -1118,9 +1134,7 @@ export default function ReportsPage() {
                               cx="50%"
                               cy="50%"
                               labelLine={false}
-                              label={({ name, percent }) => {
-                                return `${(percent * 100).toFixed(0)}%`;
-                              }}
+                              label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
                               outerRadius={70}
                               fill="#8884d8"
                               dataKey="value"
@@ -1129,7 +1143,12 @@ export default function ReportsPage() {
                                 <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                               ))}
                             </Pie>
-                            <Tooltip formatter={(value) => [formatValue(value as number), 'Amount']} />
+                            <Tooltip formatter={(value, name) => [formatValue(value as number), name]} />
+                            <Legend 
+                              verticalAlign="bottom" 
+                              height={36}
+                              formatter={(value) => <span className="text-sm">{value}</span>}
+                            />
                           </PieChart>
                         </ResponsiveContainer>
                       ) : (
