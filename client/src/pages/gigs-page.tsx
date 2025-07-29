@@ -74,11 +74,15 @@ export default function GigsPage() {
 
       // Snapshot the previous value
       const previousGigs = queryClient.getQueryData<Gig[]>(["/api/gigs"]);
+      
+      console.log("Before deletion - gigs count:", previousGigs?.length, "deleting gig ID:", gigId);
 
       // Optimistically update to remove the gig immediately
       queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => {
         if (!old) return [];
-        return old.filter(gig => gig.id !== gigId);
+        const filtered = old.filter(gig => gig.id !== gigId);
+        console.log("After optimistic update - gigs count:", filtered.length, "removed gig:", gigId);
+        return filtered;
       });
 
       // Mark gig as being deleted for UI feedback
@@ -115,13 +119,16 @@ export default function GigsPage() {
         });
       }
     },
-    onSuccess: () => {
+    onSuccess: (gigId) => {
+      console.log("Deletion successful for gig ID:", gigId);
       toast({
         title: "Gig deleted",
         description: "The gig has been deleted successfully.",
       });
     },
     onSettled: (data, error, gigId) => {
+      console.log("Deletion settled for gig ID:", gigId, "error:", error?.message);
+      
       // Remove from deleting set
       setDeletingGigs(prev => {
         const newSet = new Set(prev);
@@ -129,12 +136,16 @@ export default function GigsPage() {
         return newSet;
       });
       
-      // Only refetch stats, not gigs (to preserve optimistic update)
+      // Always update stats
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       
-      // Only refetch gigs if there was an error to sync with server
-      if (error) {
+      // For successful deletions, don't refetch gigs to preserve optimistic update
+      // For errors, refetch to sync with server state
+      if (error && !error.message.includes("404")) {
+        console.log("Refetching gigs due to error:", error.message);
         queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      } else {
+        console.log("Preserving optimistic update, not refetching gigs");
       }
     },
   });
