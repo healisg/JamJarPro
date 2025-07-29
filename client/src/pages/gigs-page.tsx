@@ -200,6 +200,7 @@ export default function GigsPage() {
     // Date filter
     let matchesDate = true;
     const gigDate = new Date(gig.date);
+    gigDate.setHours(0, 0, 0, 0); // Reset time for fair comparison
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -219,8 +220,20 @@ export default function GigsPage() {
   });
 
   // Process gigs into upcoming and past
-  const upcomingGigs = filteredGigs?.filter(gig => new Date(gig.date) >= new Date()) || [];
-  const pastGigs = filteredGigs?.filter(gig => new Date(gig.date) < new Date()) || [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Reset time to start of day for fair comparison
+  
+  const upcomingGigs = filteredGigs?.filter(gig => {
+    const gigDate = new Date(gig.date);
+    gigDate.setHours(0, 0, 0, 0); // Reset time to start of day
+    return gigDate >= today;
+  }) || [];
+  
+  const pastGigs = filteredGigs?.filter(gig => {
+    const gigDate = new Date(gig.date);
+    gigDate.setHours(0, 0, 0, 0); // Reset time to start of day
+    return gigDate < today;
+  }) || [];
 
   // Sort gigs by date
   upcomingGigs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
