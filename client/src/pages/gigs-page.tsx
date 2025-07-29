@@ -49,7 +49,8 @@ export default function GigsPage() {
       return res.json();
     },
     retry: 3,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 0, // Always consider data stale so invalidation works
+    refetchOnWindowFocus: false,
   });
 
   // Track which gigs are being deleted to prevent multiple attempts
@@ -95,8 +96,8 @@ export default function GigsPage() {
           title: "Gig deleted",
           description: "The gig has been deleted successfully.",
         });
-        // Refresh data to sync with server
-        queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+        // Force refetch data to sync with server
+        queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
       } else {
         toast({
           title: "Error",
@@ -115,9 +116,9 @@ export default function GigsPage() {
         return newSet;
       });
 
-      // Refresh data to show updated list
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      // Force refetch data to show updated list immediately
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
       toast({
         title: "Gig deleted",
@@ -155,9 +156,9 @@ export default function GigsPage() {
   const handleSuccess = () => {
     setIsAddGigModalOpen(false);
     setEditingGig(null);
-    // Force refresh of gigs to ensure new gigs appear
-    queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    // Force refetch of gigs to ensure new gigs appear
+    queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+    queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
   };
 
   const handleMobileSubmit = async (data: any) => {
@@ -171,9 +172,9 @@ export default function GigsPage() {
       const res = await apiRequest("POST", "/api/gigs", gigData);
       const result = await res.json();
 
-      // Force refresh to ensure new gigs appear
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      // Force refetch to ensure new gigs appear
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
       toast({
         title: "Success!",

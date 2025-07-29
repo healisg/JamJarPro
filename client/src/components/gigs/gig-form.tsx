@@ -157,8 +157,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
       // Store the created gig data and show centered dialog
       setCreatedGigData(data);
@@ -200,8 +200,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
       // Store the gig data and show centered dialog
       setCreatedGigData({ ...data, id: gig?.id });
