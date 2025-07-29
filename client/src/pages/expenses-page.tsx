@@ -330,10 +330,17 @@ export default function ExpensesPage() {
   const handleMobileSubmit = async (data: any) => {
     try {
       console.log("Submitting mobile expense form:", data);
-      const response = await apiRequest("POST", "/api/expenses", {
+      // Map receiptUrl to receipt for API compatibility
+      const expenseData = {
         ...data,
+        receipt: data.receiptUrl || null, // Map receiptUrl to receipt
         gigId: data.gigId || null,
-      });
+      };
+      // Remove receiptUrl since we mapped it to receipt
+      delete expenseData.receiptUrl;
+      
+      console.log("Mapped expense data for API:", expenseData);
+      const response = await apiRequest("POST", "/api/expenses", expenseData);
 
       if (response.ok) {
         console.log("Mobile expense form submission successful, forcing refetch");
@@ -347,6 +354,7 @@ export default function ExpensesPage() {
         });
 
         setIsAddExpenseModalOpen(false);
+        setIsQuickAddOpen(false);
       }
     } catch (error) {
       console.error("Mobile expense form submission error:", error);
