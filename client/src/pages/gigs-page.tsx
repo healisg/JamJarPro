@@ -160,6 +160,7 @@ export default function GigsPage() {
   };
 
   const handleSuccess = async () => {
+    // Close the modal - this will be called by the gig form after invoice dialog actions
     setIsAddGigModalOpen(false);
     setEditingGig(null);
     // Force immediate refetch of gigs to ensure new gigs appear

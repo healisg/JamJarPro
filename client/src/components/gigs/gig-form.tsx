@@ -159,12 +159,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     onSuccess: (data) => {
       console.log("Gig creation successful, calling onSuccess callback");
       
-      // Trigger parent component to refetch data
-      if (onSuccess) {
-        onSuccess();
-      }
-
-      // Store the created gig data and show centered dialog
+      // Store the created gig data and show centered dialog FIRST
       setCreatedGigData(data);
       setShowInvoiceDialog(true);
 
@@ -172,6 +167,11 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         title: "Gig created successfully!",
         description: "Your gig has been saved.",
       });
+
+      // Trigger parent component to refetch data 
+      if (onSuccess) {
+        onSuccess();
+      }
     },
     onError: (error) => {
       toast({
@@ -206,7 +206,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     onSuccess: (data) => {
       console.log("Gig update successful, calling onSuccess callback");
 
-      // Store the gig data and show centered dialog
+      // Store the gig data and show centered dialog FIRST
       setCreatedGigData({ ...data, id: gig?.id });
       setShowInvoiceDialog(true);
 
@@ -578,6 +578,9 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
             <Button 
               onClick={() => {
                 setShowInvoiceDialog(false);
+                // Close the parent modal immediately
+                if (onSuccess) onSuccess();
+                
                 if (createdGigData?.id) {
                   // Navigate to documents page with gig parameter for invoice creation
                   window.location.href = `/documents?gig=${createdGigData.id}&tab=created-invoices`;
@@ -591,6 +594,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               variant="outline" 
               onClick={() => {
                 setShowInvoiceDialog(false);
+                // Close the parent modal
                 if (onSuccess) onSuccess();
               }}
               className="w-full"
