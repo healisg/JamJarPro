@@ -157,8 +157,12 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
+      console.log("Gig creation successful, calling onSuccess callback");
+      
+      // Trigger parent component to refetch data
+      if (onSuccess) {
+        onSuccess();
+      }
 
       // Store the created gig data and show centered dialog
       setCreatedGigData(data);
@@ -200,8 +204,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       return await res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"], refetchType: 'active' });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
+      console.log("Gig update successful, calling onSuccess callback");
 
       // Store the gig data and show centered dialog
       setCreatedGigData({ ...data, id: gig?.id });
@@ -211,6 +214,11 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         title: "Gig updated successfully!",
         description: "Your gig has been saved.",
       });
+
+      // Call the onSuccess callback to trigger parent refetch
+      if (onSuccess) {
+        onSuccess();
+      }
     },
     onError: (error) => {
       toast({
