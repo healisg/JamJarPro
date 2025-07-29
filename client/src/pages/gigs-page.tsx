@@ -69,33 +69,19 @@ export default function GigsPage() {
       return gigId;
     },
     onMutate: async (gigId: number) => {
-      // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
-      await queryClient.cancelQueries({ queryKey: ["/api/gigs"] });
-
-      // Snapshot the previous value
-      const previousGigs = queryClient.getQueryData<Gig[]>(["/api/gigs"]);
-      
-      console.log("Before deletion - gigs count:", previousGigs?.length, "deleting gig ID:", gigId);
-
-      // Optimistically update to remove the gig immediately
-      queryClient.setQueryData<Gig[]>(["/api/gigs"], (old) => {
-        if (!old) return [];
-        const filtered = old.filter(gig => gig.id !== gigId);
-        console.log("After optimistic update - gigs count:", filtered.length, "removed gig:", gigId);
-        return filtered;
-      });
-
-      // Mark gig as being deleted for UI feedback
+      // Mark gig as being deleted for UI feedback immediately
       setDeletingGigs(prev => {
         const newSet = new Set(prev);
         newSet.add(gigId);
         return newSet;
       });
 
-      // Return a context object with the snapshotted value
-      return { previousGigs };
+      console.log("Starting deletion for gig ID:", gigId);
+      return { gigId };
     },
-    onError: (err, gigId, context) => {
+    onError: (err, gigId) => {
+      console.log("Deletion error for gig ID:", gigId, "error:", err.message);
+      
       // Remove from deleting set
       setDeletingGigs(prev => {
         const newSet = new Set(prev);
@@ -103,31 +89,24 @@ export default function GigsPage() {
         return newSet;
       });
       
-      // Roll back the optimistic update only for non-404 errors
-      if (!err.message.includes("404") && !err.message.includes("not found")) {
-        queryClient.setQueryData(["/api/gigs"], context?.previousGigs);
+      // For 404 errors (already deleted), show success message
+      if (err.message.includes("404") || err.message.includes("not found")) {
+        toast({
+          title: "Gig deleted",
+          description: "The gig has been deleted successfully.",
+        });
+        // Refresh data to sync with server
+        queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      } else {
         toast({
           title: "Error",
           description: err.message,
           variant: "destructive",
         });
-      } else {
-        // For 404 errors, the gig was already deleted, so keep the optimistic update
-        toast({
-          title: "Gig deleted",
-          description: "The gig has been deleted successfully.",
-        });
       }
     },
     onSuccess: (gigId) => {
       console.log("Deletion successful for gig ID:", gigId);
-      toast({
-        title: "Gig deleted",
-        description: "The gig has been deleted successfully.",
-      });
-    },
-    onSettled: (data, error, gigId) => {
-      console.log("Deletion settled for gig ID:", gigId, "error:", error?.message);
       
       // Remove from deleting set
       setDeletingGigs(prev => {
@@ -135,18 +114,15 @@ export default function GigsPage() {
         newSet.delete(gigId);
         return newSet;
       });
-      
-      // Always update stats
+
+      // Refresh data to show updated list
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
-      
-      // For successful deletions, don't refetch gigs to preserve optimistic update
-      // For errors, refetch to sync with server state
-      if (error && !error.message.includes("404")) {
-        console.log("Refetching gigs due to error:", error.message);
-        queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      } else {
-        console.log("Preserving optimistic update, not refetching gigs");
-      }
+
+      toast({
+        title: "Gig deleted",
+        description: "The gig has been deleted successfully.",
+      });
     },
   });
 
