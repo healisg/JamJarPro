@@ -124,7 +124,7 @@ export default function SubscriptionPage() {
       yearlyPrice: "0",
       period: "forever",
       features: [
-        "Limited gig entries (5 max)",
+        "5 gig entries to get started",
         "Basic expense tracking",
         "Simple dashboard",
         "Community support",
