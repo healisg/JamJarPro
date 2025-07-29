@@ -168,10 +168,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         description: "Your gig has been saved.",
       });
 
-      // Trigger parent component to refetch data 
-      if (onSuccess) {
-        onSuccess();
-      }
+      // Don't call onSuccess immediately - let the invoice dialog handle it
     },
     onError: (error) => {
       toast({
@@ -215,10 +212,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         description: "Your gig has been saved.",
       });
 
-      // Call the onSuccess callback to trigger parent refetch
-      if (onSuccess) {
-        onSuccess();
-      }
+      // Don't call onSuccess immediately - let the invoice dialog handle it
     },
     onError: (error) => {
       toast({
@@ -566,7 +560,13 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       </form>
 
       {/* Centered Invoice Creation Dialog */}
-      <Dialog open={showInvoiceDialog} onOpenChange={setShowInvoiceDialog}>
+      <Dialog open={showInvoiceDialog} onOpenChange={(open) => {
+        if (!open) {
+          setShowInvoiceDialog(false);
+          // Only call onSuccess when user explicitly closes the dialog
+          if (onSuccess) onSuccess();
+        }
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Create Invoice</DialogTitle>
@@ -578,13 +578,16 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
             <Button 
               onClick={() => {
                 setShowInvoiceDialog(false);
-                // Close the parent modal immediately
-                if (onSuccess) onSuccess();
                 
                 if (createdGigData?.id) {
                   // Navigate to documents page with gig parameter for invoice creation
                   window.location.href = `/documents?gig=${createdGigData.id}&tab=created-invoices`;
                 }
+                
+                // Call onSuccess after navigation is set
+                setTimeout(() => {
+                  if (onSuccess) onSuccess();
+                }, 100);
               }}
               className="w-full"
             >
@@ -594,8 +597,10 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               variant="outline" 
               onClick={() => {
                 setShowInvoiceDialog(false);
-                // Close the parent modal
-                if (onSuccess) onSuccess();
+                // Delay closing the parent modal slightly
+                setTimeout(() => {
+                  if (onSuccess) onSuccess();
+                }, 100);
               }}
               className="w-full"
             >
