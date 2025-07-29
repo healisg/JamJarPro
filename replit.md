@@ -44,6 +44,15 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 
 ## Recent Changes
 
+### July 29, 2025
+- **Real-Time Gig Updates Fixed**: Resolved critical issue preventing gig list from updating after create/delete operations
+  - Fixed React Query v5 "Missing queryFn" error by providing explicit queryFn instead of relying on default
+  - Implemented direct refetch() calls for immediate UI updates after gig operations
+  - Fixed date comparison logic causing today's gigs to be miscategorized as "past"
+  - All gig operations (create, edit, delete) now show instant UI changes without page refresh
+  - Enhanced debugging with comprehensive console logging for cache operations
+  - Confirmed working: deletion shows immediate removal, creation shows immediate addition with correct date categorization
+
 ### July 28, 2025
 - **Invoice System Fully Operational**: Resolved critical issue preventing invoice data display
   - Fixed React Query v5 configuration missing `queryFn` for invoices endpoint
@@ -84,14 +93,16 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 
 ## User Preferences
 - Focus on professional-grade invoice functionality
-- Prioritize real-time data accuracy in dashboard
+- Prioritize real-time data accuracy in dashboard and immediate UI updates
 - Maintain clean, intuitive UI for musicians
 - Ensure robust conflict detection for gig scheduling
 - Prefer thorough debugging and comprehensive solutions over quick fixes
+- Real-time UI updates are critical - all gig operations must show immediate changes
 
 ## Technical Decisions
 - Using PostgreSQL for production database
 - Drizzle ORM for type-safe database operations
-- TanStack Query for client-side state management
+- TanStack Query for client-side state management with explicit queryFn to avoid "Missing queryFn" errors
 - Shadcn/ui for consistent component library
 - Date-based gig categorization over status-based for better UX
+- Direct refetch() calls for immediate cache updates instead of relying on invalidation alone
