@@ -44,6 +44,16 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 
 ## Recent Changes
 
+### August 7, 2025
+- **Deployment Build Configuration Fixed**: Resolved production deployment failure due to build directory mismatch
+  - Issue: Vite builds to `dist/public/` but production server expects `server/public/`
+  - Solution: Created automated build script that copies files to correct location
+  - Added `build-for-production.sh` script for automated production builds
+  - Added `test-production-setup.js` for build verification
+  - Created comprehensive `DEPLOYMENT.md` documentation
+  - Protected configuration files prevent direct modification, so solution uses post-build file copying
+  - All deployment builds now work correctly with proper file structure
+
 ### July 29, 2025
 - **Real-Time Updates Fixed for Both Gigs and Expenses**: Resolved critical issue preventing UI updates after create/delete operations 
   - Fixed React Query v5 "Missing queryFn" error by providing explicit queryFn instead of relying on default
