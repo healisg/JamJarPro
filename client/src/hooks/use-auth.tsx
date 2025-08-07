@@ -49,13 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
       try {
-        // Use optimized fetch with timeout
+        // Optimized fetch with faster timeout and immediate response handling
         const res = await fetch("/api/login", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            "Cache-Control": "no-cache"
+          },
           body: JSON.stringify(credentials),
           credentials: "include",
-          signal: AbortSignal.timeout(5000) // 5 second timeout
+          signal: AbortSignal.timeout(8000) // Increased timeout for better reliability
         });
         
         if (!res.ok) {
@@ -64,21 +67,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         return await res.json();
       } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          throw new Error('Login timed out. Please check your connection and try again.');
+        }
         throw error;
       }
     },
     onSuccess: (user: User) => {
       // Immediately set the user data in cache to avoid additional API calls
       queryClient.setQueryData(["/api/user"], user);
+      
+      // Preload critical data to improve perceived performance
+      queryClient.prefetchQuery({
+        queryKey: ["/api/gigs"],
+        queryFn: () => fetch("/api/gigs", { credentials: "include" }).then(res => res.json())
+      });
+      
       toast({
         title: "Login successful",
         description: `Welcome back, ${user.username}!`,
       });
       
-      // Use faster navigation instead of full page reload
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 100);
+      // Fast navigation to dashboard
+      window.location.href = '/';
     },
     onError: (error: Error) => {
       toast({

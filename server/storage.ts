@@ -27,6 +27,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByUsernameOrEmail(identifier: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, data: Partial<InsertUser>): Promise<User>;
   updateStripeCustomerId(id: number, customerId: string): Promise<User>;
@@ -120,6 +121,12 @@ export class MemStorage implements IStorage {
   async getUserByEmail(email: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(
       user => user.email === email
+    );
+  }
+
+  async getUserByUsernameOrEmail(identifier: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      user => user.username === identifier || user.email === identifier
     );
   }
 
@@ -441,6 +448,12 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async getUserByUsernameOrEmail(identifier: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users)
+      .where(sql`${users.username} = ${identifier} OR ${users.email} = ${identifier}`);
     return user;
   }
 
