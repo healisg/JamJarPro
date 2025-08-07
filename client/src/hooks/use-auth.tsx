@@ -158,38 +158,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      // Clear cache immediately for instant UI feedback
+      // Immediate UI logout - don't wait for server
       queryClient.setQueryData(["/api/user"], null);
+      queryClient.clear();
       
-      // Use optimized fetch with timeout for logout
-      await fetch("/api/logout", {
+      // Fire-and-forget logout request
+      fetch("/api/logout", {
         method: "POST",
         credentials: "include",
-        signal: AbortSignal.timeout(3000) // 3 second timeout
+        signal: AbortSignal.timeout(1000) // Very short timeout
+      }).catch(() => {
+        // Ignore errors - user is already logged out locally
       });
     },
     onSuccess: () => {
-      // Clear all query cache
-      queryClient.clear();
-      // Set user to null
-      queryClient.setQueryData(["/api/user"], null);
-      
       toast({
         title: "Logged out",
         description: "You have been logged out successfully.",
       });
       
-      // Force redirect to auth page after a short delay
-      setTimeout(() => {
-        window.location.href = '/auth';
-      }, 500);
+      // Immediate redirect for fastest UX
+      window.location.href = '/auth';
     },
-    onError: (error: Error) => {
-      toast({
-        title: "Logout failed",
-        description: error.message,
-        variant: "destructive",
-      });
+    onError: () => {
+      // Still perform logout locally even if server fails
+      queryClient.clear();
+      queryClient.setQueryData(["/api/user"], null);
+      window.location.href = '/auth';
     },
   });
 

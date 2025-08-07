@@ -54,9 +54,11 @@ export function setupAuth(app: Express) {
       httpOnly: true,
       sameSite: 'strict'
     },
-    // Optimize session handling for performance
+    // Optimize session handling for maximum performance
     rolling: true, // Reset expiry on activity
-    name: 'jamjar.sid' // Custom session name
+    name: 'jamjar.sid', // Custom session name
+    // Fast session cleanup
+    unset: 'destroy'
   };
 
   app.set("trust proxy", 1);
@@ -270,13 +272,16 @@ export function setupAuth(app: Express) {
       });
     }
     
-    // Fast logout without session destruction delays
-    req.logout((err) => {
-      if (err) return next(err);
-      // Clear session data immediately
-      req.session.destroy(() => {
-        res.clearCookie('connect.sid');
-        res.sendStatus(200);
+    // Ultra-fast logout - respond immediately, cleanup asynchronously
+    res.sendStatus(200);
+    
+    // Cleanup session asynchronously without blocking response
+    setImmediate(() => {
+      req.logout((err) => {
+        if (err) console.error('Logout error:', err);
+        req.session.destroy(() => {
+          // Session cleanup complete
+        });
       });
     });
   });

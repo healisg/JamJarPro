@@ -431,7 +431,12 @@ export class DatabaseStorage implements IStorage {
   constructor() {
     this.sessionStore = new PostgresSessionStore({
       pool,
-      createTableIfMissing: true
+      createTableIfMissing: true,
+      // Optimize for faster session operations
+      tableName: 'session',
+      ttl: 60 * 60 * 24 * 7, // 7 days
+      // Use connection pooling for better performance
+      conString: undefined // Use existing pool
     });
   }
 
