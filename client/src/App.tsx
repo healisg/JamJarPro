@@ -101,6 +101,11 @@ function Router() {
           <ManagerDashboardPage />
         </ProtectedRoute>
       </Route>
+      <Route path="/manager">
+        <ProtectedRoute>
+          <ManagerDashboardPage />
+        </ProtectedRoute>
+      </Route>
       <Route component={NotFoundPage} />
     </Switch>
   );
