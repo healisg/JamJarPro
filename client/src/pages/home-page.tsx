@@ -6,8 +6,9 @@ import { RecentExpenses } from "@/components/dashboard/recent-expenses";
 import { ActionCards } from "@/components/dashboard/action-cards";
 import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
+import AvailabilityChecker from "@/components/availability-checker";
 import { useState } from "react";
-import { Plus, Zap } from "lucide-react";
+import { Plus, Zap, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
@@ -99,18 +100,31 @@ export default function HomePage() {
             <p className="text-gray-500 mt-1">{formatCurrentDate()}</p>
           </motion.div>
           <motion.div 
-            className="mt-4 md:mt-0"
+            className="mt-4 md:mt-0 flex gap-3"
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.3, duration: 0.4 }}
-            whileHover={{ scale: 1.05 }}
           >
-            <Button 
-              className="flex items-center bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-all duration-300 shadow-md" 
-              onClick={() => setIsAddGigModalOpen(true)}
-            >
-              <Plus className="mr-2 h-4 w-4 animate-pulse" /> Add New Gig
-            </Button>
+            <motion.div whileHover={{ scale: 1.05 }}>
+              <Button 
+                className="flex items-center bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-all duration-300 shadow-md" 
+                onClick={() => setIsAddGigModalOpen(true)}
+              >
+                <Plus className="mr-2 h-4 w-4 animate-pulse" /> Add New Gig
+              </Button>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.05 }}>
+              <AvailabilityChecker
+                trigger={
+                  <Button 
+                    variant="outline"
+                    className="flex items-center border-2 border-primary/20 hover:border-primary/40 hover:bg-primary/5 transition-all duration-300 shadow-md"
+                  >
+                    <Clock className="mr-2 h-4 w-4" /> Availability Checker
+                  </Button>
+                }
+              />
+            </motion.div>
           </motion.div>
         </div>
       </motion.div>
