@@ -56,13 +56,15 @@ export default function AvailabilityChecker({ trigger }: AvailabilityCheckerProp
 
       const result = await response.json();
       
-      const hasAnyGig = result.hasSameDayConflict;
+      console.log("Availability check result:", result);
+      
+      const hasAnyGig = result.hasConflict;
       const conflictingGigs = result.conflictingGigs || [];
 
       let message = "";
       let available = true;
 
-      if (hasAnyGig && conflictingGigs.length > 0) {
+      if (hasAnyGig) {
         available = false;
         const gigCount = conflictingGigs.length;
         const gigWord = gigCount === 1 ? "gig" : "gigs";

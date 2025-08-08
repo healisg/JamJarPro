@@ -206,6 +206,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // This is different from the gig creation logic which only blocks exact time conflicts
       const hasAnyConflict = result.hasSameDayConflict || result.hasConflict || result.hasExactTimeConflict;
 
+      // Get all gigs on the same day for display in availability checker
+      let allConflictingGigs = result.conflictingGigs;
+      if (result.hasSameDayConflict && (!time || bufferHours === 0)) {
+        // For availability checker (no time specified), return all gigs on the same day
+        const allGigs = await storage.getGigsByUserId(req.user.id);
+        const dateOnly = new Date(dateObj);
+        dateOnly.setHours(0, 0, 0, 0);
+        
+        allConflictingGigs = allGigs.filter(gig => {
+          if (gig.status === 'cancelled') return false;
+          const gigDateOnly = new Date(gig.date);
+          gigDateOnly.setHours(0, 0, 0, 0);
+          return gigDateOnly.getTime() === dateOnly.getTime();
+        });
+      }
+
       console.log("Conflict check debug:", {
         date: dateObj,
         time,
@@ -214,12 +230,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         hasConflict: result.hasConflict,
         hasExactTimeConflict: result.hasExactTimeConflict,
         hasAnyConflict,
-        conflictingGigs: result.conflictingGigs
+        conflictingGigsCount: allConflictingGigs.length,
+        conflictingGigTitles: allConflictingGigs.map(g => g.title)
       });
 
       res.json({
         ...result,
-        hasConflict: hasAnyConflict
+        hasConflict: hasAnyConflict,
+        conflictingGigs: allConflictingGigs
       });
     } catch (error) {
       console.error("Error checking time conflicts:", error);
