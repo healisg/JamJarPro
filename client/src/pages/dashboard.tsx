@@ -16,12 +16,13 @@ import {
 import { LineChartComponent, PieChartComponent } from "@/components/ui/chart";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { Plus, TrendingUp, Calendar, Receipt, DollarSign } from "lucide-react";
+import { Plus, TrendingUp, Calendar, Receipt, DollarSign, Clock } from "lucide-react";
 import { DashboardStats, FinancialData, CategorySummary } from "@shared/schema";
 import { formatCurrency, formatDateShort } from "@/lib/utils";
 import { format, startOfToday } from "date-fns";
 import GigForm from "@/components/gig-form";
 import ExpenseForm from "@/components/expense-form";
+import AvailabilityChecker from "@/components/availability-checker";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { apiRequest } from "@/lib/api";
 import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
@@ -199,15 +200,29 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
-            <Button 
-              variant="secondary" 
-              size="sm"
-              onClick={() => setGigFormOpen(true)}
-              className="text-xs md:text-sm"
-            >
-              <Plus className="h-3 w-3 md:h-4 md:w-4 mr-1" />
-              Add Gig
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="secondary" 
+                size="sm"
+                onClick={() => setGigFormOpen(true)}
+                className="text-xs md:text-sm"
+              >
+                <Plus className="h-3 w-3 md:h-4 md:w-4 mr-1" />
+                Add Gig
+              </Button>
+              <AvailabilityChecker
+                trigger={
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="text-xs md:text-sm bg-white/20 hover:bg-white/30 border-white/30"
+                  >
+                    <Clock className="h-3 w-3 md:h-4 md:w-4 mr-1" />
+                    Check
+                  </Button>
+                }
+              />
+            </div>
           </div>
 
           <div className="flex items-center justify-between text-xs md:text-sm opacity-80">
@@ -277,11 +292,19 @@ export default function Dashboard() {
       </div>
 
       {/* Action Buttons - Mobile Friendly */}
-      <div className="grid grid-cols-2 gap-3 mb-4 md:hidden">
+      <div className="grid grid-cols-3 gap-2 mb-4 md:hidden">
         <Button onClick={() => setGigFormOpen(true)} className="w-full">
           <Plus className="mr-2 h-4 w-4" />
           Add Gig
         </Button>
+        <AvailabilityChecker
+          trigger={
+            <Button variant="outline" className="w-full">
+              <Clock className="mr-2 h-4 w-4" />
+              Check
+            </Button>
+          }
+        />
         <Button variant="outline" onClick={() => setExpenseFormOpen(true)} className="w-full">
           <Plus className="mr-2 h-4 w-4" />
           Add Expense
