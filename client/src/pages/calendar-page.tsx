@@ -22,6 +22,7 @@ import {
 import CalendarSync from '@/components/calendar/calendar-sync';
 import CalendarView from '@/components/calendar/calendar-view-new';
 import GigForm from '@/components/gig-form';
+import AvailabilityChecker from '@/components/availability-checker';
 import { useAuth } from '@/hooks/use-auth';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -240,7 +241,7 @@ export default function CalendarPage() {
       {/* Mobile-First Quick Actions */}
       {isMobile && (
         <div className="mb-4">
-          <div className="grid grid-cols-2 gap-3 mb-4">
+          <div className="grid grid-cols-3 gap-2 mb-4">
             <Button 
               onClick={handleQuickAddGig}
               className="h-12 flex flex-col items-center justify-center gap-1"
@@ -248,6 +249,17 @@ export default function CalendarPage() {
               <Plus className="h-5 w-5" />
               <span className="text-xs">Quick Add</span>
             </Button>
+            <AvailabilityChecker
+              trigger={
+                <Button 
+                  variant="outline"
+                  className="h-12 flex flex-col items-center justify-center gap-1 w-full"
+                >
+                  <Clock className="h-4 w-4" />
+                  <span className="text-xs">Availability</span>
+                </Button>
+              }
+            />
             <Button 
               variant="outline"
               onClick={handleGoogleImport}
@@ -333,6 +345,8 @@ export default function CalendarPage() {
                   <Plus className="mr-2 h-4 w-4" />
                   Add New Gig
                 </Button>
+                
+                <AvailabilityChecker />
                 
                 <div className="grid grid-cols-2 gap-2">
                   <Button 
