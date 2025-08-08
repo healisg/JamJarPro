@@ -202,7 +202,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gigId ? parseInt(gigId) : undefined
       );
 
-      res.json(result);
+      // For availability checker, we want to return hasConflict as true if there are ANY conflicts on the same day
+      // This is different from the gig creation logic which only blocks exact time conflicts
+      const hasAnyConflict = result.hasSameDayConflict || result.hasConflict || result.hasExactTimeConflict;
+
+      console.log("Conflict check debug:", {
+        date: dateObj,
+        time,
+        userId: req.user.id,
+        hasSameDayConflict: result.hasSameDayConflict,
+        hasConflict: result.hasConflict,
+        hasExactTimeConflict: result.hasExactTimeConflict,
+        hasAnyConflict,
+        conflictingGigs: result.conflictingGigs
+      });
+
+      res.json({
+        ...result,
+        hasConflict: hasAnyConflict
+      });
     } catch (error) {
       console.error("Error checking time conflicts:", error);
       res.status(500).json({ error: error.message || "An error occurred" });
