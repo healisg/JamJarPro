@@ -331,7 +331,7 @@ export default function GigsPage() {
           </div>
         </TableCell>
         <TableCell>
-          <Badge variant="outline" className={`${getPaymentBadgeClass()} text-xs px-2 py-1`}>
+          <Badge variant="outline" className="inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 bg-gray-50 text-gray-600 border-gray-200 text-xs px-2 py-1 text-center">
             {paymentStatusDisplay}
           </Badge>
         </TableCell>
