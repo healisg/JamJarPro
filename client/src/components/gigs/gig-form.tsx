@@ -556,7 +556,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                   <FormControl>
                     <Textarea 
                       rows={3} 
-                      placeholder="Additional information about this gig" 
+                      placeholder="Event setup / soundcheck..." 
                       className="resize-none"
                       {...field} 
                     />
