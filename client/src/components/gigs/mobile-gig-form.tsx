@@ -20,6 +20,7 @@ const mobileGigSchema = z.object({
   venueName: z.string().min(1, "Venue name is required"),
   date: z.date({ required_error: "Date is required" }),
   time: z.string().optional(),
+  endTime: z.string().optional(),
   amount: z.string().optional(),
   status: z.enum(["confirmed", "pending", "cancelled"]).default("pending"),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]).default("not_paid"),
@@ -51,6 +52,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
       venueName: "",
       date: new Date(),
       time: "19:00",
+      endTime: "",
       amount: "",
       status: "pending",
       paymentStatus: "not_paid",
@@ -72,7 +74,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
     {
       title: "Time & Payment",
       icon: <DollarSign className="w-5 h-5" />,
-      fields: ["time", "amount", "status"],
+      fields: ["time", "endTime", "amount", "status"],
     },
     {
       title: "Final Details",
@@ -243,6 +245,19 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                   />
                 </div>
 
+                {/* End Time */}
+                <div>
+                  <Label htmlFor="endTime" className="text-sm font-medium">
+                    End Time (Optional)
+                  </Label>
+                  <Input
+                    id="endTime"
+                    type="time"
+                    {...form.register("endTime")}
+                    className="mt-1"
+                  />
+                </div>
+
                 {/* Amount */}
                 <div>
                   <Label htmlFor="amount" className="text-sm font-medium">
@@ -334,7 +349,10 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                     {watchedValues.time && (
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Time:</span>
-                        <span>{watchedValues.time}</span>
+                        <span>
+                          {watchedValues.time}
+                          {watchedValues.endTime && ` - ${watchedValues.endTime}`}
+                        </span>
                       </div>
                     )}
                     {watchedValues.amount && (

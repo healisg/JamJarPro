@@ -300,6 +300,7 @@ export default function GigsPage() {
           {gig.time && (
             <div className="text-xs text-gray-500">
               {gig.time}
+              {gig.endTime && ` - ${gig.endTime}`}
             </div>
           )}
         </TableCell>
