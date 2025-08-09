@@ -29,7 +29,7 @@ const gigFormSchema = z.object({
   time: z.string().optional(),
   endTime: z.string().optional(), // Added endTime field
   amount: z.string().optional(),
-  status: z.enum(["confirmed", "pending", "cancelled"]),
+  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"]),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]),
   notes: z.string().optional(),
 });
@@ -68,7 +68,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     time: gig?.time || "",
     endTime: gig?.endTime || "", // Added endTime default value
     amount: defaultAmount,
-    status: gig?.status || "pending",
+    status: gig?.status || "enquiry",
     paymentStatus: gig?.paymentStatus || "not_paid",
     notes: gig?.notes || "",
   };
@@ -457,19 +457,24 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               name="status"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Status</FormLabel>
+                  <FormLabel>Gig Status</FormLabel>
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
+                        <SelectValue placeholder="Select gig status" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
+                      <SelectItem value="enquiry">Enquiry</SelectItem>
+                      <SelectItem value="offer_made">Offer Made</SelectItem>
+                      <SelectItem value="offer_accepted">Offer Accepted</SelectItem>
+                      <SelectItem value="pending_confirmation">Pending Confirmation</SelectItem>
+                      <SelectItem value="pending_members">Pending Members</SelectItem>
+                      <SelectItem value="awaiting_confirmation">Awaiting Confirmation</SelectItem>
                       <SelectItem value="confirmed">Confirmed</SelectItem>
-                      <SelectItem value="pending">Pending</SelectItem>
                       <SelectItem value="cancelled">Cancelled</SelectItem>
                     </SelectContent>
                   </Select>
