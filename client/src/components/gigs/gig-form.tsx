@@ -519,7 +519,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               name="amount"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Payment Amount (Optional)</FormLabel>
+                  <FormLabel>Invoice Amount</FormLabel>
                   <FormControl>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">£</span>
@@ -585,7 +585,6 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
           </Button>
         </div>
       </form>
-
       {/* Centered Invoice Creation Dialog */}
       <Dialog open={showInvoiceDialog} onOpenChange={(open) => {
         if (!open) {
