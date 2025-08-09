@@ -3,7 +3,7 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Enums
-export const gigStatusEnum = pgEnum('gig_status', ['confirmed', 'pending', 'cancelled']);
+export const gigStatusEnum = pgEnum('gig_status', ['enquiry', 'offer_made', 'offer_accepted', 'pending_confirmation', 'pending_members', 'awaiting_confirmation', 'confirmed', 'cancelled']);
 export const expenseCategoryEnum = pgEnum('expense_category', [
   'travel', 'equipment', 'lodging', 'food', 'marketing', 'transportation', 'merchandise', 'other'
 ]);
@@ -66,7 +66,7 @@ export const gigs = pgTable("gigs", {
   time: text("time"),
   endTime: text("end_time"),
   amount: numeric("amount"),
-  status: gigStatusEnum("status").default('pending'),
+  status: gigStatusEnum("status").default('enquiry'),
   paymentStatus: paymentStatusEnum("payment_status").default('not_paid'),
   invoice: text("invoice"), // Store the file path or URL to the invoice document
   notes: text("notes"),

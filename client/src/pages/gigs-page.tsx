@@ -262,13 +262,14 @@ export default function GigsPage() {
     // Determine status badge styling
     const getBadgeVariant = () => {
       if (gig.status === 'confirmed') return 'default';
-      if (gig.status === 'pending') return 'outline';
+      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation' || gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'outline';
       return 'destructive';
     };
 
     const getBadgeClass = () => {
       if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600 text-white';
-      if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
+      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
+      if (gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
       return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
     };
 
@@ -290,7 +291,14 @@ export default function GigsPage() {
             variant={getBadgeVariant()}
             className={`${getBadgeClass()} text-xs px-2 py-1`}
           >
-            {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
+            {gig.status ? (
+              gig.status === 'offer_made' ? 'Offer Made' :
+              gig.status === 'offer_accepted' ? 'Offer Accepted' :
+              gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+              gig.status === 'pending_members' ? 'Pending Members' :
+              gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+              (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
+            ) : 'Unknown'}
           </Badge>
         </TableCell>
         <TableCell>
@@ -403,13 +411,14 @@ export default function GigsPage() {
     // Determine status badge styling
     const getBadgeVariant = () => {
       if (gig.status === 'confirmed') return 'default';
-      if (gig.status === 'pending') return 'outline';
+      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation' || gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'outline';
       return 'destructive';
     };
 
     const getBadgeClass = () => {
       if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600';
-      if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
+      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
+      if (gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
       return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
     };
 
@@ -542,7 +551,14 @@ export default function GigsPage() {
               variant={getBadgeVariant()}
               className={getBadgeClass()}
             >
-              {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
+              {gig.status ? (
+                gig.status === 'offer_made' ? 'Offer Made' :
+                gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                gig.status === 'pending_members' ? 'Pending Members' :
+                gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
+              ) : 'Unknown'}
             </Badge>
 
             <Badge variant="outline" className={getPaymentBadgeClass()}>
