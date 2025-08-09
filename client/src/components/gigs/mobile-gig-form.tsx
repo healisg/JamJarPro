@@ -260,9 +260,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
 
                 {/* Amount */}
                 <div>
-                  <Label htmlFor="amount" className="text-sm font-medium">
-                    Payment Amount
-                  </Label>
+                  <Label htmlFor="amount" className="text-sm font-medium">Invoice Amount</Label>
                   <div className="relative mt-1">
                     <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                       £
