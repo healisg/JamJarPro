@@ -4,7 +4,8 @@ import { Link, useLocation } from "wouter";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { GigForm } from "@/components/gigs/gig-form";
 import { Button } from "@/components/ui/button";
-import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit, ExternalLink, Music } from "lucide-react";
+import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit, ExternalLink, Music, Eye } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Gig } from "@shared/schema";
 import { formatDate } from "@/lib/utils/date-utils";
 import { formatCurrency } from "@/lib/utils/currency-utils";
@@ -255,6 +256,146 @@ export default function GigsPage() {
   // Sort gigs by date
   upcomingGigs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   pastGigs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  // Render compact table row for gigs
+  const renderGigTableRow = (gig: Gig) => {
+    // Determine status badge styling
+    const getBadgeVariant = () => {
+      if (gig.status === 'confirmed') return 'default';
+      if (gig.status === 'pending') return 'outline';
+      return 'destructive';
+    };
+
+    const getBadgeClass = () => {
+      if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600 text-white';
+      if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
+      return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
+    };
+
+    // Determine payment status display
+    const paymentStatusDisplay = 
+      gig.paymentStatus === 'fully_paid' ? 'Paid' :
+      gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
+
+    const getPaymentBadgeClass = () => {
+      if (gig.paymentStatus === 'fully_paid') return 'bg-green-50 text-green-700 border-green-200';
+      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-50 text-blue-700 border-blue-200';
+      return 'bg-gray-50 text-gray-600 border-gray-200';
+    };
+
+    return (
+      <TableRow key={gig.id} className="hover:bg-gray-50">
+        <TableCell className="font-medium">
+          <Badge 
+            variant={getBadgeVariant()}
+            className={`${getBadgeClass()} text-xs px-2 py-1`}
+          >
+            {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
+          </Badge>
+        </TableCell>
+        <TableCell>
+          <div className="text-sm text-gray-900 font-medium">
+            {formatDate(gig.date)}
+          </div>
+          {gig.time && (
+            <div className="text-xs text-gray-500">
+              {gig.time}
+            </div>
+          )}
+        </TableCell>
+        <TableCell>
+          <div className="text-sm font-medium text-gray-900 max-w-[200px] truncate">
+            {gig.title}
+          </div>
+          <div className="text-xs text-gray-500 max-w-[200px] truncate">
+            {gig.venueName}
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="text-sm text-gray-900">
+            {gig.city ? `${gig.city}, ${gig.country}` : '-'}
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="text-sm font-medium text-gray-900">
+            {gig.amount ? formatCurrency(Number(gig.amount)) : '-'}
+          </div>
+        </TableCell>
+        <TableCell>
+          <Badge variant="outline" className={`${getPaymentBadgeClass()} text-xs px-2 py-1`}>
+            {paymentStatusDisplay}
+          </Badge>
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center gap-2">
+            <DropdownMenu 
+              open={openDropdowns.has(gig.id)} 
+              onOpenChange={(open) => {
+                setOpenDropdowns(prev => {
+                  const newSet = new Set(prev);
+                  if (open) {
+                    newSet.add(gig.id);
+                  } else {
+                    newSet.delete(gig.id);
+                  }
+                  return newSet;
+                });
+              }}
+            >
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-8 w-8"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href={`/gigs/${gig.id}`} className="flex items-center">
+                    <Eye className="h-4 w-4 mr-2" />
+                    View
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setEditingGig(gig);
+                    setOpenDropdowns(prev => {
+                      const newSet = new Set(prev);
+                      newSet.delete(gig.id);
+                      return newSet;
+                    });
+                  }}
+                >
+                  <Edit className="h-4 w-4 mr-2" />
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  disabled={deletingGigs.has(gig.id)}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    if (!deletingGigs.has(gig.id)) {
+                      handleDeleteGig(gig.id);
+                    }
+                  }}
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  {deletingGigs.has(gig.id) ? 'Deleting...' : 'Delete'}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </TableCell>
+      </TableRow>
+    );
+  };
 
   // Render a mobile-first gig card
   const renderMobileGigCard = (gig: Gig) => {
@@ -525,31 +666,41 @@ export default function GigsPage() {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="space-y-4">
-            {[...Array(3)].map((_, i) => (
-              <Card key={i} className="border-l-4 border-l-gray-200">
-                <CardContent className="p-5">
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <Skeleton className="h-6 w-48" />
-                      <Skeleton className="h-8 w-8 rounded" />
-                    </div>
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-4 w-40" />
-                    <Skeleton className="h-4 w-24" />
-                    <div className="flex gap-2">
-                      <Skeleton className="h-6 w-20 rounded-full" />
-                      <Skeleton className="h-6 w-16 rounded-full" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="bg-white rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Event</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Fee</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[...Array(5)].map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-32 mb-1" />
+                      <Skeleton className="h-3 w-24" />
+                    </TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-8 rounded" /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         )}
 
         {/* Upcoming Gigs */}
-        <TabsContent value="upcoming" className="space-y-4">
+        <TabsContent value="upcoming">
           {isError && (
             <Alert variant="destructive" className="mb-6">
               <AlertDescription>
@@ -577,11 +728,30 @@ export default function GigsPage() {
             </div>
           )}
 
-          {!isLoading && !isError && upcomingGigs.map(renderMobileGigCard)}
+          {!isLoading && !isError && upcomingGigs.length > 0 && (
+            <div className="bg-white rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Fee</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {upcomingGigs.map(renderGigTableRow)}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </TabsContent>
 
         {/* Past Gigs */}
-        <TabsContent value="past" className="space-y-4">
+        <TabsContent value="past">
           {isError && (
             <Alert variant="destructive" className="mb-6">
               <AlertDescription>
@@ -602,7 +772,26 @@ export default function GigsPage() {
             </div>
           )}
 
-          {!isLoading && !isError && pastGigs.map(renderMobileGigCard)}
+          {!isLoading && !isError && pastGigs.length > 0 && (
+            <div className="bg-white rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Fee</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pastGigs.map(renderGigTableRow)}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 
