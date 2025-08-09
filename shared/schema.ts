@@ -33,7 +33,7 @@ export const users = pgTable("users", {
   // Payment and subscription fields
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
-  
+
   // Google Calendar integration
   googleCalendarConnected: boolean("google_calendar_connected").default(false),
   googleCalendarTokens: text("google_calendar_tokens"),
@@ -64,6 +64,7 @@ export const gigs = pgTable("gigs", {
   country: text("country"),
   date: date("date").notNull(),
   time: text("time"),
+  endTime: text("end_time"),
   amount: numeric("amount"),
   status: gigStatusEnum("status").default('pending'),
   paymentStatus: paymentStatusEnum("payment_status").default('not_paid'),
@@ -103,32 +104,32 @@ export const invoices = pgTable("invoices", {
   userId: integer("user_id").notNull().references(() => users.id),
   gigId: integer("gig_id").references(() => gigs.id),
   invoiceNumber: text("invoice_number").notNull().unique(),
-  
+
   // Client information
   clientName: text("client_name").notNull(),
   clientEmail: text("client_email"),
   clientAddress: text("client_address"),
   clientPhone: text("client_phone"),
-  
+
   // Invoice details
   issueDate: date("issue_date").notNull(),
   dueDate: date("due_date").notNull(),
   amount: numeric("amount").notNull(),
   taxAmount: numeric("tax_amount").default('0'),
   totalAmount: numeric("total_amount").notNull(),
-  
+
   // Payment terms and notes
   paymentTerms: text("payment_terms").default('Net 30'),
   notes: text("notes"),
-  
+
   // Status and tracking
   status: invoiceStatusEnum("status").default('draft'),
   sentDate: timestamp("sent_date"),
   paidDate: timestamp("paid_date"),
-  
+
   // File storage
   pdfPath: text("pdf_path"), // Path to generated PDF
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -243,6 +244,8 @@ export const insertGigSchema = baseGigSchema.extend({
     }),
     z.null()
   ]).optional().nullable(),
+}).extend({
+  endTime: z.string().optional(),
 });
 
 const baseExpenseSchema = createInsertSchema(expenses).pick({

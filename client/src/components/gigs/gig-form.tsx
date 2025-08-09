@@ -27,6 +27,7 @@ const gigFormSchema = z.object({
     message: "Valid date is required",
   }),
   time: z.string().optional(),
+  endTime: z.string().optional(), // Added endTime field
   amount: z.string().optional(),
   status: z.enum(["confirmed", "pending", "cancelled"]),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]),
@@ -65,6 +66,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     country: gig?.country || "",
     date: gig ? formatDateForInput(new Date(gig.date)) : formatDateForInput(new Date()),
     time: gig?.time || "",
+    endTime: gig?.endTime || "", // Added endTime default value
     amount: defaultAmount,
     status: gig?.status || "pending",
     paymentStatus: gig?.paymentStatus || "not_paid",
@@ -78,7 +80,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   });
 
   // Check for time conflicts function
-  const checkTimeConflicts = async (date: string, time: string) => {
+  const checkTimeConflicts = async (date: string, time: string, endTime?: string) => {
     if (!date || !time) return;
 
     setIsCheckingConflicts(true);
@@ -90,12 +92,13 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       const response = await apiRequest("POST", "/api/gigs/check-conflicts", {
         date: dateObj.toISOString(),
         time: time,
+        endTime: endTime || null, // Pass endTime to the API
         bufferHours: 2,
         gigId: gig?.id
       });
 
       const result = await response.json();
-      
+
 
       // Update the conflicts state
       setTimeConflicts({
@@ -131,8 +134,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   useEffect(() => {
     const subscription = form.watch((value, { name }) => {
       // If date or time field changes, check for conflicts
-      if ((name === 'date' || name === 'time') && value.date && value.time) {
-        checkTimeConflicts(value.date as string, value.time as string);
+      if ((name === 'date' || name === 'time' || name === 'endTime') && value.date && value.time) {
+        checkTimeConflicts(value.date as string, value.time as string, value.endTime as string); // Pass endTime
       }
     });
 
@@ -150,6 +153,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         city: data.city || null,
         country: data.country || null,
         time: data.time || null,
+        endTime: data.endTime || null, // Added endTime
         notes: data.notes || null,
       };
 
@@ -158,7 +162,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     },
     onSuccess: (data) => {
       console.log("Gig creation successful, calling onSuccess callback");
-      
+
       // Store the created gig data and show centered dialog FIRST
       setCreatedGigData(data);
       setShowInvoiceDialog(true);
@@ -194,6 +198,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         city: data.city || null,
         country: data.country || null,
         time: data.time || null,
+        endTime: data.endTime || null, // Added endTime
         notes: data.notes || null,
       };
 
@@ -231,7 +236,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     // Check for conflicts before submitting
     if (values.date && values.time) {
       // Perform one last conflict check
-      await checkTimeConflicts(values.date, values.time);
+      await checkTimeConflicts(values.date, values.time, values.endTime); // Pass endTime
 
       // If there's an exact time conflict, block submission
       if (timeConflicts?.hasExactTimeConflict) {
@@ -296,7 +301,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               name="time"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Time</FormLabel>
+                  <FormLabel>Start Time</FormLabel>
                   <FormControl>
                     <Input type="time" {...field} />
                   </FormControl>
@@ -359,6 +364,23 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                       </AlertDescription>
                     </Alert>
                   )}
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* End Time Field */}
+          <div>
+            <FormField
+              control={form.control}
+              name="endTime"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>End Time</FormLabel>
+                  <FormControl>
+                    <Input type="time" {...field} />
+                  </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -578,12 +600,12 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
             <Button 
               onClick={() => {
                 setShowInvoiceDialog(false);
-                
+
                 if (createdGigData?.id) {
                   // Navigate to documents page with gig parameter for invoice creation
                   window.location.href = `/documents?gig=${createdGigData.id}&tab=created-invoices`;
                 }
-                
+
                 // Call onSuccess after navigation is set
                 setTimeout(() => {
                   if (onSuccess) onSuccess();
