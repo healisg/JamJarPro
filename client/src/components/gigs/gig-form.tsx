@@ -195,13 +195,19 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
 
       // The amount conversion is now handled by the schema
       const gigData = {
-        ...data,
+        title: data.title,
+        venueName: data.venueName,
         venueAddress: data.venueAddress || null,
         city: data.city || null,
         country: data.country || null,
+        date: data.date,
         time: data.time || null,
-        endTime: data.endTime || null, // Added endTime
+        endTime: data.endTime || null,
+        amount: data.amount,
+        status: data.status,
+        paymentStatus: data.paymentStatus,
         notes: data.notes || null,
+        referralSource: data.referralSource || null,
       };
 
       const res = await apiRequest("PUT", `/api/gigs/${gig.id}`, gigData);
