@@ -1,4 +1,4 @@
-import { users, expenses, gigs, activities, invoices } from "@shared/schema";
+import { users, expenses, gigs, activities, invoices, services, gigServices } from "@shared/schema";
 import { 
   User, 
   InsertUser,
@@ -9,7 +9,11 @@ import {
   Activity,
   InsertActivity,
   Invoice,
-  InsertInvoice
+  InsertInvoice,
+  Service,
+  InsertService,
+  GigService,
+  InsertGigService
 } from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
@@ -73,6 +77,19 @@ export interface IStorage {
   // Financial methods
   getTotalIncome(userId: number): Promise<number>;
 
+  // Service methods
+  getServiceById(id: number): Promise<Service | undefined>;
+  getServicesByUserId(userId: number): Promise<Service[]>;
+  createService(service: InsertService & { userId: number }): Promise<Service>;
+  updateService(id: number, data: Partial<InsertService>): Promise<Service>;
+  deleteService(id: number): Promise<void>;
+
+  // Gig Service methods
+  getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]>;
+  addServiceToGig(gigService: InsertGigService & { gigId: number }): Promise<GigService>;
+  updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService>;
+  removeServiceFromGig(id: number): Promise<void>;
+
   // Session store
   sessionStore: session.SessionStore;
 }
@@ -84,11 +101,15 @@ export class MemStorage implements IStorage {
   private expenses: Map<number, Expense>;
   private activities: Map<number, Activity>;
   private invoices: Map<number, Invoice>;
+  private services: Map<number, Service>;
+  private gigServices: Map<number, GigService>;
   private userIdCounter: number;
   private gigIdCounter: number;
   private expenseIdCounter: number;
   private activityIdCounter: number;
   private invoiceIdCounter: number;
+  private serviceIdCounter: number;
+  private gigServiceIdCounter: number;
   sessionStore: session.SessionStore;
 
   constructor() {
@@ -97,11 +118,15 @@ export class MemStorage implements IStorage {
     this.expenses = new Map();
     this.activities = new Map();
     this.invoices = new Map();
+    this.services = new Map();
+    this.gigServices = new Map();
     this.userIdCounter = 1;
     this.gigIdCounter = 1;
     this.expenseIdCounter = 1;
     this.activityIdCounter = 1;
     this.invoiceIdCounter = 1;
+    this.serviceIdCounter = 1;
+    this.gigServiceIdCounter = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // 24 hours
     });
@@ -422,6 +447,115 @@ export class MemStorage implements IStorage {
       return total + Number(gig.amount || 0);
     }, 0);
   }
+
+  // Service Methods
+  async getServiceById(id: number): Promise<Service | undefined> {
+    return this.services.get(id);
+  }
+
+  async getServicesByUserId(userId: number): Promise<Service[]> {
+    return Array.from(this.services.values())
+      .filter(service => service.userId === userId && service.isActive)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async createService(serviceData: InsertService & { userId: number }): Promise<Service> {
+    const id = this.serviceIdCounter++;
+    const createdAt = new Date();
+    const updatedAt = new Date();
+
+    const service: Service = {
+      id,
+      userId: serviceData.userId,
+      name: serviceData.name,
+      description: serviceData.description || null,
+      defaultRate: serviceData.defaultRate?.toString() || null,
+      rateType: serviceData.rateType || 'per_hour',
+      category: serviceData.category || 'performance',
+      isActive: true,
+      createdAt,
+      updatedAt,
+    };
+
+    this.services.set(id, service);
+    return service;
+  }
+
+  async updateService(id: number, data: Partial<InsertService>): Promise<Service> {
+    const existingService = this.services.get(id);
+    if (!existingService) {
+      throw new Error("Service not found");
+    }
+
+    const updatedAt = new Date();
+    const updatedService: Service = {
+      ...existingService,
+      ...data,
+      defaultRate: data.defaultRate?.toString() || existingService.defaultRate,
+      updatedAt,
+    };
+
+    this.services.set(id, updatedService);
+    return updatedService;
+  }
+
+  async deleteService(id: number): Promise<void> {
+    this.services.delete(id);
+  }
+
+  // Gig Service Methods
+  async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
+    const gigServices = Array.from(this.gigServices.values())
+      .filter(gs => gs.gigId === gigId);
+    
+    return gigServices.map(gs => {
+      const service = this.services.get(gs.serviceId);
+      if (!service) {
+        throw new Error(`Service with id ${gs.serviceId} not found`);
+      }
+      return { ...gs, service };
+    });
+  }
+
+  async addServiceToGig(gigServiceData: InsertGigService & { gigId: number }): Promise<GigService> {
+    const id = this.gigServiceIdCounter++;
+    const createdAt = new Date();
+
+    const gigService: GigService = {
+      id,
+      gigId: gigServiceData.gigId,
+      serviceId: gigServiceData.serviceId,
+      customRate: gigServiceData.customRate?.toString() || null,
+      quantity: gigServiceData.quantity?.toString() || '1',
+      notes: gigServiceData.notes || null,
+      includeInInvoice: gigServiceData.includeInInvoice ?? true,
+      createdAt,
+    };
+
+    this.gigServices.set(id, gigService);
+    return gigService;
+  }
+
+  async updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService> {
+    const existingGigService = this.gigServices.get(id);
+    if (!existingGigService) {
+      throw new Error("Gig service not found");
+    }
+
+    const updatedGigService: GigService = {
+      ...existingGigService,
+      ...data,
+      customRate: data.customRate?.toString() || existingGigService.customRate,
+      quantity: data.quantity?.toString() || existingGigService.quantity,
+    };
+
+    this.gigServices.set(id, updatedGigService);
+    return updatedGigService;
+  }
+
+  async removeServiceFromGig(id: number): Promise<void> {
+    this.gigServices.delete(id);
+  }
 }
 
 // Database Storage Implementation
@@ -736,6 +870,96 @@ export class DatabaseStorage implements IStorage {
     ));
 
     return result[0]?.total || 0;
+  }
+
+  // Service Methods
+  async getServiceById(id: number): Promise<Service | undefined> {
+    const [service] = await db.select().from(services).where(eq(services.id, id));
+    return service;
+  }
+
+  async getServicesByUserId(userId: number): Promise<Service[]> {
+    return db.select()
+      .from(services)
+      .where(and(eq(services.userId, userId), eq(services.isActive, true)))
+      .orderBy(asc(services.name));
+  }
+
+  async createService(serviceData: InsertService & { userId: number }): Promise<Service> {
+    const [service] = await db.insert(services).values(serviceData).returning();
+    return service;
+  }
+
+  async updateService(id: number, data: Partial<InsertService>): Promise<Service> {
+    const [service] = await db.update(services)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(services.id, id))
+      .returning();
+    return service;
+  }
+
+  async deleteService(id: number): Promise<void> {
+    await db.update(services)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(services.id, id));
+  }
+
+  // Gig Service Methods
+  async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
+    const result = await db.select({
+      id: gigServices.id,
+      gigId: gigServices.gigId,
+      serviceId: gigServices.serviceId,
+      customRate: gigServices.customRate,
+      quantity: gigServices.quantity,
+      notes: gigServices.notes,
+      includeInInvoice: gigServices.includeInInvoice,
+      createdAt: gigServices.createdAt,
+      service: {
+        id: services.id,
+        userId: services.userId,
+        name: services.name,
+        description: services.description,
+        defaultRate: services.defaultRate,
+        rateType: services.rateType,
+        category: services.category,
+        isActive: services.isActive,
+        createdAt: services.createdAt,
+        updatedAt: services.updatedAt,
+      }
+    })
+    .from(gigServices)
+    .innerJoin(services, eq(gigServices.serviceId, services.id))
+    .where(eq(gigServices.gigId, gigId));
+
+    return result.map(row => ({
+      id: row.id,
+      gigId: row.gigId,
+      serviceId: row.serviceId,
+      customRate: row.customRate,
+      quantity: row.quantity,
+      notes: row.notes,
+      includeInInvoice: row.includeInInvoice,
+      createdAt: row.createdAt,
+      service: row.service
+    }));
+  }
+
+  async addServiceToGig(gigServiceData: InsertGigService & { gigId: number }): Promise<GigService> {
+    const [gigService] = await db.insert(gigServices).values(gigServiceData).returning();
+    return gigService;
+  }
+
+  async updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService> {
+    const [gigService] = await db.update(gigServices)
+      .set(data)
+      .where(eq(gigServices.id, id))
+      .returning();
+    return gigService;
+  }
+
+  async removeServiceFromGig(id: number): Promise<void> {
+    await db.delete(gigServices).where(eq(gigServices.id, id));
   }
 }
 

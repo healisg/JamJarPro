@@ -17,6 +17,7 @@ import { Gig } from '@shared/schema';
 import { Link } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import GigServicesSection from '@/components/services/gig-services-section';
 
 export default function GigDetailPage() {
   const [_, params] = useRoute('/gigs/:id');
@@ -251,9 +252,14 @@ export default function GigDetailPage() {
                   <div>
                     <p className="font-medium">Status</p>
                     <Badge variant="outline" className={gig.status ? getStatusColor(gig.status) : ''}>
-                      {gig.status === 'pending' ? 'Pending' : 
+                      {gig.status === 'enquiry' ? 'Enquiry' : 
+                       gig.status === 'offer_made' ? 'Offer Made' :
+                       gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                       gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                       gig.status === 'pending_members' ? 'Pending Members' :
+                       gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
                        gig.status === 'confirmed' ? 'Confirmed' : 
-                       gig.status === 'cancelled' ? 'Canceled' : 'Unknown'}
+                       gig.status === 'cancelled' ? 'Cancelled' : 'Unknown'}
                     </Badge>
                   </div>
                 </div>
@@ -270,6 +276,8 @@ export default function GigDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          <GigServicesSection gigId={gigId!} />
         </div>
 
         <div className="space-y-6">
