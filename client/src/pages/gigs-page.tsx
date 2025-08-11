@@ -305,7 +305,7 @@ export default function GigsPage() {
         <TableCell className="font-medium">
           <Badge 
             variant={getBadgeVariant()}
-            className={`${getBadgeClass()} text-xs px-2 py-1`}
+            className="inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200 text-xs px-2 py-1 text-center"
           >
             {gig.status ? (
               gig.status === 'offer_made' ? 'Offer Made' :
