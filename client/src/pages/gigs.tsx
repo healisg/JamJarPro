@@ -77,7 +77,7 @@ export default function Gigs() {
         searchQuery === "" ||
         gig.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         gig.venueName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        gig.city.toLowerCase().includes(searchQuery.toLowerCase());
+        gig.city?.toLowerCase().includes(searchQuery.toLowerCase());
 
       // Apply status filter
       const matchesStatus =
@@ -108,7 +108,7 @@ export default function Gigs() {
     }
   };
 
-  const getPaymentStatusText = (status: string) => {
+  const getPaymentStatusText = (status: string | null) => {
     switch (status) {
       case "fully_paid":
         return "Fully Paid";
@@ -117,8 +117,13 @@ export default function Gigs() {
       case "not_paid":
         return "Not Paid";
       default:
-        return status;
+        return status || "Unknown";
     }
+  };
+
+  const formatGigStatus = (status: string | null) => {
+    if (!status) return 'Unknown';
+    return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
   return (
@@ -242,7 +247,7 @@ export default function Gigs() {
                           <TableCell>
                             <div className="flex items-center">
                               <MapPin className="h-4 w-4 mr-1 text-muted-foreground" />
-                              <span>{gig.city}, {gig.country}</span>
+                              <span>{gig.city || 'Unknown'}, {gig.country || 'Unknown'}</span>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -252,19 +257,19 @@ export default function Gigs() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge className={getStatusColor(gig.status)}>
-                              {gig.status.charAt(0).toUpperCase() + gig.status.slice(1)}
+                            <Badge variant="outline" className={getStatusColor(gig.status || '')}>
+                              {formatGigStatus(gig.status)}
                             </Badge>
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col">
                               <div className="flex items-center">
                                 <DollarSign className="h-4 w-4 mr-1 text-muted-foreground" />
-                                <span>{formatCurrency(gig.amount)}</span>
+                                <span>{formatCurrency(Number(gig.amount) || 0)}</span>
                               </div>
                               <Badge 
                                 variant="outline" 
-                                className={`mt-1 ${getPaymentStatusColor(gig.paymentStatus)}`}
+                                className={`mt-1 ${getPaymentStatusColor(gig.paymentStatus || '')}`}
                               >
                                 {getPaymentStatusText(gig.paymentStatus)}
                               </Badge>
@@ -317,7 +322,7 @@ export default function Gigs() {
                   <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
                   <h3 className="text-lg font-medium mb-1">No past gigs</h3>
                   <p className="text-muted-foreground text-center max-w-md">
-                    You don't have any past gigs in your history.
+                    You haven't completed any gigs yet.
                   </p>
                 </div>
               ) : (
@@ -343,7 +348,7 @@ export default function Gigs() {
                           <TableCell>
                             <div className="flex items-center">
                               <MapPin className="h-4 w-4 mr-1 text-muted-foreground" />
-                              <span>{gig.city}, {gig.country}</span>
+                              <span>{gig.city || 'Unknown'}, {gig.country || 'Unknown'}</span>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -353,19 +358,19 @@ export default function Gigs() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge className={getStatusColor(gig.status)}>
-                              {gig.status.charAt(0).toUpperCase() + gig.status.slice(1)}
+                            <Badge variant="outline" className={getStatusColor(gig.status || '')}>
+                              {formatGigStatus(gig.status)}
                             </Badge>
                           </TableCell>
                           <TableCell>
                             <div className="flex flex-col">
                               <div className="flex items-center">
                                 <DollarSign className="h-4 w-4 mr-1 text-muted-foreground" />
-                                <span>{formatCurrency(gig.amount)}</span>
+                                <span>{formatCurrency(Number(gig.amount) || 0)}</span>
                               </div>
                               <Badge 
                                 variant="outline" 
-                                className={`mt-1 ${getPaymentStatusColor(gig.paymentStatus)}`}
+                                className={`mt-1 ${getPaymentStatusColor(gig.paymentStatus || '')}`}
                               >
                                 {getPaymentStatusText(gig.paymentStatus)}
                               </Badge>
@@ -403,22 +408,40 @@ export default function Gigs() {
                 </div>
               )}
             </TabsContent>
+
+            <TabsContent value="calendar" className="p-1">
+              <div className="flex justify-center items-center py-12">
+                <p className="text-muted-foreground">Calendar view coming soon...</p>
+              </div>
+            </TabsContent>
           </Tabs>
         </CardContent>
       </Card>
 
-      {/* Add/Edit Gig Modal */}
-      <GigForm 
-        open={isAddingGig || !!editingGig} 
-        onOpenChange={(open) => {
-          if (!open) {
+      {isAddingGig && (
+        <GigForm
+          isOpen={isAddingGig}
+          onClose={() => setIsAddingGig(false)}
+          onSuccess={() => {
             setIsAddingGig(false);
+            queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+          }}
+        />
+      )}
+
+      {editingGig && (
+        <GigForm
+          isOpen={!!editingGig}
+          gig={editingGig}
+          onClose={() => setEditingGig(null)}
+          onSuccess={() => {
             setEditingGig(null);
-          }
-        }}
-        defaultValues={editingGig || undefined}
-        gigId={editingGig?.id}
-      />
+            queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+            queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+          }}
+        />
+      )}
     </Layout>
   );
 }
