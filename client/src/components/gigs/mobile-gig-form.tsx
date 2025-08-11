@@ -25,6 +25,7 @@ const mobileGigSchema = z.object({
   status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"]).default("enquiry"),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]).default("not_paid"),
   notes: z.string().optional(),
+  referralSource: z.string().optional(),
 });
 
 type MobileGigFormValues = z.infer<typeof mobileGigSchema>;
@@ -57,6 +58,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
       status: "enquiry",
       paymentStatus: "not_paid",
       notes: "",
+      referralSource: "",
       ...defaultValues,
     },
   });
@@ -315,6 +317,38 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                       <SelectItem value="not_paid">Not Paid</SelectItem>
                       <SelectItem value="deposit_paid">Deposit Paid</SelectItem>
                       <SelectItem value="fully_paid">Fully Paid</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Referral Source */}
+                <div>
+                  <Label className="text-sm font-medium">Referral Source (Optional)</Label>
+                  <Select 
+                    value={watchedValues.referralSource || ""} 
+                    onValueChange={(value) => setValue("referralSource", value)}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="How did you hear about this gig?" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="word_of_mouth">Word of Mouth/Recommendation</SelectItem>
+                      <SelectItem value="youtube">YouTube</SelectItem>
+                      <SelectItem value="instagram">Instagram</SelectItem>
+                      <SelectItem value="facebook">Facebook</SelectItem>
+                      <SelectItem value="twitter">Twitter/X</SelectItem>
+                      <SelectItem value="tiktok">TikTok</SelectItem>
+                      <SelectItem value="linkedin">LinkedIn</SelectItem>
+                      <SelectItem value="website">Website/Online Search</SelectItem>
+                      <SelectItem value="email_marketing">Email Marketing</SelectItem>
+                      <SelectItem value="event_platform">Event Platform (Eventbrite, etc.)</SelectItem>
+                      <SelectItem value="music_platform">Music Platform (Spotify, Bandcamp, etc.)</SelectItem>
+                      <SelectItem value="previous_client">Previous Client</SelectItem>
+                      <SelectItem value="venue_referral">Venue Referral</SelectItem>
+                      <SelectItem value="agent_manager">Agent/Manager</SelectItem>
+                      <SelectItem value="networking_event">Networking Event</SelectItem>
+                      <SelectItem value="advertising">Paid Advertising</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

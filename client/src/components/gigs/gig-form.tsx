@@ -32,6 +32,7 @@ const gigFormSchema = z.object({
   status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"]),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]),
   notes: z.string().optional(),
+  referralSource: z.string().optional(),
 });
 
 type GigFormValues = z.infer<typeof gigFormSchema>;
@@ -71,6 +72,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     status: gig?.status || "enquiry",
     paymentStatus: gig?.paymentStatus || "not_paid",
     notes: gig?.notes || "",
+    referralSource: gig?.referralSource || "",
   };
 
   // Initialize the form
@@ -504,6 +506,49 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                       <SelectItem value="not_paid">Not Paid</SelectItem>
                       <SelectItem value="deposit_paid">Deposit Paid</SelectItem>
                       <SelectItem value="fully_paid">Fully Paid</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* Referral Source */}
+          <div>
+            <FormField
+              control={form.control}
+              name="referralSource"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Referral Source (Optional)</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="How did you hear about this gig?" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="word_of_mouth">Word of Mouth/Recommendation</SelectItem>
+                      <SelectItem value="youtube">YouTube</SelectItem>
+                      <SelectItem value="instagram">Instagram</SelectItem>
+                      <SelectItem value="facebook">Facebook</SelectItem>
+                      <SelectItem value="twitter">Twitter/X</SelectItem>
+                      <SelectItem value="tiktok">TikTok</SelectItem>
+                      <SelectItem value="linkedin">LinkedIn</SelectItem>
+                      <SelectItem value="website">Website/Online Search</SelectItem>
+                      <SelectItem value="email_marketing">Email Marketing</SelectItem>
+                      <SelectItem value="event_platform">Event Platform (Eventbrite, etc.)</SelectItem>
+                      <SelectItem value="music_platform">Music Platform (Spotify, Bandcamp, etc.)</SelectItem>
+                      <SelectItem value="previous_client">Previous Client</SelectItem>
+                      <SelectItem value="venue_referral">Venue Referral</SelectItem>
+                      <SelectItem value="agent_manager">Agent/Manager</SelectItem>
+                      <SelectItem value="networking_event">Networking Event</SelectItem>
+                      <SelectItem value="advertising">Paid Advertising</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
