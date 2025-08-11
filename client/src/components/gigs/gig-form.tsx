@@ -29,8 +29,12 @@ const gigFormSchema = z.object({
   time: z.string().optional(),
   endTime: z.string().optional(), // Added endTime field
   amount: z.string().optional(),
-  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"]),
-  paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]),
+  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"], {
+    errorMap: () => ({ message: "Please select a gig status" })
+  }),
+  paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"], {
+    errorMap: () => ({ message: "Please select a payment status" })
+  }),
   notes: z.string().optional(),
   referralSource: z.string().optional(),
 });
