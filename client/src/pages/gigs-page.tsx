@@ -262,15 +262,31 @@ export default function GigsPage() {
     // Determine status badge styling
     const getBadgeVariant = () => {
       if (gig.status === 'confirmed') return 'default';
-      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation' || gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'outline';
-      return 'destructive';
+      if (gig.status === 'cancelled') return 'outline';
+      return 'outline'; // Use outline for all except confirmed to let custom colors show
     };
 
     const getBadgeClass = () => {
-      if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600 text-white';
-      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
-      if (gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
-      return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
+      switch (gig.status) {
+        case 'enquiry':
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+        case 'offer_made':
+          return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
+        case 'offer_accepted':
+          return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+        case 'pending_confirmation':
+          return 'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200';
+        case 'pending_members':
+          return 'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200';
+        case 'awaiting_confirmation':
+          return 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200';
+        case 'confirmed':
+          return 'bg-green-500 hover:bg-green-600 text-white border-green-500';
+        case 'cancelled':
+          return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+        default:
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+      }
     };
 
     // Determine payment status display
@@ -413,15 +429,31 @@ export default function GigsPage() {
     // Determine status badge styling
     const getBadgeVariant = () => {
       if (gig.status === 'confirmed') return 'default';
-      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation' || gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'outline';
-      return 'destructive';
+      if (gig.status === 'cancelled') return 'outline';
+      return 'outline'; // Use outline for all except confirmed to let custom colors show
     };
 
     const getBadgeClass = () => {
-      if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600';
-      if (gig.status === 'enquiry' || gig.status === 'offer_made' || gig.status === 'pending_confirmation' || gig.status === 'awaiting_confirmation') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
-      if (gig.status === 'offer_accepted' || gig.status === 'pending_members') return 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100';
-      return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
+      switch (gig.status) {
+        case 'enquiry':
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+        case 'offer_made':
+          return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
+        case 'offer_accepted':
+          return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+        case 'pending_confirmation':
+          return 'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200';
+        case 'pending_members':
+          return 'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200';
+        case 'awaiting_confirmation':
+          return 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200';
+        case 'confirmed':
+          return 'bg-green-500 hover:bg-green-600 text-white border-green-500';
+        case 'cancelled':
+          return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+        default:
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+      }
     };
 
     // Determine payment status display
@@ -651,8 +683,13 @@ export default function GigsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="enquiry">Enquiry</SelectItem>
+              <SelectItem value="offer_made">Offer Made</SelectItem>
+              <SelectItem value="offer_accepted">Offer Accepted</SelectItem>
+              <SelectItem value="pending_confirmation">Pending Confirmation</SelectItem>
+              <SelectItem value="pending_members">Pending Members</SelectItem>
+              <SelectItem value="awaiting_confirmation">Awaiting Confirmation</SelectItem>
               <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
