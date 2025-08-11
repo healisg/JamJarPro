@@ -313,9 +313,11 @@ export default function GigsPage() {
           )}
         </TableCell>
         <TableCell>
-          <div className="text-sm font-medium text-gray-900 max-w-[200px] truncate">
-            {gig.title}
-          </div>
+          <Link href={`/gigs/${gig.id}`}>
+            <div className="text-sm font-medium text-gray-900 max-w-[200px] truncate hover:text-primary cursor-pointer transition-colors">
+              {gig.title}
+            </div>
+          </Link>
           <div className="text-xs text-gray-500 max-w-[200px] truncate">
             {gig.venueName}
           </div>
