@@ -27,7 +27,6 @@ export function UpcomingGigs() {
           View All
         </Link>
       </CardHeader>
-      
       <CardContent>
         {isLoading ? (
           <div className="space-y-6">
@@ -64,7 +63,7 @@ export function UpcomingGigs() {
                 >
                   <div className="mb-3">
                     <Link href={`/gigs/${gig.id}`}>
-                      <p className="font-semibold hover:text-primary transition-colors cursor-pointer">
+                      <p className="hover:text-primary transition-colors cursor-pointer font-bold">
                         {gig.title}
                       </p>
                     </Link>

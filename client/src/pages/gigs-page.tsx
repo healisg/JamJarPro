@@ -313,9 +313,11 @@ export default function GigsPage() {
           )}
         </TableCell>
         <TableCell>
-          <div className="text-sm font-medium text-gray-900 max-w-[200px] truncate">
-            {gig.title}
-          </div>
+          <Link href={`/gigs/${gig.id}`}>
+            <div className="text-sm font-medium text-gray-900 max-w-[200px] truncate hover:text-primary cursor-pointer transition-colors">
+              {gig.title}
+            </div>
+          </Link>
           <div className="text-xs text-gray-500 max-w-[200px] truncate">
             {gig.venueName}
           </div>
@@ -442,9 +444,11 @@ export default function GigsPage() {
           {/* Header with title and menu */}
           <div className="flex items-start justify-between mb-4">
             <div className="flex-1 min-w-0">
-              <h3 className="text-lg font-semibold text-gray-900 truncate">
-                {gig.title}
-              </h3>
+              <Link href={`/gigs/${gig.id}`}>
+                <h3 className="text-lg font-semibold text-gray-900 truncate hover:text-primary cursor-pointer transition-colors">
+                  {gig.title}
+                </h3>
+              </Link>
               <p className="text-sm text-gray-600 mt-1 truncate">
                 {gig.venueName}
               </p>

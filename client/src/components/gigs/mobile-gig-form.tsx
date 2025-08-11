@@ -326,7 +326,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                   </Label>
                   <Textarea
                     id="notes"
-                    placeholder="Additional details..."
+                    placeholder="Event setup / soundcheck..."
                     rows={3}
                     {...form.register("notes")}
                     className="mt-1 resize-none"
