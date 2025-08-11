@@ -224,6 +224,11 @@ export default function DocumentsPage() {
         console.log('Pre-filling invoice form with gig data:', formData);
         form.reset(formData);
       }, 200);
+
+      // Clear URL parameters immediately to prevent reopening
+      const url = new URL(window.location.href);
+      url.searchParams.delete('gig');
+      window.history.replaceState({}, '', url.toString());
     }
   }, [gigIdFromUrl, selectedGig, gigs, gigsLoading, isInvoiceDialogOpen, isQuickAddOpen, isMobile, form]);
 
@@ -319,22 +324,20 @@ export default function DocumentsPage() {
 
   const resetForm = () => {
     setEditingInvoice(null);
-    // Only reset if not pre-populating from a gig
-    if (!gigIdFromUrl) {
-      form.reset({
-        clientName: "",
-        clientEmail: "",
-        clientAddress: "",
-        clientPhone: "",
-        issueDate: format(new Date(), "yyyy-MM-dd"),
-        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-        amount: 0,
-        taxAmount: 0,
-        paymentTerms: "Net 30",
-        notes: "",
-        status: "draft",
-      });
-    }
+    form.reset({
+      clientName: "",
+      clientEmail: "",
+      clientAddress: "",
+      clientPhone: "",
+      issueDate: format(new Date(), "yyyy-MM-dd"),
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+      amount: 0,
+      taxAmount: 0,
+      paymentTerms: "Net 30",
+      notes: "",
+      status: "draft",
+      gigId: null,
+    });
   };
 
   // Function to generate professional PDF invoice
@@ -1316,7 +1319,7 @@ export default function DocumentsPage() {
       {!isMobile && (
         <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { 
           setIsInvoiceDialogOpen(open); 
-          if (!open && !gigIdFromUrl) {
+          if (!open) {
             resetForm();
           }
         }}>
@@ -1552,9 +1555,7 @@ export default function DocumentsPage() {
                     variant="outline" 
                     onClick={() => { 
                       setIsInvoiceDialogOpen(false); 
-                      if (!gigIdFromUrl) {
-                        resetForm();
-                      }
+                      resetForm();
                     }}
                   >
                     Cancel
