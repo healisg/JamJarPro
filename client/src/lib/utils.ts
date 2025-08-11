@@ -41,33 +41,37 @@ export function formatTimeAgo(date: Date | string): string {
 
 export function getStatusColor(status: string): string {
   switch (status.toLowerCase()) {
+    case 'enquiry':
+      return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+    case 'offer_made':
+      return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
+    case 'offer_accepted':
+      return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+    case 'pending_confirmation':
+      return 'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200';
+    case 'pending_members':
+      return 'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200';
+    case 'awaiting_confirmation':
+      return 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200';
     case 'confirmed':
-      return 'text-secondary bg-secondary/20';
-    case 'pending':
-      return 'text-amber-500 bg-amber-500/20';
+      return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
     case 'cancelled':
-      return 'text-destructive bg-destructive/20';
-    case 'free_trial':
-      return 'text-primary bg-primary/20';
-    case 'active':
-      return 'text-secondary bg-secondary/20';
-    case 'past_due':
-      return 'text-amber-500 bg-amber-500/20';
+      return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
     default:
-      return 'text-muted-foreground bg-muted';
+      return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
   }
 }
 
 export function getPaymentStatusColor(status: string): string {
   switch (status.toLowerCase()) {
     case 'fully_paid':
-      return 'text-secondary bg-secondary/20';
+      return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
     case 'deposit_paid':
-      return 'text-amber-500 bg-amber-500/20';
+      return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
     case 'not_paid':
-      return 'text-destructive bg-destructive/20';
+      return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
     default:
-      return 'text-muted-foreground bg-muted';
+      return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
   }
 }
 

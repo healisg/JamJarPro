@@ -51,15 +51,49 @@ export function UpcomingGigs() {
         ) : (
           <div className="space-y-0">
             {upcomingGigs.map((gig) => {
-              // Determine badge color based on status
-              const statusColor = 
-                gig.status === 'confirmed' ? 'success' :
-                gig.status === 'pending' ? 'warning' : 'destructive';
+              // Get consistent badge colors using the utility function
+              const getBadgeClass = () => {
+                switch (gig.status) {
+                  case 'enquiry':
+                    return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+                  case 'offer_made':
+                    return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
+                  case 'offer_accepted':
+                    return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+                  case 'pending_confirmation':
+                    return 'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200';
+                  case 'pending_members':
+                    return 'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200';
+                  case 'awaiting_confirmation':
+                    return 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200';
+                  case 'confirmed':
+                    return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
+                  case 'cancelled':
+                    return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+                  default:
+                    return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+                }
+              };
+
+              const getBorderColor = () => {
+                switch (gig.status) {
+                  case 'confirmed':
+                    return 'border-green-500';
+                  case 'cancelled':
+                    return 'border-red-500';
+                  case 'offer_made':
+                    return 'border-orange-500';
+                  case 'offer_accepted':
+                    return 'border-blue-500';
+                  default:
+                    return 'border-gray-400';
+                }
+              };
                 
               return (
                 <div 
                   key={gig.id} 
-                  className={`border-l-4 border-${statusColor === 'success' ? 'primary' : statusColor} pl-4 pb-6`}
+                  className={`border-l-4 ${getBorderColor()} pl-4 pb-6`}
                 >
                   <div className="mb-3">
                     <Link href={`/gigs/${gig.id}`}>
@@ -77,10 +111,17 @@ export function UpcomingGigs() {
                     </p>
                     <div className="flex items-center mt-2">
                       <Badge 
-                        variant={statusColor === 'success' ? 'default' : statusColor === 'warning' ? 'outline' : 'destructive'}
-                        className={`${statusColor === 'success' ? 'bg-secondary/20 text-secondary hover:bg-secondary/30' : ''}`}
+                        variant="outline"
+                        className={getBadgeClass()}
                       >
-                        {gig.status ? gig.status.charAt(0).toUpperCase() + gig.status.slice(1) : 'Unknown'}
+                        {gig.status ? (
+                          gig.status === 'offer_made' ? 'Offer Made' :
+                          gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                          gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                          gig.status === 'pending_members' ? 'Pending Members' :
+                          gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                          (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
+                        ) : 'Unknown'}
                       </Badge>
                       {gig.amount && (
                         <span className="ml-3 text-sm font-medium">
