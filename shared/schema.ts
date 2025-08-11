@@ -200,6 +200,32 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Services/Offerings table - for reusable services
+export const services = pgTable("services", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  defaultRate: numeric("default_rate"),
+  rateType: text("rate_type").default('per_hour'), // per_hour, per_song, flat_rate
+  category: text("category").default('performance'), // performance, setup, travel, etc.
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Gig Services junction table - links services to specific gigs
+export const gigServices = pgTable("gig_services", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id).notNull(),
+  serviceId: integer("service_id").references(() => services.id).notNull(),
+  customRate: numeric("custom_rate"), // Override default rate for this gig
+  quantity: numeric("quantity").default('1'), // For songs count or hours
+  notes: text("notes"),
+  includeInInvoice: boolean("include_in_invoice").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Schemas for API validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -342,6 +368,13 @@ export type InsertDocument = typeof documents.$inferInsert;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 
+// Service types
+export type Service = typeof services.$inferSelect;
+export type InsertService = z.infer<typeof insertServiceSchema>;
+
+export type GigService = typeof gigServices.$inferSelect;
+export type InsertGigService = z.infer<typeof insertGigServiceSchema>;
+
 // Manager tier schemas for validation
 export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
   artistId: true,
@@ -378,4 +411,42 @@ export const insertNotificationSchema = createInsertSchema(notifications).pick({
   content: true,
   type: true,
   actionUrl: true,
+});
+
+// Service schemas
+export const insertServiceSchema = createInsertSchema(services).pick({
+  name: true,
+  description: true,
+  rateType: true,
+  category: true,
+}).extend({
+  defaultRate: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0 : parsed;
+    })
+  ]).optional(),
+});
+
+export const insertGigServiceSchema = createInsertSchema(gigServices).pick({
+  serviceId: true,
+  notes: true,
+  includeInInvoice: true,
+}).extend({
+  customRate: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? null : parsed;
+    }),
+    z.null()
+  ]).optional().nullable(),
+  quantity: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 1 : parsed;
+    })
+  ]).optional().default(1),
 });
