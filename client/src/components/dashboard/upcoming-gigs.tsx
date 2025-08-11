@@ -63,7 +63,7 @@ export function UpcomingGigs() {
                 >
                   <div className="mb-3">
                     <Link href={`/gigs/${gig.id}`}>
-                      <p className="hover:text-primary transition-colors cursor-pointer font-bold">
+                      <p className="hover:text-primary transition-colors cursor-pointer font-bold text-[#337ab7]">
                         {gig.title}
                       </p>
                     </Link>
