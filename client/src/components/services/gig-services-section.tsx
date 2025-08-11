@@ -55,6 +55,11 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
   // Fetch user's services
   const { data: services, isLoading: servicesLoading } = useQuery<Service[]>({
     queryKey: ["/api/services"],
+    queryFn: async () => {
+      const response = await fetch("/api/services");
+      if (!response.ok) throw new Error("Failed to fetch services");
+      return response.json();
+    },
   });
 
   // Fetch gig services
@@ -73,7 +78,13 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
       return apiRequest("POST", "/api/services", data);
     },
     onSuccess: () => {
+      // Invalidate and refetch both services and gig services
       queryClient.invalidateQueries({ queryKey: ["/api/services"] });
+      queryClient.refetchQueries({ queryKey: ["/api/services"] });
+      
+      // Close the service form
+      setIsServiceFormOpen(false);
+      
       toast({
         title: "Service created",
         description: "Your new service has been created successfully.",
@@ -181,13 +192,22 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
     }
   };
 
-  if (gigServicesLoading || servicesLoading) {
+  if (gigServicesLoading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Services</CardTitle>
-          <CardDescription>Loading services...</CardDescription>
+          <CardTitle className="flex items-center gap-2">
+            <Music className="h-5 w-5" />
+            Services
+          </CardTitle>
+          <CardDescription>Loading gig services...</CardDescription>
         </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="animate-pulse bg-gray-200 h-16 rounded-lg"></div>
+            <div className="animate-pulse bg-gray-200 h-16 rounded-lg"></div>
+          </div>
+        </CardContent>
       </Card>
     );
   }
@@ -300,10 +320,15 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
               onClick={() => setIsServiceFormOpen(true)}
               className="w-full bg-green-500 hover:bg-green-600 text-white"
             >
-              Choose Service
+              + Create New Service
             </Button>
 
-            {services && services.length > 0 && (
+            {servicesLoading ? (
+              <div className="space-y-2">
+                <Label>Loading services...</Label>
+                <div className="animate-pulse bg-gray-200 h-10 rounded"></div>
+              </div>
+            ) : services && services.length > 0 ? (
               <>
                 <div className="space-y-2">
                   <Label>Select existing service</Label>
@@ -317,7 +342,7 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
                     <SelectContent>
                       {services.map((service) => (
                         <SelectItem key={service.id} value={service.id.toString()}>
-                          {service.name} - {service.defaultRate ? formatCurrency(parseFloat(service.defaultRate)) : "No rate"} {service.rateType.replace("_", " ")}
+                          {service.name} - {service.defaultRate ? formatCurrency(parseFloat(service.defaultRate)) : "No rate"} {service.rateType?.replace("_", " ") || ""}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -362,7 +387,7 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
                       <Checkbox
                         id="include-invoice"
                         checked={includeInInvoice}
-                        onCheckedChange={setIncludeInInvoice}
+                        onCheckedChange={(checked) => setIncludeInInvoice(checked === true)}
                       />
                       <Label htmlFor="include-invoice">Add to invoice or quote</Label>
                     </div>
@@ -382,6 +407,10 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
                   </>
                 )}
               </>
+            ) : (
+              <div className="text-center py-4">
+                <p className="text-muted-foreground">No services available. Create your first service above!</p>
+              </div>
             )}
           </div>
         </DialogContent>
