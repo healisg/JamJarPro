@@ -1544,8 +1544,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const invoiceData = insertInvoiceSchema.parse(req.body);
+      
+      // If this invoice is for a gig, calculate amount from included services
+      let finalAmount = Number(invoiceData.amount || 0);
+      let invoiceNotes = invoiceData.notes || "";
+      
+      if (invoiceData.gigId) {
+        try {
+          // Get gig services that are marked for invoice inclusion
+          const gigServices = await storage.getGigServicesByGigId(invoiceData.gigId);
+          const servicesToInclude = gigServices.filter(gs => gs.includeInInvoice);
+          
+          if (servicesToInclude.length > 0) {
+            // Calculate total from services
+            let servicesTotal = 0;
+            const serviceLines = [];
+            
+            for (const gigService of servicesToInclude) {
+              const service = await storage.getServiceById(gigService.serviceId);
+              if (service) {
+                const rate = Number(gigService.customRate || service.defaultRate || 0);
+                const quantity = Number(gigService.quantity || 1);
+                const lineTotal = rate * quantity;
+                servicesTotal += lineTotal;
+                
+                // Build service description
+                const rateType = service.rateType === "per_hour" ? "/hr" : 
+                               service.rateType === "per_song" ? "/song" : "";
+                const serviceDesc = quantity === 1 
+                  ? `${service.name}: £${rate.toFixed(2)}${rateType}`
+                  : `${service.name}: £${rate.toFixed(2)}${rateType} × ${quantity} = £${lineTotal.toFixed(2)}`;
+                
+                serviceLines.push(serviceDesc);
+              }
+            }
+            
+            // Use services total if it's greater than 0
+            if (servicesTotal > 0) {
+              finalAmount = servicesTotal;
+              
+              // Add service breakdown to notes
+              if (serviceLines.length > 0) {
+                const serviceBreakdown = "Service breakdown:\n" + serviceLines.join("\n");
+                invoiceNotes = invoiceNotes 
+                  ? `${invoiceNotes}\n\n${serviceBreakdown}`
+                  : serviceBreakdown;
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error calculating services for invoice:", error);
+          // Continue with original amount if service calculation fails
+        }
+      }
+
       const invoice = await storage.createInvoice({
         ...invoiceData,
+        amount: finalAmount,
+        notes: invoiceNotes,
         userId: req.user.id
       });
 
