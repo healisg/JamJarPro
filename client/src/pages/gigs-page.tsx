@@ -295,9 +295,9 @@ export default function GigsPage() {
       gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
 
     const getPaymentBadgeClass = () => {
-      if (gig.paymentStatus === 'fully_paid') return 'bg-green-50 text-green-700 border-green-200';
-      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-50 text-blue-700 border-blue-200';
-      return 'bg-gray-50 text-gray-600 border-gray-200';
+      if (gig.paymentStatus === 'fully_paid') return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
+      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+      return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
     };
 
     return (
@@ -349,7 +349,7 @@ export default function GigsPage() {
           </div>
         </TableCell>
         <TableCell>
-          <Badge variant="outline" className="inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 bg-gray-50 text-gray-600 border-gray-200 text-xs px-2 py-1 text-center">
+          <Badge variant="outline" className={`inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-xs px-2 py-1 text-center ${getPaymentBadgeClass()}`}>
             {paymentStatusDisplay}
           </Badge>
         </TableCell>
@@ -462,9 +462,9 @@ export default function GigsPage() {
       gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
 
     const getPaymentBadgeClass = () => {
-      if (gig.paymentStatus === 'fully_paid') return 'bg-green-50 text-green-700 border-green-200';
-      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-50 text-blue-700 border-blue-200';
-      return 'bg-gray-50 text-gray-600 border-gray-200';
+      if (gig.paymentStatus === 'fully_paid') return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
+      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+      return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
     };
 
     return (
