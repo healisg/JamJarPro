@@ -101,8 +101,8 @@ export default function DocumentsPage() {
       setIsQuickAddOpen(false);
       
       // Clear URL parameters to prevent dialog from reopening
-      if (gigIdFromUrl) {
-        const url = new URL(window.location.href);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('gig')) {
         url.searchParams.delete('gig');
         window.history.replaceState({}, '', url.toString());
       }
@@ -229,10 +229,7 @@ export default function DocumentsPage() {
         form.reset(formData);
       }, 200);
 
-      // Clear URL parameters immediately to prevent reopening
-      const url = new URL(window.location.href);
-      url.searchParams.delete('gig');
-      window.history.replaceState({}, '', url.toString());
+      // Don't clear URL parameters yet - wait until invoice is created
     }
   }, [gigIdFromUrl, selectedGig, gigs, gigsLoading, isInvoiceDialogOpen, isQuickAddOpen, isMobile, form]);
 
