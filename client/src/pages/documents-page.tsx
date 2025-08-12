@@ -53,10 +53,12 @@ export default function DocumentsPage() {
 
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
-    queryFn: getQueryFn({ on401: "throw" }),
+    queryFn: async () => {
+      const response = await fetch("/api/invoices");
+      if (!response.ok) throw new Error("Failed to fetch invoices");
+      return response.json();
+    },
     retry: false,
-    staleTime: 0,
-    gcTime: 0,
   });
   
 
@@ -91,7 +93,7 @@ export default function DocumentsPage() {
       
       // Force refetch invoices to ensure UI updates
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
-      refetchInvoices();
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       
       // Reset form and close dialogs
       resetForm();
@@ -125,6 +127,7 @@ export default function DocumentsPage() {
       apiRequest("PATCH", `/api/invoices/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       
       // Reset form and close dialogs
       resetForm();
@@ -150,6 +153,7 @@ export default function DocumentsPage() {
     mutationFn: (id: number) => apiRequest("DELETE", `/api/invoices/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       toast({
         title: "Success",
         description: "Invoice deleted successfully",
@@ -224,6 +228,11 @@ export default function DocumentsPage() {
         console.log('Pre-filling invoice form with gig data:', formData);
         form.reset(formData);
       }, 200);
+
+      // Clear URL parameters immediately to prevent reopening
+      const url = new URL(window.location.href);
+      url.searchParams.delete('gig');
+      window.history.replaceState({}, '', url.toString());
     }
   }, [gigIdFromUrl, selectedGig, gigs, gigsLoading, isInvoiceDialogOpen, isQuickAddOpen, isMobile, form]);
 
@@ -319,22 +328,20 @@ export default function DocumentsPage() {
 
   const resetForm = () => {
     setEditingInvoice(null);
-    // Only reset if not pre-populating from a gig
-    if (!gigIdFromUrl) {
-      form.reset({
-        clientName: "",
-        clientEmail: "",
-        clientAddress: "",
-        clientPhone: "",
-        issueDate: format(new Date(), "yyyy-MM-dd"),
-        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-        amount: 0,
-        taxAmount: 0,
-        paymentTerms: "Net 30",
-        notes: "",
-        status: "draft",
-      });
-    }
+    form.reset({
+      clientName: "",
+      clientEmail: "",
+      clientAddress: "",
+      clientPhone: "",
+      issueDate: format(new Date(), "yyyy-MM-dd"),
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+      amount: 0,
+      taxAmount: 0,
+      paymentTerms: "Net 30",
+      notes: "",
+      status: "draft",
+      gigId: null,
+    });
   };
 
   // Function to generate professional PDF invoice
@@ -1316,7 +1323,7 @@ export default function DocumentsPage() {
       {!isMobile && (
         <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { 
           setIsInvoiceDialogOpen(open); 
-          if (!open && !gigIdFromUrl) {
+          if (!open) {
             resetForm();
           }
         }}>
@@ -1552,9 +1559,7 @@ export default function DocumentsPage() {
                     variant="outline" 
                     onClick={() => { 
                       setIsInvoiceDialogOpen(false); 
-                      if (!gigIdFromUrl) {
-                        resetForm();
-                      }
+                      resetForm();
                     }}
                   >
                     Cancel
