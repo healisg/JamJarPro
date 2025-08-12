@@ -53,10 +53,12 @@ export default function DocumentsPage() {
 
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
-    queryFn: getQueryFn({ on401: "throw" }),
+    queryFn: async () => {
+      const response = await fetch("/api/invoices");
+      if (!response.ok) throw new Error("Failed to fetch invoices");
+      return response.json();
+    },
     retry: false,
-    staleTime: 0,
-    gcTime: 0,
   });
   
 
@@ -91,7 +93,7 @@ export default function DocumentsPage() {
       
       // Force refetch invoices to ensure UI updates
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
-      refetchInvoices();
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       
       // Reset form and close dialogs
       resetForm();
@@ -125,6 +127,7 @@ export default function DocumentsPage() {
       apiRequest("PATCH", `/api/invoices/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       
       // Reset form and close dialogs
       resetForm();
@@ -150,6 +153,7 @@ export default function DocumentsPage() {
     mutationFn: (id: number) => apiRequest("DELETE", `/api/invoices/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       toast({
         title: "Success",
         description: "Invoice deleted successfully",
