@@ -1551,9 +1551,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (invoiceData.gigId) {
         try {
+          console.log(`[INVOICE] Processing services for gig ID: ${invoiceData.gigId}`);
           // Get gig services that are marked for invoice inclusion
           const gigServices = await storage.getGigServicesByGigId(invoiceData.gigId);
+          console.log(`[INVOICE] Found ${gigServices.length} gig services:`, gigServices.map(gs => ({ 
+            id: gs.id, serviceId: gs.serviceId, includeInInvoice: gs.includeInInvoice, 
+            customRate: gs.customRate, quantity: gs.quantity 
+          })));
+          
           const servicesToInclude = gigServices.filter(gs => gs.includeInInvoice);
+          console.log(`[INVOICE] Services to include in invoice: ${servicesToInclude.length}`);
           
           if (servicesToInclude.length > 0) {
             // Calculate total from services
@@ -1582,6 +1589,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Use services total if it's greater than 0
             if (servicesTotal > 0) {
               finalAmount = servicesTotal;
+              console.log(`[INVOICE] Calculated final amount from services: £${finalAmount}`);
               
               // Add service breakdown to notes
               if (serviceLines.length > 0) {
@@ -1589,14 +1597,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 invoiceNotes = invoiceNotes 
                   ? `${invoiceNotes}\n\n${serviceBreakdown}`
                   : serviceBreakdown;
+                console.log(`[INVOICE] Added service breakdown to notes`);
               }
+            } else {
+              console.log(`[INVOICE] No services total calculated, using original amount: £${finalAmount}`);
             }
           }
         } catch (error) {
-          console.error("Error calculating services for invoice:", error);
+          console.error("[INVOICE] Error calculating services for invoice:", error);
           // Continue with original amount if service calculation fails
         }
+      } else {
+        console.log("[INVOICE] No gig ID provided, skipping services calculation");
       }
+      
+      console.log(`[INVOICE] Final invoice data - Amount: £${finalAmount}, Notes length: ${invoiceNotes.length}`);
 
       const invoice = await storage.createInvoice({
         ...invoiceData,
