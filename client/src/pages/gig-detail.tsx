@@ -18,6 +18,7 @@ import { Link } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import GigServicesSection from '@/components/services/gig-services-section';
+import { GigLocationSection } from '@/components/locations/gig-location-section';
 
 export default function GigDetailPage() {
   const [_, params] = useRoute('/gigs/:id');
@@ -212,14 +213,6 @@ export default function GigDetailPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex items-start">
-                  <MapPinIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
-                  <div>
-                    <p className="font-medium">{gig.venueName}</p>
-                    <p className="text-sm text-gray-500">{formattedAddress}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start">
                   <CalendarIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
                     <p className="font-medium">{formattedDate}</p>
@@ -228,11 +221,7 @@ export default function GigDetailPage() {
                     </p>
                   </div>
                 </div>
-              </div>
 
-              <Separator />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex items-start">
                   <DollarSignIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
@@ -246,36 +235,30 @@ export default function GigDetailPage() {
                     </div>
                   </div>
                 </div>
-
-                <div className="flex items-start">
-                  <ClockIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
-                  <div>
-                    <p className="font-medium">Status</p>
-                    <Badge variant="outline" className={gig.status ? getStatusColor(gig.status) : ''}>
-                      {gig.status === 'enquiry' ? 'Enquiry' : 
-                       gig.status === 'offer_made' ? 'Offer Made' :
-                       gig.status === 'offer_accepted' ? 'Offer Accepted' :
-                       gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
-                       gig.status === 'pending_members' ? 'Pending Members' :
-                       gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
-                       gig.status === 'confirmed' ? 'Confirmed' : 
-                       gig.status === 'cancelled' ? 'Cancelled' : 'Unknown'}
-                    </Badge>
-                  </div>
-                </div>
               </div>
 
-              {gig.notes && (
-                <>
-                  <Separator />
-                  <div>
-                    <p className="font-medium mb-2">Notes</p>
-                    <p className="text-sm text-gray-600">{gig.notes}</p>
-                  </div>
-                </>
-              )}
+              <Separator />
+
+              <div className="flex items-start">
+                <ClockIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
+                <div>
+                  <p className="font-medium">Status</p>
+                  <Badge variant="outline" className={gig.status ? getStatusColor(gig.status) : ''}>
+                    {gig.status === 'enquiry' ? 'Enquiry' : 
+                     gig.status === 'offer_made' ? 'Offer Made' :
+                     gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                     gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                     gig.status === 'pending_members' ? 'Pending Members' :
+                     gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                     gig.status === 'confirmed' ? 'Confirmed' : 
+                     gig.status === 'cancelled' ? 'Cancelled' : 'Unknown'}
+                  </Badge>
+                </div>
+              </div>
             </CardContent>
           </Card>
+
+          <GigLocationSection gig={gig} />
 
           <GigServicesSection gigId={gigId!} />
         </div>

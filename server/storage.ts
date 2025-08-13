@@ -1,4 +1,4 @@
-import { users, expenses, gigs, activities, invoices, services, gigServices } from "@shared/schema";
+import { users, expenses, gigs, activities, invoices, services, gigServices, locations } from "@shared/schema";
 import { 
   User, 
   InsertUser,
@@ -13,7 +13,9 @@ import {
   Service,
   InsertService,
   GigService,
-  InsertGigService
+  InsertGigService,
+  Location,
+  InsertLocation
 } from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
@@ -90,6 +92,13 @@ export interface IStorage {
   updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService>;
   removeServiceFromGig(id: number): Promise<void>;
 
+  // Location methods
+  getLocationsByUserId(userId: number): Promise<Location[]>;
+  getLocationById(id: number): Promise<Location | undefined>;
+  createLocation(location: InsertLocation & { userId: number }): Promise<Location>;
+  updateLocation(id: number, data: Partial<InsertLocation>): Promise<Location>;
+  deleteLocation(id: number): Promise<void>;
+
   // Session store
   sessionStore: session.SessionStore;
 }
@@ -103,6 +112,7 @@ export class MemStorage implements IStorage {
   private invoices: Map<number, Invoice>;
   private services: Map<number, Service>;
   private gigServices: Map<number, GigService>;
+  private locations: Map<number, Location>;
   private userIdCounter: number;
   private gigIdCounter: number;
   private expenseIdCounter: number;
@@ -110,6 +120,7 @@ export class MemStorage implements IStorage {
   private invoiceIdCounter: number;
   private serviceIdCounter: number;
   private gigServiceIdCounter: number;
+  private locationIdCounter: number;
   sessionStore: session.SessionStore;
 
   constructor() {
@@ -120,6 +131,7 @@ export class MemStorage implements IStorage {
     this.invoices = new Map();
     this.services = new Map();
     this.gigServices = new Map();
+    this.locations = new Map();
     this.userIdCounter = 1;
     this.gigIdCounter = 1;
     this.expenseIdCounter = 1;
@@ -127,6 +139,7 @@ export class MemStorage implements IStorage {
     this.invoiceIdCounter = 1;
     this.serviceIdCounter = 1;
     this.gigServiceIdCounter = 1;
+    this.locationIdCounter = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // 24 hours
     });
@@ -556,6 +569,69 @@ export class MemStorage implements IStorage {
   async removeServiceFromGig(id: number): Promise<void> {
     this.gigServices.delete(id);
   }
+
+  // Location Methods
+  async getLocationsByUserId(userId: number): Promise<Location[]> {
+    return Array.from(this.locations.values())
+      .filter(location => location.userId === userId)
+      .sort((a, b) => a.venueName.localeCompare(b.venueName));
+  }
+
+  async getLocationById(id: number): Promise<Location | undefined> {
+    return this.locations.get(id);
+  }
+
+  async createLocation(locationData: InsertLocation & { userId: number }): Promise<Location> {
+    const id = this.locationIdCounter++;
+    const createdAt = new Date();
+    const updatedAt = new Date();
+
+    const location: Location = {
+      id,
+      userId: locationData.userId,
+      venueName: locationData.venueName,
+      venueAddress: locationData.venueAddress || null,
+      city: locationData.city || null,
+      country: locationData.country || null,
+      what3words: locationData.what3words || null,
+      parking: locationData.parking || null,
+      loadIn: locationData.loadIn || null,
+      notes: locationData.notes || null,
+      venueContact: locationData.venueContact || null,
+      venuePhone: locationData.venuePhone || null,
+      venueEmail: locationData.venueEmail || null,
+      latitude: locationData.latitude?.toString() || null,
+      longitude: locationData.longitude?.toString() || null,
+      createdAt,
+      updatedAt,
+    };
+
+    this.locations.set(id, location);
+    return location;
+  }
+
+  async updateLocation(id: number, data: Partial<InsertLocation>): Promise<Location> {
+    const existingLocation = this.locations.get(id);
+    if (!existingLocation) {
+      throw new Error("Location not found");
+    }
+
+    const updatedAt = new Date();
+    const updatedLocation: Location = {
+      ...existingLocation,
+      ...data,
+      latitude: data.latitude?.toString() || existingLocation.latitude,
+      longitude: data.longitude?.toString() || existingLocation.longitude,
+      updatedAt,
+    };
+
+    this.locations.set(id, updatedLocation);
+    return updatedLocation;
+  }
+
+  async deleteLocation(id: number): Promise<void> {
+    this.locations.delete(id);
+  }
 }
 
 // Database Storage Implementation
@@ -960,6 +1036,39 @@ export class DatabaseStorage implements IStorage {
 
   async removeServiceFromGig(id: number): Promise<void> {
     await db.delete(gigServices).where(eq(gigServices.id, id));
+  }
+
+  // Location Methods
+  async getLocationsByUserId(userId: number): Promise<Location[]> {
+    return db.select()
+      .from(locations)
+      .where(eq(locations.userId, userId))
+      .orderBy(asc(locations.venueName));
+  }
+
+  async getLocationById(id: number): Promise<Location | undefined> {
+    const [location] = await db.select().from(locations).where(eq(locations.id, id));
+    return location;
+  }
+
+  async createLocation(locationData: InsertLocation & { userId: number }): Promise<Location> {
+    const [location] = await db.insert(locations).values({
+      ...locationData,
+      updatedAt: new Date()
+    }).returning();
+    return location;
+  }
+
+  async updateLocation(id: number, data: Partial<InsertLocation>): Promise<Location> {
+    const [location] = await db.update(locations)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(locations.id, id))
+      .returning();
+    return location;
+  }
+
+  async deleteLocation(id: number): Promise<void> {
+    await db.delete(locations).where(eq(locations.id, id));
   }
 }
 
