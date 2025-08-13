@@ -145,6 +145,22 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
             </CardContent>
           </Card>
 
+          {/* Map Preview */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Map Preview</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-48 bg-muted rounded-lg flex items-center justify-center">
+                <div className="text-center text-muted-foreground">
+                  <MapPinIcon className="h-8 w-8 mx-auto mb-2" />
+                  <p className="text-sm">Google Maps integration coming soon</p>
+                  <p className="text-xs">Enter address above to see location preview</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Location Details Section */}
           <Card>
             <CardHeader>
@@ -236,22 +252,6 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
                       {form.formState.errors.venueEmail.message}
                     </p>
                   )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Map placeholder - in a real app, this would be Google Maps */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Map Preview</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-48 bg-muted rounded-lg flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
-                  <MapPinIcon className="h-8 w-8 mx-auto mb-2" />
-                  <p className="text-sm">Google Maps integration coming soon</p>
-                  <p className="text-xs">Enter address above to see location preview</p>
                 </div>
               </div>
             </CardContent>
