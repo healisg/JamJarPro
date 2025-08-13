@@ -1918,6 +1918,127 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== LOCATION ROUTES =====
+  // Get user's locations
+  app.get("/api/locations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locations = await storage.getLocationsByUserId(req.user.id);
+      res.json(locations);
+    } catch (error: any) {
+      console.error("Error fetching locations:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch locations" });
+    }
+  });
+
+  // Get location by ID
+  app.get("/api/locations/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationId = parseInt(req.params.id);
+      const location = await storage.getLocationById(locationId);
+
+      if (!location || location.userId !== req.user.id) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+
+      res.json(location);
+    } catch (error: any) {
+      console.error("Error fetching location:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch location" });
+    }
+  });
+
+  // Create new location
+  app.post("/api/locations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationData = insertLocationSchema.parse(req.body);
+      const newLocation = await storage.createLocation({
+        ...locationData,
+        userId: req.user.id
+      });
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "created",
+        entityType: "location",
+        entityId: newLocation.id,
+        details: `Created location: ${newLocation.venueName}`
+      });
+
+      res.status(201).json(newLocation);
+    } catch (error: any) {
+      console.error("Error creating location:", error);
+      res.status(500).json({ error: error.message || "Failed to create location" });
+    }
+  });
+
+  // Update location
+  app.put("/api/locations/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationId = parseInt(req.params.id);
+      const existingLocation = await storage.getLocationById(locationId);
+
+      if (!existingLocation || existingLocation.userId !== req.user.id) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+
+      const updateData = insertLocationSchema.partial().parse(req.body);
+      const updatedLocation = await storage.updateLocation(locationId, updateData);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "location",
+        entityId: locationId,
+        details: `Updated location: ${updatedLocation.venueName}`
+      });
+
+      res.json(updatedLocation);
+    } catch (error: any) {
+      console.error("Error updating location:", error);
+      res.status(500).json({ error: error.message || "Failed to update location" });
+    }
+  });
+
+  // Delete location
+  app.delete("/api/locations/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationId = parseInt(req.params.id);
+      const existingLocation = await storage.getLocationById(locationId);
+
+      if (!existingLocation || existingLocation.userId !== req.user.id) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+
+      await storage.deleteLocation(locationId);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "deleted",
+        entityType: "location",
+        entityId: locationId,
+        details: `Deleted location: ${existingLocation.venueName}`
+      });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting location:", error);
+      res.status(500).json({ error: error.message || "Failed to delete location" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

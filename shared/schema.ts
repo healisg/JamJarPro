@@ -53,15 +53,45 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Locations table - for reusable venue information
+export const locations = pgTable("locations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  venueName: text("venue_name").notNull(),
+  venueAddress: text("venue_address"),
+  city: text("city"),
+  country: text("country"),
+  what3words: text("what3words"),
+  parking: text("parking"),
+  loadIn: text("load_in"),
+  notes: text("notes"),
+  venueContact: text("venue_contact"),
+  venuePhone: text("venue_phone"),
+  venueEmail: text("venue_email"),
+  latitude: numeric("latitude"),
+  longitude: numeric("longitude"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Gigs table
 export const gigs = pgTable("gigs", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
+  locationId: integer("location_id").references(() => locations.id), // Reference to reusable location
   title: text("title").notNull(),
   venueName: text("venue_name").notNull(),
   venueAddress: text("venue_address"),
   city: text("city"),
   country: text("country"),
+  what3words: text("what3words"),
+  parking: text("parking"),
+  loadIn: text("load_in"),
+  venueContact: text("venue_contact"),
+  venuePhone: text("venue_phone"),
+  venueEmail: text("venue_email"),
+  latitude: numeric("latitude"),
+  longitude: numeric("longitude"),
   date: date("date").notNull(),
   time: text("time"),
   endTime: text("end_time"),
@@ -252,6 +282,15 @@ const baseGigSchema = createInsertSchema(gigs).pick({
   venueAddress: true,
   city: true,
   country: true,
+  what3words: true,
+  parking: true,
+  loadIn: true,
+  venueContact: true,
+  venuePhone: true,
+  venueEmail: true,
+  latitude: true,
+  longitude: true,
+  locationId: true,
   date: true,
   time: true,
   status: true,
@@ -273,6 +312,13 @@ export const insertGigSchema = baseGigSchema.extend({
   ]).optional().nullable(),
 }).extend({
   endTime: z.string().optional(),
+});
+
+// Location insert schema
+export const insertLocationSchema = createInsertSchema(locations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 const baseExpenseSchema = createInsertSchema(expenses).pick({
@@ -373,6 +419,10 @@ export type Service = typeof services.$inferSelect;
 export type InsertService = z.infer<typeof insertServiceSchema>;
 
 export type GigService = typeof gigServices.$inferSelect;
+
+// Location types
+export type Location = typeof locations.$inferSelect;
+export type InsertLocation = z.infer<typeof insertLocationSchema>;
 export type InsertGigService = z.infer<typeof insertGigServiceSchema>;
 
 // Manager tier schemas for validation
