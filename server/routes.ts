@@ -485,6 +485,287 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(204);
   });
 
+  // Gig Members endpoints
+  app.get("/api/gigs/:id/members", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const members = await storage.getGigMembers(gigId);
+      res.json(members || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/members", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const member = await storage.addGigMember(gigId, req.body);
+      res.json(member);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/gigs/:id/members/:memberId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const memberId = parseInt(req.params.memberId);
+    if (isNaN(gigId) || isNaN(memberId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const member = await storage.updateGigMember(memberId, req.body);
+      res.json(member);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/members/:memberId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const memberId = parseInt(req.params.memberId);
+    if (isNaN(gigId) || isNaN(memberId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigMember(memberId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Gig Gear endpoints
+  app.get("/api/gigs/:id/gear", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gear = await storage.getGigGear(gigId);
+      res.json(gear || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/gear", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gearItem = await storage.addGigGear(gigId, req.body);
+      res.json(gearItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/gigs/:id/gear/:gearId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const gearId = parseInt(req.params.gearId);
+    if (isNaN(gigId) || isNaN(gearId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gearItem = await storage.updateGigGear(gearId, req.body);
+      res.json(gearItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/gear/:gearId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const gearId = parseInt(req.params.gearId);
+    if (isNaN(gigId) || isNaN(gearId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigGear(gearId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Gig Playlist endpoints
+  app.get("/api/gigs/:id/playlist", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const playlist = await storage.getGigPlaylist(gigId);
+      res.json(playlist || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/playlist", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const playlistItem = await storage.addGigPlaylistItem(gigId, req.body);
+      res.json(playlistItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/gigs/:id/playlist/:playlistId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const playlistId = parseInt(req.params.playlistId);
+    if (isNaN(gigId) || isNaN(playlistId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const playlistItem = await storage.updateGigPlaylistItem(playlistId, req.body);
+      res.json(playlistItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/playlist/:playlistId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const playlistId = parseInt(req.params.playlistId);
+    if (isNaN(gigId) || isNaN(playlistId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigPlaylistItem(playlistId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Gig Messages endpoints
+  app.get("/api/gigs/:id/messages", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const messages = await storage.getGigMessages(gigId);
+      res.json(messages || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/messages", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const message = await storage.addGigMessage(gigId, req.body);
+      res.json(message);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/messages/:messageId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const messageId = parseInt(req.params.messageId);
+    if (isNaN(gigId) || isNaN(messageId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigMessage(messageId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Expenses endpoints
   app.get("/api/expenses", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);

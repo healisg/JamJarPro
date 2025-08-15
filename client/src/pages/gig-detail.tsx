@@ -1,30 +1,50 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRoute, useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
-import { formatCurrency, formatDate, formatDateShort, getStatusColor, getPaymentStatusColor } from '@/lib/utils';
+import { formatCurrency, formatDate, getStatusColor, getPaymentStatusColor } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import Layout from '@/components/layout';
 import GigForm from '@/components/gig-form';
-import { MapPinIcon, CalendarIcon, DollarSignIcon, ClockIcon, Edit2Icon, ArrowLeftIcon, Trash2Icon, FileTextIcon } from 'lucide-react';
-import InvoiceUploader from '@/components/gigs/invoice-uploader';
+import { 
+  InfoIcon, 
+  UsersIcon, 
+  DollarSignIcon, 
+  MusicIcon, 
+  ListMusicIcon, 
+  UserIcon, 
+  MessageSquareIcon,
+  Edit2Icon, 
+  ArrowLeftIcon, 
+  Trash2Icon,
+  CalendarIcon,
+  ClockIcon
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Gig } from '@shared/schema';
 import { Link } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import GigServicesSection from '@/components/services/gig-services-section';
-import { GigLocationSection } from '@/components/locations/gig-location-section';
+
+// Import tab components
+import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
+import { BandMembersTab } from '@/components/gigs/tabs/band-members-tab';
+import { BudgetPaymentsTab } from '@/components/gigs/tabs/budget-payments-tab';
+import { GearSetupTab } from '@/components/gigs/tabs/gear-setup-tab';
+import { PlaylistTab } from '@/components/gigs/tabs/playlist-tab';
+import { ClientDetailsTab } from '@/components/gigs/tabs/client-details-tab';
+import { MessagesTab } from '@/components/gigs/tabs/messages-tab';
 
 export default function GigDetailPage() {
   const [_, params] = useRoute('/gigs/:id');
   const gigId = params?.id ? parseInt(params.id) : undefined;
   const [isEditGigOpen, setIsEditGigOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
   const [__, navigate] = useLocation();
   const { toast } = useToast();
 

@@ -1,4 +1,4 @@
-import { users, expenses, gigs, activities, invoices, services, gigServices, locations } from "@shared/schema";
+import { users, expenses, gigs, activities, invoices, services, gigServices, locations, gigMembers, gigGear, gigPlaylist, gigMessages } from "@shared/schema";
 import { 
   User, 
   InsertUser,
@@ -15,7 +15,15 @@ import {
   GigService,
   InsertGigService,
   Location,
-  InsertLocation
+  InsertLocation,
+  GigMember,
+  InsertGigMember,
+  GigGear,
+  InsertGigGear,
+  GigPlaylist,
+  InsertGigPlaylist,
+  GigMessage,
+  InsertGigMessage
 } from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
@@ -98,6 +106,29 @@ export interface IStorage {
   createLocation(location: InsertLocation & { userId: number }): Promise<Location>;
   updateLocation(id: number, data: Partial<InsertLocation>): Promise<Location>;
   deleteLocation(id: number): Promise<void>;
+
+  // Gig Member methods
+  getGigMembers(gigId: number): Promise<GigMember[]>;
+  addGigMember(gigId: number, member: InsertGigMember): Promise<GigMember>;
+  updateGigMember(id: number, data: Partial<InsertGigMember>): Promise<GigMember>;
+  deleteGigMember(id: number): Promise<void>;
+
+  // Gig Gear methods
+  getGigGear(gigId: number): Promise<GigGear[]>;
+  addGigGear(gigId: number, gear: InsertGigGear): Promise<GigGear>;
+  updateGigGear(id: number, data: Partial<InsertGigGear>): Promise<GigGear>;
+  deleteGigGear(id: number): Promise<void>;
+
+  // Gig Playlist methods
+  getGigPlaylist(gigId: number): Promise<GigPlaylist[]>;
+  addGigPlaylistItem(gigId: number, item: InsertGigPlaylist): Promise<GigPlaylist>;
+  updateGigPlaylistItem(id: number, data: Partial<InsertGigPlaylist>): Promise<GigPlaylist>;
+  deleteGigPlaylistItem(id: number): Promise<void>;
+
+  // Gig Message methods
+  getGigMessages(gigId: number): Promise<GigMessage[]>;
+  addGigMessage(gigId: number, message: InsertGigMessage): Promise<GigMessage>;
+  deleteGigMessage(id: number): Promise<void>;
 
   // Session store
   sessionStore: session.SessionStore;
@@ -1069,6 +1100,114 @@ export class DatabaseStorage implements IStorage {
 
   async deleteLocation(id: number): Promise<void> {
     await db.delete(locations).where(eq(locations.id, id));
+  }
+
+  // Gig Member Methods
+  async getGigMembers(gigId: number): Promise<GigMember[]> {
+    return db.select()
+      .from(gigMembers)
+      .where(eq(gigMembers.gigId, gigId))
+      .orderBy(asc(gigMembers.name));
+  }
+
+  async addGigMember(gigId: number, memberData: InsertGigMember): Promise<GigMember> {
+    const [member] = await db.insert(gigMembers).values({
+      ...memberData,
+      gigId,
+      createdAt: new Date()
+    }).returning();
+    return member;
+  }
+
+  async updateGigMember(id: number, data: Partial<InsertGigMember>): Promise<GigMember> {
+    const [member] = await db.update(gigMembers)
+      .set(data)
+      .where(eq(gigMembers.id, id))
+      .returning();
+    return member;
+  }
+
+  async deleteGigMember(id: number): Promise<void> {
+    await db.delete(gigMembers).where(eq(gigMembers.id, id));
+  }
+
+  // Gig Gear Methods
+  async getGigGear(gigId: number): Promise<GigGear[]> {
+    return db.select()
+      .from(gigGear)
+      .where(eq(gigGear.gigId, gigId))
+      .orderBy(asc(gigGear.category), asc(gigGear.item));
+  }
+
+  async addGigGear(gigId: number, gearData: InsertGigGear): Promise<GigGear> {
+    const [gear] = await db.insert(gigGear).values({
+      ...gearData,
+      gigId,
+      createdAt: new Date()
+    }).returning();
+    return gear;
+  }
+
+  async updateGigGear(id: number, data: Partial<InsertGigGear>): Promise<GigGear> {
+    const [gear] = await db.update(gigGear)
+      .set(data)
+      .where(eq(gigGear.id, id))
+      .returning();
+    return gear;
+  }
+
+  async deleteGigGear(id: number): Promise<void> {
+    await db.delete(gigGear).where(eq(gigGear.id, id));
+  }
+
+  // Gig Playlist Methods
+  async getGigPlaylist(gigId: number): Promise<GigPlaylist[]> {
+    return db.select()
+      .from(gigPlaylist)
+      .where(eq(gigPlaylist.gigId, gigId))
+      .orderBy(asc(gigPlaylist.orderIndex));
+  }
+
+  async addGigPlaylistItem(gigId: number, itemData: InsertGigPlaylist): Promise<GigPlaylist> {
+    const [item] = await db.insert(gigPlaylist).values({
+      ...itemData,
+      gigId,
+      createdAt: new Date()
+    }).returning();
+    return item;
+  }
+
+  async updateGigPlaylistItem(id: number, data: Partial<InsertGigPlaylist>): Promise<GigPlaylist> {
+    const [item] = await db.update(gigPlaylist)
+      .set(data)
+      .where(eq(gigPlaylist.id, id))
+      .returning();
+    return item;
+  }
+
+  async deleteGigPlaylistItem(id: number): Promise<void> {
+    await db.delete(gigPlaylist).where(eq(gigPlaylist.id, id));
+  }
+
+  // Gig Message Methods
+  async getGigMessages(gigId: number): Promise<GigMessage[]> {
+    return db.select()
+      .from(gigMessages)
+      .where(eq(gigMessages.gigId, gigId))
+      .orderBy(desc(gigMessages.createdAt));
+  }
+
+  async addGigMessage(gigId: number, messageData: InsertGigMessage): Promise<GigMessage> {
+    const [message] = await db.insert(gigMessages).values({
+      ...messageData,
+      gigId,
+      createdAt: new Date()
+    }).returning();
+    return message;
+  }
+
+  async deleteGigMessage(id: number): Promise<void> {
+    await db.delete(gigMessages).where(eq(gigMessages.id, id));
   }
 }
 
