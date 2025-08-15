@@ -20,7 +20,7 @@ import DocumentsPage from "@/pages/documents-page";
 import PricingPage from "@/pages/pricing-page";
 import SubscriptionPage from "@/pages/subscription-page";
 import ManagerDashboardPage from "@/pages/manager-dashboard-page";
-import GigDetailPage from "@/pages/gig-detail";
+import GigDetailNew from "@/pages/gig-detail-new";
 import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
 
@@ -43,7 +43,7 @@ function Router() {
       </Route>
       <Route path="/gigs/:id">
         <ProtectedRoute>
-          <GigDetailPage />
+          <GigDetailNew />
         </ProtectedRoute>
       </Route>
       <Route path="/expenses">

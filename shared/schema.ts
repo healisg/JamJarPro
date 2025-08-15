@@ -256,6 +256,51 @@ export const gigServices = pgTable("gig_services", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Gig Members table
+export const gigMembers = pgTable("gig_members", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  contact: text("contact"),
+  status: text("status").notNull().default("confirmed"), // confirmed, pending, declined
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Gig Gear table
+export const gigGear = pgTable("gig_gear", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  item: text("item").notNull(),
+  category: text("category").notNull(), // instruments, audio, lighting, transport, etc.
+  status: text("status").notNull().default("needed"), // needed, confirmed, brought, hired
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Gig Playlist table
+export const gigPlaylist = pgTable("gig_playlist", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  song: text("song").notNull(),
+  artist: text("artist"),
+  duration: text("duration"), // e.g., "3:45"
+  orderIndex: integer("order_index").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Gig Messages table
+export const gigMessages = pgTable("gig_messages", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  message: text("message").notNull(),
+  sender: text("sender").notNull(), // name or "system"
+  messageType: text("message_type").notNull().default("note"), // note, reminder, client_message, system
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
 // Schemas for API validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -425,6 +470,19 @@ export type Location = typeof locations.$inferSelect;
 export type InsertLocation = z.infer<typeof insertLocationSchema>;
 export type InsertGigService = z.infer<typeof insertGigServiceSchema>;
 
+// Gig management types
+export type GigMember = typeof gigMembers.$inferSelect;
+export type InsertGigMember = typeof gigMembers.$inferInsert;
+
+export type GigGear = typeof gigGear.$inferSelect;
+export type InsertGigGear = typeof gigGear.$inferInsert;
+
+export type GigPlaylist = typeof gigPlaylist.$inferSelect;
+export type InsertGigPlaylist = typeof gigPlaylist.$inferInsert;
+
+export type GigMessage = typeof gigMessages.$inferSelect;
+export type InsertGigMessage = typeof gigMessages.$inferInsert;
+
 // Manager tier schemas for validation
 export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
   artistId: true,
@@ -499,4 +557,37 @@ export const insertGigServiceSchema = createInsertSchema(gigServices).pick({
       return isNaN(parsed) ? 1 : parsed;
     })
   ]).optional().default(1),
+});
+
+// Gig Members schema
+export const insertGigMemberSchema = createInsertSchema(gigMembers).pick({
+  name: true,
+  role: true,
+  contact: true,
+  status: true,
+  notes: true,
+});
+
+// Gig Gear schema
+export const insertGigGearSchema = createInsertSchema(gigGear).pick({
+  item: true,
+  category: true,
+  status: true,
+  notes: true,
+});
+
+// Gig Playlist schema
+export const insertGigPlaylistSchema = createInsertSchema(gigPlaylist).pick({
+  song: true,
+  artist: true,
+  duration: true,
+  orderIndex: true,
+  notes: true,
+});
+
+// Gig Messages schema
+export const insertGigMessageSchema = createInsertSchema(gigMessages).pick({
+  message: true,
+  sender: true,
+  messageType: true,
 });
