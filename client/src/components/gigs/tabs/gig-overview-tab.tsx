@@ -21,6 +21,7 @@ import GigServicesSection from '@/components/services/gig-services-section';
 import { useQuery } from '@tanstack/react-query';
 import { MobileExpenseForm } from '@/components/expenses/mobile-expense-form';
 import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
 import React, { useState } from 'react';
 
 interface GigOverviewTabProps {
@@ -77,6 +78,15 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
       default:
         return <Receipt className="h-3 w-3" />;
     }
+  };
+
+  const handleExpenseSuccess = () => {
+    refetchExpenses();
+    setIsQuickAddExpenseOpen(false);
+    toast({
+      title: "Expense added",
+      description: "Your expense has been successfully added to this gig.",
+    });
   };
 
   const handleExpenseSubmit = async (data: any) => {
@@ -305,11 +315,11 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
                       <div>
                         <p className="font-medium text-sm">{expense.title}</p>
                         <p className="text-xs text-muted-foreground capitalize">
-                          {expense.category || 'other'} • {formatDate(expense.date)}
+                          {expense.category || 'other'}
                         </p>
                       </div>
                     </div>
-                    <span className="font-semibold text-destructive text-sm">
+                    <span className="text-sm font-semibold text-destructive">
                       {formatCurrency(Number(expense.amount))}
                     </span>
                   </div>
@@ -340,9 +350,42 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
         <GigServicesSection gigId={gigId} />
       </div>
       <MobileExpenseForm 
-        isOpen={isQuickAddExpenseOpen} 
-        onClose={() => setIsQuickAddExpenseOpen(false)} 
-        onSubmit={handleExpenseSubmit} 
+        open={isQuickAddExpenseOpen} 
+        onOpenChange={setIsQuickAddExpenseOpen}
+        onSubmit={async (data) => {
+          try {
+            const response = await fetch('/api/expenses', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              credentials: 'include',
+              body: JSON.stringify({
+                title: data.title,
+                amount: data.amount,
+                category: data.category,
+                date: format(data.date, 'yyyy-MM-dd'),
+                gigId: gigId,
+                notes: data.notes,
+                receipt: data.receiptUrl,
+              }),
+            });
+            
+            if (response.ok) {
+              handleExpenseSuccess();
+            }
+          } catch (error) {
+            toast({
+              title: "Error",
+              description: "Failed to add expense. Please try again.",
+              variant: "destructive",
+            });
+          }
+        }}
+        defaultValues={{
+          gigId: gigId,
+          date: new Date(),
+        }}
       />
     </div>
   );
