@@ -112,52 +112,7 @@ export default function GigDetailNew() {
           </div>
         </div>
 
-        {/* Quick Info Bar */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="flex items-center space-x-2">
-                <CalendarIcon className="h-5 w-5 text-primary" />
-                <div>
-                  <p className="text-sm font-medium">Date</p>
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(gig.date).toLocaleDateString('en-GB')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <ClockIcon className="h-5 w-5 text-primary" />
-                <div>
-                  <p className="text-sm font-medium">Time</p>
-                  <p className="text-xs text-muted-foreground">
-                    {gig.time || 'Not specified'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <MapPinIcon className="h-5 w-5 text-primary" />
-                <div>
-                  <p className="text-sm font-medium">Venue</p>
-                  <p className="text-xs text-muted-foreground">
-                    {gig.venueName || 'Not specified'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <DollarSignIcon className="h-5 w-5 text-primary" />
-                <div>
-                  <p className="text-sm font-medium">Fee</p>
-                  <p className="text-xs text-muted-foreground">
-                    {gig.amount ? formatCurrency(Number(gig.amount)) : 'Not specified'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        
       </div>
 
       {/* Tabbed Interface */}
