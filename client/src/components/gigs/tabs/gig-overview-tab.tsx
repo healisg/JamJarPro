@@ -1,19 +1,27 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { formatCurrency, getPaymentStatusColor } from '@/lib/utils';
+import { formatCurrency, formatDate } from '@/lib/utils';
 import { 
   CalendarIcon, 
   ClockIcon, 
   DollarSignIcon, 
   MapPinIcon,
-  FileTextIcon 
+  FileTextIcon,
+  Receipt,
+  Plus,
+  Music
 } from 'lucide-react';
-import { Gig } from '@shared/schema';
+import { Gig, Expense } from '@shared/schema';
 import { useLocation } from 'wouter';
-import { queryClient } from '@/lib/queryClient';
+import { queryClient, apiRequest } from '@/lib/queryClient';
 import { GigLocationSection } from '@/components/locations/gig-location-section';
+import GigServicesSection from '@/components/services/gig-services-section';
+import { useQuery } from '@tanstack/react-query';
+import { MobileExpenseForm } from '@/components/expenses/mobile-expense-form';
+import { useToast } from '@/hooks/use-toast';
+import React, { useState } from 'react';
 
 interface GigOverviewTabProps {
   gig: Gig;
@@ -21,9 +29,94 @@ interface GigOverviewTabProps {
 }
 
 export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
+  const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
+  const { toast } = useToast();
+
+  // Fetch gig-related expenses
+  const { data: gigExpenses, isLoading: gigExpensesLoading, refetch: refetchExpenses } = useQuery<Expense[]>({
+    queryKey: [`/api/gigs/${gigId}/expenses`],
+    queryFn: async () => {
+      const response = await fetch(`/api/expenses?gigId=${gigId}`, {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const allExpenses = await response.json();
+      return allExpenses.filter((expense: Expense) => expense.gigId === gigId);
+    },
+  });
+
+  // Helper functions for expense categories
+  const getCategoryColor = (category: string) => {
+    const colors: Record<string, string> = {
+      travel: "text-blue-600 bg-blue-100",
+      lodging: "text-purple-600 bg-purple-100", 
+      equipment: "text-amber-600 bg-amber-100",
+      transportation: "text-green-600 bg-green-100",
+      food: "text-orange-600 bg-orange-100",
+      marketing: "text-pink-600 bg-pink-100",
+      merchandise: "text-indigo-600 bg-indigo-100",
+      other: "text-gray-600 bg-gray-100"
+    };
+    return colors[category] || colors.other;
+  };
+
+  const getCategoryIcon = (category: string) => {
+    switch (category) {
+      case 'travel':
+        return <Receipt className="h-3 w-3" />;
+      case 'equipment':
+        return <Music className="h-3 w-3" />;
+      case 'transportation':
+        return <Receipt className="h-3 w-3" />;
+      case 'food':
+        return <Receipt className="h-3 w-3" />;
+      default:
+        return <Receipt className="h-3 w-3" />;
+    }
+  };
+
+  const handleExpenseSubmit = async (data: any) => {
+    try {
+      const expenseData = {
+        ...data,
+        gigId: gigId,
+        receipt: data.receiptUrl || null,
+      };
+      delete expenseData.receiptUrl;
+
+      const response = await apiRequest("POST", "/api/expenses", expenseData);
+
+      if (response.ok) {
+        await refetchExpenses();
+        toast({
+          title: "Success!",
+          description: "Expense added successfully.",
+        });
+        setIsQuickAddExpenseOpen(false);
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add expense. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const [__, navigate] = useLocation();
 
   const formattedAddress = [gig.venueAddress, gig.city, gig.country].filter(Boolean).join(', ');
+
+  const formattedDate = new Date(gig.date).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -44,12 +137,7 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
                 <div>
                   <p className="font-medium">Date</p>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(gig.date).toLocaleDateString('en-GB', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                    })}
+                    {formattedDate}
                   </p>
                 </div>
               </div>
@@ -137,7 +225,7 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
               <FileTextIcon className="h-4 w-4 mr-2" />
               Create Invoice
             </Button>
-            
+
             <Button className="w-full justify-start" variant="outline">
               <CalendarIcon className="h-4 w-4 mr-2" />
               Export to Calendar
@@ -167,7 +255,95 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
             </div>
           </CardContent>
         </Card>
+
+        {/* Expenses Section */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Receipt className="h-5 w-5" />
+                Expenses
+              </CardTitle>
+              <CardDescription>
+                Track expenses related to this gig.
+              </CardDescription>
+            </div>
+            <Button 
+              onClick={() => setIsQuickAddExpenseOpen(true)}
+              className="bg-green-500 hover:bg-green-600 text-white"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Quick Add Expense
+            </Button>
+          </CardHeader>
+
+          <CardContent>
+            {gigExpensesLoading ? (
+              <div className="space-y-4">
+                <div className="animate-pulse bg-gray-200 h-16 rounded-lg"></div>
+                <div className="animate-pulse bg-gray-200 h-16 rounded-lg"></div>
+              </div>
+            ) : !gigExpenses || gigExpenses.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <Receipt className="h-8 w-8 text-muted-foreground mb-3" />
+                <h4 className="text-sm font-medium mb-1">No expenses yet</h4>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Add expenses to track costs for this gig.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {gigExpenses.slice(0, 3).map((expense) => (
+                  <div
+                    key={expense.id}
+                    className="flex items-center justify-between p-3 border rounded-lg bg-card"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`p-1.5 rounded-lg ${getCategoryColor(expense.category || 'other')}`}>
+                        {getCategoryIcon(expense.category || 'other')}
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm">{expense.title}</p>
+                        <p className="text-xs text-muted-foreground capitalize">
+                          {expense.category || 'other'} • {formatDate(expense.date)}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-semibold text-destructive text-sm">
+                      {formatCurrency(Number(expense.amount))}
+                    </span>
+                  </div>
+                ))}
+
+                {gigExpenses.length > 3 && (
+                  <div className="text-center pt-2">
+                    <p className="text-xs text-muted-foreground">
+                      +{gigExpenses.length - 3} more expenses
+                    </p>
+                  </div>
+                )}
+
+                <div className="border-t pt-3 mt-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium">Total Expenses:</span>
+                    <span className="text-sm font-bold text-destructive">
+                      {formatCurrency(gigExpenses.reduce((sum, expense) => sum + Number(expense.amount), 0))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Services Section */}
+        <GigServicesSection gigId={gigId} />
       </div>
+      <MobileExpenseForm 
+        isOpen={isQuickAddExpenseOpen} 
+        onClose={() => setIsQuickAddExpenseOpen(false)} 
+        onSubmit={handleExpenseSubmit} 
+      />
     </div>
   );
 }
