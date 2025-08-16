@@ -305,11 +305,11 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
                       <div>
                         <p className="font-medium text-sm">{expense.title}</p>
                         <p className="text-xs text-muted-foreground capitalize">
-                          {expense.category || 'other'} • {formatDate(expense.date)}
+                          {expense.category || 'other'}
                         </p>
                       </div>
                     </div>
-                    <span className="font-semibold text-destructive text-sm">
+                    <span className="text-sm font-semibold text-destructive">
                       {formatCurrency(Number(expense.amount))}
                     </span>
                   </div>
