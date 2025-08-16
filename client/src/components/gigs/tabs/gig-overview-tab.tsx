@@ -32,7 +32,7 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
         {/* Basic Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center">
+            <CardTitle className="font-semibold tracking-tight flex items-center text-[20px]">
               <CalendarIcon className="h-5 w-5 mr-2" />
               Basic Information
             </CardTitle>
