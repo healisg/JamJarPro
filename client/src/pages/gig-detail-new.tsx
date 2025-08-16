@@ -62,9 +62,9 @@ export default function GigDetailNew() {
           <p className="text-gray-600 mb-4">
             The gig you're looking for doesn't exist or you don't have access to it.
           </p>
-          <Button onClick={() => navigate('/dashboard')}>
+          <Button onClick={() => navigate('/gigs')}>
             <ArrowLeftIcon className="h-4 w-4 mr-2" />
-            Back to Dashboard
+            Back to Gigs
           </Button>
         </div>
       </div>
@@ -86,7 +86,7 @@ export default function GigDetailNew() {
           <div className="flex items-center space-x-4">
             <Button 
               variant="ghost" 
-              onClick={() => navigate('/dashboard')}
+              onClick={() => navigate('/gigs')}
               className="flex items-center"
             >
               <ArrowLeftIcon className="h-4 w-4 mr-2" />
