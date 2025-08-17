@@ -1,6 +1,6 @@
 import { users, expenses, gigs, activities, invoices, services, gigServices, locations, gigMembers, gigGear, gigPlaylist, gigMessages } from "@shared/schema";
-import { 
-  User, 
+import {
+  User,
   InsertUser,
   Gig,
   InsertGig,
@@ -129,9 +129,6 @@ export interface IStorage {
   getGigMessages(gigId: number): Promise<GigMessage[]>;
   addGigMessage(gigId: number, message: InsertGigMessage): Promise<GigMessage>;
   deleteGigMessage(id: number): Promise<void>;
-
-  // Session store
-  sessionStore: session.SessionStore;
 }
 
 // Memory Storage Implementation
@@ -551,7 +548,7 @@ export class MemStorage implements IStorage {
   async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
     const gigServices = Array.from(this.gigServices.values())
       .filter(gs => gs.gigId === gigId);
-    
+
     return gigServices.map(gs => {
       const service = this.services.get(gs.serviceId);
       if (!service) {
@@ -915,7 +912,7 @@ export class DatabaseStorage implements IStorage {
       return total + Number(gig.amount || 0);
     }, 0);
   }
-  
+
   // Dashboard-specific methods
   async getGigCount(userId: number): Promise<number> {
     const result = await db.select({ count: sql<number>`COUNT(*)` })
@@ -938,8 +935,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTotalExpensesByUserId(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)`
     })
     .from(expenses)
     .where(eq(expenses.userId, userId));
@@ -948,8 +945,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTotalIncome(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
     })
     .from(gigs)
     .where(and(
@@ -965,8 +962,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPendingPayments(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
     })
     .from(gigs)
     .where(and(
