@@ -616,6 +616,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/gigs/:id/gear", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gearItems = await storage.getGigGear(gigId);
+      res.json(gearItems || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.delete("/api/gigs/:id/gear/:gearId", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 

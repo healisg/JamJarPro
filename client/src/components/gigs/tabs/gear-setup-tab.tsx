@@ -172,7 +172,7 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
   };
 
   // Group gear by category
-  const gearByCategory = gearItems.reduce((acc, item) => {
+  const gearByCategory = (gearItems || []).reduce((acc, item) => {
     if (!acc[item.category]) {
       acc[item.category] = [];
     }
@@ -325,7 +325,7 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
         ))}
       </div>
 
-      {gearItems.length === 0 && !isLoading && (
+      {(!gearItems || gearItems.length === 0) && !isLoading && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Music className="h-12 w-12 text-muted-foreground mb-4" />
