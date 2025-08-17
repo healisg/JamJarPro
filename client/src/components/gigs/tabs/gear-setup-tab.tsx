@@ -172,13 +172,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
   };
 
   // Group gear by category
-  const gearByCategory = (gearItems || []).reduce((acc, item) => {
+  const gearByCategory = Array.isArray(gearItems) ? gearItems.reduce((acc, item) => {
     if (!acc[item.category]) {
       acc[item.category] = [];
     }
     acc[item.category].push(item);
     return acc;
-  }, {} as Record<string, GigGear[]>);
+  }, {} as Record<string, GigGear[]>) : {};
 
   return (
     <div className="space-y-6">
