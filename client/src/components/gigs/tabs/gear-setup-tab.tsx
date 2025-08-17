@@ -59,7 +59,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return apiRequest('POST', `/api/gigs/${gigId}/gear`, data);
     },
     onSuccess: () => {
+      // Invalidate and refetch the gear data
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
@@ -75,7 +77,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return apiRequest('PUT', `/api/gigs/${gigId}/gear/${id}`, data);
     },
     onSuccess: () => {
+      // Invalidate and refetch the gear data
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
@@ -91,7 +95,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return apiRequest('DELETE', `/api/gigs/${gigId}/gear/${id}`);
     },
     onSuccess: () => {
+      // Invalidate and refetch the gear data
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {
@@ -172,13 +178,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
   };
 
   // Group gear by category
-  const gearByCategory = (gearItems || []).reduce((acc, item) => {
+  const gearByCategory = Array.isArray(gearItems) ? gearItems.reduce((acc, item) => {
     if (!acc[item.category]) {
       acc[item.category] = [];
     }
     acc[item.category].push(item);
     return acc;
-  }, {} as Record<string, GigGear[]>);
+  }, {} as Record<string, GigGear[]>) : {};
 
   return (
     <div className="space-y-6">
