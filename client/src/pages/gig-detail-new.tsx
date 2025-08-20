@@ -194,16 +194,32 @@ export default function GigDetailNew() {
         </div>
       </Tabs>
 
-      {/* Edit Gig Form */}
+      {/* Edit Gig Form Dialog */}
       {isEditGigOpen && (
-        <GigForm
-          gig={gig}
-          onSuccess={() => {
-            setIsEditGigOpen(false);
-            // Refresh the gig data
-            window.location.reload();
-          }}
-        />
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold">Edit Gig</h2>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  onClick={() => setIsEditGigOpen(false)}
+                >
+                  <ArrowLeftIcon className="h-4 w-4" />
+                </Button>
+              </div>
+              <GigForm
+                gig={gig}
+                onSuccess={() => {
+                  setIsEditGigOpen(false);
+                  // Refresh the gig data
+                  window.location.reload();
+                }}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
