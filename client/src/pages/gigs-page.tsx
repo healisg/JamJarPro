@@ -355,55 +355,32 @@ export default function GigsPage() {
         </TableCell>
         <TableCell>
           <div className="flex items-center gap-2">
-            <DropdownMenu 
-              open={openDropdowns.has(gig.id)} 
-              onOpenChange={(open) => {
-                setOpenDropdowns(prev => {
-                  const newSet = new Set(prev);
-                  if (open) {
-                    newSet.add(gig.id);
-                  } else {
-                    newSet.delete(gig.id);
-                  }
-                  return newSet;
-                });
+            <Link href={`/gigs/${gig.id}`}>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8"
+                title="View gig details"
+              >
+                <Eye className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className={`h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+              disabled={deletingGigs.has(gig.id)}
+              title={deletingGigs.has(gig.id) ? 'Deleting...' : 'Delete gig'}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!deletingGigs.has(gig.id)) {
+                  handleDeleteGig(gig.id);
+                }
               }}
             >
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }}
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href={`/gigs/${gig.id}`} className="flex items-center">
-                    <Eye className="h-4 w-4 mr-2" />
-                    View
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  disabled={deletingGigs.has(gig.id)}
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    if (!deletingGigs.has(gig.id)) {
-                      handleDeleteGig(gig.id);
-                    }
-                  }}
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  {deletingGigs.has(gig.id) ? 'Deleting...' : 'Delete'}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
         </TableCell>
       </TableRow>
