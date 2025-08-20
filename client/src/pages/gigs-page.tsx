@@ -390,20 +390,6 @@ export default function GigsPage() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem 
-                  onSelect={(event) => {
-                    event.preventDefault();
-                    setEditingGig(gig);
-                    setOpenDropdowns(prev => {
-                      const newSet = new Set(prev);
-                      newSet.delete(gig.id);
-                      return newSet;
-                    });
-                  }}
-                >
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem 
                   className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
                   disabled={deletingGigs.has(gig.id)}
                   onSelect={(event) => {
@@ -515,25 +501,10 @@ export default function GigsPage() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem 
-                    onSelect={(event) => {
-                      event.preventDefault();
-                      setEditingGig(gig);
-                      // Close dropdown
-                      setOpenDropdowns(prev => {
-                        const newSet = new Set(prev);
-                        newSet.delete(gig.id);
-                        return newSet;
-                      });
-                    }}
-                  >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit
-                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/gigs/${gig.id}`}>
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      View Details
+                      <Eye className="h-4 w-4 mr-2" />
+                      View
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem 
