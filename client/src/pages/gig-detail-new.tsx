@@ -17,10 +17,13 @@ import {
   MusicIcon,
   UserIcon,
   MessageSquareIcon,
-  ArrowLeftIcon
+  ArrowLeftIcon,
+  EditIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
+import { useState } from 'react';
+import { GigForm } from '@/components/gigs/gig-form';
 
 // Import tab components
 import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
@@ -35,6 +38,7 @@ export default function GigDetailNew() {
   const params = useParams();
   const [, navigate] = useLocation();
   const gigId = parseInt(params.id || '0');
+  const [isEditGigOpen, setIsEditGigOpen] = useState(false);
 
   const { data: gig, isLoading, error } = useQuery<Gig>({
     queryKey: ['/api/gigs', gigId],
@@ -98,6 +102,14 @@ export default function GigDetailNew() {
             </div>
           </div>
           <div className="flex items-center space-x-3">
+            <Button 
+              variant="outline" 
+              onClick={() => setIsEditGigOpen(true)}
+              className="flex items-center space-x-2"
+            >
+              <EditIcon className="h-4 w-4" />
+              <span>Edit Gig</span>
+            </Button>
             <Badge 
               variant="outline" 
               className={gig.paymentStatus ? getPaymentStatusColor(gig.paymentStatus) : ''}
@@ -178,6 +190,18 @@ export default function GigDetailNew() {
           </TabsContent>
         </div>
       </Tabs>
+
+      {/* Edit Gig Form */}
+      {isEditGigOpen && (
+        <GigForm
+          gig={gig}
+          onSuccess={() => {
+            setIsEditGigOpen(false);
+            // Refresh the gig data
+            window.location.reload();
+          }}
+        />
+      )}
     </div>
   );
 }
