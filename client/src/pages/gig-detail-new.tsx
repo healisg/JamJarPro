@@ -154,18 +154,7 @@ export default function GigDetailNew() {
 
         <div className="mt-6">
           <TabsContent value="overview">
-            <div className="relative">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setIsEditGigOpen(true)}
-                className="absolute top-0 right-0 flex items-center space-x-2 z-10"
-              >
-                <EditIcon className="h-4 w-4" />
-                <span>Edit Gig</span>
-              </Button>
-              <GigOverviewTab gig={gig} gigId={gigId} />
-            </div>
+            <GigOverviewTab gig={gig} gigId={gigId} onEditGig={() => setIsEditGigOpen(true)} />
           </TabsContent>
 
           <TabsContent value="members">
