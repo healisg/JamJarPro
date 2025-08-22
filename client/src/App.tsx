@@ -20,6 +20,7 @@ import DocumentsPage from "@/pages/documents-page";
 import PricingPage from "@/pages/pricing-page";
 import SubscriptionPage from "@/pages/subscription-page";
 import ManagerDashboardPage from "@/pages/manager-dashboard-page";
+import DevLogsPage from "@/pages/dev-logs-page";
 import GigDetailNew from "@/pages/gig-detail-new";
 import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
@@ -104,6 +105,11 @@ function Router() {
       <Route path="/manager">
         <ProtectedRoute>
           <ManagerDashboardPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/dev-logs">
+        <ProtectedRoute>
+          <DevLogsPage />
         </ProtectedRoute>
       </Route>
       <Route component={NotFoundPage} />
