@@ -9,7 +9,6 @@ import {
   insertInvoiceSchema,
   insertServiceSchema,
   insertGigServiceSchema,
-  insertDevLogSchema,
   Gig,
   Expense,
   Activity,
@@ -219,7 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const allGigs = await storage.getGigsByUserId(req.user.id);
         const dateOnly = new Date(dateObj);
         dateOnly.setHours(0, 0, 0, 0);
-        
+
         allConflictingGigs = allGigs.filter(gig => {
           if (gig.status === 'cancelled') return false;
           const gigDateOnly = new Date(gig.date);
@@ -1845,11 +1844,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const invoiceData = insertInvoiceSchema.parse(req.body);
-      
+
       // If this invoice is for a gig, calculate amount from included services
       let finalAmount = Number(invoiceData.amount || 0);
       let invoiceNotes = invoiceData.notes || "";
-      
+
       if (invoiceData.gigId) {
         try {
           console.log(`[INVOICE] Processing services for gig ID: ${invoiceData.gigId}`);
@@ -1859,15 +1858,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
             id: gs.id, serviceId: gs.serviceId, includeInInvoice: gs.includeInInvoice, 
             customRate: gs.customRate, quantity: gs.quantity 
           })));
-          
+
           const servicesToInclude = gigServices.filter(gs => gs.includeInInvoice);
           console.log(`[INVOICE] Services to include in invoice: ${servicesToInclude.length}`);
-          
+
           if (servicesToInclude.length > 0) {
             // Calculate total from services
             let servicesTotal = 0;
             const serviceLines = [];
-            
+
             for (const gigService of servicesToInclude) {
               const service = await storage.getServiceById(gigService.serviceId);
               if (service) {
@@ -1875,23 +1874,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 const quantity = Number(gigService.quantity || 1);
                 const lineTotal = rate * quantity;
                 servicesTotal += lineTotal;
-                
+
                 // Build service description
                 const rateType = service.rateType === "per_hour" ? "/hr" : 
                                service.rateType === "per_song" ? "/song" : "";
                 const serviceDesc = quantity === 1 
                   ? `${service.name}: £${rate.toFixed(2)}${rateType}`
                   : `${service.name}: £${rate.toFixed(2)}${rateType} × ${quantity} = £${lineTotal.toFixed(2)}`;
-                
+
                 serviceLines.push(serviceDesc);
               }
             }
-            
+
             // Use services total if it's greater than 0
             if (servicesTotal > 0) {
               finalAmount = servicesTotal;
               console.log(`[INVOICE] Calculated final amount from services: £${finalAmount}`);
-              
+
               // Add service breakdown to notes
               if (serviceLines.length > 0) {
                 const serviceBreakdown = "Service breakdown:\n" + serviceLines.join("\n");
@@ -1911,7 +1910,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else {
         console.log("[INVOICE] No gig ID provided, skipping services calculation");
       }
-      
+
       console.log(`[INVOICE] Final invoice data - Amount: £${finalAmount}, Notes length: ${invoiceNotes.length}`);
 
       const invoice = await storage.createInvoice({
@@ -2182,7 +2181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const gigServiceId = parseInt(req.params.id);
       const existingGigService = await storage.getGigServicesByGigId(0); // We'll need to implement getGigServiceById
-      
+
       // For now, we'll skip the ownership check and just update
       const updateData = insertGigServiceSchema.partial().parse(req.body);
       const updatedGigService = await storage.updateGigService(gigServiceId, updateData);
@@ -2200,7 +2199,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const gigServiceId = parseInt(req.params.id);
-      
+
       await storage.removeServiceFromGig(gigServiceId);
 
       // Create activity entry
@@ -2340,168 +2339,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Dev Logs API Routes
-  
-  // Get all dev logs (admin only - authenticated users can see drafts)
-  app.get("/api/dev-logs", async (req, res) => {
-    try {
-      let devLogs: DevLog[];
-      
-      if (req.isAuthenticated()) {
-        // Authenticated users can see all dev logs (including drafts)
-        devLogs = await storage.getAllDevLogs();
-      } else {
-        // Public users only see published dev logs
-        devLogs = await storage.getPublishedDevLogs();
-      }
-      
-      res.json(devLogs);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Get published dev logs (public endpoint)
-  app.get("/api/dev-logs/published", async (req, res) => {
-    try {
-      const devLogs = await storage.getPublishedDevLogs();
-      res.json(devLogs);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Get single dev log
-  app.get("/api/dev-logs/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const devLog = await storage.getDevLogById(id);
-      if (!devLog) return res.status(404).json({ error: "Dev log not found" });
-
-      // Check if user can view this dev log
-      if (devLog.status !== 'published' && !req.isAuthenticated()) {
-        return res.status(403).json({ error: "Access denied" });
-      }
-
-      res.json(devLog);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Create dev log (authenticated users only)
-  app.post("/api/dev-logs", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const devLogData = insertDevLogSchema.parse(req.body);
-      
-      const devLog = await storage.createDevLog({
-        ...devLogData,
-        authorId: req.user.id
-      });
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "created",
-        entityType: "dev_log",
-        entityId: devLog.id,
-        details: `Created dev log: ${devLog.title}`
-      });
-
-      res.status(201).json(devLog);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Update dev log (authenticated users only)
-  app.put("/api/dev-logs/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const existingDevLog = await storage.getDevLogById(id);
-      if (!existingDevLog) return res.status(404).json({ error: "Dev log not found" });
-
-      const devLogData = insertDevLogSchema.partial().parse(req.body);
-      const updatedDevLog = await storage.updateDevLog(id, devLogData);
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "updated",
-        entityType: "dev_log",
-        entityId: id,
-        details: `Updated dev log: ${updatedDevLog.title}`
-      });
-
-      res.json(updatedDevLog);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Publish dev log (authenticated users only)
-  app.post("/api/dev-logs/:id/publish", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const devLog = await storage.getDevLogById(id);
-      if (!devLog) return res.status(404).json({ error: "Dev log not found" });
-
-      const publishedDevLog = await storage.publishDevLog(id);
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "published",
-        entityType: "dev_log",
-        entityId: id,
-        details: `Published dev log: ${publishedDevLog.title}`
-      });
-
-      res.json(publishedDevLog);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Delete dev log (authenticated users only)
-  app.delete("/api/dev-logs/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const existingDevLog = await storage.getDevLogById(id);
-      if (!existingDevLog) return res.status(404).json({ error: "Dev log not found" });
-
-      await storage.deleteDevLog(id);
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "deleted",
-        entityType: "dev_log",
-        entityId: id,
-        details: `Deleted dev log: ${existingDevLog.title}`
-      });
-
-      res.json({ success: true });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
 
   const httpServer = createServer(app);
   return httpServer;
