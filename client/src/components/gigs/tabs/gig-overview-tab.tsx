@@ -11,7 +11,8 @@ import {
   FileTextIcon,
   Receipt,
   Plus,
-  Music
+  Music,
+  EditIcon
 } from 'lucide-react';
 import { Gig, Expense } from '@shared/schema';
 import { useLocation } from 'wouter';
@@ -27,9 +28,10 @@ import React, { useState } from 'react';
 interface GigOverviewTabProps {
   gig: Gig;
   gigId: number;
+  onEditGig?: () => void;
 }
 
-export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
+export function GigOverviewTab({ gig, gigId, onEditGig }: GigOverviewTabProps) {
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const { toast } = useToast();
 
@@ -134,11 +136,17 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
       <div className="lg:col-span-2 space-y-6">
         {/* Basic Information */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="font-semibold tracking-tight flex items-center text-[20px]">
               <CalendarIcon className="h-5 w-5 mr-2" />
               Basic Information
             </CardTitle>
+            {onEditGig && (
+              <Button variant="ghost" size="sm" onClick={onEditGig}>
+                <EditIcon className="h-4 w-4 mr-1" />
+                Edit Gig
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -266,85 +274,7 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
           </CardContent>
         </Card>
 
-        {/* Expenses Section */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-5 w-5" />
-                Expenses
-              </CardTitle>
-              <CardDescription>
-                Track expenses related to this gig.
-              </CardDescription>
-            </div>
-            <Button 
-              onClick={() => setIsQuickAddExpenseOpen(true)}
-              className="bg-green-500 hover:bg-green-600 text-white"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Quick Add Expense
-            </Button>
-          </CardHeader>
 
-          <CardContent>
-            {gigExpensesLoading ? (
-              <div className="space-y-4">
-                <div className="animate-pulse bg-gray-200 h-16 rounded-lg"></div>
-                <div className="animate-pulse bg-gray-200 h-16 rounded-lg"></div>
-              </div>
-            ) : !gigExpenses || gigExpenses.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-8 text-center">
-                <Receipt className="h-8 w-8 text-muted-foreground mb-3" />
-                <h4 className="text-sm font-medium mb-1">No expenses yet</h4>
-                <p className="text-xs text-muted-foreground mb-4">
-                  Add expenses to track costs for this gig.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {gigExpenses.slice(0, 3).map((expense) => (
-                  <div
-                    key={expense.id}
-                    className="flex items-center justify-between p-3 border rounded-lg bg-card"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`p-1.5 rounded-lg ${getCategoryColor(expense.category || 'other')}`}>
-                        {getCategoryIcon(expense.category || 'other')}
-                      </div>
-                      <div>
-                        <p className="font-medium text-sm">{expense.title}</p>
-                        <p className="text-xs text-muted-foreground capitalize">
-                          {expense.category || 'other'}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-sm font-semibold text-destructive">
-                      {formatCurrency(Number(expense.amount))}
-                    </span>
-                  </div>
-                ))}
-
-                {gigExpenses.length > 3 && (
-                  <div className="text-center pt-2">
-                    <p className="text-xs text-muted-foreground">
-                      +{gigExpenses.length - 3} more expenses
-                    </p>
-                  </div>
-                )}
-
-                <div className="border-t pt-3 mt-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium">Total Expenses:</span>
-                    <span className="text-sm font-bold text-destructive">
-                      {formatCurrency(gigExpenses.reduce((sum, expense) => sum + Number(expense.amount), 0))}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
 
         {/* Services Section */}
         <GigServicesSection gigId={gigId} />
@@ -370,7 +300,7 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
                 receipt: data.receiptUrl,
               }),
             });
-            
+
             if (response.ok) {
               handleExpenseSuccess();
             }

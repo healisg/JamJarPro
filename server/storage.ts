@@ -1,6 +1,6 @@
-import { users, expenses, gigs, activities, invoices, services, gigServices, locations, gigMembers, gigGear, gigPlaylist, gigMessages } from "@shared/schema";
-import { 
-  User, 
+import { users, expenses, gigs, activities, invoices, services, gigServices, locations, gigMembers, gigGear, gigPlaylist, gigMessages, devLogs } from "@shared/schema";
+import {
+  User,
   InsertUser,
   Gig,
   InsertGig,
@@ -23,7 +23,9 @@ import {
   GigPlaylist,
   InsertGigPlaylist,
   GigMessage,
-  InsertGigMessage
+  InsertGigMessage,
+  DevLog,
+  InsertDevLog
 } from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
@@ -130,8 +132,14 @@ export interface IStorage {
   addGigMessage(gigId: number, message: InsertGigMessage): Promise<GigMessage>;
   deleteGigMessage(id: number): Promise<void>;
 
-  // Session store
-  sessionStore: session.SessionStore;
+  // Dev Log methods
+  getAllDevLogs(): Promise<DevLog[]>;
+  getPublishedDevLogs(): Promise<DevLog[]>;
+  getDevLogById(id: number): Promise<DevLog | undefined>;
+  createDevLog(devLog: InsertDevLog & { authorId: number }): Promise<DevLog>;
+  updateDevLog(id: number, data: Partial<InsertDevLog>): Promise<DevLog>;
+  deleteDevLog(id: number): Promise<void>;
+  publishDevLog(id: number): Promise<DevLog>;
 }
 
 // Memory Storage Implementation
@@ -551,7 +559,7 @@ export class MemStorage implements IStorage {
   async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
     const gigServices = Array.from(this.gigServices.values())
       .filter(gs => gs.gigId === gigId);
-    
+
     return gigServices.map(gs => {
       const service = this.services.get(gs.serviceId);
       if (!service) {
@@ -915,7 +923,7 @@ export class DatabaseStorage implements IStorage {
       return total + Number(gig.amount || 0);
     }, 0);
   }
-  
+
   // Dashboard-specific methods
   async getGigCount(userId: number): Promise<number> {
     const result = await db.select({ count: sql<number>`COUNT(*)` })
@@ -938,8 +946,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTotalExpensesByUserId(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)`
     })
     .from(expenses)
     .where(eq(expenses.userId, userId));
@@ -948,8 +956,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTotalIncome(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
     })
     .from(gigs)
     .where(and(
@@ -965,8 +973,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPendingPayments(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
     })
     .from(gigs)
     .where(and(
@@ -1208,6 +1216,60 @@ export class DatabaseStorage implements IStorage {
 
   async deleteGigMessage(id: number): Promise<void> {
     await db.delete(gigMessages).where(eq(gigMessages.id, id));
+  }
+
+  // Dev Log Methods
+  async getAllDevLogs(): Promise<DevLog[]> {
+    return db.select()
+      .from(devLogs)
+      .orderBy(desc(devLogs.createdAt));
+  }
+
+  async getPublishedDevLogs(): Promise<DevLog[]> {
+    return db.select()
+      .from(devLogs)
+      .where(eq(devLogs.status, 'published'))
+      .orderBy(desc(devLogs.publishedAt));
+  }
+
+  async getDevLogById(id: number): Promise<DevLog | undefined> {
+    const result = await db.select()
+      .from(devLogs)
+      .where(eq(devLogs.id, id));
+    return result[0];
+  }
+
+  async createDevLog(devLogData: InsertDevLog & { authorId: number }): Promise<DevLog> {
+    const [devLog] = await db.insert(devLogs).values({
+      ...devLogData,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }).returning();
+    return devLog;
+  }
+
+  async updateDevLog(id: number, data: Partial<InsertDevLog>): Promise<DevLog> {
+    const [devLog] = await db.update(devLogs)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(devLogs.id, id))
+      .returning();
+    return devLog;
+  }
+
+  async deleteDevLog(id: number): Promise<void> {
+    await db.delete(devLogs).where(eq(devLogs.id, id));
+  }
+
+  async publishDevLog(id: number): Promise<DevLog> {
+    const [devLog] = await db.update(devLogs)
+      .set({ 
+        status: 'published', 
+        publishedAt: new Date(),
+        updatedAt: new Date()
+      })
+      .where(eq(devLogs.id, id))
+      .returning();
+    return devLog;
   }
 }
 
