@@ -523,34 +523,6 @@ export const insertNotificationSchema = createInsertSchema(notifications).pick({
   actionUrl: true,
 });
 
-// Dev Logs table - for development changelog/updates
-export const devLogs = pgTable("dev_logs", {
-  id: serial("id").primaryKey(),
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  category: devLogCategoryEnum("category").notNull(),
-  version: text("version"),
-  status: devLogStatusEnum("status").default('draft').notNull(),
-  tags: text("tags"),
-  authorId: integer("author_id").notNull().references(() => users.id),
-  publishedAt: timestamp("published_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const insertDevLogSchema = createInsertSchema(devLogs).pick({
-  title: true,
-  description: true,
-  category: true,
-  version: true,
-  status: true,
-  tags: true,
-});
-
-// Dev Log types
-export type DevLog = typeof devLogs.$inferSelect;
-export type InsertDevLog = z.infer<typeof insertDevLogSchema>;
-
 // Service schemas
 export const insertServiceSchema = createInsertSchema(services).pick({
   name: true,

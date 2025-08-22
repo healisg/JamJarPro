@@ -1,32 +1,4 @@
-import { users, expenses, gigs, activities, invoices, services, gigServices, locations, gigMembers, gigGear, gigPlaylist, gigMessages, devLogs } from "@shared/schema";
-import {
-  User,
-  InsertUser,
-  Gig,
-  InsertGig,
-  Expense,
-  InsertExpense,
-  Activity,
-  InsertActivity,
-  Invoice,
-  InsertInvoice,
-  Service,
-  InsertService,
-  GigService,
-  InsertGigService,
-  Location,
-  InsertLocation,
-  GigMember,
-  InsertGigMember,
-  GigGear,
-  InsertGigGear,
-  GigPlaylist,
-  InsertGigPlaylist,
-  GigMessage,
-  InsertGigMessage,
-  DevLog,
-  InsertDevLog
-} from "@shared/schema";
+import { users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage } from "@db/schema";
 import * as session from "express-session";
 import { db } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
@@ -131,15 +103,6 @@ export interface IStorage {
   getGigMessages(gigId: number): Promise<GigMessage[]>;
   addGigMessage(gigId: number, message: InsertGigMessage): Promise<GigMessage>;
   deleteGigMessage(id: number): Promise<void>;
-
-  // Dev Log methods
-  getAllDevLogs(): Promise<DevLog[]>;
-  getPublishedDevLogs(): Promise<DevLog[]>;
-  getDevLogById(id: number): Promise<DevLog | undefined>;
-  createDevLog(devLog: InsertDevLog & { authorId: number }): Promise<DevLog>;
-  updateDevLog(id: number, data: Partial<InsertDevLog>): Promise<DevLog>;
-  deleteDevLog(id: number): Promise<void>;
-  publishDevLog(id: number): Promise<DevLog>;
 }
 
 // Memory Storage Implementation
@@ -1216,60 +1179,6 @@ export class DatabaseStorage implements IStorage {
 
   async deleteGigMessage(id: number): Promise<void> {
     await db.delete(gigMessages).where(eq(gigMessages.id, id));
-  }
-
-  // Dev Log Methods
-  async getAllDevLogs(): Promise<DevLog[]> {
-    return db.select()
-      .from(devLogs)
-      .orderBy(desc(devLogs.createdAt));
-  }
-
-  async getPublishedDevLogs(): Promise<DevLog[]> {
-    return db.select()
-      .from(devLogs)
-      .where(eq(devLogs.status, 'published'))
-      .orderBy(desc(devLogs.publishedAt));
-  }
-
-  async getDevLogById(id: number): Promise<DevLog | undefined> {
-    const result = await db.select()
-      .from(devLogs)
-      .where(eq(devLogs.id, id));
-    return result[0];
-  }
-
-  async createDevLog(devLogData: InsertDevLog & { authorId: number }): Promise<DevLog> {
-    const [devLog] = await db.insert(devLogs).values({
-      ...devLogData,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    }).returning();
-    return devLog;
-  }
-
-  async updateDevLog(id: number, data: Partial<InsertDevLog>): Promise<DevLog> {
-    const [devLog] = await db.update(devLogs)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(devLogs.id, id))
-      .returning();
-    return devLog;
-  }
-
-  async deleteDevLog(id: number): Promise<void> {
-    await db.delete(devLogs).where(eq(devLogs.id, id));
-  }
-
-  async publishDevLog(id: number): Promise<DevLog> {
-    const [devLog] = await db.update(devLogs)
-      .set({ 
-        status: 'published', 
-        publishedAt: new Date(),
-        updatedAt: new Date()
-      })
-      .where(eq(devLogs.id, id))
-      .returning();
-    return devLog;
   }
 }
 
