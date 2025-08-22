@@ -17,13 +17,10 @@ import {
   MusicIcon,
   UserIcon,
   MessageSquareIcon,
-  ArrowLeftIcon,
-  EditIcon
+  ArrowLeftIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { useState } from 'react';
-import { GigForm } from '@/components/gigs/gig-form';
 
 // Import tab components
 import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
@@ -38,7 +35,6 @@ export default function GigDetailNew() {
   const params = useParams();
   const [, navigate] = useLocation();
   const gigId = parseInt(params.id || '0');
-  const [isEditGigOpen, setIsEditGigOpen] = useState(false);
 
   const { data: gig, isLoading, error } = useQuery<Gig>({
     queryKey: ['/api/gigs', gigId],
@@ -154,7 +150,7 @@ export default function GigDetailNew() {
 
         <div className="mt-6">
           <TabsContent value="overview">
-            <GigOverviewTab gig={gig} gigId={gigId} onEditGig={() => setIsEditGigOpen(true)} />
+            <GigOverviewTab gig={gig} gigId={gigId} />
           </TabsContent>
 
           <TabsContent value="members">
@@ -182,34 +178,6 @@ export default function GigDetailNew() {
           </TabsContent>
         </div>
       </Tabs>
-
-      {/* Edit Gig Form Dialog */}
-      {isEditGigOpen && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold">Edit Gig</h2>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  onClick={() => setIsEditGigOpen(false)}
-                >
-                  <ArrowLeftIcon className="h-4 w-4" />
-                </Button>
-              </div>
-              <GigForm
-                gig={gig}
-                onSuccess={() => {
-                  setIsEditGigOpen(false);
-                  // Refresh the gig data
-                  window.location.reload();
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
