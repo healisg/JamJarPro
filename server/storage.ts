@@ -1,4 +1,10 @@
-import { users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage } from "@db/schema";
+import { 
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist,
+  type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
+  type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
+  type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
+  type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage
+} from "@shared/schema";
 import * as session from "express-session";
 import { db } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
