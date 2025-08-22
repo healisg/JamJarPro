@@ -11,7 +11,8 @@ import {
   FileTextIcon,
   Receipt,
   Plus,
-  Music
+  Music,
+  EditIcon
 } from 'lucide-react';
 import { Gig, Expense } from '@shared/schema';
 import { useLocation } from 'wouter';
@@ -27,9 +28,10 @@ import React, { useState } from 'react';
 interface GigOverviewTabProps {
   gig: Gig;
   gigId: number;
+  onEditGig?: () => void;
 }
 
-export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
+export function GigOverviewTab({ gig, gigId, onEditGig }: GigOverviewTabProps) {
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const { toast } = useToast();
 
@@ -134,11 +136,17 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
       <div className="lg:col-span-2 space-y-6">
         {/* Basic Information */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="font-semibold tracking-tight flex items-center text-[20px]">
               <CalendarIcon className="h-5 w-5 mr-2" />
               Basic Information
             </CardTitle>
+            {onEditGig && (
+              <Button variant="ghost" size="sm" onClick={onEditGig}>
+                <EditIcon className="h-4 w-4 mr-1" />
+                Edit Gig
+              </Button>
+            )}
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -266,7 +274,7 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
           </CardContent>
         </Card>
 
-        
+
 
         {/* Services Section */}
         <GigServicesSection gigId={gigId} />
@@ -292,7 +300,7 @@ export function GigOverviewTab({ gig, gigId }: GigOverviewTabProps) {
                 receipt: data.receiptUrl,
               }),
             });
-            
+
             if (response.ok) {
               handleExpenseSuccess();
             }
