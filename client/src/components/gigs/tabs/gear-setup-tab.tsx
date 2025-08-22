@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
@@ -8,10 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Edit2, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Plus, Music, Edit2, Trash2, CheckCircle, Clock, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { GigGear, insertGigGearSchema } from '@shared/schema';
 import { z } from 'zod';
 
@@ -19,82 +18,93 @@ interface GearSetupTabProps {
   gigId: number;
 }
 
+interface GearFormData {
+  item: string;
+  category: string;
+  status: 'needed' | 'confirmed' | 'brought' | 'hired';
+  notes: string;
+}
+
+const gearCategories = [
+  'Instruments',
+  'Audio Equipment',
+  'Lighting',
+  'Cables & Accessories',
+  'Transport',
+  'Setup Equipment',
+  'Recording Equipment',
+  'Other'
+];
+
 export function GearSetupTab({ gigId }: GearSetupTabProps) {
-  const { toast } = useToast();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingGear, setEditingGear] = useState<GigGear | null>(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<GearFormData>({
     item: '',
-    category: '',
-    status: 'needed' as const,
-    notes: ''
+    category: 'Instruments',
+    status: 'needed',
+    notes: '',
   });
+  const { toast } = useToast();
 
-  // Fetch gear items
-  const { data: gearItems, isLoading } = useQuery<GigGear[]>({
+  // Fetch gig gear
+  const { data: gearItems = [], isLoading } = useQuery<GigGear[]>({
     queryKey: ['/api/gigs', gigId, 'gear'],
     queryFn: getQueryFn({ on401: 'throw' }),
-    enabled: !!gigId,
   });
 
   // Add gear mutation
   const addGearMutation = useMutation({
-    mutationFn: (data: z.infer<typeof insertGigGearSchema>) => {
+    mutationFn: async (data: GearFormData) => {
       return apiRequest('POST', `/api/gigs/${gigId}/gear`, data);
     },
     onSuccess: () => {
-      // Invalidate and refetch the gear data
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
     },
     onError: () => {
-      toast({ title: 'Failed to add gear item', variant: 'destructive' });
+      toast({ title: 'Error adding gear item', variant: 'destructive' });
     },
   });
 
   // Update gear mutation
   const updateGearMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: z.infer<typeof insertGigGearSchema> }) => {
+    mutationFn: async ({ id, data }: { id: number; data: GearFormData }) => {
       return apiRequest('PUT', `/api/gigs/${gigId}/gear/${id}`, data);
     },
     onSuccess: () => {
-      // Invalidate and refetch the gear data
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
     },
     onError: () => {
-      toast({ title: 'Failed to update gear item', variant: 'destructive' });
+      toast({ title: 'Error updating gear item', variant: 'destructive' });
     },
   });
 
   // Delete gear mutation
   const deleteGearMutation = useMutation({
-    mutationFn: (id: number) => {
+    mutationFn: async (id: number) => {
       return apiRequest('DELETE', `/api/gigs/${gigId}/gear/${id}`);
     },
     onSuccess: () => {
-      // Invalidate and refetch the gear data
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {
-      toast({ title: 'Failed to remove gear item', variant: 'destructive' });
+      toast({ title: 'Error removing gear item', variant: 'destructive' });
     },
   });
 
   const resetForm = () => {
     setFormData({
       item: '',
-      category: '',
-      status: 'needed' as const,
-      notes: ''
+      category: 'Instruments',
+      status: 'needed',
+      notes: '',
     });
   };
 
@@ -102,15 +112,21 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
     e.preventDefault();
     
     try {
-      const validatedData = insertGigGearSchema.parse(formData);
+      insertGigGearSchema.parse(formData);
       
       if (editingGear) {
-        updateGearMutation.mutate({ id: editingGear.id, data: validatedData });
+        updateGearMutation.mutate({ id: editingGear.id, data: formData });
       } else {
-        addGearMutation.mutate(validatedData);
+        addGearMutation.mutate(formData);
       }
     } catch (error) {
-      toast({ title: 'Please check your input', variant: 'destructive' });
+      if (error instanceof z.ZodError) {
+        toast({
+          title: 'Validation Error',
+          description: error.errors[0]?.message || 'Please check your input',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -119,200 +135,211 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
     setFormData({
       item: gear.item,
       category: gear.category,
-      status: gear.status as 'needed' | 'confirmed' | 'brought' | 'hired',
-      notes: gear.notes || ''
+      status: gear.status as any,
+      notes: gear.notes || '',
     });
     setIsFormOpen(true);
   };
 
-  const handleDelete = (id: number) => {
-    if (confirm('Are you sure you want to remove this gear item?')) {
-      deleteGearMutation.mutate(id);
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'needed':
+        return 'bg-red-100 text-red-800';
+      case 'confirmed':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'brought':
+        return 'bg-green-100 text-green-800';
+      case 'hired':
+        return 'bg-blue-100 text-blue-800';
+      default:
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'needed':
+        return <AlertCircle className="h-4 w-4" />;
+      case 'confirmed':
+        return <Clock className="h-4 w-4" />;
+      case 'brought':
+        return <CheckCircle className="h-4 w-4" />;
+      case 'hired':
+        return <CheckCircle className="h-4 w-4" />;
+      default:
+        return <AlertCircle className="h-4 w-4" />;
+    }
   };
 
-  const getStatusBadge = (status: string) => {
-    const statusColors = {
-      needed: 'bg-yellow-100 text-yellow-800',
-      confirmed: 'bg-blue-100 text-blue-800',
-      brought: 'bg-green-100 text-green-800',
-      hired: 'bg-purple-100 text-purple-800'
-    };
-    
-    return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}`}>
-        {status.charAt(0).toUpperCase() + status.slice(1)}
-      </span>
-    );
-  };
+  // Group gear by category
+  const gearByCategory = gearItems.reduce((acc, item) => {
+    if (!acc[item.category]) {
+      acc[item.category] = [];
+    }
+    acc[item.category].push(item);
+    return acc;
+  }, {} as Record<string, GigGear[]>);
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-xl">Equipment</CardTitle>
-          </div>
-          <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-green-600 hover:bg-green-700 text-white">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Equipment
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {editingGear ? 'Edit Equipment' : 'Add Equipment'}
-                </DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="item">Equipment Name</Label>
-                  <Input
-                    id="item"
-                    value={formData.item}
-                    onChange={(e) => setFormData({ ...formData, item: e.target.value })}
-                    placeholder="e.g., Guitar Amp"
-                    required
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="category">Category</Label>
-                  <Select 
-                    value={formData.category} 
-                    onValueChange={(value) => setFormData({ ...formData, category: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="instruments">Instruments</SelectItem>
-                      <SelectItem value="audio">Audio Equipment</SelectItem>
-                      <SelectItem value="lighting">Lighting</SelectItem>
-                      <SelectItem value="transport">Transport</SelectItem>
-                      <SelectItem value="accessories">Accessories</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="status">Status</Label>
-                  <Select 
-                    value={formData.status} 
-                    onValueChange={(value) => setFormData({ ...formData, status: value as 'needed' | 'confirmed' | 'brought' | 'hired' })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="needed">Needed</SelectItem>
-                      <SelectItem value="confirmed">Confirmed</SelectItem>
-                      <SelectItem value="brought">Brought</SelectItem>
-                      <SelectItem value="hired">Hired</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="notes">Notes</Label>
-                  <Textarea
-                    id="notes"
-                    value={formData.notes}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder="Additional notes..."
-                    rows={3}
-                  />
-                </div>
-
-                <div className="flex justify-end space-x-2">
-                  <Button 
-                    type="button" 
-                    variant="outline"
-                    onClick={() => {
-                      setIsFormOpen(false);
-                      setEditingGear(null);
-                      resetForm();
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit">
-                    {editingGear ? 'Update' : 'Add'} Equipment
-                  </Button>
-                </div>
-              </form>
-            </DialogContent>
-          </Dialog>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Gear & Setup</h2>
+          <p className="text-muted-foreground">
+            Plan and track all equipment needed for this gig
+          </p>
         </div>
-      </CardHeader>
-      
-      <CardContent>
-        {isLoading ? (
-          <div className="text-center py-8">Loading equipment...</div>
-        ) : !Array.isArray(gearItems) || gearItems.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <p>No equipment assigned.</p>
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Equipment</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Current Status</TableHead>
-                <TableHead>Date Added</TableHead>
-                <TableHead className="w-[100px]">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {gearItems.map((gear) => (
-                <TableRow key={gear.id}>
-                  <TableCell className="font-medium">{gear.item}</TableCell>
-                  <TableCell className="text-gray-600">
-                    {gear.notes || '-'}
-                  </TableCell>
-                  <TableCell>
-                    {getStatusBadge(gear.status)}
-                  </TableCell>
-                  <TableCell className="text-gray-600">
-                    {formatDate(gear.createdAt)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex space-x-1">
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={() => { resetForm(); setEditingGear(null); }}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Gear
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {editingGear ? 'Edit Gear Item' : 'Add Gear Item'}
+              </DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="item">Item</Label>
+                <Input
+                  id="item"
+                  value={formData.item}
+                  onChange={(e) => setFormData({ ...formData, item: e.target.value })}
+                  placeholder="e.g., Electric Guitar, Microphone, Lighting Rig"
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="category">Category</Label>
+                <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {gearCategories.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="status">Status</Label>
+                <Select value={formData.status} onValueChange={(value: any) => setFormData({ ...formData, status: value })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="needed">Needed</SelectItem>
+                    <SelectItem value="confirmed">Confirmed</SelectItem>
+                    <SelectItem value="brought">Brought</SelectItem>
+                    <SelectItem value="hired">Hired</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="notes">Notes</Label>
+                <Textarea
+                  id="notes"
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="Additional details, specifications, or requirements"
+                />
+              </div>
+              
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsFormOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={addGearMutation.isPending || updateGearMutation.isPending}>
+                  {editingGear ? 'Update' : 'Add'} Item
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Gear List by Category */}
+      <div className="space-y-6">
+        {Object.entries(gearByCategory).map(([category, items]) => (
+          <Card key={category}>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center">
+                <Music className="h-5 w-5 mr-2" />
+                {category}
+                <Badge variant="outline" className="ml-2">
+                  {items.length}
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {items.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      {getStatusIcon(item.status)}
+                      <div>
+                        <p className="font-medium">{item.item}</p>
+                        {item.notes && (
+                          <p className="text-sm text-muted-foreground">{item.notes}</p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Badge className={getStatusColor(item.status)}>
+                        {item.status}
+                      </Badge>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleEdit(gear)}
+                        onClick={() => handleEdit(item)}
                       >
                         <Edit2 className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleDelete(gear.id)}
-                        className="text-red-600 hover:text-red-700"
+                        onClick={() => deleteGearMutation.mutate(item.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {gearItems.length === 0 && !isLoading && (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <Music className="h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-medium mb-2">No gear items added</h3>
+            <p className="text-muted-foreground text-center mb-4">
+              Add gear and equipment to plan your setup for this gig
+            </p>
+            <Button onClick={() => setIsFormOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Your First Item
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }

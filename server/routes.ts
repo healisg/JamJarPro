@@ -9,14 +9,12 @@ import {
   insertInvoiceSchema,
   insertServiceSchema,
   insertGigServiceSchema,
-  insertDevLogSchema,
   Gig,
   Expense,
   Activity,
   Invoice,
   Service,
-  GigService,
-  DevLog
+  GigService
 } from "@shared/schema";
 import Stripe from "stripe";
 import multer from "multer";
@@ -615,24 +613,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(gearItem);
     } catch (error: any) {
       res.status(400).json({ error: error.message });
-    }
-  });
-
-  app.get("/api/gigs/:id/gear", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const gigId = parseInt(req.params.id);
-    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
-
-    try {
-      const gig = await storage.getGigById(gigId);
-      if (!gig) return res.status(404).json({ error: "Gig not found" });
-      if (gig.userId !== req.user.id) return res.sendStatus(403);
-
-      const gearItems = await storage.getGigGear(gigId);
-      res.json(gearItems || []);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
     }
   });
 
@@ -2337,169 +2317,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error deleting location:", error);
       res.status(500).json({ error: error.message || "Failed to delete location" });
-    }
-  });
-
-  // Dev Logs API Routes
-  
-  // Get all dev logs (admin only - authenticated users can see drafts)
-  app.get("/api/dev-logs", async (req, res) => {
-    try {
-      let devLogs: DevLog[];
-      
-      if (req.isAuthenticated()) {
-        // Authenticated users can see all dev logs (including drafts)
-        devLogs = await storage.getAllDevLogs();
-      } else {
-        // Public users only see published dev logs
-        devLogs = await storage.getPublishedDevLogs();
-      }
-      
-      res.json(devLogs);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Get published dev logs (public endpoint)
-  app.get("/api/dev-logs/published", async (req, res) => {
-    try {
-      const devLogs = await storage.getPublishedDevLogs();
-      res.json(devLogs);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Get single dev log
-  app.get("/api/dev-logs/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const devLog = await storage.getDevLogById(id);
-      if (!devLog) return res.status(404).json({ error: "Dev log not found" });
-
-      // Check if user can view this dev log
-      if (devLog.status !== 'published' && !req.isAuthenticated()) {
-        return res.status(403).json({ error: "Access denied" });
-      }
-
-      res.json(devLog);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Create dev log (authenticated users only)
-  app.post("/api/dev-logs", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const devLogData = insertDevLogSchema.parse(req.body);
-      
-      const devLog = await storage.createDevLog({
-        ...devLogData,
-        authorId: req.user.id
-      });
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "created",
-        entityType: "dev_log",
-        entityId: devLog.id,
-        details: `Created dev log: ${devLog.title}`
-      });
-
-      res.status(201).json(devLog);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Update dev log (authenticated users only)
-  app.put("/api/dev-logs/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const existingDevLog = await storage.getDevLogById(id);
-      if (!existingDevLog) return res.status(404).json({ error: "Dev log not found" });
-
-      const devLogData = insertDevLogSchema.partial().parse(req.body);
-      const updatedDevLog = await storage.updateDevLog(id, devLogData);
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "updated",
-        entityType: "dev_log",
-        entityId: id,
-        details: `Updated dev log: ${updatedDevLog.title}`
-      });
-
-      res.json(updatedDevLog);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Publish dev log (authenticated users only)
-  app.post("/api/dev-logs/:id/publish", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const devLog = await storage.getDevLogById(id);
-      if (!devLog) return res.status(404).json({ error: "Dev log not found" });
-
-      const publishedDevLog = await storage.publishDevLog(id);
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "published",
-        entityType: "dev_log",
-        entityId: id,
-        details: `Published dev log: ${publishedDevLog.title}`
-      });
-
-      res.json(publishedDevLog);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  // Delete dev log (authenticated users only)
-  app.delete("/api/dev-logs/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) return res.status(400).json({ error: "Invalid dev log ID" });
-
-      const existingDevLog = await storage.getDevLogById(id);
-      if (!existingDevLog) return res.status(404).json({ error: "Dev log not found" });
-
-      await storage.deleteDevLog(id);
-
-      // Create activity entry
-      await storage.createActivity({
-        userId: req.user.id,
-        action: "deleted",
-        entityType: "dev_log",
-        entityId: id,
-        details: `Deleted dev log: ${existingDevLog.title}`
-      });
-
-      res.json({ success: true });
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
     }
   });
 
