@@ -127,7 +127,7 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
           </CardContent>
         </Card>
 
-        {/* Potential Earnings */}
+        {/* Net Earnings */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Net Earnings</CardTitle>
@@ -135,7 +135,7 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {gigFee ? formatCurrency(gigFee) : '£0.00'}
+              {gigFee ? formatCurrency(gigFee - totalExpenses) : '£0.00'}
             </div>
             <p className="text-xs text-muted-foreground">
               After estimated costs
