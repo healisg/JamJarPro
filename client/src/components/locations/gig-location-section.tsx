@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { GoogleMap } from "@/components/ui/google-map";
 import { useToast } from "@/hooks/use-toast";
 import { LocationForm } from "./location-form";
 import { LocationSelector } from "./location-selector";
@@ -205,6 +206,19 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
               </div>
 
               <Separator />
+
+              {/* Map Preview */}
+              {(gig.venueAddress || (gig.city && gig.country)) && (
+                <>
+                  <div className="mb-4">
+                    <GoogleMap 
+                      address={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
+                      height="250px"
+                    />
+                  </div>
+                  <Separator />
+                </>
+              )}
 
               {/* Location details grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
