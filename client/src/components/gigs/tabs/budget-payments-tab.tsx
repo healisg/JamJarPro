@@ -102,69 +102,42 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Payment Overview */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Fee</CardTitle>
-            <DollarSignIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {gigFee ? formatCurrency(gigFee) : 'Not set'}
+      {/* Compact Budget Overview */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 text-sm">
+            <div className="flex items-center gap-2">
+              <DollarSignIcon className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">Fee:</span>
+              <span className="font-semibold">
+                {gigFee ? formatCurrency(gigFee) : 'Not set'}
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Base gig fee
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Payment Status */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Payment Status</CardTitle>
-            <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <Badge 
-              variant="outline" 
-              className={gig.paymentStatus ? getPaymentStatusColor(gig.paymentStatus) : ''}
-            >
-              {gig.paymentStatus === 'not_paid' ? 'Not Paid' : 
-               gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 
-               gig.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Unknown'}
-            </Badge>
-            <p className="text-xs text-muted-foreground mt-2">
-              Current payment status
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Net Earnings */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Net Earnings</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {gigFee ? formatCurrency(gigFee - totalExpenses) : '£0.00'}
+            
+            <div className="flex items-center gap-2">
+              <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">Payment:</span>
+              <Badge 
+                variant="outline" 
+                className={`text-xs ${gig.paymentStatus ? getPaymentStatusColor(gig.paymentStatus) : ''}`}
+              >
+                {gig.paymentStatus === 'not_paid' ? 'Not Paid' : 
+                 gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 
+                 gig.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Unknown'}
+              </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
-              After estimated costs
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Invoice Status */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Invoice Status</CardTitle>
-            <FileTextIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center gap-2 mb-2">
+            
+            <div className="flex items-center gap-2">
+              <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">Net:</span>
+              <span className="font-semibold text-green-600">
+                {gigFee ? formatCurrency(gigFee - totalExpenses) : '£0.00'}
+              </span>
+            </div>
+            
+            <div className="flex items-center gap-2">
               <invoiceStatus.icon className={`h-4 w-4 ${invoiceStatus.status === 'not_created' ? 'text-red-600' : invoiceStatus.status === 'created' ? 'text-amber-600' : 'text-green-600'}`} />
+              <span className="text-muted-foreground">Invoice:</span>
               <Badge 
                 variant="secondary" 
                 className={`text-xs ${invoiceStatus.color}`}
@@ -172,12 +145,9 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
                 {invoiceStatus.label}
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Current invoice status
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Expenses Section */}
       <Card>
