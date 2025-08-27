@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, getPaymentStatusColor } from '@/lib/utils';
-import { DollarSignIcon, FileTextIcon, CreditCardIcon, TrendingUpIcon, Receipt, Plus, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { DollarSignIcon, FileTextIcon, CreditCardIcon, TrendingUpIcon, Receipt, Plus, CheckCircle, Clock, XCircle, Eye, Trash2 } from 'lucide-react';
 import { Gig, Expense } from '@shared/schema';
 import { useLocation } from 'wouter';
 import { queryClient } from '@/lib/queryClient';
@@ -201,15 +201,14 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
                 </div>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {gigExpenses.map((expense) => (
                   <div
                     key={expense.id}
-                    className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50"
+                    className="flex items-center justify-between p-2 border rounded-lg hover:bg-muted/50"
                   >
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-1">
-                        <h4 className="font-medium">{expense.title}</h4>
+                    <div className="flex items-center gap-3 flex-1">
+                      <div className="flex items-center gap-2">
                         <Badge 
                           variant="secondary" 
                           className={`text-xs ${getCategoryColor(expense.category || 'other')}`}
@@ -217,16 +216,45 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
                           {expense.category?.charAt(0).toUpperCase() + (expense.category?.slice(1) || '')}
                         </Badge>
                       </div>
-                      {expense.notes && (
-                        <p className="text-sm text-muted-foreground">{expense.notes}</p>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(expense.date).toLocaleDateString('en-GB')}
-                      </p>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="font-medium">{expense.title}</span>
+                          <span className="text-muted-foreground">•</span>
+                          <span className="text-muted-foreground">
+                            {new Date(expense.date).toLocaleDateString('en-GB')}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <div className="font-medium text-red-600">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-red-600 text-sm">
                         -{formatCurrency(Number(expense.amount || 0))}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 hover:bg-blue-100"
+                          onClick={() => {
+                            // Open expense edit form - you can implement this with your existing expense form
+                            console.log('Edit expense:', expense.id);
+                          }}
+                        >
+                          <Eye className="h-4 w-4 text-blue-600" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0 hover:bg-red-100"
+                          onClick={() => {
+                            if (confirm(`Are you sure you want to delete "${expense.title}"?`)) {
+                              // Implement delete functionality
+                              console.log('Delete expense:', expense.id);
+                            }
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4 text-red-600" />
+                        </Button>
                       </div>
                     </div>
                   </div>
