@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { GoogleMap } from "@/components/ui/google-map";
 import { MapPinIcon, SaveIcon, XIcon } from "lucide-react";
 
 const locationFormSchema = z.object({
@@ -35,7 +36,7 @@ interface LocationFormProps {
 }
 
 export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading = false }: LocationFormProps) {
-  const [mapLoaded, setMapLoaded] = useState(false);
+  const [coordinates, setCoordinates] = useState<{lat: number, lng: number} | null>(null);
 
   const form = useForm<LocationFormData>({
     resolver: zodResolver(locationFormSchema),
@@ -151,13 +152,17 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
               <CardTitle className="text-lg">Map Preview</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="h-48 bg-muted rounded-lg flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
-                  <MapPinIcon className="h-8 w-8 mx-auto mb-2" />
-                  <p className="text-sm">Google Maps integration coming soon</p>
-                  <p className="text-xs">Enter address above to see location preview</p>
-                </div>
-              </div>
+              <GoogleMap 
+                address={form.watch("venueAddress")}
+                height="200px"
+                onLocationChange={(lat, lng) => setCoordinates({ lat, lng })}
+              />
+              <p className="text-sm text-muted-foreground mt-2">
+                {coordinates 
+                  ? `Location detected: ${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}`
+                  : "Enter an address above to see the location on the map"
+                }
+              </p>
             </CardContent>
           </Card>
 
