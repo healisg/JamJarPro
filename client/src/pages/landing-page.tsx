@@ -297,7 +297,7 @@ export default function LandingPage() {
                     {/* Dashboard iframe */}
                     <div className="mt-12 relative overflow-hidden rounded-lg">
                       <iframe 
-                        src="/dashboard"
+                        src="/"
                         className="w-full h-64 border-0 pointer-events-none"
                         style={{ 
                           transform: 'scale(0.85)',
