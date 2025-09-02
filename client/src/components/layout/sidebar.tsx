@@ -16,8 +16,7 @@ import {
   CreditCard,
   Calendar,
   BarChart,
-  LogOut,
-  BookOpen
+  LogOut
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,11 +80,6 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       title: "Documents",
       href: "/documents",
       icon: <FileText className="h-5 w-5" />,
-    },
-    {
-      title: "Dev Logs",
-      href: "/dev-logs",
-      icon: <BookOpen className="h-5 w-5" />,
     },
     {
       title: "Pricing",
