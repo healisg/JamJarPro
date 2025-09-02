@@ -348,7 +348,7 @@ export default function LandingPage() {
       </section>
 
       {/* Pain Points Section */}
-      <section id="painpoints" className="py-20 bg-white">
+      <section id="painpoints" className="py-20 bg-white pt-[60px] pb-[60px]">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
