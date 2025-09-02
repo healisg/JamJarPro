@@ -198,7 +198,7 @@ export default function LandingPage() {
                   {/* Modules */}
                   <div className="grid grid-cols-2 gap-4">
                     <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-gradient-to-br from-blue-600/20 to-purple-600/20"></div>
+                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1526478806334-5fd488fcaabc?w=800&q=80')] bg-cover"></div>
                       <div className="absolute top-3 left-3">
                         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
                           <CreditCard className="h-3.5 w-3.5" />
@@ -213,7 +213,7 @@ export default function LandingPage() {
                     </article>
 
                     <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-gradient-to-br from-green-600/20 to-teal-600/20"></div>
+                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/505c271d-dcff-4180-9d38-3016188e3a95_800w.jpg')] bg-cover"></div>
                       <div className="absolute top-3 left-3">
                         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
                           <Ticket className="h-3.5 w-3.5" />
@@ -228,7 +228,7 @@ export default function LandingPage() {
                     </article>
 
                     <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-gradient-to-br from-orange-600/20 to-red-600/20"></div>
+                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1648823161626-0e839927401b?w=800&q=80')] bg-cover"></div>
                       <div className="absolute top-3 left-3">
                         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
                           <Scan className="h-3.5 w-3.5" />
@@ -243,7 +243,7 @@ export default function LandingPage() {
                     </article>
 
                     <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-gradient-to-br from-purple-600/20 to-pink-600/20"></div>
+                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1520942559232-80c4daf60325?w=800&q=80')] bg-cover"></div>
                       <div className="absolute top-3 left-3">
                         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
                           <MessagesSquare className="h-3.5 w-3.5" />
