@@ -52,24 +52,33 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="antialiased bg-neutral-50 text-neutral-900 min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
-      {/* 3D Spline background */}
-      <div className="fixed top-0 left-0 w-full h-full -z-10">
+    <>
+      {/* 3D Spline background - positioned outside main container */}
+      <div className="fixed top-0 left-0 w-full h-full" style={{ zIndex: -1000 }}>
         <iframe 
           src="https://my.spline.design/glasswave-6HLEnvJfCRsq1aKT2xqlgme7" 
           frameBorder="0" 
           width="100%" 
           height="100%" 
-          style={{ border: 'none' }}
-          className="w-full h-full"
+          style={{ 
+            border: 'none', 
+            pointerEvents: 'none',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%'
+          }}
+          title="3D Glass Wave Background"
         />
       </div>
 
-      {/* Background effects */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20">
-        <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-amber-400/10 blur-3xl"></div>
-        <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-indigo-400/10 blur-3xl"></div>
-      </div>
+      <div className="antialiased bg-transparent text-neutral-900 min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
+        {/* Background effects */}
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0" style={{ zIndex: -999 }}>
+          <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-amber-400/10 blur-3xl"></div>
+          <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-indigo-400/10 blur-3xl"></div>
+        </div>
 
       {/* Hero */}
       <section className="relative w-full sm:px-6 md:px-10 max-w-7xl mt-12 mr-auto mb-12 ml-auto pr-4 pl-4">
@@ -452,6 +461,7 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
-    </div>
+      </div>
+    </>
   );
 }
