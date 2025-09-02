@@ -52,22 +52,21 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="antialiased bg-neutral-50 text-neutral-900" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
+    <div className="antialiased bg-neutral-50 text-neutral-900 min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
       {/* 3D Spline background */}
-      <div className="aura-background-component top-0 w-full h-screen -z-10 fixed">
-        <div className="spline-container absolute top-0 left-0 w-full h-full -z-10">
-          <iframe 
-            src="https://my.spline.design/glasswave-6HLEnvJfCRsq1aKT2xqlgme7" 
-            frameBorder="0" 
-            width="100%" 
-            height="100%" 
-            className=""
-          />
-        </div>
+      <div className="fixed top-0 left-0 w-full h-full -z-10">
+        <iframe 
+          src="https://my.spline.design/glasswave-6HLEnvJfCRsq1aKT2xqlgme7" 
+          frameBorder="0" 
+          width="100%" 
+          height="100%" 
+          style={{ border: 'none' }}
+          className="w-full h-full"
+        />
       </div>
 
       {/* Background effects */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20">
         <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-amber-400/10 blur-3xl"></div>
         <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-indigo-400/10 blur-3xl"></div>
       </div>
