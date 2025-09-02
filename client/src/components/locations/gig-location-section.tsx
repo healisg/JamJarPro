@@ -161,33 +161,40 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           {!hasLocationDetails ? (
-            // Empty state
-            <div className="text-center py-8 space-y-4">
-              <div className="bg-muted rounded-full p-4 w-16 h-16 mx-auto flex items-center justify-center">
-                <MapPinIcon className="h-8 w-8 text-muted-foreground" />
+            // Empty state with map preview
+            <div className="space-y-4">
+              {/* Map Preview */}
+              <div className="mb-4">
+                <GoogleMap 
+                  address={gig.venueAddress || gig.venueName || [gig.city, gig.country].filter(Boolean).join(", ") || "London, UK"}
+                  height="200px"
+                />
               </div>
-              <div>
-                <h3 className="font-medium text-lg mb-2">Set the event location!</h3>
-                <p className="text-muted-foreground text-sm mb-4">
-                  Add where this event is taking place.
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2 justify-center">
-                <Button 
-                  onClick={() => setIsLocationSelectorOpen(true)}
-                  disabled={isLoading}
-                  className="bg-green-600 hover:bg-green-700"
-                >
-                  Choose Location
-                </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setIsLocationFormOpen(true)}
-                  disabled={isLoading}
-                >
-                  <PlusIcon className="h-4 w-4 mr-2" />
-                  Add New Location
-                </Button>
+              
+              <div className="text-center space-y-4">
+                <div>
+                  <h3 className="font-medium text-lg mb-2">Set the event location!</h3>
+                  <p className="text-muted-foreground text-sm mb-4">
+                    Add where this event is taking place.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                  <Button 
+                    onClick={() => setIsLocationSelectorOpen(true)}
+                    disabled={isLoading}
+                    className="bg-green-600 hover:bg-green-700"
+                  >
+                    Choose Location
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setIsLocationFormOpen(true)}
+                    disabled={isLoading}
+                  >
+                    <PlusIcon className="h-4 w-4 mr-2" />
+                    Add New Location
+                  </Button>
+                </div>
               </div>
             </div>
           ) : (
