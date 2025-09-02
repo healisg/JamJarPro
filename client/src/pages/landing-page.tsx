@@ -279,64 +279,45 @@ export default function LandingPage() {
                     </article>
                   </div>
 
-                  {/* Finance snapshot */}
-                  <article className="relative overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 border-zinc-800 border rounded-2xl pt-1 pr-4 pb-1 pl-4">
-                    <div className="flex my-2 items-center justify-between">
+                  {/* Live Dashboard Preview */}
+                  <article className="relative overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 border-zinc-800 border rounded-2xl">
+                    <div className="absolute top-3 left-4 z-10">
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex h-7 px-2 items-center rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">MTD</span>
-                        <p className="text-white text-lg font-medium tracking-tight">Finance snapshot</p>
+                        <span className="inline-flex h-7 px-2 items-center rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">LIVE</span>
+                        <p className="text-white text-lg font-medium tracking-tight">Dashboard Preview</p>
                       </div>
+                    </div>
+                    <div className="absolute top-3 right-4 z-10">
                       <div className="inline-flex items-center gap-2 text-[11px] text-zinc-400">
                         <Calendar className="h-3.5 w-3.5" />
-                        Aug
+                        Real-time
                       </div>
                     </div>
 
-                    {/* Metrics */}
-                    <div className="mt-4 grid grid-cols-3 gap-3">
-                      <div className="rounded-xl bg-zinc-900/40 ring-1 ring-zinc-800 p-3">
-                        <p className="text-[11px] text-zinc-400">Income</p>
-                        <p className="text-lg font-medium text-zinc-100 tracking-tight">£12,480</p>
-                      </div>
-                      <div className="rounded-xl bg-zinc-900/40 ring-1 ring-zinc-800 p-3">
-                        <p className="text-[11px] text-zinc-400">Expenses</p>
-                        <p className="text-lg font-medium text-zinc-100 tracking-tight">£4,320</p>
-                      </div>
-                      <div className="rounded-xl bg-zinc-900/40 ring-1 ring-zinc-800 p-3">
-                        <p className="text-[11px] text-zinc-400">Profit</p>
-                        <p className="text-lg font-medium text-emerald-400 tracking-tight">£8,160</p>
-                      </div>
+                    {/* Dashboard iframe */}
+                    <div className="mt-12 relative overflow-hidden rounded-lg">
+                      <iframe 
+                        src="/dashboard"
+                        className="w-full h-64 border-0 pointer-events-none"
+                        style={{ 
+                          transform: 'scale(0.85)',
+                          transformOrigin: 'top left',
+                          width: '117.65%',
+                          height: '300px'
+                        }}
+                        title="JamJar Pro Dashboard Preview"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/20 to-transparent pointer-events-none"></div>
                     </div>
 
-                    {/* Chart placeholder */}
-                    <div className="mt-4 rounded-xl bg-zinc-900/40 ring-1 ring-zinc-800 p-3">
-                      <div className="h-28 flex items-center justify-center">
-                        <div className="text-zinc-500 text-sm">Live Chart Preview</div>
-                      </div>
-                    </div>
-
-                    {/* Quick actions */}
-                    <div className="mt-4 grid grid-cols-3 gap-2">
+                    {/* Call to action overlay */}
+                    <div className="absolute bottom-3 left-4 right-4 z-10">
                       <button 
                         onClick={handleGetStarted}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-900 text-xs font-medium px-3 py-2 hover:bg-white transition"
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-900 text-sm font-medium px-4 py-3 hover:bg-white transition"
                       >
-                        <Mic2 className="w-4 h-4" />
-                        Log a gig
-                      </button>
-                      <button 
-                        onClick={handleGetStarted}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-900 text-xs font-medium px-3 py-2 hover:bg-white transition"
-                      >
-                        <ScanLine className="w-4 h-4" />
-                        Scan receipt
-                      </button>
-                      <button 
-                        onClick={handleGetStarted}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-900 text-xs font-medium px-3 py-2 hover:bg-white transition"
-                      >
-                        <Receipt className="w-4 h-4" />
-                        New invoice
+                        <ArrowRight className="w-4 h-4" />
+                        Try the full dashboard
                       </button>
                     </div>
                   </article>
