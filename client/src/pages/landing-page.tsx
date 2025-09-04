@@ -72,7 +72,6 @@ export default function LandingPage() {
           title="3D Glass Wave Background"
         />
       </div>
-
       <div className="antialiased bg-transparent text-neutral-900 min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
         {/* Background effects */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0" style={{ zIndex: -999 }}>
@@ -104,9 +103,7 @@ export default function LandingPage() {
                 <Button 
                   onClick={handleGetStarted}
                   className="inline-flex items-center justify-center text-sm font-medium text-white bg-gradient-to-r from-neutral-800 to-neutral-900 rounded-full px-6 py-2.5 shadow-sm ring-1 ring-black/10 hover:from-neutral-700 hover:to-neutral-800 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-black/20"
-                >
-                  Get Started
-                </Button>
+                >Join Waitlist</Button>
               </div>
             </header>
 
