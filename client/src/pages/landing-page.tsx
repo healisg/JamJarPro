@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { JamJarLogo } from "@/components/ui/jamjar-logo";
+import { WaitlistForm } from "@/components/waitlist-form";
 import { 
   Music4,
   CalendarCheck2,
@@ -137,19 +138,10 @@ export default function LandingPage() {
               </span>
             </div>
 
-            {/* Get Started form */}
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-xl mt-8 mx-auto">
-              <Button
-                onClick={handleGetStarted}
-                className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center"
-              >
-                Start Free Trial
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
-                  <ArrowRight className="w-4 h-4 text-white" />
-                </span>
-              </Button>
+            {/* Waitlist form */}
+            <div className="mt-8">
+              <WaitlistForm />
             </div>
-            <p className="text-xs text-neutral-500 text-center mt-2">30-day free trial • No credit card required • Cancel anytime</p>
 
             {/* Dark preview panel */}
             <section id="preview" className="sm:p-8 relative overflow-hidden bg-zinc-900 border-zinc-800 border rounded-3xl mt-8 pt-6 pr-6 pb-6 pl-6">
