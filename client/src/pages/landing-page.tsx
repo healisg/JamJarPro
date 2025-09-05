@@ -304,7 +304,7 @@ export default function LandingPage() {
                     {/* Dashboard iframe */}
                     <div className="mt-12 relative overflow-hidden rounded-lg">
                       <iframe 
-                        src="/gigs"
+                        src="/"
                         className="w-full h-64 border-0 pointer-events-none"
                         style={{ 
                           transform: 'scale(0.85)',
@@ -312,7 +312,7 @@ export default function LandingPage() {
                           width: '117.65%',
                           height: '300px'
                         }}
-                        title="JamJar Pro Gigs Preview"
+                        title="JamJar Pro Dashboard Preview"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/20 to-transparent pointer-events-none"></div>
                     </div>
@@ -416,10 +416,10 @@ export default function LandingPage() {
       <section className="py-20 bg-gradient-to-r from-neutral-800 to-neutral-900 text-white">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Your Organized Music Career Starts Here
+            Ready to Transform Your Music Career?
           </h2>
           <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">
-            Skip the spreadsheets, missed payments, and booking chaos. Join the waitlist and be among the first to experience stress-free gig management.
+            Join thousands of musicians who've already made the switch. Start your free trial today—no credit card required.
           </p>
           <WaitlistForm />
         </div>
