@@ -27,7 +27,7 @@ export function WaitlistForm() {
         />
         
         <Select value={role} onValueChange={setRole}>
-          <SelectTrigger className="w-full sm:w-32 h-12 rounded-full bg-white border-gray-200 px-4">
+          <SelectTrigger className="w-full sm:w-32 h-12 rounded-full bg-white border-gray-200 px-4 text-[#6b7280]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
