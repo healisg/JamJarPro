@@ -138,19 +138,28 @@ export default function LandingPage() {
               </span>
             </div>
 
-            {/* Get Started form */}
+            {/* Waitlist form */}
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-xl mt-8 mx-auto">
+              <input
+                type="email"
+                placeholder="you@artistmail.com"
+                className="flex-1 px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
+              />
+              <select className="px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent">
+                <option value="artist">Artist</option>
+                <option value="manager">Manager</option>
+                <option value="venue">Venue</option>
+                <option value="other">Other</option>
+              </select>
               <Button
                 onClick={handleGetStarted}
-                className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center"
+                className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap"
               >
-                Start Free Trial
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
-                  <ArrowRight className="w-4 h-4 text-white" />
-                </span>
+                Join the waitlist
+                <ArrowRight className="w-4 h-4 text-white" />
               </Button>
             </div>
-            <p className="text-xs text-neutral-500 text-center mt-2">30-day free trial • No credit card required • Cancel anytime</p>
+            <p className="text-xs text-neutral-500 text-center mt-2">Early access rolling out soon • No spam, unsubscribe anytime</p>
 
             {/* Dark preview panel */}
             <section id="preview" className="sm:p-8 relative overflow-hidden bg-zinc-900 border-zinc-800 border rounded-3xl mt-8 pt-6 pr-6 pb-6 pl-6">

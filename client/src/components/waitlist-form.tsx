@@ -41,7 +41,7 @@ export function WaitlistForm() {
         
         <Button
           type="submit"
-          className="h-12 px-6 rounded-full bg-gray-900 hover:bg-gray-800 text-white flex items-center gap-2 whitespace-nowrap"
+          className="justify-center text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 py-2 h-12 px-6 rounded-full hover:bg-gray-800 flex items-center gap-2 whitespace-nowrap bg-[#ffffff] text-[#000000]"
         >
           Join the waitlist
           <ArrowRight className="w-4 h-4" />
