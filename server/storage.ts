@@ -647,10 +647,14 @@ export class DatabaseStorage implements IStorage {
   sessionStore: session.SessionStore;
 
   constructor() {
-    // Use memory store for sessions to avoid PostgreSQL session connection issues
-    // while keeping database storage for app data
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000 // 24 hours
+    this.sessionStore = new PostgresSessionStore({
+      pool,
+      createTableIfMissing: true,
+      // Optimize for faster session operations
+      tableName: 'session',
+      ttl: 60 * 60 * 24 * 7, // 7 days
+      // Use connection pooling for better performance
+      conString: undefined // Use existing pool
     });
   }
 
