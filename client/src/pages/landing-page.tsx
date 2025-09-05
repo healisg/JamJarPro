@@ -416,10 +416,10 @@ export default function LandingPage() {
       <section className="py-20 bg-gradient-to-r from-neutral-800 to-neutral-900 text-white">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Ready to Transform Your Music Career?
+            Your Organized Music Career Starts Here
           </h2>
           <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">
-            Join thousands of musicians who've already made the switch. Start your free trial today—no credit card required.
+            Skip the spreadsheets, missed payments, and booking chaos. Join the waitlist and be among the first to experience stress-free gig management.
           </p>
           <WaitlistForm />
         </div>
