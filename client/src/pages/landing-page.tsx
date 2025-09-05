@@ -304,7 +304,7 @@ export default function LandingPage() {
                     {/* Dashboard iframe */}
                     <div className="mt-12 relative overflow-hidden rounded-lg">
                       <iframe 
-                        src="/"
+                        src="/gigs"
                         className="w-full h-64 border-0 pointer-events-none"
                         style={{ 
                           transform: 'scale(0.85)',
@@ -312,7 +312,7 @@ export default function LandingPage() {
                           width: '117.65%',
                           height: '300px'
                         }}
-                        title="JamJar Pro Dashboard Preview"
+                        title="JamJar Pro Gigs Preview"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/20 to-transparent pointer-events-none"></div>
                     </div>
