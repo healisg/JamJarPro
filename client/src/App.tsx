@@ -23,6 +23,7 @@ import ManagerDashboardPage from "@/pages/manager-dashboard-page";
 import GigDetailNew from "@/pages/gig-detail-new";
 import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
+import DiagramsPage from "@/pages/diagrams";
 
 const queryClient = new QueryClient();
 
@@ -104,6 +105,11 @@ function Router() {
       <Route path="/manager">
         <ProtectedRoute>
           <ManagerDashboardPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/diagrams">
+        <ProtectedRoute>
+          <DiagramsPage />
         </ProtectedRoute>
       </Route>
       <Route component={NotFoundPage} />
