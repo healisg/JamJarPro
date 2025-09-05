@@ -34,6 +34,10 @@ export default function LandingPage() {
     setLocation("/auth");
   };
 
+  const handleTryDashboard = () => {
+    setLocation("/dashboard");
+  };
+
   const painPoints = [
     {
       icon: <Clock className="h-6 w-6 text-red-500" />,
@@ -304,7 +308,7 @@ export default function LandingPage() {
                     {/* Dashboard iframe */}
                     <div className="mt-12 relative overflow-hidden rounded-lg">
                       <iframe 
-                        src="/"
+                        src="/dashboard"
                         className="w-full h-64 border-0 pointer-events-none"
                         style={{ 
                           transform: 'scale(0.85)',
@@ -320,7 +324,7 @@ export default function LandingPage() {
                     {/* Call to action overlay */}
                     <div className="absolute bottom-3 left-4 right-4 z-10">
                       <button 
-                        onClick={handleGetStarted}
+                        onClick={handleTryDashboard}
                         className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-900 text-sm font-medium px-4 py-3 hover:bg-white transition"
                       >
                         <ArrowRight className="w-4 h-4" />
