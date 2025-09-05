@@ -32,11 +32,12 @@ function Router() {
     <Switch>
       <Route path="/landing" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
-      <Route path="/">
+      <Route path="/dashboard">
         <ProtectedRoute>
           <HomePage />
         </ProtectedRoute>
       </Route>
+      <Route path="/" component={LandingPage} />
       <Route path="/gigs">
         <ProtectedRoute>
           <GigsPage />
