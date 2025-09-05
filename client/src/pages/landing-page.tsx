@@ -266,7 +266,7 @@ export default function LandingPage() {
                         <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">OCR</span>
                       </div>
                       <div className="absolute bottom-3 left-3 right-3">
-                        <p className="text-white text-lg font-medium tracking-tight leading-tight">Expense Tracker</p>
+                        <p className="text-white text-lg font-medium tracking-tight leading-tight">Expense Tracking</p>
                       </div>
                     </article>
 
