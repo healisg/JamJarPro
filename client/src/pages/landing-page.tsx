@@ -27,8 +27,27 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+// Assuming SuccessNotification component is defined elsewhere and imported
+// For demonstration purposes, let's define a placeholder if it's not provided
+const SuccessNotification = ({ isVisible, onClose, title, message }) => {
+  if (!isVisible) return null;
+  return (
+    <div className="fixed top-4 right-4 w-96 bg-white shadow-lg rounded-lg p-4 border border-gray-200 z-50 animate-fade-in-down">
+      <div className="flex justify-between items-center mb-2">
+        <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+          &times;
+        </button>
+      </div>
+      <p className="text-gray-600 text-sm">{message}</p>
+    </div>
+  );
+};
+
+
 export default function LandingPage() {
   const [, setLocation] = useLocation();
+  const [showNotification, setShowNotification] = useState(false);
 
   const handleGetStarted = () => {
     setLocation("/auth");
@@ -36,6 +55,16 @@ export default function LandingPage() {
 
   const handleTryDashboard = () => {
     setLocation("/dashboard");
+  };
+
+  const handleWaitlistSubmit = () => {
+    setShowNotification(true);
+    // In a real application, you would also handle the form submission logic here
+    // For example, calling an API to submit the email and role
+  };
+
+  const handleCloseNotification = () => {
+    setShowNotification(false);
   };
 
   const painPoints = [
@@ -156,7 +185,7 @@ export default function LandingPage() {
                 <option value="other">Other</option>
               </select>
               <Button
-                onClick={handleGetStarted}
+                onClick={handleWaitlistSubmit}
                 className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap"
               >
                 Join the waitlist
@@ -350,7 +379,7 @@ export default function LandingPage() {
               You're not alone. Every musician faces these challenges...
             </p>
           </div>
-          
+
           <div className="grid md:grid-cols-3 gap-8">
             {painPoints.map((point, index) => (
               <div
@@ -379,7 +408,7 @@ export default function LandingPage() {
               Built by musicians, for musicians. Every feature solves a real problem you face.
             </p>
           </div>
-          
+
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
               <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
@@ -388,7 +417,7 @@ export default function LandingPage() {
               <h3 className="text-lg font-semibold mb-2">Smart Gig Management</h3>
               <p className="text-gray-600">Never double-book again. Track venues, payments, and performance notes in one place.</p>
             </div>
-            
+
             <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
               <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
                 <ReceiptText className="h-6 w-6" />
@@ -396,7 +425,7 @@ export default function LandingPage() {
               <h3 className="text-lg font-semibold mb-2">Expense Tracking</h3>
               <p className="text-gray-600">Snap photos of receipts, categorize expenses, and maximize your tax deductions.</p>
             </div>
-            
+
             <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
               <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
                 <LineChart className="h-6 w-6" />
@@ -404,7 +433,7 @@ export default function LandingPage() {
               <h3 className="text-lg font-semibold mb-2">Financial Insights</h3>
               <p className="text-gray-600">Understand your earning patterns and make data-driven decisions about your career.</p>
             </div>
-            
+
             <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
               <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
                 <Users className="h-6 w-6" />
@@ -421,7 +450,8 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Still Using Spreadsheets? There's a Better Way</h2>
           <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">Professional musicians deserve professional tools. See why artists are ditching Excel for purpose-built gig management.</p>
-          <WaitlistForm />
+          {/* This WaitlistForm needs to be updated to call handleWaitlistSubmit */}
+          <WaitlistForm onSubmit={handleWaitlistSubmit} />
         </div>
       </section>
 
@@ -438,7 +468,14 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
-      </div>
+      
+      <SuccessNotification
+        isVisible={showNotification}
+        onClose={handleCloseNotification}
+        title="Welcome to JamJar Pro!"
+        message="Thanks for joining our waitlist! We'll notify you as soon as early access is available. Get ready to take control of your music career."
+      />
+    </div>
     </>
   );
 }
