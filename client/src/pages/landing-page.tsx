@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { WaitlistForm } from "@/components/waitlist-form";
+import { SuccessNotification } from "@/components/ui/success-notification";
 import { 
   Music4,
   CalendarCheck2,
@@ -26,23 +27,6 @@ import {
   DollarSign
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-// Assuming SuccessNotification component is defined elsewhere and imported
-// For demonstration purposes, let's define a placeholder if it's not provided
-const SuccessNotification = ({ isVisible, onClose, title, message }) => {
-  if (!isVisible) return null;
-  return (
-    <div className="fixed top-4 right-4 w-96 bg-white shadow-lg rounded-lg p-4 border border-gray-200 z-50 animate-fade-in-down">
-      <div className="flex justify-between items-center mb-2">
-        <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-          &times;
-        </button>
-      </div>
-      <p className="text-gray-600 text-sm">{message}</p>
-    </div>
-  );
-};
 
 
 export default function LandingPage() {
