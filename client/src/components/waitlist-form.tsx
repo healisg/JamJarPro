@@ -6,31 +6,63 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SuccessNotification } from '@/components/ui/success-notification';
 import { ArrowRight } from 'lucide-react';
 
-export function WaitlistForm() {
+interface WaitlistFormProps {
+  onSubmit?: () => void;
+}
+
+export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('Artist');
   const [showNotification, setShowNotification] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setError('');
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Handle waitlist signup here
-      console.log('Waitlist signup:', { email, role });
-      
-      // Show success notification
+      const response = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email,
+          role,
+          source: 'landing_page'
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          // Email already exists
+          setError(data.message || "You're already on our waitlist!");
+        } else {
+          setError(data.error || 'Failed to join waitlist');
+        }
+        return;
+      }
+
+      // Success - show notification
       setShowNotification(true);
       
       // Reset form
       setEmail('');
       setRole('Artist');
+
+      // Call the onSubmit callback if provided
+      if (onSubmit) {
+        onSubmit();
+      }
+
+      console.log('Waitlist signup successful:', data);
     } catch (error) {
       console.error('Waitlist signup failed:', error);
+      setError('Network error. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -38,6 +70,7 @@ export function WaitlistForm() {
 
   const handleCloseNotification = () => {
     setShowNotification(false);
+    setError('');
   };
 
   return (
@@ -63,6 +96,7 @@ export function WaitlistForm() {
               <SelectItem value="Band">Band</SelectItem>
               <SelectItem value="Manager">Manager</SelectItem>
               <SelectItem value="Producer">Producer</SelectItem>
+              <SelectItem value="Venue">Venue</SelectItem>
               <SelectItem value="Other">Other</SelectItem>
             </SelectContent>
           </Select>
@@ -77,9 +111,17 @@ export function WaitlistForm() {
           </Button>
         </form>
         
-        <p className="text-center text-sm text-gray-500 mt-3">
-          Early access rolling out soon • No spam, unsubscribe anytime
-        </p>
+        {error && (
+          <p className="text-center text-sm text-red-600 mt-3">
+            {error}
+          </p>
+        )}
+
+        {!error && (
+          <p className="text-center text-sm text-gray-500 mt-3">
+            Early access rolling out soon • No spam, unsubscribe anytime
+          </p>
+        )}
       </div>
 
       <SuccessNotification

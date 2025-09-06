@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -303,6 +303,15 @@ export const gigMessages = pgTable("gig_messages", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
+// Waitlist table
+export const waitlist = pgTable("waitlist", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  role: varchar("role", { length: 50 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  source: varchar("source", { length: 50 }).default("landing_page"),
+});
+
 // Schemas for API validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -485,6 +494,10 @@ export type InsertGigPlaylist = typeof gigPlaylist.$inferInsert;
 export type GigMessage = typeof gigMessages.$inferSelect;
 export type InsertGigMessage = typeof gigMessages.$inferInsert;
 
+// Waitlist types
+export type Waitlist = typeof waitlist.$inferSelect;
+export type InsertWaitlist = typeof waitlist.$inferInsert;
+
 // Manager tier schemas for validation
 export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
   artistId: true,
@@ -592,4 +605,11 @@ export const insertGigMessageSchema = createInsertSchema(gigMessages).pick({
   message: true,
   sender: true,
   messageType: true,
+});
+
+// Waitlist schema
+export const insertWaitlistSchema = createInsertSchema(waitlist).pick({
+  email: true,
+  role: true,
+  source: true,
 });
