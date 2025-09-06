@@ -9,13 +9,15 @@ import {
   insertInvoiceSchema,
   insertServiceSchema,
   insertGigServiceSchema,
+  insertWaitlistSchema,
   Gig,
   Expense,
   Activity,
   Invoice,
   Service,
   GigService,
-  DevLog
+  DevLog,
+  Waitlist
 } from "@shared/schema";
 import Stripe from "stripe";
 import multer from "multer";
@@ -2336,6 +2338,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error deleting location:", error);
       res.status(500).json({ error: error.message || "Failed to delete location" });
+    }
+  });
+
+  // ===== WAITLIST ROUTES =====
+  // Public endpoint to join waitlist (no authentication required)
+  app.post("/api/waitlist", async (req, res) => {
+    try {
+      const waitlistData = insertWaitlistSchema.parse(req.body);
+
+      // Check if email already exists
+      const existingEntry = await storage.getWaitlistByEmail(waitlistData.email);
+      if (existingEntry) {
+        return res.status(409).json({ 
+          error: "Email already exists in waitlist",
+          message: "You're already on our waitlist! We'll notify you when early access is available."
+        });
+      }
+
+      const waitlistEntry = await storage.createWaitlistEntry(waitlistData);
+
+      console.log(`[WAITLIST] New signup: ${waitlistEntry.email} as ${waitlistEntry.role}`);
+
+      res.status(201).json({
+        success: true,
+        message: "Successfully joined the waitlist!",
+        entry: waitlistEntry
+      });
+    } catch (error: any) {
+      console.error("Error creating waitlist entry:", error);
+      res.status(400).json({ error: error.message || "Failed to join waitlist" });
+    }
+  });
+
+  // Admin endpoint to get all waitlist entries (requires authentication)
+  app.get("/api/waitlist", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+
+    try {
+      const entries = await storage.getWaitlistEntries();
+      res.json(entries);
+    } catch (error: any) {
+      console.error("Error fetching waitlist entries:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch waitlist entries" });
+    }
+  });
+
+  // Admin endpoint to delete waitlist entry (requires authentication)
+  app.delete("/api/waitlist/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid waitlist entry ID" });
+
+      await storage.deleteWaitlistEntry(id);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting waitlist entry:", error);
+      res.status(500).json({ error: error.message || "Failed to delete waitlist entry" });
     }
   });
 

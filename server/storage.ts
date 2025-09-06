@@ -1186,6 +1186,25 @@ export class DatabaseStorage implements IStorage {
   async deleteGigMessage(id: number): Promise<void> {
     await db.delete(gigMessages).where(eq(gigMessages.id, id));
   }
+
+  // Waitlist Methods
+  async createWaitlistEntry(waitlistData: InsertWaitlist): Promise<Waitlist> {
+    const [entry] = await db.insert(waitlist).values(waitlistData).returning();
+    return entry;
+  }
+
+  async getWaitlistEntries(): Promise<Waitlist[]> {
+    return db.select().from(waitlist).orderBy(desc(waitlist.createdAt));
+  }
+
+  async getWaitlistByEmail(email: string): Promise<Waitlist | null> {
+    const [entry] = await db.select().from(waitlist).where(eq(waitlist.email, email));
+    return entry || null;
+  }
+
+  async deleteWaitlistEntry(id: number): Promise<void> {
+    await db.delete(waitlist).where(eq(waitlist.id, id));
+  }
 }
 
 // Create and export a storage instance

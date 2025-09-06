@@ -48,6 +48,10 @@ const SuccessNotification = ({ isVisible, onClose, title, message }) => {
 export default function LandingPage() {
   const [, setLocation] = useLocation();
   const [showNotification, setShowNotification] = useState(false);
+  const [heroEmail, setHeroEmail] = useState('');
+  const [heroRole, setHeroRole] = useState('artist');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleGetStarted = () => {
     setLocation("/auth");
@@ -57,14 +61,56 @@ export default function LandingPage() {
     setLocation("/dashboard");
   };
 
+  const handleHeroWaitlistSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError('');
+    
+    try {
+      const response = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: heroEmail,
+          role: heroRole,
+          source: 'hero_section'
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          setError(data.message || "You're already on our waitlist!");
+        } else {
+          setError(data.error || 'Failed to join waitlist');
+        }
+        return;
+      }
+
+      // Success
+      setShowNotification(true);
+      setHeroEmail('');
+      setHeroRole('artist');
+
+      console.log('Hero waitlist signup successful:', data);
+    } catch (error) {
+      console.error('Hero waitlist signup failed:', error);
+      setError('Network error. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleWaitlistSubmit = () => {
     setShowNotification(true);
-    // In a real application, you would also handle the form submission logic here
-    // For example, calling an API to submit the email and role
   };
 
   const handleCloseNotification = () => {
     setShowNotification(false);
+    setError('');
   };
 
   const painPoints = [
@@ -172,27 +218,42 @@ export default function LandingPage() {
             </div>
 
             {/* Waitlist form */}
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-xl mt-8 mx-auto">
+            <form onSubmit={handleHeroWaitlistSubmit} className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-xl mt-8 mx-auto">
               <input
                 type="email"
                 placeholder="you@artistmail.com"
+                value={heroEmail}
+                onChange={(e) => setHeroEmail(e.target.value)}
                 className="flex-1 px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
+                required
+                disabled={isSubmitting}
               />
-              <select className="px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent">
+              <select 
+                value={heroRole} 
+                onChange={(e) => setHeroRole(e.target.value)}
+                className="px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
+                disabled={isSubmitting}
+              >
                 <option value="artist">Artist</option>
                 <option value="manager">Manager</option>
                 <option value="venue">Venue</option>
                 <option value="other">Other</option>
               </select>
               <Button
-                onClick={handleWaitlistSubmit}
-                className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap"
+                type="submit"
+                disabled={isSubmitting}
+                className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap disabled:opacity-50"
               >
-                Join the waitlist
-                <ArrowRight className="w-4 h-4 text-white" />
+                {isSubmitting ? 'Joining...' : 'Join the waitlist'}
+                {!isSubmitting && <ArrowRight className="w-4 h-4 text-white" />}
               </Button>
-            </div>
-            <p className="text-xs text-neutral-500 text-center mt-2">Early access rolling out soon • No spam, unsubscribe anytime</p>
+            </form>
+            {error && (
+              <p className="text-xs text-red-500 text-center mt-2">{error}</p>
+            )}
+            {!error && (
+              <p className="text-xs text-neutral-500 text-center mt-2">Early access rolling out soon • No spam, unsubscribe anytime</p>
+            )}
 
             {/* Dark preview panel */}
             <section id="preview" className="sm:p-8 relative overflow-hidden bg-zinc-900 border-zinc-800 border rounded-3xl mt-8 pt-6 pr-6 pb-6 pl-6">
