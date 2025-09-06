@@ -35,9 +35,9 @@ export function SuccessNotification({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ type: "spring", duration: 0.4 }}
-            className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50"
+            className="fixed inset-0 flex items-center justify-center z-50 p-4"
           >
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 max-w-md w-full mx-4">
+            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 max-w-md w-full">
               {/* Close button */}
               <button
                 onClick={onClose}
