@@ -325,7 +325,7 @@ export default function LandingPage() {
                     <div className="absolute bottom-3 left-4 right-4 z-10">
                       <button 
                         onClick={handleTryDashboard}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-100 text-zinc-900 text-sm font-medium px-4 py-3 hover:bg-white transition"
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 hover:bg-white transition bg-[#4d648d] text-[#ffffff]"
                       >
                         <ArrowRight className="w-4 h-4" />
                         Try the full dashboard
@@ -419,12 +419,8 @@ export default function LandingPage() {
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-r from-neutral-800 to-neutral-900 text-white">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Ready to Transform Your Music Career?
-          </h2>
-          <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">
-            Join thousands of musicians who've already made the switch. Start your free trial today—no credit card required.
-          </p>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">Still Using Spreadsheets? There's a Better Way</h2>
+          <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">Professional musicians deserve professional tools. See why artists are ditching Excel for purpose-built gig management.</p>
           <WaitlistForm />
         </div>
       </section>
