@@ -34,6 +34,7 @@ export default function LandingPage() {
   const [showNotification, setShowNotification] = useState(false);
   const [heroEmail, setHeroEmail] = useState('');
   const [heroRole, setHeroRole] = useState('artist');
+  const [heroConsent, setHeroConsent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -49,6 +50,12 @@ export default function LandingPage() {
     e.preventDefault();
     setIsSubmitting(true);
     setError('');
+    
+    if (!heroConsent) {
+      setError('Please agree to the privacy policy to continue');
+      setIsSubmitting(false);
+      return;
+    }
     
     try {
       const response = await fetch('/api/waitlist', {
@@ -78,6 +85,7 @@ export default function LandingPage() {
       setShowNotification(true);
       setHeroEmail('');
       setHeroRole('artist');
+      setHeroConsent(false);
 
       console.log('Hero waitlist signup successful:', data);
     } catch (error) {
@@ -225,13 +233,28 @@ export default function LandingPage() {
               </select>
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !heroConsent}
                 className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap disabled:opacity-50"
               >
                 {isSubmitting ? 'Joining...' : 'Join the waitlist'}
                 {!isSubmitting && <ArrowRight className="w-4 h-4 text-white" />}
               </Button>
             </form>
+            
+            {/* Privacy consent */}
+            <div className="flex items-start gap-3 max-w-xl mx-auto mt-4">
+              <input
+                type="checkbox"
+                id="hero-consent"
+                checked={heroConsent}
+                onChange={(e) => setHeroConsent(e.target.checked)}
+                className="mt-1 h-4 w-4 text-neutral-900 focus:ring-neutral-900 border-neutral-300 rounded"
+                disabled={isSubmitting}
+              />
+              <label htmlFor="hero-consent" className="text-xs text-neutral-500 leading-relaxed">
+                I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-neutral-700 underline hover:text-neutral-900">Privacy Policy</a> and consent to my email being stored and used to notify me about JamJar Pro updates and early access.
+              </label>
+            </div>
             {error && (
               <p className="text-xs text-red-500 text-center mt-2">{error}</p>
             )}

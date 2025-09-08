@@ -13,6 +13,7 @@ interface WaitlistFormProps {
 export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('Artist');
+  const [consent, setConsent] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -21,6 +22,12 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
     e.preventDefault();
     setIsSubmitting(true);
     setError('');
+    
+    if (!consent) {
+      setError('Please agree to the privacy policy to continue');
+      setIsSubmitting(false);
+      return;
+    }
     
     try {
       const response = await fetch('/api/waitlist', {
@@ -53,6 +60,7 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
       // Reset form
       setEmail('');
       setRole('Artist');
+      setConsent(false);
 
       // Call the onSubmit callback if provided
       if (onSubmit) {
@@ -103,13 +111,28 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
           
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !consent}
             className="justify-center text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 py-2 h-12 px-6 rounded-full hover:bg-gray-800 flex items-center gap-2 whitespace-nowrap bg-[#ffffff] text-[#000000]"
           >
             {isSubmitting ? 'Joining...' : 'Join the waitlist'}
             {!isSubmitting && <ArrowRight className="w-4 h-4" />}
           </Button>
         </form>
+        
+        {/* Privacy consent */}
+        <div className="flex items-start gap-3 mt-4">
+          <input
+            type="checkbox"
+            id="waitlist-consent"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-1 h-4 w-4 text-gray-900 focus:ring-gray-900 border-gray-300 rounded"
+            disabled={isSubmitting}
+          />
+          <label htmlFor="waitlist-consent" className="text-xs text-gray-500 leading-relaxed">
+            I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-gray-700 underline hover:text-gray-900">Privacy Policy</a> and consent to my email being stored and used to notify me about JamJar Pro updates and early access.
+          </label>
+        </div>
         
         {error && (
           <p className="text-center text-sm text-red-600 mt-3">

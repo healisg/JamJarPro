@@ -24,6 +24,7 @@ import GigDetailNew from "@/pages/gig-detail-new";
 import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
 import DiagramsPage from "@/pages/diagrams";
+import PrivacyPage from "@/pages/privacy-page";
 
 const queryClient = new QueryClient();
 
@@ -113,6 +114,7 @@ function Router() {
           <DiagramsPage />
         </ProtectedRoute>
       </Route>
+      <Route path="/privacy" component={PrivacyPage} />
       <Route component={NotFoundPage} />
     </Switch>
   );
