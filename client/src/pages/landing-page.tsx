@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { WaitlistForm } from "@/components/waitlist-form";
@@ -37,6 +37,12 @@ export default function LandingPage() {
   const [heroConsent, setHeroConsent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  
+  // Performance and accessibility states
+  const [splineLoaded, setSplineLoaded] = useState(false);
+  const [splineError, setSplineError] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   const handleGetStarted = () => {
     setLocation("/auth");
@@ -105,6 +111,41 @@ export default function LandingPage() {
     setError('');
   };
 
+  // Performance and accessibility detection
+  useEffect(() => {
+    // Check for reduced motion preference
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mediaQuery.matches);
+
+    // Check if mobile device
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 768 || /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent));
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+
+    // Listen for reduced motion changes
+    const handleMotionChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mediaQuery.addEventListener('change', handleMotionChange);
+
+    return () => {
+      window.removeEventListener('resize', checkMobile);
+      mediaQuery.removeEventListener('change', handleMotionChange);
+    };
+  }, []);
+
+  // Handle Spline iframe load events
+  const handleSplineLoad = () => {
+    setSplineLoaded(true);
+    setSplineError(false);
+  };
+
+  const handleSplineError = () => {
+    setSplineError(true);
+    setSplineLoaded(false);
+  };
+
   const painPoints = [
     {
       icon: <Clock className="h-6 w-6 text-red-500" />,
@@ -123,26 +164,63 @@ export default function LandingPage() {
     }
   ];
 
+  // Determine if we should show 3D background
+  const should3DLoad = !prefersReducedMotion && !isMobile && !splineError;
+
   return (
     <>
-      {/* 3D Spline background - positioned outside main container */}
+      {/* Optimized Background System */}
       <div className="fixed top-0 left-0 w-full h-full" style={{ zIndex: -1000 }}>
-        <iframe 
-          src="https://my.spline.design/glasswave-6HLEnvJfCRsq1aKT2xqlgme7" 
-          frameBorder="0" 
-          width="100%" 
-          height="100%" 
-          style={{ 
-            border: 'none', 
-            pointerEvents: 'none',
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%'
+        {/* Fallback gradient background - always present */}
+        <div 
+          className="absolute inset-0 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50"
+          style={{
+            opacity: splineLoaded && should3DLoad ? 0.3 : 1,
+            transition: 'opacity 1s ease-in-out'
           }}
-          title="3D Glass Wave Background"
         />
+        
+        {/* Loading indicator */}
+        {should3DLoad && !splineLoaded && !splineError && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-center">
+              <div className="w-8 h-8 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-2"></div>
+              <p className="text-sm text-indigo-600 font-medium">Loading 3D background...</p>
+            </div>
+          </div>
+        )}
+        
+        {/* 3D Spline background - conditionally loaded */}
+        {should3DLoad && (
+          <iframe 
+            src="https://my.spline.design/glasswave-6HLEnvJfCRsq1aKT2xqlgme7" 
+            frameBorder="0" 
+            width="100%" 
+            height="100%" 
+            style={{ 
+              border: 'none', 
+              pointerEvents: 'none',
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              opacity: splineLoaded ? 1 : 0,
+              transition: 'opacity 1s ease-in-out'
+            }}
+            title="3D Glass Wave Background"
+            onLoad={handleSplineLoad}
+            onError={handleSplineError}
+            loading="lazy"
+          />
+        )}
+        
+        {/* Error state message (only in dev/for debugging) */}
+        {splineError && process.env.NODE_ENV === 'development' && (
+          <div className="absolute bottom-4 left-4 bg-red-100 text-red-700 px-3 py-2 rounded text-xs">
+            3D background failed to load
+          </div>
+        )}
       </div>
       <div className="antialiased bg-transparent text-neutral-900 min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
         {/* Background effects */}
