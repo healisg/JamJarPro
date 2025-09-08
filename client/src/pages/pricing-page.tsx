@@ -16,7 +16,7 @@ export default function PricingPage() {
 
   // Contact for enterprise plan
   const handleContact = () => {
-    window.location.href = "mailto:support@jamjar.com?subject=Custom Pricing Inquiry";
+    window.location.href = "mailto:hello@jamjarpro.com?subject=Custom Pricing Inquiry";
     toast({
       title: "Contact request initiated",
       description: "We'll respond to your inquiry within 24 hours.",
