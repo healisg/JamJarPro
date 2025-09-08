@@ -44,6 +44,17 @@ A comprehensive gig management platform for musicians, providing end-to-end supp
 
 ## Recent Changes
 
+### September 8, 2025
+- **GDPR Compliance Implementation**: Added comprehensive privacy compliance for landing page
+  - Privacy Policy: Created dedicated privacy policy page at `/privacy` with full GDPR compliance
+  - Consent Management: Added required consent checkboxes to both waitlist forms (hero section and WaitlistForm component)
+  - Form Validation: Submit buttons disabled until users provide explicit consent
+  - User Rights: Privacy policy covers all GDPR requirements including data access, deletion, and portability rights
+  - Legal Text: Clear, professional consent language explaining data usage and user rights
+  - Routing: Added privacy policy route accessible to all users without authentication
+  - Compliance Features: Explicit consent required, unsubscribe information provided, contact details for data requests
+  - Ready for EU market launch with full legal compliance
+
 ### August 13, 2025
 - **Location Management System Implementation**: Added comprehensive location management with Google Maps integration placeholder
   - Database Schema: Created locations table with venue details, parking info, load-in details, notes, contact information
