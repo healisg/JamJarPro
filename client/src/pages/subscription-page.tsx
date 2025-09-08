@@ -171,7 +171,7 @@ export default function SubscriptionPage() {
       ],
       description: "Advanced collaboration tools for manager-artist relationships",
       buttonText: "Contact Sales",
-      onClick: () => window.location.href = "mailto:support@jamjar.com?subject=Manager Plan Inquiry",
+      onClick: () => window.location.href = "mailto:hello@jamjarpro.com?subject=Manager Plan Inquiry",
       isPopular: false,
     },
   ];
