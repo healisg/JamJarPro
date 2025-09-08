@@ -465,34 +465,72 @@ export default function LandingPage() {
                     </article>
                   </div>
 
-                  {/* Live Dashboard Preview */}
+                  {/* Secure Demo Dashboard Preview */}
                   <article className="relative overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 border-zinc-800 border rounded-2xl">
                     <div className="absolute top-3 left-4 z-10">
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex h-7 px-2 items-center rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">LIVE</span>
+                        <span className="inline-flex h-7 px-2 items-center rounded-md bg-green-900/60 backdrop-blur text-[11px] text-green-300 font-normal border border-green-800">DEMO</span>
                         <p className="text-white text-lg font-medium tracking-tight">Dashboard Preview</p>
                       </div>
                     </div>
                     <div className="absolute top-3 right-4 z-10">
                       <div className="inline-flex items-center gap-2 text-[11px] text-zinc-400">
                         <Calendar className="h-3.5 w-3.5" />
-                        Real-time
+                        Sample Data
                       </div>
                     </div>
 
-                    {/* Dashboard iframe */}
-                    <div className="mt-12 relative overflow-hidden rounded-lg">
-                      <iframe 
-                        src="/gigs"
-                        className="w-full h-64 border-0 pointer-events-none"
-                        style={{ 
-                          transform: 'scale(0.85)',
-                          transformOrigin: 'top left',
-                          width: '117.65%',
-                          height: '300px'
-                        }}
-                        title="JamJar Pro Gigs Preview"
-                      />
+                    {/* Static Dashboard Preview */}
+                    <div className="mt-12 relative overflow-hidden rounded-lg bg-white">
+                      <div className="p-4 space-y-3">
+                        {/* Demo Header */}
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-lg font-semibold text-gray-900">Upcoming Gigs</h3>
+                          <span className="text-sm text-gray-500">December 2024</span>
+                        </div>
+                        
+                        {/* Demo Gig Entries */}
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                              <div>
+                                <p className="font-medium text-gray-900">Jazz Night at Blue Note</p>
+                                <p className="text-sm text-gray-600">Dec 15 • 8:00 PM</p>
+                              </div>
+                            </div>
+                            <span className="text-sm font-semibold text-green-700">£450</span>
+                          </div>
+                          
+                          <div className="flex items-center justify-between p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
+                              <div>
+                                <p className="font-medium text-gray-900">Wedding Reception</p>
+                                <p className="text-sm text-gray-600">Dec 18 • 7:00 PM</p>
+                              </div>
+                            </div>
+                            <span className="text-sm font-semibold text-green-700">£800</span>
+                          </div>
+                          
+                          <div className="flex items-center justify-between p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                              <div>
+                                <p className="font-medium text-gray-900">Corporate Event</p>
+                                <p className="text-sm text-gray-600">Dec 22 • 6:30 PM</p>
+                              </div>
+                            </div>
+                            <span className="text-sm font-semibold text-green-700">£650</span>
+                          </div>
+                        </div>
+                        
+                        {/* Demo Stats */}
+                        <div className="flex items-center justify-between pt-2 border-t border-gray-200">
+                          <span className="text-sm text-gray-600">Total This Month</span>
+                          <span className="text-lg font-bold text-green-700">£1,900</span>
+                        </div>
+                      </div>
                       <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/20 to-transparent pointer-events-none"></div>
                     </div>
 
