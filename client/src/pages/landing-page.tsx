@@ -264,7 +264,7 @@ export default function LandingPage() {
 
             {/* Subcopy */}
             <p className="sm:text-lg max-w-[85ch] text-base text-neutral-600 mt-6">
-              Track gigs, manage expenses, and see real-time insights to grow your career. Built for artists and band managers with collaboration at its core.
+              Track gigs, manage expenses, and see real-time insights to grow your career. Built for musicians who want to professionalize their careers, whether you're flying solo or working with a team.
             </p>
 
             {/* Feature badges */}
@@ -291,7 +291,7 @@ export default function LandingPage() {
             <form onSubmit={handleHeroWaitlistSubmit} className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-xl mt-8 mx-auto">
               <input
                 type="email"
-                placeholder="you@artistmail.com"
+                placeholder="you@email.com"
                 value={heroEmail}
                 onChange={(e) => setHeroEmail(e.target.value)}
                 className="flex-1 px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
@@ -460,7 +460,7 @@ export default function LandingPage() {
                         <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">Shared</span>
                       </div>
                       <div className="absolute bottom-3 left-3 right-3">
-                        <p className="leading-tight text-lg font-medium text-white tracking-tight">Band Management</p>
+                        <p className="leading-tight text-lg font-medium text-white tracking-tight">Team Collaboration</p>
                       </div>
                     </article>
                   </div>
