@@ -27,6 +27,7 @@ import {
   DollarSign
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 export default function LandingPage() {
@@ -298,18 +299,18 @@ export default function LandingPage() {
                 required
                 disabled={isSubmitting}
               />
-              <select 
-                value={heroRole} 
-                onChange={(e) => setHeroRole(e.target.value)}
-                className="px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
-                disabled={isSubmitting}
-              >
-                <option value="artist">Artist</option>
-                <option value="band">Band</option>
-                <option value="manager">Manager</option>
-                <option value="producer">Producer</option>
-                <option value="other">Other</option>
-              </select>
+              <Select value={heroRole} onValueChange={setHeroRole} disabled={isSubmitting}>
+                <SelectTrigger className="px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="artist">Artist</SelectItem>
+                  <SelectItem value="band">Band</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="producer">Producer</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
               <Button
                 type="submit"
                 disabled={isSubmitting || !heroConsent}
