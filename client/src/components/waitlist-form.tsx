@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,13 +21,13 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
     e.preventDefault();
     setIsSubmitting(true);
     setError('');
-    
+
     if (!consent) {
       setError('Please agree to the privacy policy to continue');
       setIsSubmitting(false);
       return;
     }
-    
+
     try {
       const response = await fetch('/api/waitlist', {
         method: 'POST',
@@ -56,7 +55,7 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
 
       // Success - show notification
       setShowNotification(true);
-      
+
       // Reset form
       setEmail('');
       setRole('Artist');
@@ -94,7 +93,7 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
             required
             disabled={isSubmitting}
           />
-          
+
           <Select value={role} onValueChange={setRole} disabled={isSubmitting}>
             <SelectTrigger className="w-full sm:w-32 h-12 rounded-full bg-white border-gray-200 px-4 text-[#6b7280]">
               <SelectValue />
@@ -104,11 +103,10 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
               <SelectItem value="Band">Band</SelectItem>
               <SelectItem value="Manager">Manager</SelectItem>
               <SelectItem value="Producer">Producer</SelectItem>
-              <SelectItem value="Venue">Venue</SelectItem>
               <SelectItem value="Other">Other</SelectItem>
             </SelectContent>
           </Select>
-          
+
           <Button
             type="submit"
             disabled={isSubmitting || !consent}
@@ -118,7 +116,7 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
             {!isSubmitting && <ArrowRight className="w-4 h-4" />}
           </Button>
         </form>
-        
+
         {/* Privacy consent */}
         <div className="flex items-start gap-3 mt-4">
           <input
@@ -133,7 +131,7 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
             I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-gray-700 underline hover:text-gray-900">Privacy Policy</a> and consent to my email being stored and used to notify me about JamJar Pro updates and early access.
           </label>
         </div>
-        
+
         {error && (
           <p className="text-center text-sm text-red-600 mt-3">
             {error}
