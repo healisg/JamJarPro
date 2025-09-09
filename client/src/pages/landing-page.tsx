@@ -305,8 +305,9 @@ export default function LandingPage() {
                 disabled={isSubmitting}
               >
                 <option value="artist">Artist</option>
+                <option value="band">Band</option>
                 <option value="manager">Manager</option>
-                <option value="venue">Venue</option>
+                <option value="producer">Producer</option>
                 <option value="other">Other</option>
               </select>
               <Button
