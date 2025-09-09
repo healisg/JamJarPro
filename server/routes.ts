@@ -33,6 +33,7 @@ import {
 } from "./google-calendar";
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
+import { EmailService } from "./email-service";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -2360,6 +2361,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[WAITLIST] New signup: ${waitlistEntry.email} as ${waitlistEntry.role}`);
 
+      // Send welcome email (don't block the response on email sending)
+      EmailService.sendWelcomeEmail(waitlistEntry.email, waitlistEntry.role)
+        .then((sent) => {
+          if (sent) {
+            console.log(`[WAITLIST] Welcome email sent to ${waitlistEntry.email}`);
+          } else {
+            console.log(`[WAITLIST] Failed to send welcome email to ${waitlistEntry.email}`);
+          }
+        })
+        .catch((error) => {
+          console.error(`[WAITLIST] Error sending welcome email to ${waitlistEntry.email}:`, error);
+        });
+
       res.status(201).json({
         success: true,
         message: "Successfully joined the waitlist!",
@@ -2381,6 +2395,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching waitlist entries:", error);
       res.status(500).json({ error: error.message || "Failed to fetch waitlist entries" });
+    }
+  });
+
+  // ===== CONTACT/SUPPORT ROUTES =====
+  // Public endpoint for customer support contact
+  app.post("/api/contact", async (req, res) => {
+    try {
+      const { email, subject, message } = req.body;
+      
+      if (!email || !subject || !message) {
+        return res.status(400).json({ error: "Email, subject, and message are required" });
+      }
+
+      // Send support acknowledgment email
+      const emailSent = await EmailService.sendSupportAcknowledgment(email, subject);
+      
+      // Log the contact message (in a real app, you'd save this to a database)
+      console.log(`[CONTACT] New support message from ${email}: ${subject}`);
+      console.log(`[CONTACT] Message: ${message}`);
+      
+      res.status(200).json({
+        success: true,
+        message: emailSent 
+          ? "Message received! We'll get back to you within 24 hours."
+          : "Message received! We'll get back to you within 24 hours. (Note: email confirmation may be delayed)"
+      });
+    } catch (error: any) {
+      console.error("Error processing contact form:", error);
+      res.status(500).json({ error: "Failed to process contact form" });
     }
   });
 
