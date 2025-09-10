@@ -50,7 +50,7 @@ export default function LandingPage() {
   };
 
   const handleTryDashboard = () => {
-    setLocation("/dashboard");
+    setLocation("/app");
   };
 
   const handleHeroWaitlistSubmit = async (e: React.FormEvent) => {

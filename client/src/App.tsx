@@ -33,7 +33,7 @@ function Router() {
     <Switch>
       <Route path="/landing" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
-      <Route path="/dashboard">
+      <Route path="/app">
         <ProtectedRoute>
           <HomePage />
         </ProtectedRoute>
