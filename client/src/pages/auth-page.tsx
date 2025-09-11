@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Music, DollarSign, Calendar, PieChart } from "lucide-react";
+import { analytics } from "@/lib/analytics";
 
 // Login form schema
 const loginSchema = z.object({
@@ -67,14 +68,17 @@ export default function AuthPage() {
     registerMutation.mutate(data);
   };
   
-  // Redirect to home if user is already logged in
+  // Track page view and redirect if authenticated
   useEffect(() => {
+    // Track auth page view
+    analytics.pageView('auth_page', isLogin ? 'Login Page' : 'Registration Page');
+    
     if (user && !isLoading) {
       console.log("User already authenticated, redirecting to /");
       // Use window.location for a clean redirect
       window.location.href = "/";
     }
-  }, [user, isLoading]);
+  }, [user, isLoading, isLogin]);
   
   // Don't render the form if user is authenticated
   if (user) {
@@ -135,7 +139,15 @@ export default function AuthPage() {
       {/* Right Section: Auth Forms */}
       <div className="w-full md:w-1/2 flex items-center justify-center p-8">
         <Card className="w-full max-w-md">
-          <Tabs defaultValue="login" onValueChange={(val) => setIsLogin(val === "login")}>
+          <Tabs defaultValue="login" onValueChange={(val) => {
+            const newIsLogin = val === "login";
+            setIsLogin(newIsLogin);
+            // Track tab changes
+            analytics.track('auth_tab_switch', {
+              category: 'user_interaction',
+              tab: newIsLogin ? 'login' : 'register'
+            });
+          }}>
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Login</TabsTrigger>
               <TabsTrigger value="register">Register</TabsTrigger>

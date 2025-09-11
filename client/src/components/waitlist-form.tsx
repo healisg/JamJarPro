@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SuccessNotification } from '@/components/ui/success-notification';
 import { ArrowRight } from 'lucide-react';
+import { analytics } from '@/lib/analytics';
 
 interface WaitlistFormProps {
   onSubmit?: () => void;
@@ -53,7 +54,8 @@ export function WaitlistForm({ onSubmit }: WaitlistFormProps) {
         return;
       }
 
-      // Success - show notification
+      // Success - track conversion and show notification
+      analytics.trackWaitlistSignup('landing_page', role.toLowerCase());
       setShowNotification(true);
 
       // Reset form

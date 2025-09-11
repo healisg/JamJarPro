@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { WaitlistForm } from "@/components/waitlist-form";
 import { SuccessNotification } from "@/components/ui/success-notification";
+import { analytics } from "@/lib/analytics";
 import { 
   Music4,
   CalendarCheck2,
@@ -46,10 +47,12 @@ export default function LandingPage() {
   const [isMobile, setIsMobile] = useState(false);
 
   const handleGetStarted = () => {
+    analytics.trackHeroCTA('get_started');
     setLocation("/auth");
   };
 
   const handleTryDashboard = () => {
+    analytics.trackHeroCTA('try_dashboard');
     setLocation("/app");
   };
 
@@ -88,7 +91,9 @@ export default function LandingPage() {
         return;
       }
 
-      // Success
+      // Success - Track conversion
+      analytics.trackWaitlistSignup('hero_section', heroRole);
+      
       setShowNotification(true);
       setHeroEmail('');
       setHeroRole('artist');
@@ -112,8 +117,11 @@ export default function LandingPage() {
     setError('');
   };
 
-  // Performance and accessibility detection
+  // Performance and accessibility detection + Analytics
   useEffect(() => {
+    // Track page view
+    analytics.pageView('landing_page', 'JamJar Pro - Gig Management for Musicians');
+
     // Check for reduced motion preference
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     setPrefersReducedMotion(mediaQuery.matches);
@@ -130,9 +138,51 @@ export default function LandingPage() {
     const handleMotionChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
     mediaQuery.addEventListener('change', handleMotionChange);
 
+    // Scroll depth tracking
+    let maxScrollDepth = 0;
+    const trackScrollDepth = () => {
+      const scrollTop = window.pageYOffset;
+      const docHeight = document.body.scrollHeight;
+      const winHeight = window.innerHeight;
+      const scrollPercent = Math.round((scrollTop / (docHeight - winHeight)) * 100);
+      
+      if (scrollPercent > maxScrollDepth) {
+        maxScrollDepth = scrollPercent;
+        
+        // Track at key milestones
+        if (scrollPercent >= 25 && maxScrollDepth < 25) {
+          analytics.trackScrollDepth(25, 'landing_page');
+        } else if (scrollPercent >= 50 && maxScrollDepth < 50) {
+          analytics.trackScrollDepth(50, 'landing_page');
+        } else if (scrollPercent >= 75 && maxScrollDepth < 75) {
+          analytics.trackScrollDepth(75, 'landing_page');
+        } else if (scrollPercent >= 90 && maxScrollDepth < 90) {
+          analytics.trackScrollDepth(90, 'landing_page');
+        }
+      }
+    };
+
+    window.addEventListener('scroll', trackScrollDepth, { passive: true });
+
+    // Time on page tracking
+    const startTime = Date.now();
+    
+    const handleBeforeUnload = () => {
+      const timeOnPage = Date.now() - startTime;
+      analytics.trackTimeOnPage(timeOnPage, 'landing_page');
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
     return () => {
       window.removeEventListener('resize', checkMobile);
       mediaQuery.removeEventListener('change', handleMotionChange);
+      window.removeEventListener('scroll', trackScrollDepth);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      
+      // Track session duration on unmount
+      const sessionDuration = Date.now() - startTime;
+      analytics.trackSessionDuration(sessionDuration);
     };
   }, []);
 

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { analytics } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
@@ -105,6 +106,12 @@ export default function ExpensesPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState<number | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  
+  // Track page view
+  useEffect(() => {
+    analytics.pageView('expenses', 'JamJar Pro - Expenses');
+    analytics.trackFeatureUsage('expenses_page');
+  }, []);
 
   // Fetch expenses - with proper authentication handling and explicit queryFn
   const { data: expenses, isLoading, isError, error, refetch } = useQuery<Expense[]>({
@@ -175,8 +182,11 @@ export default function ExpensesPage() {
       const res = await apiRequest("POST", "/api/expenses", data);
       return await res.json();
     },
-    onSuccess: async () => {
+    onSuccess: async (data) => {
       console.log("Expense creation successful, forcing refetch");
+      // Track expense creation
+      analytics.trackExpenseAdded(data.category, !!data.receipt);
+      
       // Force immediate refetch to ensure new expense appears
       await refetch();
       queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
