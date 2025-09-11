@@ -160,6 +160,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Registration successful",
         description: "Welcome to JamJar!",
       });
+      
+      // Redirect to app after successful registration
+      window.location.href = '/app';
     },
     onError: (error: Error) => {
       console.error('Registration mutation error:', error);
