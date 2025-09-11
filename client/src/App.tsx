@@ -4,6 +4,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/lib/ThemeProvider";
 import { ProtectedRoute } from "@/lib/protected-route";
+import "@/lib/analytics"; // Initialize analytics globally
 
 // Pages
 import LandingPage from "@/pages/landing-page";
