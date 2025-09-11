@@ -31,9 +31,67 @@ class Analytics {
     this.isProduction = import.meta.env.PROD;
     
     // Only initialize in production or if explicitly enabled in development
+    // Check for consent first
     if (this.measurementId && (this.isProduction || import.meta.env.VITE_ENABLE_ANALYTICS === 'true')) {
-      this.initialize();
+      this.checkConsentAndInitialize();
     }
+  }
+
+  private async checkConsentAndInitialize() {
+    // Check for stored consent
+    const hasConsent = localStorage.getItem('analytics_consent') === 'granted';
+    
+    if (hasConsent) {
+      this.initialize();
+    } else {
+      // Show minimal consent for analytics
+      this.showConsentBanner();
+    }
+  }
+
+  private showConsentBanner() {
+    // Only show if not already shown
+    if (document.getElementById('analytics-consent-banner')) return;
+    
+    const banner = document.createElement('div');
+    banner.id = 'analytics-consent-banner';
+    banner.style.cssText = `
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      background: rgba(0, 0, 0, 0.9);
+      color: white;
+      padding: 16px;
+      border-radius: 8px;
+      z-index: 10000;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    `;
+    
+    banner.innerHTML = `
+      <span>We use analytics to improve your experience. <a href="/privacy" style="color: #60a5fa;">Privacy Policy</a></span>
+      <div>
+        <button id="analytics-accept" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 4px; margin-right: 8px; cursor: pointer;">Accept</button>
+        <button id="analytics-decline" style="background: transparent; color: white; border: 1px solid #6b7280; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Decline</button>
+      </div>
+    `;
+    
+    document.body.appendChild(banner);
+    
+    document.getElementById('analytics-accept')?.addEventListener('click', () => {
+      localStorage.setItem('analytics_consent', 'granted');
+      banner.remove();
+      this.initialize();
+    });
+    
+    document.getElementById('analytics-decline')?.addEventListener('click', () => {
+      localStorage.setItem('analytics_consent', 'denied');
+      banner.remove();
+    });
   }
 
   private async initialize() {
@@ -46,13 +104,21 @@ class Analytics {
         window.dataLayer.push(arguments);
       };
 
+      // Set consent mode first
+      window.gtag('consent', 'default', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied'
+      });
+
       // Configure initial gtag
       window.gtag('js', new Date());
       window.gtag('config', this.measurementId, {
         page_title: 'JamJar Pro',
         page_location: window.location.href,
         anonymize_ip: true,
-        allow_google_signals: true,
+        allow_google_signals: false, // Disabled for privacy
         send_page_view: false // We'll handle this manually
       });
 
@@ -63,7 +129,7 @@ class Analytics {
       document.head.appendChild(script);
 
       this.isInitialized = true;
-      console.log('[Analytics] Google Analytics initialized:', this.measurementId);
+      console.log('[Analytics] Google Analytics initialized with consent:', this.measurementId);
     } catch (error) {
       console.error('[Analytics] Initialization failed:', error);
     }
@@ -102,21 +168,16 @@ class Analytics {
   setUser(userId: string, properties: GAUserProperties = {}) {
     if (!this.isInitialized) return;
 
+    // Set user ID for GA4
     window.gtag('config', this.measurementId, {
-      user_id: userId,
-      custom_map: {
-        custom_dimension_1: 'user_type',
-        custom_dimension_2: 'subscription_status'
-      }
+      user_id: userId
     });
 
-    window.gtag('event', 'login', {
-      method: 'email'
-    });
-
-    // Set user properties
-    Object.entries(properties).forEach(([key, value]) => {
-      window.gtag('set', { [key]: value });
+    // Set user properties correctly for GA4
+    window.gtag('set', 'user_properties', {
+      user_type: properties.user_type,
+      subscription_status: properties.subscription_status,
+      signup_source: properties.signup_source
     });
 
     console.log('[Analytics] User set:', userId, properties);
