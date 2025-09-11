@@ -7,7 +7,7 @@ import { ActionCards } from "@/components/dashboard/action-cards";
 import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
 import AvailabilityChecker from "@/components/availability-checker";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Zap, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,12 +17,25 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
+import { analytics } from "@/lib/analytics";
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Track page view
+  useEffect(() => {
+    analytics.pageView('dashboard', 'JamJar Pro - Dashboard');
+    
+    if (user) {
+      analytics.setUser(user.id.toString(), {
+        user_type: user.accountType || 'individual',
+        subscription_status: user.subscriptionStatus || 'free_trial'
+      });
+    }
+  }, [user]);
   
   // Get user's full name or username for greeting
   const userName = user?.fullName || user?.username || "";
@@ -60,6 +73,9 @@ export default function HomePage() {
 
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      
+      // Track gig creation
+      analytics.trackGigCreated(data.gigType);
 
       toast({
         title: "Success!",

@@ -8,6 +8,7 @@ import { insertUserSchema, User } from "@shared/schema";
 import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
+import { analytics } from "@/lib/analytics";
 
 type AuthContextType = {
   user: User | null;
@@ -74,6 +75,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (user: User) => {
+      // Track successful login
+      analytics.trackUserLogin();
+      analytics.setUser(user.id.toString(), {
+        user_type: user.accountType || 'individual',
+        subscription_status: user.subscriptionStatus || 'free_trial'
+      });
+      
       // Immediately set the user data in cache to avoid additional API calls
       queryClient.setQueryData(["/api/user"], user);
       
@@ -139,6 +147,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     onSuccess: (user: User) => {
+      // Track successful registration
+      analytics.trackUserRegistration('email');
+      analytics.setUser(user.id.toString(), {
+        user_type: user.accountType || 'individual',
+        subscription_status: user.subscriptionStatus || 'free_trial',
+        signup_source: 'direct_registration'
+      });
       
       queryClient.setQueryData(["/api/user"], user);
       toast({
