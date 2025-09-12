@@ -43,8 +43,13 @@ class Analytics {
     if (hasConsent) {
       this.initialize();
     } else {
-      // Show minimal consent for analytics
-      this.showConsentBanner();
+      // Wait for DOM to be ready, then show consent banner
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => this.showConsentBanner());
+      } else {
+        // DOM is already ready
+        setTimeout(() => this.showConsentBanner(), 100);
+      }
     }
   }
 
@@ -52,42 +57,53 @@ class Analytics {
     // Only show if not already shown
     if (document.getElementById('analytics-consent-banner')) return;
     
+    console.log('[Analytics] Showing consent banner');
+    
     const banner = document.createElement('div');
     banner.id = 'analytics-consent-banner';
     banner.style.cssText = `
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      right: 20px;
-      background: rgba(0, 0, 0, 0.9);
-      color: white;
-      padding: 16px;
-      border-radius: 8px;
-      z-index: 10000;
-      font-size: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
+      position: fixed !important;
+      bottom: 20px !important;
+      left: 20px !important;
+      right: 20px !important;
+      background: rgba(0, 0, 0, 0.95) !important;
+      color: white !important;
+      padding: 16px !important;
+      border-radius: 8px !important;
+      z-index: 999999 !important;
+      font-size: 14px !important;
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      gap: 16px !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      max-width: calc(100vw - 40px) !important;
+      margin: 0 auto !important;
     `;
     
     banner.innerHTML = `
-      <span>We use analytics to improve your experience. <a href="/privacy" style="color: #60a5fa;">Privacy Policy</a></span>
-      <div>
-        <button id="analytics-accept" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 4px; margin-right: 8px; cursor: pointer;">Accept</button>
-        <button id="analytics-decline" style="background: transparent; color: white; border: 1px solid #6b7280; padding: 8px 16px; border-radius: 4px; cursor: pointer;">Decline</button>
+      <span style="flex: 1;">We use analytics to improve your experience. <a href="/privacy" style="color: #60a5fa; text-decoration: underline;">Privacy Policy</a></span>
+      <div style="display: flex; gap: 8px; flex-shrink: 0;">
+        <button id="analytics-accept" style="background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 14px;">Accept</button>
+        <button id="analytics-decline" style="background: transparent; color: white; border: 1px solid #6b7280; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 14px;">Decline</button>
       </div>
     `;
     
     document.body.appendChild(banner);
+    console.log('[Analytics] Banner added to DOM');
     
     document.getElementById('analytics-accept')?.addEventListener('click', () => {
+      console.log('[Analytics] User accepted consent');
       localStorage.setItem('analytics_consent', 'granted');
       banner.remove();
       this.initialize();
     });
     
     document.getElementById('analytics-decline')?.addEventListener('click', () => {
+      console.log('[Analytics] User declined consent');
       localStorage.setItem('analytics_consent', 'denied');
       banner.remove();
     });
