@@ -30,9 +30,8 @@ class Analytics {
     this.measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID || '';
     this.isProduction = import.meta.env.PROD;
     
-    // Only initialize in production or if explicitly enabled in development
-    // Check for consent first
-    if (this.measurementId && (this.isProduction || import.meta.env.VITE_ENABLE_ANALYTICS === 'true')) {
+    // Always initialize if measurement ID exists (both production and development)
+    if (this.measurementId) {
       this.checkConsentAndInitialize();
     }
   }
