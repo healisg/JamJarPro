@@ -35,10 +35,13 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
   const { toast } = useToast();
 
   // Fetch gig messages
-  const { data: messages = [], isLoading } = useQuery<GigMessage[]>({
+  const { data: messages = [], isLoading, error } = useQuery<GigMessage[]>({
     queryKey: ['/api/gigs', gigId, 'messages'],
     queryFn: getQueryFn({ on401: 'throw' }),
   });
+
+  // Ensure messages is always an array
+  const safeMessages = Array.isArray(messages) ? messages : [];
 
   // Add message mutation
   const addMessageMutation = useMutation({
@@ -126,7 +129,7 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
   };
 
   // Sort messages by creation date (newest first)
-  const sortedMessages = [...messages].sort((a, b) => 
+  const sortedMessages = [...safeMessages].sort((a, b) => 
     new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()
   );
 
