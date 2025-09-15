@@ -50,6 +50,9 @@ export default function LandingPage() {
   const [isModalSubmitting, setIsModalSubmitting] = useState(false);
   const [modalError, setModalError] = useState('');
   
+  // Dashboard preview modal state
+  const [isDashboardPreviewOpen, setIsDashboardPreviewOpen] = useState(false);
+  
   // Performance and accessibility states
   const [splineLoaded, setSplineLoaded] = useState(false);
   const [splineError, setSplineError] = useState(false);
@@ -63,7 +66,7 @@ export default function LandingPage() {
 
   const handleTryDashboard = () => {
     analytics.trackHeroCTA('try_dashboard');
-    setLocation("/app");
+    setIsDashboardPreviewOpen(true);
   };
 
   const handleHeroWaitlistSubmit = async (e: React.FormEvent) => {
@@ -186,6 +189,10 @@ export default function LandingPage() {
     setModalEmail('');
     setModalRole('artist');
     setModalConsent(false);
+  };
+
+  const handleDashboardPreviewClose = () => {
+    setIsDashboardPreviewOpen(false);
   };
 
   // Performance and accessibility detection + Analytics
@@ -850,6 +857,198 @@ export default function LandingPage() {
               </p>
             )}
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dashboard Preview Modal */}
+      <Dialog open={isDashboardPreviewOpen} onOpenChange={handleDashboardPreviewClose}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-white">
+                <Music4 className="h-3 w-3" />
+              </span>
+              JamJar Pro Dashboard Preview
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Header Stats */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg border border-blue-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-blue-800">This Month</p>
+                    <p className="text-2xl font-bold text-blue-900">£2,450</p>
+                  </div>
+                  <DollarSign className="h-8 w-8 text-blue-600" />
+                </div>
+              </div>
+              
+              <div className="bg-gradient-to-r from-green-50 to-green-100 p-4 rounded-lg border border-green-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-green-800">Upcoming Gigs</p>
+                    <p className="text-2xl font-bold text-green-900">8</p>
+                  </div>
+                  <Calendar className="h-8 w-8 text-green-600" />
+                </div>
+              </div>
+              
+              <div className="bg-gradient-to-r from-orange-50 to-orange-100 p-4 rounded-lg border border-orange-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-orange-800">Expenses</p>
+                    <p className="text-2xl font-bold text-orange-900">£380</p>
+                  </div>
+                  <Receipt className="h-8 w-8 text-orange-600" />
+                </div>
+              </div>
+              
+              <div className="bg-gradient-to-r from-purple-50 to-purple-100 p-4 rounded-lg border border-purple-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-purple-800">Net Profit</p>
+                    <p className="text-2xl font-bold text-purple-900">£2,070</p>
+                  </div>
+                  <LineChart className="h-8 w-8 text-purple-600" />
+                </div>
+              </div>
+            </div>
+
+            {/* Main Dashboard Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Upcoming Gigs */}
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Upcoming Gigs</h3>
+                  <span className="text-sm text-gray-500">December 2024</span>
+                </div>
+                
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                      <div>
+                        <p className="font-medium text-gray-900">Jazz Night at Blue Note</p>
+                        <p className="text-sm text-gray-600">Dec 15 • 8:00 PM • London</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold text-green-700">£450</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-3 h-3 bg-amber-500 rounded-full"></div>
+                      <div>
+                        <p className="font-medium text-gray-900">Wedding Reception</p>
+                        <p className="text-sm text-gray-600">Dec 18 • 7:00 PM • Brighton</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold text-green-700">£800</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
+                      <div>
+                        <p className="font-medium text-gray-900">Corporate Event</p>
+                        <p className="text-sm text-gray-600">Dec 22 • 6:30 PM • Manchester</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold text-green-700">£650</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Expenses */}
+              <div className="bg-white border border-gray-200 rounded-lg p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-gray-900">Recent Expenses</h3>
+                  <span className="text-sm text-gray-500">This week</span>
+                </div>
+                
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-red-100 p-2 rounded-full">
+                        <Scan className="h-4 w-4 text-red-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">Fuel - Travel to Brighton</p>
+                        <p className="text-sm text-gray-600">Dec 10 • Transport</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold text-red-700">-£45</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-orange-100 p-2 rounded-full">
+                        <Mic2 className="h-4 w-4 text-orange-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">XLR Cable</p>
+                        <p className="text-sm text-gray-600">Dec 8 • Equipment</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold text-red-700">-£25</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-yellow-100 p-2 rounded-full">
+                        <FileText className="h-4 w-4 text-yellow-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-gray-900">Sheet Music</p>
+                        <p className="text-sm text-gray-600">Dec 7 • Materials</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold text-red-700">-£12</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="bg-gradient-to-r from-neutral-50 to-gray-50 p-6 rounded-lg border border-gray-200">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                  <CalendarCheck2 className="h-5 w-5 text-blue-600" />
+                  <span className="text-sm">Add Gig</span>
+                </Button>
+                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                  <ReceiptText className="h-5 w-5 text-orange-600" />
+                  <span className="text-sm">Add Expense</span>
+                </Button>
+                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                  <CreditCard className="h-5 w-5 text-green-600" />
+                  <span className="text-sm">Create Invoice</span>
+                </Button>
+                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                  <LineChart className="h-5 w-5 text-purple-600" />
+                  <span className="text-sm">View Reports</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Call to Action */}
+            <div className="bg-gradient-to-r from-neutral-800 to-neutral-900 p-6 rounded-lg text-center text-white">
+              <h3 className="text-xl font-semibold mb-2">Ready to Get Started?</h3>
+              <p className="text-neutral-300 mb-4">Join the waitlist to get early access to JamJar Pro</p>
+              <Button 
+                onClick={() => {
+                  setIsDashboardPreviewOpen(false);
+                  setIsModalOpen(true);
+                }}
+                className="bg-white text-neutral-900 hover:bg-gray-100"
+              >
+                Join Waitlist Now
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
