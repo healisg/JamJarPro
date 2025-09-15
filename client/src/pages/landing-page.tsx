@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 
 export default function LandingPage() {
@@ -40,6 +42,14 @@ export default function LandingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   
+  // Modal form states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalEmail, setModalEmail] = useState('');
+  const [modalRole, setModalRole] = useState('artist');
+  const [modalConsent, setModalConsent] = useState(false);
+  const [isModalSubmitting, setIsModalSubmitting] = useState(false);
+  const [modalError, setModalError] = useState('');
+  
   // Performance and accessibility states
   const [splineLoaded, setSplineLoaded] = useState(false);
   const [splineError, setSplineError] = useState(false);
@@ -48,7 +58,7 @@ export default function LandingPage() {
 
   const handleGetStarted = () => {
     analytics.trackHeroCTA('get_started');
-    setLocation("/auth");
+    setIsModalOpen(true);
   };
 
   const handleTryDashboard = () => {
@@ -108,6 +118,59 @@ export default function LandingPage() {
     }
   };
 
+  const handleModalWaitlistSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsModalSubmitting(true);
+    setModalError('');
+    
+    if (!modalConsent) {
+      setModalError('Please agree to the privacy policy to continue');
+      setIsModalSubmitting(false);
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: modalEmail,
+          role: modalRole,
+          source: 'nav_button'
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          setModalError(data.message || "You're already on our waitlist!");
+        } else {
+          setModalError(data.error || 'Failed to join waitlist');
+        }
+        return;
+      }
+
+      // Success - Track conversion
+      analytics.trackWaitlistSignup('nav_button', modalRole);
+      
+      setShowNotification(true);
+      setModalEmail('');
+      setModalRole('artist');
+      setModalConsent(false);
+      setIsModalOpen(false);
+
+      console.log('Modal waitlist signup successful:', data);
+    } catch (error) {
+      console.error('Modal waitlist signup failed:', error);
+      setModalError('Network error. Please try again.');
+    } finally {
+      setIsModalSubmitting(false);
+    }
+  };
+
   const handleWaitlistSubmit = () => {
     setShowNotification(true);
   };
@@ -115,6 +178,14 @@ export default function LandingPage() {
   const handleCloseNotification = () => {
     setShowNotification(false);
     setError('');
+  };
+
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+    setModalError('');
+    setModalEmail('');
+    setModalRole('artist');
+    setModalConsent(false);
   };
 
   // Performance and accessibility detection + Analytics
@@ -711,6 +782,76 @@ export default function LandingPage() {
         title="Welcome to JamJar Pro!"
         message="Thanks for joining our waitlist! We'll notify you as soon as early access is available. Get ready to take control of your music career."
       />
+
+      {/* Join Waitlist Modal */}
+      <Dialog open={isModalOpen} onOpenChange={handleModalClose}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Join the Waitlist</DialogTitle>
+          </DialogHeader>
+          
+          <form onSubmit={handleModalWaitlistSubmit} className="space-y-4">
+            <div>
+              <Input
+                type="email"
+                placeholder="you@email.com"
+                value={modalEmail}
+                onChange={(e) => setModalEmail(e.target.value)}
+                className="w-full"
+                required
+                disabled={isModalSubmitting}
+              />
+            </div>
+            
+            <div>
+              <Select value={modalRole} onValueChange={setModalRole} disabled={isModalSubmitting}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="artist">Artist</SelectItem>
+                  <SelectItem value="band">Band</SelectItem>
+                  <SelectItem value="manager">Manager</SelectItem>
+                  <SelectItem value="producer">Producer</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                id="modal-consent"
+                checked={modalConsent}
+                onChange={(e) => setModalConsent(e.target.checked)}
+                className="mt-1 h-4 w-4 text-neutral-900 focus:ring-neutral-900 border-neutral-300 rounded"
+                disabled={isModalSubmitting}
+              />
+              <label htmlFor="modal-consent" className="text-xs text-neutral-500 leading-relaxed">
+                I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-neutral-700 underline hover:text-neutral-900">Privacy Policy</a> and consent to my email being stored and used to notify me about JamJar Pro updates and early access.
+              </label>
+            </div>
+            
+            {modalError && (
+              <p className="text-xs text-red-500">{modalError}</p>
+            )}
+            
+            <Button
+              type="submit"
+              disabled={isModalSubmitting || !modalConsent}
+              className="w-full"
+            >
+              {isModalSubmitting ? 'Joining...' : 'Join the waitlist'}
+            </Button>
+            
+            {!modalError && (
+              <p className="text-xs text-neutral-500 text-center">
+                Early access rolling out soon • No spam, unsubscribe anytime
+              </p>
+            )}
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
     </>
   );
