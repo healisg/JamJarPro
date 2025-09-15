@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { GigMessage, insertGigMessageSchema } from '@shared/schema';
 import { z } from 'zod';
 import { formatDistanceToNow } from 'date-fns';
+import { MessageSquare } from 'lucide-react';
 
 interface MessagesTabProps {
   gigId: number;
@@ -34,10 +35,13 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
   const { toast } = useToast();
 
   // Fetch gig messages
-  const { data: messages = [], isLoading } = useQuery<GigMessage[]>({
+  const { data: messages = [], isLoading, error } = useQuery<GigMessage[]>({
     queryKey: ['/api/gigs', gigId, 'messages'],
     queryFn: getQueryFn({ on401: 'throw' }),
   });
+
+  // Ensure messages is always an array
+  const safeMessages = Array.isArray(messages) ? messages : [];
 
   // Add message mutation
   const addMessageMutation = useMutation({
@@ -125,7 +129,7 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
   };
 
   // Sort messages by creation date (newest first)
-  const sortedMessages = [...messages].sort((a, b) => 
+  const sortedMessages = [...safeMessages].sort((a, b) => 
     new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()
   );
 
@@ -142,163 +146,25 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Messages & Notes</h2>
+          <h2 className="text-2xl font-bold">Messages</h2>
           <p className="text-muted-foreground">
-            Keep track of communications and important notes for this gig
+            Communicate with clients and band members
           </p>
         </div>
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={resetForm}>
-              <PlusIcon className="h-4 w-4 mr-2" />
-              Add Message
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add Message or Note</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="messageType">Message Type</Label>
-                <Select value={formData.messageType} onValueChange={(value: any) => setFormData({ ...formData, messageType: value })}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="note">Note</SelectItem>
-                    <SelectItem value="reminder">Reminder</SelectItem>
-                    <SelectItem value="client_message">Client Message</SelectItem>
-                    <SelectItem value="system">System</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div>
-                <Label htmlFor="sender">Sender/Author</Label>
-                <input
-                  id="sender"
-                  type="text"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  value={formData.sender}
-                  onChange={(e) => setFormData({ ...formData, sender: e.target.value })}
-                  placeholder="Your name or message source"
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="message">Message</Label>
-                <Textarea
-                  id="message"
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  placeholder="Enter your message or note..."
-                  rows={4}
-                  required
-                />
-              </div>
-              
-              <div className="flex justify-end space-x-2">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => setIsFormOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={addMessageMutation.isPending}>
-                  Add Message
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
       </div>
 
-      {/* Messages Summary */}
-      {sortedMessages.length > 0 && (
-        <Card>
-          <CardContent className="pt-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-              <div>
-                <p className="text-2xl font-bold">{sortedMessages.length}</p>
-                <p className="text-sm text-muted-foreground">Total Messages</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{messagesByType.note?.length || 0}</p>
-                <p className="text-sm text-muted-foreground">Notes</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{messagesByType.reminder?.length || 0}</p>
-                <p className="text-sm text-muted-foreground">Reminders</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{messagesByType.client_message?.length || 0}</p>
-                <p className="text-sm text-muted-foreground">Client Messages</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Messages List */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <MessageSquareIcon className="h-5 w-5 mr-2" />
-            All Messages
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {sortedMessages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <MessageSquareIcon className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No messages yet</h3>
-              <p className="text-muted-foreground text-center mb-4">
-                Add messages, notes, and reminders to keep track of important information
-              </p>
-              <Button onClick={() => setIsFormOpen(true)}>
-                <PlusIcon className="h-4 w-4 mr-2" />
-                Add Your First Message
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {sortedMessages.map((message) => (
-                <div
-                  key={message.id}
-                  className="p-4 border rounded-lg hover:bg-muted/50"
-                >
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center space-x-2">
-                      <Badge className={getMessageTypeColor(message.messageType)}>
-                        <span className="flex items-center space-x-1">
-                          {getMessageTypeIcon(message.messageType)}
-                          <span className="capitalize">{message.messageType.replace('_', ' ')}</span>
-                        </span>
-                      </Badge>
-                      <span className="text-sm font-medium">{message.sender}</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(message.createdAt!), { addSuffix: true })}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => deleteMessageMutation.mutate(message.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        ×
-                      </Button>
-                    </div>
-                  </div>
-                  <p className="text-sm whitespace-pre-wrap">{message.message}</p>
-                </div>
-              ))}
-            </div>
-          )}
+      {/* Coming Soon Notification */}
+      <Card className="border-dashed border-2 border-gray-200 bg-gray-50">
+        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center mb-6">
+            <MessageSquare className="h-10 w-10 text-gray-400" />
+          </div>
+          <h3 className="text-xl font-semibold text-gray-700 mb-3">
+            Messages feature coming soon
+          </h3>
+          <p className="text-gray-500 max-w-lg leading-relaxed">
+            We're working on this feature to help you communicate with clients and band members. Stay tuned for updates!
+          </p>
         </CardContent>
       </Card>
     </div>
