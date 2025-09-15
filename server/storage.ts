@@ -5,7 +5,7 @@ import {
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
   type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist
 } from "@shared/schema";
-import * as session from "express-session";
+import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
@@ -129,7 +129,7 @@ export class MemStorage implements IStorage {
   private serviceIdCounter: number;
   private gigServiceIdCounter: number;
   private locationIdCounter: number;
-  sessionStore: session.SessionStore;
+  sessionStore: session.Store;
 
   constructor() {
     this.users = new Map();
@@ -184,10 +184,26 @@ export class MemStorage implements IStorage {
       id,
       ...userData,
       profileImage: null,
+      phone: null,
+      bio: null,
+      genre: null,
+      website: null,
+      accountType: 'individual',
       stripeCustomerId: null,
       stripeSubscriptionId: null,
+      googleCalendarConnected: false,
+      googleCalendarTokens: null,
+      googleCalendarSyncEnabled: false,
       subscriptionStatus: 'free_trial',
       subscriptionEndDate: null,
+      taxId: null,
+      paymentEmail: null,
+      address: null,
+      city: null,
+      state: null,
+      zip: null,
+      country: null,
+      notificationPreferences: null,
       createdAt
     };
 
@@ -218,8 +234,8 @@ export class MemStorage implements IStorage {
   async updateUserStripeInfo(id: number, data: {
     stripeCustomerId?: string,
     stripeSubscriptionId?: string,
-    subscriptionStatus?: string,
-    subscriptionEndDate?: Date
+    subscriptionStatus?: User['subscriptionStatus'],
+    subscriptionEndDate?: Date | null
   }): Promise<User> {
     const user = await this.getUser(id);
     if (!user) throw new Error('User not found');
@@ -644,7 +660,7 @@ export class MemStorage implements IStorage {
 
 // Database Storage Implementation
 export class DatabaseStorage implements IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: session.Store;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({

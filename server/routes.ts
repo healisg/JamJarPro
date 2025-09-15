@@ -16,7 +16,6 @@ import {
   Invoice,
   Service,
   GigService,
-  DevLog,
   Waitlist
 } from "@shared/schema";
 import Stripe from "stripe";
@@ -41,7 +40,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 
 // Initialize Stripe with API key if available
 const stripe = process.env.STRIPE_SECRET_KEY 
-  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2023-10-16" })
+  ? new Stripe(process.env.STRIPE_SECRET_KEY)
   : null;
 
 // Set up multer storage for file uploads
@@ -142,7 +141,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(userWithoutPassword);
     } catch (error) {
       console.error("Error updating user profile:", error);
-      res.status(400).json({ error: error.message || "Failed to update profile" });
+      const message = error instanceof Error ? error.message : "Failed to update profile";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -249,7 +249,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error checking time conflicts:", error);
-      res.status(500).json({ error: error.message || "An error occurred" });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(500).json({ error: message });
     }
   });
 
@@ -305,7 +306,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.status(201).json(gig);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -461,7 +463,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedGig);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -828,7 +831,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.status(201).json(expense);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -1133,7 +1137,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedExpense);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
