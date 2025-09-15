@@ -35,15 +35,18 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   const { toast } = useToast();
 
   // Fetch gig playlist
-  const { data: playlistItems = [], isLoading } = useQuery<GigPlaylist[]>({
+  const { data: playlistItems = [], isLoading, error } = useQuery<GigPlaylist[]>({
     queryKey: ['/api/gigs', gigId, 'playlist'],
     queryFn: getQueryFn({ on401: 'throw' }),
   });
 
+  // Ensure playlistItems is always an array
+  const safePlaylistItems = Array.isArray(playlistItems) ? playlistItems : [];
+
   // Add playlist item mutation
   const addPlaylistItemMutation = useMutation({
     mutationFn: async (data: PlaylistFormData) => {
-      const orderIndex = playlistItems.length;
+      const orderIndex = safePlaylistItems.length;
       return apiRequest('POST', `/api/gigs/${gigId}/playlist`, { ...data, orderIndex });
     },
     onSuccess: () => {
@@ -140,7 +143,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   };
 
   const getTotalDuration = () => {
-    const total = playlistItems.reduce((acc, item) => {
+    const total = safePlaylistItems.reduce((acc, item) => {
       if (item.duration) {
         // Parse MM:SS format
         const parts = item.duration.split(':');
@@ -159,7 +162,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   };
 
   // Sort playlist by order index
-  const sortedPlaylist = [...playlistItems].sort((a, b) => a.orderIndex - b.orderIndex);
+  const sortedPlaylist = [...safePlaylistItems].sort((a, b) => a.orderIndex - b.orderIndex);
 
   return (
     <div className="space-y-6">
