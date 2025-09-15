@@ -191,7 +191,7 @@ export default function DocumentsPage() {
     console.log('Invoice form useEffect triggered:', {
       gigIdFromUrl,
       selectedGig: selectedGig?.id,
-      gigs: gigs ? `Array with ${gigs.length} items` : gigs,
+      gigs: Array.isArray(gigs) ? `Array with ${gigs.length} items` : gigs,
       gigsLoading,
       isInvoiceDialogOpen,
       isQuickAddOpen,
@@ -222,7 +222,7 @@ export default function DocumentsPage() {
           taxAmount: 0,
           paymentTerms: "Net 30",
           notes: `Invoice for performance: ${selectedGig.title}`,
-          status: "draft",
+          status: "draft" as const,
         };
         
         console.log('Pre-filling invoice form with gig data:', formData);
@@ -348,9 +348,9 @@ export default function DocumentsPage() {
     const pageHeight = doc.internal.pageSize.height;
     
     // Colors
-    const primaryColor = [64, 64, 64]; // Dark gray
-    const secondaryColor = [128, 128, 128]; // Medium gray
-    const accentColor = [34, 197, 94]; // Green accent
+    const primaryColor = { r: 64, g: 64, b: 64 }; // Dark gray
+    const secondaryColor = { r: 128, g: 128, b: 128 }; // Medium gray
+    const accentColor = { r: 34, g: 197, b: 94 }; // Green accent
     
     // Header Section
     doc.setFillColor(250, 250, 250);
@@ -358,13 +358,13 @@ export default function DocumentsPage() {
     
     // Company branding
     doc.setFontSize(24);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('JamJar Pro', 20, 25);
     
     // Invoice title
     doc.setFontSize(14);
-    doc.setTextColor(...secondaryColor);
+    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.setFont('helvetica', 'normal');
     doc.text('INVOICE', pageWidth - 20, 20, { align: 'right' });
     doc.text(`#${invoice.invoiceNumber}`, pageWidth - 20, 28, { align: 'right' });
@@ -372,7 +372,7 @@ export default function DocumentsPage() {
     // Client Information Section
     let yPos = 55;
     doc.setFontSize(16);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Bill To:', 20, yPos);
     
@@ -383,7 +383,7 @@ export default function DocumentsPage() {
     
     if (invoice.clientEmail) {
       yPos += 6;
-      doc.setTextColor(...secondaryColor);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.text(invoice.clientEmail, 20, yPos);
     }
     
@@ -404,7 +404,7 @@ export default function DocumentsPage() {
     // Invoice Details (Right side)
     let rightYPos = 55;
     doc.setFontSize(12);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Invoice Date:', pageWidth - 80, rightYPos);
     doc.setFont('helvetica', 'normal');
@@ -432,7 +432,7 @@ export default function DocumentsPage() {
     doc.rect(20, yPos - 5, pageWidth - 40, 12, 'F');
     
     doc.setFontSize(10);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('DESCRIPTION', 25, yPos + 3);
     doc.text('AMOUNT', pageWidth - 25, yPos + 3, { align: 'right' });
@@ -442,7 +442,7 @@ export default function DocumentsPage() {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
     
-    const description = invoice.description || 'Professional Music Services';
+    const description = invoice.notes || 'Professional Music Services';
     const serviceAmount = Number(invoice.amount || 0);
     
     doc.text(description, 25, yPos);
@@ -461,7 +461,7 @@ export default function DocumentsPage() {
     
     // Subtotal
     doc.setFontSize(11);
-    doc.setTextColor(...secondaryColor);
+    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.text('Subtotal:', pageWidth - 80, yPos);
     doc.text(`$${subtotal.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
     
@@ -475,7 +475,7 @@ export default function DocumentsPage() {
     // Total
     yPos += 12;
     doc.setFontSize(14);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Total:', pageWidth - 80, yPos);
     doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
@@ -484,13 +484,13 @@ export default function DocumentsPage() {
     if (invoice.paymentTerms) {
       yPos += 25;
       doc.setFontSize(12);
-      doc.setTextColor(...primaryColor);
+      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
       doc.setFont('helvetica', 'bold');
       doc.text('Payment Terms:', 20, yPos);
       
       yPos += 8;
       doc.setFontSize(10);
-      doc.setTextColor(...secondaryColor);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.setFont('helvetica', 'normal');
       
       const terms = invoice.paymentTerms.split('\n');
@@ -504,13 +504,13 @@ export default function DocumentsPage() {
     if (invoice.notes) {
       yPos += 15;
       doc.setFontSize(12);
-      doc.setTextColor(...primaryColor);
+      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
       doc.setFont('helvetica', 'bold');
       doc.text('Notes:', 20, yPos);
       
       yPos += 8;
       doc.setFontSize(10);
-      doc.setTextColor(...secondaryColor);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.setFont('helvetica', 'normal');
       
       const notes = invoice.notes.split('\n');
@@ -523,13 +523,13 @@ export default function DocumentsPage() {
     // Footer
     const footerY = pageHeight - 30;
     doc.setFontSize(8);
-    doc.setTextColor(...secondaryColor);
+    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.text('Thank you for your business!', 20, footerY);
     doc.text('JamJar Pro - Professional Music Services', pageWidth - 20, footerY, { align: 'right' });
     
     // Status badge
     if (invoice.status === 'paid') {
-      doc.setFillColor(...accentColor);
+      doc.setFillColor(accentColor.r, accentColor.g, accentColor.b);
       doc.roundedRect(pageWidth - 60, 40, 35, 10, 2, 2, 'F');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
@@ -542,10 +542,10 @@ export default function DocumentsPage() {
   };
 
   // Filter gigs with invoices
-  const gigsWithInvoices = gigs?.filter(gig => gig.invoice) || [];
+  const gigsWithInvoices = Array.isArray(gigs) ? gigs.filter((gig: any) => gig.invoice) : [];
 
   // Filter expenses with receipts
-  const expensesWithReceipts = expenses?.filter(expense => expense.receipt) || [];
+  const expensesWithReceipts = Array.isArray(expenses) ? expenses.filter((expense: any) => expense.receipt) : [];
 
   // Format date for display
   const formatDate = (dateString: string | Date) => {
@@ -596,7 +596,7 @@ export default function DocumentsPage() {
                   <FormItem>
                     <FormLabel>Client Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter client email" type="email" {...field} />
+                      <Input placeholder="Enter client email" type="email" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -710,7 +710,7 @@ export default function DocumentsPage() {
                   <FormItem>
                     <FormLabel>Notes</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Additional notes..." {...field} rows={3} />
+                      <Textarea placeholder="Additional notes..." {...field} value={field.value || ""} rows={3} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -1406,7 +1406,7 @@ export default function DocumentsPage() {
                       <FormItem>
                         <FormLabel>Client Email</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter client email" type="email" {...field} />
+                          <Input placeholder="Enter client email" type="email" {...field} value={field.value || ""} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -1421,7 +1421,7 @@ export default function DocumentsPage() {
                     <FormItem>
                       <FormLabel>Client Address</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Enter client address" {...field} />
+                        <Textarea placeholder="Enter client address" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1435,7 +1435,7 @@ export default function DocumentsPage() {
                     <FormItem>
                       <FormLabel>Client Phone</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter client phone" {...field} />
+                        <Input placeholder="Enter client phone" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1543,7 +1543,7 @@ export default function DocumentsPage() {
                     <FormItem>
                       <FormLabel>Notes</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Additional notes..." {...field} />
+                        <Textarea placeholder="Additional notes..." {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
