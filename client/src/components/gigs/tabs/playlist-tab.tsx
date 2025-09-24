@@ -38,6 +38,9 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   const { data: playlistItems = [], isLoading, error } = useQuery<GigPlaylist[]>({
     queryKey: ['/api/gigs', gigId, 'playlist'],
     queryFn: getQueryFn({ on401: 'throw' }),
+    staleTime: 0, // Always consider data stale to ensure fresh fetches
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
   });
 
   // Ensure playlistItems is always an array
@@ -47,12 +50,18 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   const addPlaylistItemMutation = useMutation({
     mutationFn: async (data: PlaylistFormData) => {
       const orderIndex = safePlaylistItems.length;
-      return apiRequest('POST', `/api/gigs/${gigId}/playlist`, { ...data, orderIndex });
+      const response = await apiRequest('POST', `/api/gigs/${gigId}/playlist`, { ...data, orderIndex });
+      if (!response.ok) {
+        throw new Error('Failed to add song to playlist');
+      }
+      return response.json();
     },
     onSuccess: () => {
-      // Invalidate both the specific playlist query and refetch
+      // Invalidate and refetch queries to ensure UI updates
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
       queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      
+      // Close form and reset
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Song added to playlist' });
