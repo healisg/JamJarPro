@@ -50,12 +50,15 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return apiRequest('POST', `/api/gigs/${gigId}/playlist`, { ...data, orderIndex });
     },
     onSuccess: () => {
+      // Invalidate both the specific playlist query and refetch
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Song added to playlist' });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Error adding song to playlist:', error);
       toast({ title: 'Error adding song to playlist', variant: 'destructive' });
     },
   });
@@ -67,11 +70,13 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
       setEditingPlaylistItem(null);
       resetForm();
       toast({ title: 'Song updated successfully' });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Error updating song:', error);
       toast({ title: 'Error updating song', variant: 'destructive' });
     },
   });
@@ -83,9 +88,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
       toast({ title: 'Song removed from playlist' });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Error removing song:', error);
       toast({ title: 'Error removing song', variant: 'destructive' });
     },
   });
