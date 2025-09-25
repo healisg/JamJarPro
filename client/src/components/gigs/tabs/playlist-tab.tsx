@@ -38,6 +38,9 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   const { data: playlistItems = [], isLoading, error } = useQuery<GigPlaylist[]>({
     queryKey: ['/api/gigs', gigId, 'playlist'],
     queryFn: getQueryFn({ on401: 'throw' }),
+    staleTime: 0, // Always consider data stale to ensure fresh fetches
+    refetchOnMount: true,
+    refetchOnWindowFocus: false,
   });
 
   // Ensure playlistItems is always an array
@@ -45,14 +48,19 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
 
   // Add playlist item mutation
   const addPlaylistItemMutation = useMutation({
-    mutationFn: async (data: PlaylistFormData) => {
-      const orderIndex = safePlaylistItems.length;
-      return apiRequest('POST', `/api/gigs/${gigId}/playlist`, { ...data, orderIndex });
+    mutationFn: async (data: PlaylistFormData & { orderIndex: number }) => {
+      const response = await apiRequest('POST', `/api/gigs/${gigId}/playlist`, data);
+      if (!response.ok) {
+        throw new Error('Failed to add song to playlist');
+      }
+      return response.json();
     },
     onSuccess: () => {
-      // Invalidate both the specific playlist query and refetch
+      // Invalidate and refetch queries to ensure UI updates
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
       queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      
+      // Close form and reset
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Song added to playlist' });
@@ -110,16 +118,19 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     e.preventDefault();
     
     try {
-      const dataToValidate = { ...formData, orderIndex: 0 };
-      insertGigPlaylistSchema.parse(dataToValidate);
+      const orderIndex = editingPlaylistItem ? editingPlaylistItem.orderIndex : safePlaylistItems.length;
+      const dataToSubmit = { ...formData, orderIndex };
+      
+      // Validate the complete data that will be sent
+      insertGigPlaylistSchema.parse(dataToSubmit);
       
       if (editingPlaylistItem) {
         updatePlaylistItemMutation.mutate({ 
           id: editingPlaylistItem.id, 
-          data: { ...formData, orderIndex: editingPlaylistItem.orderIndex } 
+          data: dataToSubmit 
         });
       } else {
-        addPlaylistItemMutation.mutate(formData);
+        addPlaylistItemMutation.mutate(dataToSubmit);
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
