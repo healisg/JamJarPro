@@ -48,9 +48,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
 
   // Add playlist item mutation
   const addPlaylistItemMutation = useMutation({
-    mutationFn: async (data: PlaylistFormData) => {
-      const orderIndex = safePlaylistItems.length;
-      const response = await apiRequest('POST', `/api/gigs/${gigId}/playlist`, { ...data, orderIndex });
+    mutationFn: async (data: PlaylistFormData & { orderIndex: number }) => {
+      const response = await apiRequest('POST', `/api/gigs/${gigId}/playlist`, data);
       if (!response.ok) {
         throw new Error('Failed to add song to playlist');
       }
@@ -119,16 +118,19 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     e.preventDefault();
     
     try {
-      const dataToValidate = { ...formData, orderIndex: 0 };
-      insertGigPlaylistSchema.parse(dataToValidate);
+      const orderIndex = editingPlaylistItem ? editingPlaylistItem.orderIndex : safePlaylistItems.length;
+      const dataToSubmit = { ...formData, orderIndex };
+      
+      // Validate the complete data that will be sent
+      insertGigPlaylistSchema.parse(dataToSubmit);
       
       if (editingPlaylistItem) {
         updatePlaylistItemMutation.mutate({ 
           id: editingPlaylistItem.id, 
-          data: { ...formData, orderIndex: editingPlaylistItem.orderIndex } 
+          data: dataToSubmit 
         });
       } else {
-        addPlaylistItemMutation.mutate(formData);
+        addPlaylistItemMutation.mutate(dataToSubmit);
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
