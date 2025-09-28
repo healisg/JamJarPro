@@ -36,7 +36,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
 
   // Fetch gig playlist
   const { data: playlistItems = [], isLoading, error } = useQuery<GigPlaylist[]>({
-    queryKey: ['/api/gigs', gigId, 'playlist'],
+    queryKey: [`/api/gigs/${gigId}/playlist`],
     queryFn: getQueryFn({ on401: 'throw' }),
     staleTime: 0, // Always consider data stale to ensure fresh fetches
     refetchOnMount: true,
@@ -57,8 +57,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     },
     onSuccess: () => {
       // Invalidate and refetch queries to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       // Close form and reset
       setIsFormOpen(false);
@@ -77,8 +77,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return apiRequest('PUT', `/api/gigs/${gigId}/playlist/${id}`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       setEditingPlaylistItem(null);
       resetForm();
       toast({ title: 'Song updated successfully' });
@@ -95,8 +95,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return apiRequest('DELETE', `/api/gigs/${gigId}/playlist/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'playlist'] });
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       toast({ title: 'Song removed from playlist' });
     },
     onError: (error) => {
