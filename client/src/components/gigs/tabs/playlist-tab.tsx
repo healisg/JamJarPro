@@ -92,7 +92,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   // Delete playlist item mutation
   const deletePlaylistItemMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest('DELETE', `/api/gigs/${gigId}/playlist/${id}`);
+      const response = await apiRequest('DELETE', `/api/gigs/${gigId}/playlist/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to remove song from playlist');
+      }
+      return response;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
