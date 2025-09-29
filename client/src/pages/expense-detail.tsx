@@ -47,6 +47,7 @@ export default function ExpenseDetailPage() {
   const [, navigate] = useLocation();
   const expenseId = parseInt(params.id || '0');
   const [isEditExpenseOpen, setIsEditExpenseOpen] = useState(false);
+  const [editInitialStep, setEditInitialStep] = useState<number>(0);
   const { toast } = useToast();
 
   // Fetch expense details
@@ -103,6 +104,16 @@ export default function ExpenseDetailPage() {
       </DashboardLayout>
     );
   }
+
+  const handleOpenEditExpense = () => {
+    setEditInitialStep(0);
+    setIsEditExpenseOpen(true);
+  };
+
+  const handleOpenAddReceipt = () => {
+    setEditInitialStep(2); // Jump to step 3 (index 2)
+    setIsEditExpenseOpen(true);
+  };
 
   const handleEditExpense = (data: any) => {
     // Handle expense update via mobile form
@@ -169,7 +180,7 @@ export default function ExpenseDetailPage() {
                 </div>
               </div>
             </div>
-            <Button onClick={() => setIsEditExpenseOpen(true)}>
+            <Button onClick={handleOpenEditExpense}>
               <Edit2Icon className="h-4 w-4 mr-2" />
               Edit Expense
             </Button>
@@ -311,7 +322,7 @@ export default function ExpenseDetailPage() {
                     <ReceiptIcon className="h-12 w-12 mx-auto text-gray-400 mb-4" />
                     <h3 className="text-lg font-medium text-gray-900 mb-2">No Receipt Uploaded</h3>
                     <p className="text-gray-500 mb-6">Upload a receipt image to keep track of your expense documentation.</p>
-                    <Button onClick={() => setIsEditExpenseOpen(true)}>
+                    <Button onClick={handleOpenAddReceipt}>
                       <UploadIcon className="h-4 w-4 mr-2" />
                       Add Receipt
                     </Button>
@@ -398,6 +409,7 @@ export default function ExpenseDetailPage() {
           open={isEditExpenseOpen}
           onOpenChange={setIsEditExpenseOpen}
           onSubmit={handleEditExpense}
+          initialStep={editInitialStep}
           defaultValues={{
             title: expense.title,
             amount: expense.amount.toString(),
