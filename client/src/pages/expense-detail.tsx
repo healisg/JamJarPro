@@ -73,7 +73,7 @@ export default function ExpenseDetailPage() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <DashboardLayout title="Expense Details">
         <div className="container mx-auto px-4 py-8">
           <div className="mb-6">
             <Skeleton className="h-8 w-48" />
@@ -87,7 +87,7 @@ export default function ExpenseDetailPage() {
 
   if (error || !expense) {
     return (
-      <DashboardLayout>
+      <DashboardLayout title="Error">
         <div className="container mx-auto px-4 py-8">
           <div className="text-center">
             <h1 className="text-2xl font-bold text-gray-900 mb-4">Expense Not Found</h1>
@@ -142,7 +142,7 @@ export default function ExpenseDetailPage() {
   };
 
   return (
-    <DashboardLayout>
+    <DashboardLayout title={expense.title}>
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-6">
@@ -208,9 +208,9 @@ export default function ExpenseDetailPage() {
                   <Separator />
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium text-gray-500">Category</span>
-                    <Badge className={getCategoryColor(expense.category || 'other')}>
+                    <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getCategoryColor(expense.category || 'other')}`}>
                       {(expense.category || 'other').charAt(0).toUpperCase() + (expense.category || 'other').slice(1)}
-                    </Badge>
+                    </div>
                   </div>
                   <Separator />
                   <div className="flex justify-between items-center">
