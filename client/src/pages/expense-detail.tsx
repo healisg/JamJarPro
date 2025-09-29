@@ -377,7 +377,7 @@ export default function ExpenseDetailPage() {
                       <div>
                         <p className="text-sm font-medium text-gray-500 mb-2">Status</p>
                         <Badge variant={associatedGig.status === 'confirmed' ? 'default' : 'outline'}>
-                          {associatedGig.status?.charAt(0).toUpperCase() + associatedGig.status?.slice(1)}
+                          {associatedGig.status ? associatedGig.status.charAt(0).toUpperCase() + associatedGig.status.slice(1) : 'Unknown'}
                         </Badge>
                       </div>
                       
