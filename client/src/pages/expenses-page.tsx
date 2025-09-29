@@ -625,7 +625,9 @@ export default function ExpensesPage() {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{expense.title}</p>
+                      <Link href={`/expenses/${expense.id}`}>
+                        <p className="font-medium text-sm truncate hover:text-primary cursor-pointer transition-colors text-[#337ab7] font-semibold">{expense.title}</p>
+                      </Link>
                       <div className="flex items-center text-xs text-muted-foreground mt-1">
                         <span className="capitalize">{category}</span>
                         <span className="mx-1">•</span>
@@ -777,7 +779,7 @@ export default function ExpensesPage() {
           amount: editingExpense.amount.toString(),
           category: editingExpense.category as any,
           date: new Date(editingExpense.date),
-          gigId: editingExpense.gigId,
+          gigId: editingExpense.gigId || undefined,
           notes: editingExpense.notes || "",
           receiptUrl: editingExpense.receipt || "",
         } : undefined}
