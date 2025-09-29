@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -60,13 +59,13 @@ export default function DocumentsPage() {
     },
     retry: false,
   });
-  
+
 
 
   const { data: gigs, isLoading: gigsLoading, error: gigsError, refetch: refetchGigs } = useQuery({
     queryKey: ["/api/gigs"],
   });
-  
+
   // Force refetch gigs when we have a gig parameter from URL
   useEffect(() => {
     if (gigIdFromUrl && !gigsLoading) {
@@ -80,7 +79,7 @@ export default function DocumentsPage() {
 
   // Find the gig if we have a gigIdFromUrl
   const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
-  
+
 
 
   const createMutation = useMutation({
@@ -90,23 +89,23 @@ export default function DocumentsPage() {
     },
     onSuccess: (response) => {
       console.log("Invoice created successfully:", response);
-      
+
       // Force refetch invoices to ensure UI updates
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
-      
+
       // Reset form and close dialogs
       resetForm();
       setIsInvoiceDialogOpen(false);
       setIsQuickAddOpen(false);
-      
+
       // Clear URL parameters to prevent dialog from reopening
       const url = new URL(window.location.href);
       if (url.searchParams.has('gig')) {
         url.searchParams.delete('gig');
         window.history.replaceState({}, '', url.toString());
       }
-      
+
       toast({
         title: "Success",
         description: "Invoice created successfully",
@@ -128,13 +127,13 @@ export default function DocumentsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
-      
+
       // Reset form and close dialogs
       resetForm();
       setIsInvoiceDialogOpen(false);
       setIsQuickAddOpen(false);
       setEditingInvoice(null);
-      
+
       toast({
         title: "Success",
         description: "Invoice updated successfully",
@@ -197,17 +196,17 @@ export default function DocumentsPage() {
       isQuickAddOpen,
       isMobile
     });
-    
+
     // Only proceed if we have a gig ID, gigs are loaded, we found the gig, and dialog isn't already open
     if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
       console.log('Opening invoice dialog for gig:', selectedGig.id);
-      
+
       if (isMobile) {
         setIsQuickAddOpen(true);
       } else {
         setIsInvoiceDialogOpen(true);
       }
-      
+
       // Use setTimeout to ensure form is reset after dialog opens
       setTimeout(() => {
         const formData = {
@@ -224,14 +223,14 @@ export default function DocumentsPage() {
           notes: `Invoice for performance: ${selectedGig.title}`,
           status: "draft" as const,
         };
-        
+
         console.log('Pre-filling invoice form with gig data:', formData);
         form.reset(formData);
-      }, 200);
-
-      // Don't clear URL parameters yet - wait until invoice is created
+      }, 100);
     }
-  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading, isInvoiceDialogOpen, isQuickAddOpen, isMobile, form]);
+
+    // Don't clear URL parameters yet - wait until invoice is created
+  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading]);
 
   // Quick invoice templates for mobile
   const quickInvoiceTemplates = [
@@ -286,7 +285,7 @@ export default function DocumentsPage() {
   const onSubmit = (data: InvoiceFormData) => {
     console.log("Form submitted with data:", data);
     console.log("Form errors:", form.formState.errors);
-    
+
     if (editingInvoice) {
       updateMutation.mutate({ id: editingInvoice.id, data });
     } else {
@@ -346,47 +345,47 @@ export default function DocumentsPage() {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
     const pageHeight = doc.internal.pageSize.height;
-    
+
     // Colors
     const primaryColor = { r: 64, g: 64, b: 64 }; // Dark gray
     const secondaryColor = { r: 128, g: 128, b: 128 }; // Medium gray
     const accentColor = { r: 34, g: 197, b: 94 }; // Green accent
-    
+
     // Header Section
     doc.setFillColor(250, 250, 250);
     doc.rect(0, 0, pageWidth, 35, 'F');
-    
+
     // Company branding
     doc.setFontSize(24);
     doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('JamJar Pro', 20, 25);
-    
+
     // Invoice title
     doc.setFontSize(14);
     doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.setFont('helvetica', 'normal');
     doc.text('INVOICE', pageWidth - 20, 20, { align: 'right' });
     doc.text(`#${invoice.invoiceNumber}`, pageWidth - 20, 28, { align: 'right' });
-    
+
     // Client Information Section
     let yPos = 55;
     doc.setFontSize(16);
     doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Bill To:', 20, yPos);
-    
+
     yPos += 10;
     doc.setFontSize(12);
     doc.setFont('helvetica', 'normal');
     doc.text(invoice.clientName, 20, yPos);
-    
+
     if (invoice.clientEmail) {
       yPos += 6;
       doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.text(invoice.clientEmail, 20, yPos);
     }
-    
+
     if (invoice.clientAddress) {
       yPos += 6;
       const addressLines = invoice.clientAddress.split('\n');
@@ -395,12 +394,12 @@ export default function DocumentsPage() {
         yPos += 6;
       });
     }
-    
+
     if (invoice.clientPhone) {
       yPos += 6;
       doc.text(invoice.clientPhone, 20, yPos);
     }
-    
+
     // Invoice Details (Right side)
     let rightYPos = 55;
     doc.setFontSize(12);
@@ -409,13 +408,13 @@ export default function DocumentsPage() {
     doc.text('Invoice Date:', pageWidth - 80, rightYPos);
     doc.setFont('helvetica', 'normal');
     doc.text(format(new Date(invoice.issueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
-    
+
     rightYPos += 8;
     doc.setFont('helvetica', 'bold');
     doc.text('Due Date:', pageWidth - 80, rightYPos);
     doc.setFont('helvetica', 'normal');
     doc.text(format(new Date(invoice.dueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
-    
+
     if (invoice.gigId) {
       rightYPos += 8;
       doc.setFont('helvetica', 'bold');
@@ -423,55 +422,55 @@ export default function DocumentsPage() {
       doc.setFont('helvetica', 'normal');
       doc.text(`#${invoice.gigId}`, pageWidth - 20, rightYPos, { align: 'right' });
     }
-    
+
     // Service Details Section
     yPos = Math.max(yPos, rightYPos) + 25;
-    
+
     // Table header
     doc.setFillColor(248, 248, 248);
     doc.rect(20, yPos - 5, pageWidth - 40, 12, 'F');
-    
+
     doc.setFontSize(10);
     doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('DESCRIPTION', 25, yPos + 3);
     doc.text('AMOUNT', pageWidth - 25, yPos + 3, { align: 'right' });
-    
+
     // Service line
     yPos += 15;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
-    
+
     const description = invoice.notes || 'Professional Music Services';
     const serviceAmount = Number(invoice.amount || 0);
-    
+
     doc.text(description, 25, yPos);
     doc.text(`$${serviceAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-    
+
     // Subtotal section
     yPos += 20;
     const subtotal = serviceAmount;
     const taxAmount = Number(invoice.taxAmount || 0);
     const totalAmount = subtotal + taxAmount;
-    
+
     // Draw separator line
     doc.setDrawColor(220, 220, 220);
     doc.line(20, yPos, pageWidth - 20, yPos);
     yPos += 15;
-    
+
     // Subtotal
     doc.setFontSize(11);
     doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.text('Subtotal:', pageWidth - 80, yPos);
     doc.text(`$${subtotal.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-    
+
     // Tax (if applicable)
     if (taxAmount > 0) {
       yPos += 8;
       doc.text('Tax:', pageWidth - 80, yPos);
       doc.text(`$${taxAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
     }
-    
+
     // Total
     yPos += 12;
     doc.setFontSize(14);
@@ -479,7 +478,7 @@ export default function DocumentsPage() {
     doc.setFont('helvetica', 'bold');
     doc.text('Total:', pageWidth - 80, yPos);
     doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-    
+
     // Payment Terms
     if (invoice.paymentTerms) {
       yPos += 25;
@@ -487,19 +486,19 @@ export default function DocumentsPage() {
       doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
       doc.setFont('helvetica', 'bold');
       doc.text('Payment Terms:', 20, yPos);
-      
+
       yPos += 8;
       doc.setFontSize(10);
       doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.setFont('helvetica', 'normal');
-      
+
       const terms = invoice.paymentTerms.split('\n');
       terms.forEach(term => {
         doc.text(term, 20, yPos);
         yPos += 6;
       });
     }
-    
+
     // Notes
     if (invoice.notes) {
       yPos += 15;
@@ -507,26 +506,26 @@ export default function DocumentsPage() {
       doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
       doc.setFont('helvetica', 'bold');
       doc.text('Notes:', 20, yPos);
-      
+
       yPos += 8;
       doc.setFontSize(10);
       doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.setFont('helvetica', 'normal');
-      
+
       const notes = invoice.notes.split('\n');
       notes.forEach(note => {
         doc.text(note, 20, yPos);
         yPos += 6;
       });
     }
-    
+
     // Footer
     const footerY = pageHeight - 30;
     doc.setFontSize(8);
     doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.text('Thank you for your business!', 20, footerY);
     doc.text('JamJar Pro - Professional Music Services', pageWidth - 20, footerY, { align: 'right' });
-    
+
     // Status badge
     if (invoice.status === 'paid') {
       doc.setFillColor(accentColor.r, accentColor.g, accentColor.b);
@@ -536,7 +535,7 @@ export default function DocumentsPage() {
       doc.setFont('helvetica', 'bold');
       doc.text('PAID', pageWidth - 42.5, 46.5, { align: 'center' });
     }
-    
+
     // Save the PDF
     doc.save(`invoice-${invoice.invoiceNumber}.pdf`);
   };
@@ -588,7 +587,7 @@ export default function DocumentsPage() {
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={form.control}
                 name="clientEmail"
@@ -623,7 +622,7 @@ export default function DocumentsPage() {
                     </FormItem>
                   )}
                 />
-                
+
                 <FormField
                   control={form.control}
                   name="status"
