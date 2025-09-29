@@ -124,7 +124,7 @@ export default function ExpenseDetailPage() {
       date: format(data.date, 'yyyy-MM-dd'),
       gigId: data.gigId || null,
       notes: data.notes || '',
-      receiptUrl: data.receiptUrl || ''
+      receipt: data.receiptUrl || ''
     };
 
     fetch(`/api/expenses/${expenseId}`, {
