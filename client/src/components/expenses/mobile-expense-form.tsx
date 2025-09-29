@@ -38,10 +38,11 @@ interface MobileExpenseFormProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: MobileExpenseFormValues) => void;
   defaultValues?: Partial<MobileExpenseFormValues>;
+  initialStep?: number;
 }
 
-export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues }: MobileExpenseFormProps) {
-  const [currentStep, setCurrentStep] = useState(0);
+export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues, initialStep }: MobileExpenseFormProps) {
+  const [currentStep, setCurrentStep] = useState(initialStep || 0);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -95,6 +96,13 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
       });
     }
   }, [defaultValues, open, form]);
+
+  // Reset step when dialog opens with initialStep
+  useEffect(() => {
+    if (open) {
+      setCurrentStep(initialStep || 0);
+    }
+  }, [open, initialStep]);
 
   // Fetch gigs for dropdown
   const { data: gigs } = useQuery<Gig[]>({
