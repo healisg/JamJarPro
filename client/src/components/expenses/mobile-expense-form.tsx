@@ -192,7 +192,6 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
   // Reset current step when opening/closing
   useEffect(() => {
     if (open) {
-      setCurrentStep(0);
       setIsSubmitting(false); // Reset submitting state when opening
     } else {
       // Clean up camera when closing
