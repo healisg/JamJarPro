@@ -757,7 +757,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                     handleSubmit(handleFormSubmit)();
                   }
                 }}
-                disabled={Object.keys(errors).length > 0 || isSubmitting}
+                disabled={isSubmitting}
                 className={`flex items-center space-x-2 ${
                   isSubmitting 
                     ? "bg-gray-400 cursor-not-allowed" 
