@@ -24,7 +24,7 @@ const mobileExpenseSchema = z.object({
   amount: z.string().min(1, "Amount is required").refine(val => !isNaN(parseFloat(val)) && parseFloat(val) > 0, {
     message: "Amount must be a positive number",
   }),
-  category: z.enum(["travel", "equipment", "lodging", "food", "other"]),
+  category: z.enum(["travel", "equipment", "lodging", "food", "marketing", "transportation", "merchandise", "other"]),
   date: z.date({ required_error: "Date is required" }),
   gigId: z.number().optional(),
   notes: z.string().optional(),
@@ -498,6 +498,9 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                         <SelectItem value="equipment">Equipment 🎸</SelectItem>
                         <SelectItem value="lodging">Lodging 🏨</SelectItem>
                         <SelectItem value="food">Food 🍕</SelectItem>
+                        <SelectItem value="marketing">Marketing 📢</SelectItem>
+                        <SelectItem value="transportation">Transportation 🚗</SelectItem>
+                        <SelectItem value="merchandise">Merchandise 👕</SelectItem>
                         <SelectItem value="other">Other 📝</SelectItem>
                       </SelectContent>
                     </Select>
