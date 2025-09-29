@@ -38,10 +38,11 @@ interface MobileExpenseFormProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (data: MobileExpenseFormValues) => void;
   defaultValues?: Partial<MobileExpenseFormValues>;
+  initialStep?: number;
 }
 
-export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues }: MobileExpenseFormProps) {
-  const [currentStep, setCurrentStep] = useState(0);
+export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues, initialStep }: MobileExpenseFormProps) {
+  const [currentStep, setCurrentStep] = useState(initialStep || 0);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -95,6 +96,13 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
       });
     }
   }, [defaultValues, open, form]);
+
+  // Reset step when dialog opens with initialStep
+  useEffect(() => {
+    if (open) {
+      setCurrentStep(initialStep || 0);
+    }
+  }, [open, initialStep]);
 
   // Fetch gigs for dropdown
   const { data: gigs } = useQuery<Gig[]>({
@@ -152,7 +160,16 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
       };
       
       console.log("Mobile form submitting data:", formattedData);
-      await onSubmit(formattedData as any);
+      
+      // Add timeout to prevent infinite hanging
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('Request timeout')), 30000); // 30 second timeout
+      });
+      
+      await Promise.race([
+        onSubmit(formattedData as any),
+        timeoutPromise
+      ]);
       
       // Reset form and close dialog on success
       form.reset();
@@ -162,6 +179,11 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
       
     } catch (error) {
       console.error("Mobile form submission error:", error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to add expense. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -179,6 +201,23 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
       setIsSubmitting(false); // Reset submitting state when closing
     }
   }, [open]);
+
+  // Safety net: Reset submitting state if it's been stuck for too long
+  useEffect(() => {
+    if (isSubmitting) {
+      const timeout = setTimeout(() => {
+        console.warn("Form submission taking too long, resetting state");
+        setIsSubmitting(false);
+        toast({
+          title: "Submission timeout",
+          description: "The form submission is taking longer than expected. Please try again.",
+          variant: "destructive",
+        });
+      }, 45000); // 45 second safety timeout
+
+      return () => clearTimeout(timeout);
+    }
+  }, [isSubmitting, toast]);
 
   const startCamera = async () => {
     try {
@@ -713,9 +752,18 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues 
             ) : (
               <Button
                 type="button"
-                onClick={handleSubmit(handleFormSubmit)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (!isSubmitting) {
+                    handleSubmit(handleFormSubmit)();
+                  }
+                }}
                 disabled={Object.keys(errors).length > 0 || isSubmitting}
-                className="flex items-center space-x-2 bg-green-600 hover:bg-green-700"
+                className={`flex items-center space-x-2 ${
+                  isSubmitting 
+                    ? "bg-gray-400 cursor-not-allowed" 
+                    : "bg-green-600 hover:bg-green-700"
+                }`}
               >
                 <span>{isSubmitting ? "Adding..." : "Add Expense"}</span>
                 <DollarSign className="w-4 h-4" />
