@@ -395,6 +395,7 @@ export default function ProfilePage() {
                                 <SelectItem value="country">Country</SelectItem>
                                 <SelectItem value="metal">Metal</SelectItem>
                                 <SelectItem value="blues">Blues</SelectItem>
+                                <SelectItem value="gospel">Gospel</SelectItem>
                                 <SelectItem value="other">Other</SelectItem>
                               </SelectContent>
                             </Select>
