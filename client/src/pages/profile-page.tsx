@@ -40,7 +40,26 @@ const profileSchema = z.object({
   phone: z.string().optional(),
   bio: z.string().max(500, "Bio must be less than 500 characters").optional(),
   genre: z.string().optional(),
-  website: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
+  website: z.string()
+    .optional()
+    .transform((val) => {
+      if (!val || val === "") return "";
+      // Add https:// if no protocol is present
+      if (!/^https?:\/\//.test(val)) {
+        return `https://${val}`;
+      }
+      return val;
+    })
+    .refine((val) => {
+      if (!val || val === "") return true;
+      try {
+        new URL(val);
+        return true;
+      } catch {
+        return false;
+      }
+    }, "Please enter a valid URL")
+    .or(z.literal("")),
   accountType: z.enum(["individual", "band", "manager"]),
   taxId: z.string().optional(),
   paymentEmail: z.string().email("Please enter a valid email for payments").optional(),
