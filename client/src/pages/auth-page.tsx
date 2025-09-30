@@ -75,13 +75,13 @@ export default function AuthPage() {
     
     if (user && !isLoading) {
       console.log("User already authenticated, redirecting to /dashboard");
-      // Use window.location for a clean redirect
-      window.location.href = "/dashboard";
+      // Use navigate instead of window.location to avoid full page reload
+      navigate("/dashboard");
     }
-  }, [user, isLoading, isLogin]);
+  }, [user, isLoading, isLogin, navigate]);
   
-  // Don't render the form if user is authenticated
-  if (user) {
+  // Show loading while checking authentication or redirecting
+  if (isLoading || user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
