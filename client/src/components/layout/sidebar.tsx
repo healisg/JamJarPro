@@ -16,7 +16,8 @@ import {
   CreditCard,
   Calendar,
   BarChart,
-  LogOut
+  LogOut,
+  TrendingUp,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     {
       title: "Income",
       href: "/income",
-      icon: <DollarSign className="h-5 w-5" />,
+      icon: <TrendingUp className="h-5 w-5" />,
     },
     {
       title: "Budget",
