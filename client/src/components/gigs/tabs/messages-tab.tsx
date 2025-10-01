@@ -154,19 +154,17 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
       </div>
 
       {/* Coming Soon Notification */}
-      <Card className="border-dashed border-2 border-gray-200 bg-gray-50">
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-20 h-20 bg-gray-200 rounded-full flex items-center justify-center mb-6">
-            <MessageSquare className="h-10 w-10 text-gray-400" />
-          </div>
-          <h3 className="text-xl font-semibold text-gray-700 mb-3">
-            Messages feature coming soon
-          </h3>
-          <p className="text-gray-500 max-w-lg leading-relaxed">
-            We're working on this feature to help you communicate with clients and band members. Stay tuned for updates!
-          </p>
-        </CardContent>
-      </Card>
+      <div className="bg-gradient-to-b from-blue-50 to-white rounded-2xl py-16 text-center">
+        <div className="w-16 h-16 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center">
+          <MessageSquare className="h-8 w-8 text-blue-600" />
+        </div>
+        <h3 className="text-xl font-semibold mb-2 text-gray-900">
+          Messages feature coming soon
+        </h3>
+        <p className="text-gray-600 max-w-lg mx-auto">
+          We're working on this feature to help you communicate with clients and band members. Stay tuned for updates!
+        </p>
+      </div>
     </div>
   );
 }
