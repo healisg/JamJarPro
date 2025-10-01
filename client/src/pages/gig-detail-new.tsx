@@ -84,69 +84,114 @@ export default function GigDetailNew() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-4">
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/gigs')}
-              className="flex items-center"
-            >
-              <ArrowLeftIcon className="h-4 w-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">{gig.title}</h1>
-              <p className="text-lg text-gray-600">{formattedDate}</p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-3">
-            <Badge 
-              variant="outline" 
-              className={gig.paymentStatus ? getPaymentStatusColor(gig.paymentStatus) : ''}
-            >
-              {gig.paymentStatus === 'not_paid' ? 'Not Paid' : 
-               gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 
-               gig.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Unknown'}
-            </Badge>
-            <Badge variant="outline" className="capitalize">
-              {gig.status || 'Unknown'}
-            </Badge>
-          </div>
-        </div>
-
+      {/* Header with Back Button */}
+      <div className="mb-6">
+        <Button 
+          variant="ghost" 
+          onClick={() => navigate('/gigs')}
+          className="mb-4 -ml-2 hover:bg-gray-100 rounded-full"
+          data-testid="button-back"
+        >
+          <ArrowLeftIcon className="h-4 w-4 mr-2" />
+          Back to Gigs
+        </Button>
         
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-gig-title">{gig.title}</h1>
+            <p className="text-lg text-gray-600" data-testid="text-gig-date">{formattedDate}</p>
+          </div>
+          <Button 
+            onClick={() => setIsEditGigOpen(true)}
+            className="rounded-full shadow-lg"
+            data-testid="button-edit-gig"
+          >
+            <EditIcon className="h-4 w-4 mr-2" />
+            Edit Gig
+          </Button>
+        </div>
       </div>
 
-      {/* Tabbed Interface */}
+      {/* Vibrant Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm opacity-90 mb-1">Status</p>
+                <p className="text-2xl font-bold capitalize">
+                  {gig.status === 'offer_made' ? 'Offer Made' :
+                   gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                   gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                   gig.status === 'pending_members' ? 'Pending Members' :
+                   gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                   (gig.status || 'Unknown')}
+                </p>
+              </div>
+              <CalendarIcon className="h-10 w-10 opacity-80" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-r from-green-500 to-emerald-600 text-white border-0 shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm opacity-90 mb-1">Gig Fee</p>
+                <p className="text-2xl font-bold">
+                  {gig.amount ? formatCurrency(Number(gig.amount)) : '-'}
+                </p>
+              </div>
+              <DollarSignIcon className="h-10 w-10 opacity-80" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-r from-orange-500 to-pink-600 text-white border-0 shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm opacity-90 mb-1">Payment Status</p>
+                <p className="text-2xl font-bold">
+                  {gig.paymentStatus === 'not_paid' ? 'Not Paid' : 
+                   gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 
+                   gig.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Unknown'}
+                </p>
+              </div>
+              <DollarSignIcon className="h-10 w-10 opacity-80" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabbed Interface with Rounded Styling */}
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-7">
-          <TabsTrigger value="overview" className="flex items-center space-x-1">
+        <TabsList className="grid w-full grid-cols-7 h-12 bg-gray-100 rounded-full p-1">
+          <TabsTrigger value="overview" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-overview">
             <CalendarIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Overview</span>
           </TabsTrigger>
-          <TabsTrigger value="members" className="flex items-center space-x-1">
+          <TabsTrigger value="members" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-members">
             <UsersIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Members</span>
           </TabsTrigger>
-          <TabsTrigger value="budget" className="flex items-center space-x-1">
+          <TabsTrigger value="budget" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-budget">
             <DollarSignIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Budget</span>
           </TabsTrigger>
-          <TabsTrigger value="gear" className="flex items-center space-x-1">
+          <TabsTrigger value="gear" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-gear">
             <WrenchIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Gear</span>
           </TabsTrigger>
-          <TabsTrigger value="playlist" className="flex items-center space-x-1">
+          <TabsTrigger value="playlist" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-playlist">
             <MusicIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Playlist</span>
           </TabsTrigger>
-          <TabsTrigger value="client" className="flex items-center space-x-1">
+          <TabsTrigger value="client" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-client">
             <UserIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Client</span>
           </TabsTrigger>
-          <TabsTrigger value="messages" className="flex items-center space-x-1">
+          <TabsTrigger value="messages" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-messages">
             <MessageSquareIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Messages</span>
           </TabsTrigger>
