@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Layout from "@/components/layout";
-import UpcomingGigs from "@/components/dashboard/upcoming-gigs";
+import { UpcomingGigs } from "@/components/dashboard/upcoming-gigs";
 import ExpenseList from "@/components/dashboard/expense-list";
 import CalendarView from "@/components/dashboard/calendar-view";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,26 @@ import {
   ArrowUp,
   ArrowDown
 } from "lucide-react";
-import { DashboardStats, FinancialData, CategorySummary } from "@shared/schema";
+// Dashboard-specific types
+interface DashboardStats {
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  upcomingGigsCount: number;
+  pendingPayments: number;
+}
+
+interface FinancialData {
+  labels: string[];
+  income: number[];
+  expenses: number[];
+  profit: number[];
+}
+
+interface CategorySummary {
+  category: string;
+  amount: number;
+  percentage: number;
+}
 import { formatCurrency, formatDateShort } from "@/lib/utils";
 import { format, startOfToday } from "date-fns";
 import GigForm from "@/components/gig-form";
@@ -147,7 +166,7 @@ export default function Dashboard() {
     },
   });
 
-  const chartData = financialData?.labels.map((label, index) => ({
+  const chartData = financialData?.labels.map((label: string, index: number) => ({
     name: label,
     income: financialData.income[index],
     expenses: financialData.expenses[index],
