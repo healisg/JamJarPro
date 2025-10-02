@@ -9,6 +9,7 @@ import "@/lib/analytics"; // Initialize analytics globally
 // Pages
 import LandingPage from "@/pages/landing-page";
 import HomePage from "@/pages/home-page";
+import Dashboard from "@/pages/dashboard";
 import AuthPage from "@/pages/auth-page";
 import GigsPage from "@/pages/gigs-page";
 import ExpensesPage from "@/pages/expenses-page";
@@ -41,7 +42,7 @@ function Router() {
       </Route>
       <Route path="/dashboard">
         <ProtectedRoute>
-          <HomePage />
+          <Dashboard />
         </ProtectedRoute>
       </Route>
       <Route path="/" component={LandingPage} />
