@@ -8,7 +8,7 @@ import { formatCurrency } from "@/lib/utils/currency-utils";
 import { formatDate } from "@/lib/utils/date-utils";
 import { MapPin, Calendar, Clock } from "lucide-react";
 
-export function UpcomingGigs() {
+export default function UpcomingGigs() {
   const { data: gigs, isLoading } = useQuery<Gig[]>({ 
     queryKey: ["/api/gigs"],
   });
