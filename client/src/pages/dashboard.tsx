@@ -42,9 +42,9 @@ interface FinancialData {
 }
 
 interface CategorySummary {
-  category: string;
-  amount: number;
-  percentage: number;
+  name: string;
+  value: number;
+  count: number;
 }
 import { formatCurrency, formatDateShort } from "@/lib/utils";
 import { format, startOfToday } from "date-fns";
@@ -174,10 +174,11 @@ export default function Dashboard() {
   })) || [];
 
   // Format category data for pie chart
+  const totalExpenses = expenseCategories?.reduce((sum, cat) => sum + cat.value, 0) || 0;
   const categoryData = expenseCategories?.map((cat) => ({
-    name: cat.category.charAt(0).toUpperCase() + cat.category.slice(1),
-    value: cat.amount,
-    percentage: cat.percentage,
+    name: cat.name?.charAt(0).toUpperCase() + (cat.name?.slice(1) || ''),
+    value: cat.value,
+    percentage: totalExpenses > 0 ? ((cat.value / totalExpenses) * 100).toFixed(1) : '0',
   })) || [];
 
   // Vibrant colors for semi-circle chart
