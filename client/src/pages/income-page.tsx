@@ -31,7 +31,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
@@ -200,21 +199,30 @@ function MobileIncomeCard({ gig, onMarkPaid, onViewDetails }: {
   onMarkPaid: (gig: Gig) => void;
   onViewDetails: (gig: Gig) => void;
 }) {
-  const getStatusColor = (status?: string) => {
+  const getStatusColor = (status?: string | null) => {
     switch (status) {
       case 'fully_paid': return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
       case 'deposit_paid': return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
       case 'not_paid': return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
-      default: return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+      default: return 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-150';
     }
   };
 
-  const getStatusIcon = (status?: string) => {
+  const getStatusIcon = (status?: string | null) => {
     switch (status) {
       case 'fully_paid': return <CheckCircle className="h-3 w-3" />;
       case 'deposit_paid': return <Clock className="h-3 w-3" />;
       case 'not_paid': return <AlertCircle className="h-3 w-3" />;
-      default: return <Clock className="h-3 w-3" />;
+      default: return <AlertCircle className="h-3 w-3 opacity-50" />;
+    }
+  };
+  
+  const getStatusLabel = (status?: string | null) => {
+    switch (status) {
+      case 'fully_paid': return 'Paid';
+      case 'deposit_paid': return 'Partial';
+      case 'not_paid': return 'Unpaid';
+      default: return 'Unknown';
     }
   };
 
@@ -243,8 +251,7 @@ function MobileIncomeCard({ gig, onMarkPaid, onViewDetails }: {
             >
               <span className="flex items-center gap-1">
                 {getStatusIcon(gig.paymentStatus)}
-                {gig.paymentStatus === 'fully_paid' ? 'Paid' :
-                 gig.paymentStatus === 'deposit_paid' ? 'Partial' : 'Unpaid'}
+                {getStatusLabel(gig.paymentStatus)}
               </span>
             </Badge>
           </div>
@@ -385,7 +392,6 @@ function QuickIncomeEntryForm({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
 // Income Analytics Page
 export default function IncomePage() {
-  const [activeTab, setActiveTab] = useState("overview");
   const [timeFilter, setTimeFilter] = useState("6months");
   const [statusFilter, setStatusFilter] = useState("all");
   const [showQuickEntry, setShowQuickEntry] = useState(false);
