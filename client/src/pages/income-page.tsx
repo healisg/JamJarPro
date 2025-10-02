@@ -793,739 +793,495 @@ export default function IncomePage() {
     );
   }
 
-  // Desktop view remains largely the same but with improved responsive design
+  // Desktop view with modern dashboard UI
   return (
     <DashboardLayout title="Income">
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Income</h1>
-            <p className="text-muted-foreground">
-              Track and analyze your earning patterns
-            </p>
-          </div>
-          
-          <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
-            <Button onClick={() => setShowQuickEntry(true)} className="bg-green-600 hover:bg-green-700">
-              <Plus className="mr-2 h-4 w-4" />
-              Quick Add Income
-            </Button>
+      <div className="min-h-screen bg-gray-50">
+        <div className="p-6 space-y-6">
+          {/* Header with filters */}
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-gray-900">Income Dashboard</h1>
+              <p className="text-gray-600">
+                Track and analyze your earning patterns
+              </p>
+            </div>
             
-            <Select
-              value={timeFilter}
-              onValueChange={setTimeFilter}
-            >
-              <SelectTrigger className="w-[160px]">
-                <Calendar className="mr-2 h-4 w-4" />
-                <SelectValue placeholder="Time Period" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1month">Last Month</SelectItem>
-                <SelectItem value="3months">Last 3 Months</SelectItem>
-                <SelectItem value="6months">Last 6 Months</SelectItem>
-                <SelectItem value="1year">Last Year</SelectItem>
-                <SelectItem value="all">All Time</SelectItem>
-              </SelectContent>
-            </Select>
-            
-            <Select
-              value={statusFilter}
-              onValueChange={setStatusFilter}
-            >
-              <SelectTrigger className="w-[160px]">
-                <Filter className="mr-2 h-4 w-4" />
-                <SelectValue placeholder="Payment Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Payments</SelectItem>
-                <SelectItem value="fully_paid">Fully Paid</SelectItem>
-                <SelectItem value="deposit_paid">Deposit Paid</SelectItem>
-                <SelectItem value="not_paid">Not Paid</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        
-        {/* Income Overview Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Total Income</p>
-                  <p className="text-2xl font-bold">{formatCurrency(incomeStats.totalIncome)}</p>
-                </div>
-                <div className="bg-blue-100 p-3 rounded-full">
-                  <DollarSign className="h-6 w-6 text-blue-600" />
-                </div>
-              </div>
-              <div className="mt-4 text-xs text-muted-foreground">
-                <span>
-                  From {gigs?.length || 0} gigs
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Average Per Gig</p>
-                  <p className="text-2xl font-bold">{formatCurrency(incomeStats.averagePerGig)}</p>
-                </div>
-                <div className="bg-green-100 p-3 rounded-full">
-                  <BarChart4 className="h-6 w-6 text-green-600" />
-                </div>
-              </div>
-              <div className="mt-4 text-xs text-muted-foreground">
-                <span>
-                  Highest: {formatCurrency(incomeStats.highestPaying)}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Payment Status</p>
-                  <p className="text-2xl font-bold">{incomeStats.paidGigs} <span className="text-sm font-normal">paid</span></p>
-                </div>
-                <div className="bg-purple-100 p-3 rounded-full">
-                  <TrendingUp className="h-6 w-6 text-purple-600" />
-                </div>
-              </div>
-              <div className="mt-4 text-xs text-muted-foreground">
-                <span>
-                  {incomeStats.unpaidGigs} unpaid gigs
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Due Payments</p>
-                  <p className="text-2xl font-bold">{formatCurrency(incomeStats.unpaidAmount)}</p>
-                </div>
-                <div className="bg-yellow-100 p-3 rounded-full">
-                  <Calendar className="h-6 w-6 text-yellow-600" />
-                </div>
-              </div>
-              <div className="mt-4 text-xs text-muted-foreground">
-                <span>
-                  Outstanding from {incomeStats.unpaidGigs} gigs
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-        
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="w-full md:w-auto flex flex-nowrap overflow-x-auto pb-1">
-            <TabsTrigger value="overview" className="flex items-center whitespace-nowrap">
-              <BarChart4 className="mr-2 h-4 w-4" />
-              Overview
-            </TabsTrigger>
-            <TabsTrigger value="transactions" className="flex items-center whitespace-nowrap">
-              <DollarSign className="mr-2 h-4 w-4" />
-              Transactions
-            </TabsTrigger>
-            <TabsTrigger value="analytics" className="flex items-center whitespace-nowrap">
-              <LineChart className="mr-2 h-4 w-4" />
-              Analytics
-            </TabsTrigger>
-          </TabsList>
-          
-          {/* Overview Tab Content */}
-          <TabsContent value="overview" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Income Trend Chart */}
-              <Card className="col-span-1 md:col-span-2">
-                <CardHeader>
-                  <CardTitle>Income Trend</CardTitle>
-                  <CardDescription>Your earning pattern over time</CardDescription>
-                </CardHeader>
-                <CardContent className="h-80">
-                  {incomeStats.monthlyData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart
-                        data={incomeStats.monthlyData}
-                        margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis 
-                          dataKey="month" 
-                          tick={{ fontSize: 12 }}
-                          angle={-45}
-                          textAnchor="end"
-                          height={60}
-                        />
-                        <YAxis 
-                          tick={{ fontSize: 12 }}
-                          width={60}
-                          tickFormatter={(value) => formatCurrency(value).substring(0, 5)}
-                        />
-                        <RechartsTooltip formatter={(value) => [formatCurrency(value as number), 'Income']} />
-                        <Area 
-                          type="monotone" 
-                          dataKey="income" 
-                          name="Income" 
-                          stroke="#4364ff" 
-                          fill="#4364ff" 
-                          fillOpacity={0.2}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-muted-foreground">No income data available for the selected period</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button onClick={() => setShowQuickEntry(true)} className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white">
+                <Plus className="mr-2 h-4 w-4" />
+                Quick Add Income
+              </Button>
               
-              {/* Income by Category */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Income by Category</CardTitle>
-                  <CardDescription>Breakdown of income sources</CardDescription>
-                </CardHeader>
-                <CardContent className="h-80">
-                  {incomeStats.categoryData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
+              <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger className="w-[160px] bg-white">
+                  <Calendar className="mr-2 h-4 w-4" />
+                  <SelectValue placeholder="Time Period" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1month">Last Month</SelectItem>
+                  <SelectItem value="3months">Last 3 Months</SelectItem>
+                  <SelectItem value="6months">Last 6 Months</SelectItem>
+                  <SelectItem value="1year">Last Year</SelectItem>
+                  <SelectItem value="all">All Time</SelectItem>
+                </SelectContent>
+              </Select>
+              
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[160px] bg-white">
+                  <Filter className="mr-2 h-4 w-4" />
+                  <SelectValue placeholder="Payment Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Payments</SelectItem>
+                  <SelectItem value="fully_paid">Fully Paid</SelectItem>
+                  <SelectItem value="deposit_paid">Deposit Paid</SelectItem>
+                  <SelectItem value="not_paid">Not Paid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          
+          {/* Vibrant Stat Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl p-6 text-white shadow-lg shadow-purple-200/50">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-sm opacity-90 font-medium">Total Income</p>
+                  <p className="text-3xl font-bold mt-1">{formatCurrency(incomeStats.totalIncome)}</p>
+                </div>
+                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                  <DollarSign className="h-6 w-6" />
+                </div>
+              </div>
+              <p className="text-sm opacity-80">
+                From {gigs?.length || 0} total gigs
+              </p>
+            </div>
+            
+            <div className="bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl p-6 text-white shadow-lg shadow-blue-200/50">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-sm opacity-90 font-medium">Avg Per Gig</p>
+                  <p className="text-3xl font-bold mt-1">{formatCurrency(incomeStats.averagePerGig)}</p>
+                </div>
+                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                  <BarChart4 className="h-6 w-6" />
+                </div>
+              </div>
+              <p className="text-sm opacity-80">
+                Best: {formatCurrency(incomeStats.highestPaying)}
+              </p>
+            </div>
+            
+            <div className="bg-gradient-to-br from-green-500 to-emerald-500 rounded-2xl p-6 text-white shadow-lg shadow-green-200/50">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-sm opacity-90 font-medium">Paid Gigs</p>
+                  <p className="text-3xl font-bold mt-1">{incomeStats.paidGigs}</p>
+                </div>
+                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                  <CheckCircle className="h-6 w-6" />
+                </div>
+              </div>
+              <p className="text-sm opacity-80">
+                {incomeStats.unpaidGigs} pending payment
+              </p>
+            </div>
+            
+            <div className="bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl p-6 text-white shadow-lg shadow-red-200/50">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-sm opacity-90 font-medium">Due Payments</p>
+                  <p className="text-3xl font-bold mt-1">{formatCurrency(incomeStats.unpaidAmount)}</p>
+                </div>
+                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                  <Clock className="h-6 w-6" />
+                </div>
+              </div>
+              <p className="text-sm opacity-80">
+                Outstanding from {incomeStats.unpaidGigs} gigs
+              </p>
+            </div>
+          </div>
+          
+          {/* Modern Grid Layout */}
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            {/* Income Trend Chart - Spans 2 columns on xl */}
+            <div className="xl:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+              <div className="mb-6">
+                <h3 className="text-xl font-semibold text-gray-900">Income Trend</h3>
+                <p className="text-sm text-gray-500 mt-1">Your earning pattern over time</p>
+              </div>
+              <div className="h-80">
+                {incomeStats.monthlyData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={incomeStats.monthlyData}
+                      margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient id="incomeGradient" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.4} />
+                          <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.05} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+                      <XAxis 
+                        dataKey="month" 
+                        tick={{ fontSize: 12, fill: '#6b7280' }}
+                        axisLine={{ stroke: '#e5e7eb' }}
+                        tickLine={false}
+                      />
+                      <YAxis 
+                        tick={{ fontSize: 12, fill: '#6b7280' }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={(value) => formatCurrency(value).substring(0, 5)}
+                      />
+                      <RechartsTooltip 
+                        formatter={(value) => [formatCurrency(value as number), 'Income']}
+                        contentStyle={{ 
+                          backgroundColor: 'white', 
+                          border: '1px solid #e5e7eb',
+                          borderRadius: '8px',
+                          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                        }}
+                      />
+                      <Area 
+                        type="monotone" 
+                        dataKey="income" 
+                        name="Income" 
+                        stroke="#38bdf8" 
+                        strokeWidth={3}
+                        fill="url(#incomeGradient)" 
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex items-center justify-center h-full bg-gradient-to-b from-blue-50 to-white rounded-xl">
+                    <div className="text-center">
+                      <LineChart className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                      <p className="text-gray-500">No income data available for the selected period</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {/* Income by Category - Semi-circle Doughnut */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+              <div className="mb-6">
+                <h3 className="text-xl font-semibold text-gray-900">Income by Category</h3>
+                <p className="text-sm text-gray-500 mt-1">Breakdown of income sources</p>
+              </div>
+              <div className="h-80">
+                {incomeStats.categoryData.length > 0 ? (
+                  <>
+                    <ResponsiveContainer width="100%" height="70%">
                       <PieChart>
                         <Pie
                           data={incomeStats.categoryData}
                           cx="50%"
-                          cy="50%"
-                          labelLine={false}
-                          label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                          outerRadius={80}
-                          fill="#8884d8"
+                          cy="80%"
+                          startAngle={180}
+                          endAngle={0}
+                          innerRadius={80}
+                          outerRadius={110}
+                          paddingAngle={2}
                           dataKey="value"
                         >
-                          {incomeStats.categoryData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                          ))}
+                          {incomeStats.categoryData.map((entry, index) => {
+                            const colors = ['#d946ef', '#6366f1', '#a78bfa', '#f59e0b', '#10b981'];
+                            return <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />;
+                          })}
                         </Pie>
                         <RechartsTooltip 
                           formatter={(value) => [formatCurrency(value as number), 'Income']}
-                          contentStyle={{ fontSize: '12px' }}
+                          contentStyle={{ 
+                            backgroundColor: 'white', 
+                            border: '1px solid #e5e7eb',
+                            borderRadius: '8px'
+                          }}
                         />
                       </PieChart>
                     </ResponsiveContainer>
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-muted-foreground">No category data available</p>
+                    <div className="mt-4 space-y-2">
+                      {incomeStats.categoryData.slice(0, 5).map((category, index) => {
+                        const colors = ['#d946ef', '#6366f1', '#a78bfa', '#f59e0b', '#10b981'];
+                        return (
+                          <div key={index} className="flex items-center justify-between text-sm">
+                            <div className="flex items-center gap-2">
+                              <div 
+                                className="w-3 h-3 rounded-full" 
+                                style={{ backgroundColor: colors[index % colors.length] }}
+                              />
+                              <span className="text-gray-700">{category.name}</span>
+                            </div>
+                            <span className="font-medium text-gray-900">{formatCurrency(category.value)}</span>
+                          </div>
+                        );
+                      })}
                     </div>
-                  )}
-                </CardContent>
-                <CardFooter>
-                  <div className="w-full space-y-1">
-                    {incomeStats.categoryData.map((category, index) => (
-                      <div key={index} className="flex items-center justify-between text-sm">
-                        <div className="flex items-center">
-                          <div 
-                            className="w-3 h-3 rounded-full mr-2" 
-                            style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}
-                          ></div>
-                          <span>{category.name}</span>
-                        </div>
-                        <span>{formatCurrency(category.value)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </CardFooter>
-              </Card>
-              
-              {/* Top Income Sources */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Top Income Sources</CardTitle>
-                  <CardDescription>Venues generating most revenue</CardDescription>
-                </CardHeader>
-                <CardContent className="h-80">
-                  {incomeStats.incomeByVenue.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={incomeStats.incomeByVenue}
-                        layout="vertical"
-                        margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis 
-                          type="number"
-                          tick={{ fontSize: 12 }}
-                          tickFormatter={(value) => formatCurrency(value).substring(0, 5)}
-                        />
-                        <YAxis 
-                          dataKey="name" 
-                          type="category"
-                          tick={{ fontSize: 12 }}
-                          width={120}
-                        />
-                        <RechartsTooltip formatter={(value) => [formatCurrency(value as number), 'Revenue']} />
-                        <Bar 
-                          dataKey="value" 
-                          fill="#4364ff" 
-                          name="Revenue" 
-                          radius={[0, 4, 4, 0]}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-muted-foreground">No venue data available</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-          
-          {/* Transactions Tab Content */}
-          <TabsContent value="transactions" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <div className="flex justify-between items-center">
-                  <CardTitle>Recent Income Transactions</CardTitle>
-                  <Button variant="outline" size="sm">
-                    <Download className="mr-2 h-4 w-4" />
-                    Export
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {gigs && gigs.length > 0 ? (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Gig Title</TableHead>
-                        <TableHead>Venue</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {incomeStats.recentIncome.map((gig, index) => (
-                        <TableRow key={index}>
-                          <TableCell>
-                            {new Date(gig.date).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell className="font-medium">{gig.title}</TableCell>
-                          <TableCell>{gig.venueName || "-"}</TableCell>
-                          <TableCell>{formatCurrency(
-                            typeof gig.amount === 'string' 
-                              ? parseFloat(gig.amount) 
-                              : (gig.amount || 0)
-                          )}</TableCell>
-                          <TableCell>
-                            <Badge variant={
-                              gig.paymentStatus === 'fully_paid' ? 'default' :
-                              gig.paymentStatus === 'deposit_paid' ? 'outline' : 'secondary'
-                            }>
-                              {gig.paymentStatus === 'fully_paid' ? 'Paid' :
-                               gig.paymentStatus === 'deposit_paid' ? 'Partial' : 'Unpaid'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <Button variant="ghost" size="icon">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  </>
                 ) : (
-                  <div className="flex flex-col items-center justify-center py-8">
-                    <FileText className="h-12 w-12 text-muted-foreground opacity-50 mb-2" />
-                    <p className="text-muted-foreground">No income transactions found</p>
-                    <p className="text-sm text-muted-foreground mb-4">Try a different time period or payment status filter</p>
+                  <div className="flex items-center justify-center h-full bg-gradient-to-b from-purple-50 to-white rounded-xl">
+                    <div className="text-center">
+                      <Target className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                      <p className="text-gray-500">No category data available</p>
+                    </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Payment Status</CardTitle>
-                  <CardDescription>Overview of gig payment status</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Fully Paid</span>
-                      <span className="font-medium">{
-                        gigs?.filter(g => g.paymentStatus === 'fully_paid').length || 0
-                      } gigs</span>
-                    </div>
-                    <Progress value={
-                      gigs && gigs.length > 0 
-                        ? (gigs.filter(g => g.paymentStatus === 'fully_paid').length / gigs.length) * 100 
-                        : 0
-                    } className="h-2" />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Deposit Paid</span>
-                      <span className="font-medium">{
-                        gigs?.filter(g => g.paymentStatus === 'deposit_paid').length || 0
-                      } gigs</span>
-                    </div>
-                    <Progress value={
-                      gigs && gigs.length > 0 
-                        ? (gigs.filter(g => g.paymentStatus === 'deposit_paid').length / gigs.length) * 100 
-                        : 0
-                    } className="h-2" />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span>Not Paid</span>
-                      <span className="font-medium">{
-                        gigs?.filter(g => g.paymentStatus === 'not_paid').length || 0
-                      } gigs</span>
-                    </div>
-                    <Progress value={
-                      gigs && gigs.length > 0 
-                        ? (gigs.filter(g => g.paymentStatus === 'not_paid').length / gigs.length) * 100 
-                        : 0
-                    } className="h-2" />
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardHeader>
-                  <CardTitle>Payment Summary</CardTitle>
-                  <CardDescription>Financial summary of your gigs</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-sm">Total Earned</span>
-                      <span className="text-sm font-medium">{formatCurrency(incomeStats.totalIncome)}</span>
-                    </div>
-                    <Separator />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-sm">Paid Income</span>
-                      <span className="text-sm font-medium">{formatCurrency(
-                        gigs?.filter(g => g.paymentStatus === 'fully_paid' || g.paymentStatus === 'deposit_paid')
-                          .reduce((sum, gig) => sum + (gig.amount ? parseFloat(gig.amount.toString()) : 0), 0) || 0
-                      )}</span>
-                    </div>
-                    <Separator />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-sm">Pending Income</span>
-                      <span className="text-sm font-medium">{formatCurrency(incomeStats.unpaidAmount)}</span>
-                    </div>
-                    <Separator />
-                  </div>
-                  
-                  <div className="flex justify-between rounded-lg bg-muted p-3">
-                    <span className="font-medium">Collection Rate</span>
-                    <span className="font-medium">
-                      {incomeStats.totalIncome > 0 
-                        ? (((incomeStats.totalIncome - incomeStats.unpaidAmount) / incomeStats.totalIncome) * 100).toFixed(1) 
-                        : 0}%
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-          
-          {/* Analytics Tab Content */}
-          <TabsContent value="analytics" className="space-y-6">
-            <div className="grid grid-cols-1 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Income vs Time Analysis</CardTitle>
-                  <CardDescription>Earning pattern analysis over time</CardDescription>
-                </CardHeader>
-                <CardContent className="h-80">
-                  {incomeStats.monthlyData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <RechartsLineChart
-                        data={incomeStats.monthlyData}
-                        margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis 
-                          dataKey="month" 
-                          tick={{ fontSize: 12 }}
-                          angle={-45}
-                          textAnchor="end"
-                          height={60}
-                        />
-                        <YAxis 
-                          tick={{ fontSize: 12 }}
-                          width={60}
-                          tickFormatter={(value) => formatCurrency(value).substring(0, 5)}
-                        />
-                        <RechartsTooltip formatter={(value) => [formatCurrency(value as number), 'Income']} />
-                        <Line 
-                          type="monotone" 
-                          dataKey="income" 
-                          name="Income" 
-                          stroke="#4364ff" 
-                          activeDot={{ r: 8 }}
-                          strokeWidth={2}
-                        />
-                      </RechartsLineChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-muted-foreground">No income data available for the selected period</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-              
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Income Patterns</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span>Average Monthly Income</span>
-                          <span className="font-medium">
-                            {formatCurrency(
-                              incomeStats.monthlyData.length > 0
-                                ? incomeStats.totalIncome / incomeStats.monthlyData.length
-                                : 0
-                            )}
-                          </span>
-                        </div>
-                        <Progress value={100} className="h-1" />
-                      </div>
-                      
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span>Growth Rate</span>
-                          <span className="font-medium">
-                            {incomeStats.monthlyData.length >= 2 ?
-                              calculateGrowthRate(incomeStats.monthlyData).toFixed(1) + '%' :
-                              'N/A'}
-                          </span>
-                        </div>
-                        <Progress 
-                          value={
-                            incomeStats.monthlyData.length >= 2 ?
-                            Math.min(Math.max(calculateGrowthRate(incomeStats.monthlyData) + 50, 0), 100) :
-                            0
-                          } 
-                          className="h-1" 
-                        />
-                      </div>
-                      
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span>Income Stability</span>
-                          <span className="font-medium">
-                            {calculateStabilityScore(incomeStats.monthlyData)}
-                          </span>
-                        </div>
-                        <Progress 
-                          value={
-                            calculateStabilityScore(incomeStats.monthlyData) === 'High' ? 90 :
-                            calculateStabilityScore(incomeStats.monthlyData) === 'Medium' ? 60 : 30
-                          } 
-                          className="h-1" 
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Payment Analysis</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span>Payment Rate</span>
-                          <span className="font-medium">
-                            {gigs && gigs.length > 0 ?
-                              ((gigs.filter(g => g.paymentStatus === 'fully_paid').length / gigs.length) * 100).toFixed(1) + '%' :
-                              '0%'}
-                          </span>
-                        </div>
-                        <Progress 
-                          value={
-                            gigs && gigs.length > 0 ?
-                            (gigs.filter(g => g.paymentStatus === 'fully_paid').length / gigs.length) * 100 :
-                            0
-                          } 
-                          className="h-1" 
-                        />
-                      </div>
-                      
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span>Pending Payment</span>
-                          <span className="font-medium">
-                            {gigs && gigs.length > 0 ?
-                              ((gigs.filter(g => g.paymentStatus === 'not_paid').length / gigs.length) * 100).toFixed(1) + '%' :
-                              '0%'}
-                          </span>
-                        </div>
-                        <Progress 
-                          value={
-                            gigs && gigs.length > 0 ?
-                            (gigs.filter(g => g.paymentStatus === 'not_paid').length / gigs.length) * 100 :
-                            0
-                          } 
-                          className="h-1" 
-                        />
-                      </div>
-                      
-                      <div>
-                        <div className="flex justify-between text-sm mb-1">
-                          <span>Collection Efficiency</span>
-                          <span className="font-medium">
-                            {incomeStats.totalIncome > 0 ?
-                              (((incomeStats.totalIncome - incomeStats.unpaidAmount) / incomeStats.totalIncome) * 100).toFixed(1) + '%' :
-                              '0%'}
-                          </span>
-                        </div>
-                        <Progress 
-                          value={
-                            incomeStats.totalIncome > 0 ?
-                            ((incomeStats.totalIncome - incomeStats.unpaidAmount) / incomeStats.totalIncome) * 100 :
-                            0
-                          } 
-                          className="h-1" 
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Income Performance</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm">Best Month</span>
-                        <Badge variant="outline">
-                          {findBestMonth(incomeStats.monthlyData)}
-                        </Badge>
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm">Avg. Per Gig</span>
-                        <Badge variant="outline">
-                          {formatCurrency(incomeStats.averagePerGig)}
-                        </Badge>
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm">Top Income Source</span>
-                        <Badge variant="outline">
-                          {incomeStats.categoryData[0]?.name || 'N/A'}
-                        </Badge>
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm">Growth Trend</span>
-                        <Badge 
-                          variant={
-                            incomeStats.monthlyData.length >= 2 && calculateGrowthRate(incomeStats.monthlyData) > 0 ? 'default' :
-                            incomeStats.monthlyData.length >= 2 && calculateGrowthRate(incomeStats.monthlyData) < 0 ? 'destructive' :
-                            'outline'
-                          }
-                        >
-                          {incomeStats.monthlyData.length >= 2 ?
-                            calculateGrowthRate(incomeStats.monthlyData) > 0 ? 'Positive' :
-                            calculateGrowthRate(incomeStats.monthlyData) < 0 ? 'Negative' : 'Stable' :
-                            'N/A'}
-                        </Badge>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
               </div>
             </div>
-          </TabsContent>
-        </Tabs>
-
-        {/* Quick Entry Modal */}
-        <QuickIncomeEntryForm 
-          isOpen={showQuickEntry}
-          onClose={() => setShowQuickEntry(false)}
-        />
+          </div>
+          
+          {/* Top Venues and Recent Transactions Row */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {/* Top Venues */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+              <div className="mb-6">
+                <h3 className="text-xl font-semibold text-gray-900">Top Venues</h3>
+                <p className="text-sm text-gray-500 mt-1">Venues generating most revenue</p>
+              </div>
+              <div className="space-y-4">
+                {incomeStats.incomeByVenue.length > 0 ? (
+                  incomeStats.incomeByVenue.map((venue, index) => {
+                    const maxValue = incomeStats.incomeByVenue[0].value;
+                    const percentage = (venue.value / maxValue) * 100;
+                    const gradients = [
+                      'from-violet-600 to-fuchsia-600',
+                      'from-blue-600 to-cyan-600',
+                      'from-indigo-600 to-purple-600',
+                      'from-pink-600 to-rose-600',
+                      'from-emerald-600 to-teal-600'
+                    ];
+                    return (
+                      <div key={index} className="space-y-2">
+                        <div className="flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-3">
+                            <div className={`flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br ${gradients[index]} text-white font-bold text-xs`}>
+                              {index + 1}
+                            </div>
+                            <span className="font-medium text-gray-900">{venue.name}</span>
+                          </div>
+                          <span className="font-semibold text-gray-900">{formatCurrency(venue.value)}</span>
+                        </div>
+                        <div className="relative h-2 bg-gray-100 rounded-full overflow-hidden">
+                          <div 
+                            className={`absolute left-0 top-0 h-full bg-gradient-to-r ${gradients[index]} rounded-full transition-all duration-500`}
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="flex items-center justify-center h-40 bg-gradient-to-b from-blue-50 to-white rounded-xl">
+                    <div className="text-center">
+                      <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-2" />
+                      <p className="text-gray-500">No venue data available</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {/* Payment Status Breakdown */}
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+              <div className="mb-6">
+                <h3 className="text-xl font-semibold text-gray-900">Payment Status</h3>
+                <p className="text-sm text-gray-500 mt-1">Overview of payment collection</p>
+              </div>
+              <div className="space-y-6">
+                <div className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-700">Fully Paid</span>
+                    <span className="font-semibold text-gray-900">{
+                      gigs?.filter(g => g.paymentStatus === 'fully_paid').length || 0
+                    } gigs ({
+                      gigs && gigs.length > 0 
+                        ? ((gigs.filter(g => g.paymentStatus === 'fully_paid').length / gigs.length) * 100).toFixed(0) 
+                        : 0
+                    }%)</span>
+                  </div>
+                  <div className="relative h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div 
+                      className="absolute left-0 top-0 h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full transition-all duration-500"
+                      style={{ 
+                        width: `${gigs && gigs.length > 0 ? (gigs.filter(g => g.paymentStatus === 'fully_paid').length / gigs.length) * 100 : 0}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-700">Deposit Paid</span>
+                    <span className="font-semibold text-gray-900">{
+                      gigs?.filter(g => g.paymentStatus === 'deposit_paid').length || 0
+                    } gigs ({
+                      gigs && gigs.length > 0 
+                        ? ((gigs.filter(g => g.paymentStatus === 'deposit_paid').length / gigs.length) * 100).toFixed(0) 
+                        : 0
+                    }%)</span>
+                  </div>
+                  <div className="relative h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div 
+                      className="absolute left-0 top-0 h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full transition-all duration-500"
+                      style={{ 
+                        width: `${gigs && gigs.length > 0 ? (gigs.filter(g => g.paymentStatus === 'deposit_paid').length / gigs.length) * 100 : 0}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-700">Not Paid</span>
+                    <span className="font-semibold text-gray-900">{
+                      gigs?.filter(g => g.paymentStatus === 'not_paid').length || 0
+                    } gigs ({
+                      gigs && gigs.length > 0 
+                        ? ((gigs.filter(g => g.paymentStatus === 'not_paid').length / gigs.length) * 100).toFixed(0) 
+                        : 0
+                    }%)</span>
+                  </div>
+                  <div className="relative h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div 
+                      className="absolute left-0 top-0 h-full bg-gradient-to-r from-red-500 to-pink-500 rounded-full transition-all duration-500"
+                      style={{ 
+                        width: `${gigs && gigs.length > 0 ? (gigs.filter(g => g.paymentStatus === 'not_paid').length / gigs.length) * 100 : 0}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+                
+                <div className="pt-4 border-t border-gray-200">
+                  <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium text-gray-700">Collection Rate</span>
+                      <span className="text-2xl font-bold text-indigo-600">
+                        {incomeStats.totalIncome > 0 
+                          ? (((incomeStats.totalIncome - incomeStats.unpaidAmount) / incomeStats.totalIncome) * 100).toFixed(1) 
+                          : 0}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          {/* Recent Transactions */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h3 className="text-xl font-semibold text-gray-900">Recent Income Transactions</h3>
+                <p className="text-sm text-gray-500 mt-1">Latest income from your gigs</p>
+              </div>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Download className="h-4 w-4" />
+                Export
+              </Button>
+            </div>
+            <div>
+              {incomeStats.recentIncome.length > 0 ? (
+                <div className="space-y-3">
+                  {incomeStats.recentIncome.map((gig, index) => (
+                    <div 
+                      key={index} 
+                      className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-gray-50 to-white border border-gray-100 hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-cyan-500 text-white font-bold text-sm">
+                          {new Date(gig.date).getDate()}
+                        </div>
+                        <div>
+                          <p className="font-medium text-gray-900">{gig.title}</p>
+                          <div className="flex items-center gap-3 mt-1">
+                            <p className="text-sm text-gray-500 flex items-center gap-1">
+                              <MapPin className="h-3 w-3" />
+                              {gig.venueName || 'No venue'}
+                            </p>
+                            <p className="text-sm text-gray-500 flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              {new Date(gig.date).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <p className="text-lg font-bold text-gray-900">
+                            {formatCurrency(
+                              typeof gig.amount === 'string' 
+                                ? parseFloat(gig.amount) 
+                                : (gig.amount || 0)
+                            )}
+                          </p>
+                          <Badge 
+                            variant={
+                              gig.paymentStatus === 'fully_paid' ? 'default' :
+                              gig.paymentStatus === 'deposit_paid' ? 'outline' : 'secondary'
+                            }
+                            className="mt-1"
+                          >
+                            {gig.paymentStatus === 'fully_paid' ? 'Paid' :
+                             gig.paymentStatus === 'deposit_paid' ? 'Partial' : 'Unpaid'}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 bg-gradient-to-b from-blue-50 to-white rounded-xl">
+                  <FileText className="h-12 w-12 text-gray-400 mb-3" />
+                  <p className="text-gray-500 font-medium">No income transactions found</p>
+                  <p className="text-sm text-gray-400 mt-1">Try a different time period or payment status filter</p>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          {/* Quick Entry Modal */}
+          <QuickIncomeEntryForm 
+            isOpen={showQuickEntry}
+            onClose={() => setShowQuickEntry(false)}
+          />
+        </div>
       </div>
     </DashboardLayout>
   );
 }
 
-// Helper functions for analytics
-
-// Calculate growth rate
+// Helper functions (kept for potential future use)
 function calculateGrowthRate(monthlyData: any[]) {
   if (monthlyData.length < 2) return 0;
-  
-  // Get the first and last month's income
   const firstMonth = monthlyData[0];
   const lastMonth = monthlyData[monthlyData.length - 1];
-  
-  // Calculate growth rate
   if (firstMonth.income === 0) return 0;
   return ((lastMonth.income - firstMonth.income) / Math.abs(firstMonth.income)) * 100;
 }
 
-// Calculate income stability score
 function calculateStabilityScore(monthlyData: any[]): 'High' | 'Medium' | 'Low' {
   if (monthlyData.length < 3) return 'Low';
-  
-  // Calculate coefficient of variation (standard deviation / mean)
   const incomes = monthlyData.map(month => month.income);
   const mean = incomes.reduce((sum, income) => sum + income, 0) / incomes.length;
-  
   if (mean === 0) return 'Low';
-  
   const squaredDifferences = incomes.map(income => Math.pow(income - mean, 2));
   const variance = squaredDifferences.reduce((sum, sqDiff) => sum + sqDiff, 0) / incomes.length;
   const stdDev = Math.sqrt(variance);
-  
   const cv = stdDev / mean;
-  
-  // Interpret the CV
   if (cv < 0.15) return 'High';
   if (cv < 0.30) return 'Medium';
   return 'Low';
 }
 
-// Find the best month by income
 function findBestMonth(monthlyData: any[]): string {
   if (monthlyData.length === 0) return 'N/A';
-  
   const bestMonth = monthlyData.reduce((best, current) => 
     current.income > best.income ? current : best, monthlyData[0]);
-  
   return bestMonth.month;
 }
