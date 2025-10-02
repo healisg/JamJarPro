@@ -29,7 +29,7 @@ const supabase = createClient(
 export async function verifySupabaseToken(req: Request, res: Response, next: NextFunction) {
   try {
     // First, check if the user is authenticated via session (traditional auth)
-    if (req.user && req.isAuthenticated && req.isAuthenticated()) {
+    if (req.user) {
       return next();
     }
     
