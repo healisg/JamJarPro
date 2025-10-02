@@ -157,34 +157,79 @@ export default function ExpenseDetailPage() {
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center">
-              <Button 
-                variant="ghost" 
-                onClick={() => navigate('/expenses')}
-                className="mr-4"
-              >
-                <ArrowLeftIcon className="h-4 w-4 mr-2" />
-                Back to Expenses
-              </Button>
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">{expense.title}</h1>
-                <div className="flex items-center space-x-4 mt-2">
-                  <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getCategoryColor(expense.category || 'other')}`}>
-                    <TagIcon className="h-3 w-3 mr-1" />
-                    {(expense.category || 'other').charAt(0).toUpperCase() + (expense.category || 'other').slice(1)}
-                  </div>
-                  <div className="text-2xl font-bold text-red-600">
-                    {formatCurrency(Number(expense.amount))}
-                  </div>
-                </div>
-              </div>
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate('/expenses')}
+            className="mb-4 -ml-2 hover:bg-gray-100 rounded-full"
+            data-testid="button-back"
+          >
+            <ArrowLeftIcon className="h-4 w-4 mr-2" />
+            Back to Expenses
+          </Button>
+          
+          <div className="flex items-start justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-expense-title">{expense.title}</h1>
+              <p className="text-lg text-gray-600" data-testid="text-expense-date">{formatDate(expense.date)}</p>
             </div>
-            <Button onClick={handleOpenEditExpense}>
+            <Button 
+              onClick={handleOpenEditExpense}
+              className="rounded-full shadow-lg"
+              data-testid="button-edit-expense"
+            >
               <Edit2Icon className="h-4 w-4 mr-2" />
               Edit Expense
             </Button>
           </div>
+        </div>
+
+        {/* Vibrant Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <Card className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white border-0 shadow-lg">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm opacity-90 mb-1">Category</p>
+                  <p className="text-2xl font-bold capitalize">
+                    {expense.category || 'other'}
+                  </p>
+                </div>
+                <TagIcon className="h-10 w-10 opacity-80" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-red-500 to-pink-600 text-white border-0 shadow-lg">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm opacity-90 mb-1">Amount</p>
+                  <p className="text-2xl font-bold">
+                    {formatCurrency(Number(expense.amount))}
+                  </p>
+                </div>
+                <DollarSignIcon className="h-10 w-10 opacity-80" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-r from-blue-500 to-cyan-600 text-white border-0 shadow-lg">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm opacity-90 mb-1">Date</p>
+                  <p className="text-2xl font-bold">
+                    {new Date(expense.date).toLocaleDateString('en-GB', { 
+                      day: 'numeric', 
+                      month: 'short',
+                      year: 'numeric'
+                    })}
+                  </p>
+                </div>
+                <CalendarIcon className="h-10 w-10 opacity-80" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Tabbed Content */}
@@ -318,11 +363,15 @@ export default function ExpenseDetailPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center py-12">
-                    <ReceiptIcon className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Receipt Uploaded</h3>
-                    <p className="text-gray-500 mb-6">Upload a receipt image to keep track of your expense documentation.</p>
-                    <Button onClick={handleOpenAddReceipt}>
+                  <div className="bg-gradient-to-b from-blue-50 to-white rounded-2xl py-16 text-center">
+                    <div className="w-16 h-16 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center">
+                      <ReceiptIcon className="h-8 w-8 text-blue-600" />
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2 text-gray-900">No Receipt Uploaded</h3>
+                    <p className="text-gray-600 max-w-lg mx-auto mb-6">
+                      Upload a receipt image to keep track of your expense documentation.
+                    </p>
+                    <Button onClick={handleOpenAddReceipt} className="rounded-full shadow-lg">
                       <UploadIcon className="h-4 w-4 mr-2" />
                       Add Receipt
                     </Button>
