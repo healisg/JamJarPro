@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import Layout from "@/components/layout";
 import UpcomingGigs from "@/components/dashboard/upcoming-gigs";
 import ExpenseList from "@/components/dashboard/expense-list";
 import CalendarView from "@/components/dashboard/calendar-view";
@@ -180,9 +180,9 @@ export default function Dashboard() {
     : "0";
 
   return (
-    <DashboardLayout title="Dashboard">
-      <div className="min-h-screen bg-gray-50">
-        <div className="p-6 space-y-6">
+    <Layout pageTitle="Dashboard">
+      <div className="min-h-screen bg-gray-50 -m-6 p-6">
+        <div className="space-y-6">
           {/* Hero Section with Impact */}
           <div className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden">
             {/* Background pattern */}
@@ -566,6 +566,6 @@ export default function Dashboard() {
       ) : (
         <ExpenseForm open={expenseFormOpen} onOpenChange={setExpenseFormOpen} />
       )}
-    </DashboardLayout>
+    </Layout>
   );
 }
