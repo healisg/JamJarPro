@@ -73,24 +73,24 @@ export function QuickStats() {
 
   const colorVariants = {
     emerald: {
-      bg: "bg-emerald-50",
-      icon: "bg-emerald-100 text-emerald-600",
-      text: "text-emerald-700"
+      bg: "bg-gradient-to-br from-emerald-500 to-green-600",
+      icon: "text-white",
+      text: "text-white/90"
     },
     violet: {
-      bg: "bg-violet-50",
-      icon: "bg-violet-100 text-violet-600",
-      text: "text-violet-700"
+      bg: "bg-gradient-to-br from-purple-600 to-indigo-600",
+      icon: "text-white",
+      text: "text-white/90"
     },
     amber: {
-      bg: "bg-amber-50",
-      icon: "bg-amber-100 text-amber-600",
-      text: "text-amber-700"
+      bg: "bg-gradient-to-br from-red-500 to-pink-600",
+      icon: "text-white",
+      text: "text-white/90"
     },
     blue: {
-      bg: "bg-blue-50",
-      icon: "bg-blue-100 text-blue-600",
-      text: "text-blue-700"
+      bg: "bg-gradient-to-br from-blue-500 to-cyan-600",
+      icon: "text-white",
+      text: "text-white/90"
     }
   };
 
@@ -99,20 +99,20 @@ export function QuickStats() {
       {statItems.map((item, index) => (
         <motion.div
           key={index}
-          className={`rounded-xl p-4 ${colorVariants[item.color].bg} border border-gray-100`}
+          className={`rounded-2xl p-6 ${colorVariants[item.color].bg} shadow-lg hover:shadow-xl transition-shadow`}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: item.delay, duration: 0.3 }}
-          whileHover={{ y: -5, transition: { duration: 0.2 } }}
+          whileHover={{ y: -5, scale: 1.02, transition: { duration: 0.2 } }}
         >
-          <div className="flex">
-            <div className={`rounded-full p-3 ${colorVariants[item.color].icon}`}>
+          <div className="flex flex-col">
+            <div className={`rounded-full p-3 bg-white/20 w-fit ${colorVariants[item.color].icon}`}>
               {item.icon}
             </div>
-            <div className="ml-4">
-              <h3 className="text-sm font-medium text-gray-700">{item.title}</h3>
-              <div className="mt-1 flex items-baseline">
-                <p className="text-xl font-bold text-gray-900">{item.value}</p>
+            <div className="mt-4">
+              <h3 className="text-sm font-medium text-white/80">{item.title}</h3>
+              <div className="mt-2 flex items-baseline">
+                <p className="text-3xl font-bold text-white">{item.value}</p>
                 <motion.div 
                   className={`ml-2 text-xs font-medium ${colorVariants[item.color].text} flex items-center`}
                   initial={{ opacity: 0, x: -10 }}
