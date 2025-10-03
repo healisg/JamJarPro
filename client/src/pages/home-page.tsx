@@ -2,7 +2,7 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { FinancialOverview } from "@/components/dashboard/financial-overview";
 import { UpcomingGigs } from "@/components/dashboard/upcoming-gigs";
 import { MonthlyCalendar } from "@/components/dashboard/monthly-calendar";
-import { RecentExpenses } from "@/components/dashboard/recent-expenses";
+import { ExpenseCategoryChart } from "@/components/dashboard/expense-category-chart";
 import { ActionCards } from "@/components/dashboard/action-cards";
 import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
@@ -254,12 +254,12 @@ export default function HomePage() {
           <MonthlyCalendar />
         </motion.div>
         
-        {/* Recent Expenses */}
+        {/* Expense Category Chart */}
         <motion.div 
           className="transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
-          <RecentExpenses />
+          <ExpenseCategoryChart />
         </motion.div>
       </motion.div>
       
