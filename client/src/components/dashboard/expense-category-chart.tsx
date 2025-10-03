@@ -9,46 +9,28 @@ import { PieChart as PieChartIcon } from "lucide-react";
 const EXPENSE_COLORS = ["#d946ef", "#6366f1", "#a78bfa", "#f59e0b", "#10b981", "#3b82f6"];
 
 export function ExpenseCategoryChart() {
-  const { data: expenses, isLoading, error, status } = useQuery<Expense[]>({
+  const { data: expenses, isLoading } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
     queryFn: async () => {
-      console.log('[ExpenseCategoryChart] Executing queryFn for /api/expenses');
       const res = await fetch('/api/expenses', {
         credentials: 'include',
       });
-      
-      console.log('[ExpenseCategoryChart] Response status:', res.status);
       
       if (!res.ok) {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
       
-      const data = await res.json();
-      console.log('[ExpenseCategoryChart] Received data:', Array.isArray(data) ? `Array(${data.length})` : typeof data);
-      return data;
+      return res.json();
     },
     retry: 2,
     staleTime: 0,
-  });
-  
-  console.log('[ExpenseCategoryChart] Query state:', { 
-    hasData: !!expenses, 
-    isLoading, 
-    error, 
-    status,
-    expensesType: typeof expenses,
-    isArray: Array.isArray(expenses),
-    expensesValue: expenses
   });
 
   // Process expense data by category
   const categoryData = () => {
     if (!expenses || expenses.length === 0) {
-      console.log('[ExpenseCategoryChart] No expenses data:', { expenses });
       return [];
     }
-    
-    console.log('[ExpenseCategoryChart] Processing expenses:', { count: expenses.length });
     
     const categoryTotals: Record<string, number> = {};
     
@@ -63,20 +45,13 @@ export function ExpenseCategoryChart() {
       categoryTotals[category] += amount;
     });
     
-    const result = Object.entries(categoryTotals)
+    return Object.entries(categoryTotals)
       .map(([category, amount]) => ({
         name: category.charAt(0).toUpperCase() + category.slice(1),
         value: amount
       }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
-    
-    console.log('[ExpenseCategoryChart] Processed result:', { 
-      resultCount: result.length,
-      categories: result.map(r => r.name)
-    });
-    
-    return result;
   };
 
   const data = categoryData();
