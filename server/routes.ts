@@ -1180,10 +1180,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const userId = req.user.id;
     const gigCount = await storage.getGigCount(userId);
-    const pendingGigs = await storage.getPendingGigCount(userId);
     const totalIncome = await storage.getTotalIncome(userId);
     const totalExpenses = await storage.getTotalExpenses(userId);
     const pendingPayments = await storage.getPendingPayments(userId);
+    
+    // Get upcoming gigs (future gigs)
+    const allGigs = await storage.getGigsByUserId(userId);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const pendingGigs = allGigs.filter(gig => {
+      const gigDate = new Date(gig.date);
+      gigDate.setHours(0, 0, 0, 0);
+      return gigDate >= now;
+    }).length;
 
     res.json({
       gigCount,
