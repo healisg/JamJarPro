@@ -11,6 +11,24 @@ const EXPENSE_COLORS = ["#d946ef", "#6366f1", "#a78bfa", "#f59e0b", "#10b981", "
 export function ExpenseCategoryChart() {
   const { data: expenses, isLoading, error, status } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
+    queryFn: async () => {
+      console.log('[ExpenseCategoryChart] Executing queryFn for /api/expenses');
+      const res = await fetch('/api/expenses', {
+        credentials: 'include',
+      });
+      
+      console.log('[ExpenseCategoryChart] Response status:', res.status);
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      const data = await res.json();
+      console.log('[ExpenseCategoryChart] Received data:', Array.isArray(data) ? `Array(${data.length})` : typeof data);
+      return data;
+    },
+    retry: 2,
+    staleTime: 0,
   });
   
   console.log('[ExpenseCategoryChart] Query state:', { 
