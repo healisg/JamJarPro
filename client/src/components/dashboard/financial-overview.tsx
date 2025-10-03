@@ -26,6 +26,24 @@ export function FinancialOverview() {
   // Fetch actual expense data
   const { data: expenses, isLoading: isExpensesLoading, error: expensesError, status: expensesStatus } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
+    queryFn: async () => {
+      console.log('[FinancialOverview] Executing queryFn for /api/expenses');
+      const res = await fetch('/api/expenses', {
+        credentials: 'include',
+      });
+      
+      console.log('[FinancialOverview] Response status:', res.status);
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      const data = await res.json();
+      console.log('[FinancialOverview] Received data:', Array.isArray(data) ? `Array(${data.length})` : typeof data);
+      return data;
+    },
+    retry: 2,
+    staleTime: 0,
   });
   
   console.log('[FinancialOverview] Query state:', {
