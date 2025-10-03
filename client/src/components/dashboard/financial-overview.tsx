@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -164,87 +164,107 @@ export function FinancialOverview() {
           </div>
         ) : (
           <>
-            <div className="h-[240px] w-full">
+            <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart
+                <AreaChart
                   data={financialData}
-                  margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
+                  margin={{ top: 10, right: 20, left: 10, bottom: 5 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="month" stroke="var(--foreground)" fontSize={12} />
+                  <defs>
+                    <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.1}/>
+                    </linearGradient>
+                    <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#d946ef" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="#d946ef" stopOpacity={0.1}/>
+                    </linearGradient>
+                    <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.8}/>
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.1}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" opacity={0.5} />
+                  <XAxis 
+                    dataKey="month" 
+                    stroke="#6b7280" 
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <YAxis 
-                    stroke="var(--foreground)" 
+                    stroke="#6b7280" 
                     fontSize={12}
                     tickFormatter={formatDataValue}
+                    tickLine={false}
+                    axisLine={false}
                   />
                   <Tooltip 
                     formatter={(value: number) => formatCurrency(value)}
                     contentStyle={{ 
-                      backgroundColor: 'var(--background)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)'
+                      backgroundColor: 'white',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
                     }}
                   />
                   <Legend />
-                  <Line
+                  <Area
                     type="monotone"
                     dataKey="income"
                     name="Income"
-                    stroke="hsl(var(--primary))"
+                    stroke="#38bdf8"
                     strokeWidth={2}
-                    dot={true}
-                    activeDot={{ r: 6 }}
+                    fill="url(#colorIncome)"
                   />
-                  <Line
+                  <Area
                     type="monotone"
                     dataKey="expenses"
                     name="Expenses"
-                    stroke="hsl(var(--destructive))"
+                    stroke="#d946ef"
                     strokeWidth={2}
-                    dot={true}
-                    activeDot={{ r: 6 }}
+                    fill="url(#colorExpenses)"
                   />
-                  <Line
+                  <Area
                     type="monotone"
                     dataKey="profit"
                     name="Net Profit"
-                    stroke="hsl(var(--secondary))"
+                    stroke="#6366f1"
                     strokeWidth={2}
-                    dot={true}
-                    activeDot={{ r: 6 }}
+                    fill="url(#colorProfit)"
                   />
-                </LineChart>
+                </AreaChart>
               </ResponsiveContainer>
             </div>
             
-            <div className="flex flex-col md:flex-row md:justify-between items-center mt-4">
+            <div className="flex flex-col md:flex-row md:justify-between items-center mt-6 pt-4 border-t">
               <div className="flex justify-center space-x-4 md:space-x-6 mb-2 md:mb-0">
                 <div className="flex items-center">
-                  <div className="w-3 h-3 rounded-full bg-primary mr-1 md:mr-2"></div>
-                  <span className="text-xs md:text-sm text-muted-foreground">Income</span>
+                  <div className="w-3 h-3 rounded-full bg-[#38bdf8] mr-1 md:mr-2"></div>
+                  <span className="text-xs md:text-sm text-gray-600">Income</span>
                 </div>
                 <div className="flex items-center">
-                  <div className="w-3 h-3 rounded-full bg-destructive mr-1 md:mr-2"></div>
-                  <span className="text-xs md:text-sm text-muted-foreground">Expenses</span>
+                  <div className="w-3 h-3 rounded-full bg-[#d946ef] mr-1 md:mr-2"></div>
+                  <span className="text-xs md:text-sm text-gray-600">Expenses</span>
                 </div>
                 <div className="flex items-center">
-                  <div className="w-3 h-3 rounded-full bg-secondary mr-1 md:mr-2"></div>
-                  <span className="text-xs md:text-sm text-muted-foreground">Net Profit</span>
+                  <div className="w-3 h-3 rounded-full bg-[#6366f1] mr-1 md:mr-2"></div>
+                  <span className="text-xs md:text-sm text-gray-600">Net Profit</span>
                 </div>
               </div>
               
               <div className="grid grid-cols-1 md:flex md:space-x-4 gap-1 text-sm w-full md:w-auto text-center md:text-left">
                 <div className="border rounded-md py-1 px-2 md:border-0 md:p-0">
-                  <span className="text-muted-foreground">Total Income:</span>{" "}
-                  <span className="font-medium">{formatCurrency(totalIncome)}</span>
+                  <span className="text-gray-600">Total Income:</span>{" "}
+                  <span className="font-semibold text-gray-900">{formatCurrency(totalIncome)}</span>
                 </div>
                 <div className="border rounded-md py-1 px-2 md:border-0 md:p-0">
-                  <span className="text-muted-foreground">Total Expenses:</span>{" "}
-                  <span className="font-medium">{formatCurrency(totalExpenses)}</span>
+                  <span className="text-gray-600">Total Expenses:</span>{" "}
+                  <span className="font-semibold text-gray-900">{formatCurrency(totalExpenses)}</span>
                 </div>
                 <div className="border rounded-md py-1 px-2 md:border-0 md:p-0">
-                  <span className="text-muted-foreground">Net Profit:</span>{" "}
-                  <span className={`font-medium ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <span className="text-gray-600">Net Profit:</span>{" "}
+                  <span className={`font-semibold ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {formatCurrency(netProfit)}
                   </span>
                 </div>
