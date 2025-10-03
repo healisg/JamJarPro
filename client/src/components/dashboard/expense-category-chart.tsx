@@ -9,13 +9,28 @@ import { PieChart as PieChartIcon } from "lucide-react";
 const EXPENSE_COLORS = ["#d946ef", "#6366f1", "#a78bfa", "#f59e0b", "#10b981", "#3b82f6"];
 
 export function ExpenseCategoryChart() {
-  const { data: expenses, isLoading } = useQuery<Expense[]>({
+  const { data: expenses, isLoading, error, status } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
+  });
+  
+  console.log('[ExpenseCategoryChart] Query state:', { 
+    hasData: !!expenses, 
+    isLoading, 
+    error, 
+    status,
+    expensesType: typeof expenses,
+    isArray: Array.isArray(expenses),
+    expensesValue: expenses
   });
 
   // Process expense data by category
   const categoryData = () => {
-    if (!expenses || expenses.length === 0) return [];
+    if (!expenses || expenses.length === 0) {
+      console.log('[ExpenseCategoryChart] No expenses data:', { expenses });
+      return [];
+    }
+    
+    console.log('[ExpenseCategoryChart] Processing expenses:', { count: expenses.length });
     
     const categoryTotals: Record<string, number> = {};
     
@@ -30,13 +45,20 @@ export function ExpenseCategoryChart() {
       categoryTotals[category] += amount;
     });
     
-    return Object.entries(categoryTotals)
+    const result = Object.entries(categoryTotals)
       .map(([category, amount]) => ({
         name: category.charAt(0).toUpperCase() + category.slice(1),
         value: amount
       }))
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
+    
+    console.log('[ExpenseCategoryChart] Processed result:', { 
+      resultCount: result.length,
+      categories: result.map(r => r.name)
+    });
+    
+    return result;
   };
 
   const data = categoryData();

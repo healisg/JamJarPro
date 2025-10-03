@@ -24,13 +24,32 @@ export function FinancialOverview() {
   });
   
   // Fetch actual expense data
-  const { data: expenses, isLoading: isExpensesLoading } = useQuery<Expense[]>({
+  const { data: expenses, isLoading: isExpensesLoading, error: expensesError, status: expensesStatus } = useQuery<Expense[]>({
     queryKey: ['/api/expenses'],
+  });
+  
+  console.log('[FinancialOverview] Query state:', {
+    hasGigs: !!gigs,
+    hasExpenses: !!expenses,
+    isGigsLoading,
+    isExpensesLoading,
+    expensesError,
+    expensesStatus,
+    gigsType: typeof gigs,
+    expensesType: typeof expenses,
+    gigsArray: Array.isArray(gigs),
+    expensesArray: Array.isArray(expenses)
   });
   
   // Process the data to create monthly summaries
   const financialData = useMemo(() => {
     if (!gigs || !expenses) return [];
+    
+    console.log('[FinancialOverview] Processing data:', { 
+      gigCount: gigs.length, 
+      expenseCount: expenses.length,
+      timeFrame 
+    });
     
     const monthlyData: Record<string, MonthlyData> = {};
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -87,7 +106,7 @@ export function FinancialOverview() {
     });
     
     // Convert to array and sort by date
-    return Object.entries(monthlyData)
+    const result = Object.entries(monthlyData)
       .map(([key, data]) => data)
       .sort((a, b) => {
         const [aMonth, aYear] = a.month.split(' ');
@@ -99,6 +118,15 @@ export function FinancialOverview() {
         
         return months.indexOf(aMonth) - months.indexOf(bMonth);
       });
+    
+    console.log('[FinancialOverview] Processed result:', { 
+      resultCount: result.length,
+      startDate,
+      now,
+      sampleData: result.slice(0, 2)
+    });
+    
+    return result;
   }, [gigs, expenses, timeFrame]);
   
   const isLoading = isGigsLoading || isExpensesLoading;

@@ -65,18 +65,28 @@ export const getQueryFn: <T>(options: {
       url = `${url}/${queryKey[1]}`;
     }
     
-
+    console.log('[QueryClient] Fetching:', url);
     
-    const res = await fetch(url, {
-      credentials: "include",
-    });
+    try {
+      const res = await fetch(url, {
+        credentials: "include",
+      });
+      
+      console.log('[QueryClient] Response:', url, res.status, res.ok);
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+        console.log('[QueryClient] 401 returned, returning null');
+        return null;
+      }
+
+      await throwIfResNotOk(res);
+      const data = await res.json();
+      console.log('[QueryClient] Data received:', url, Array.isArray(data) ? `Array(${data.length})` : typeof data);
+      return data;
+    } catch (error) {
+      console.error('[QueryClient] Error fetching:', url, error);
+      throw error;
     }
-
-    await throwIfResNotOk(res);
-    return await res.json();
   };
 
 export const queryClient = new QueryClient({
