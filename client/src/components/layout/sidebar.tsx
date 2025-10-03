@@ -44,7 +44,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const navItems = [
     {
       title: "Dashboard",
-      href: "/dashboard",
+      href: "/app",
       icon: <LayoutDashboard className="h-5 w-5" />,
     },
     {
