@@ -8,6 +8,13 @@ The platform targets over 1 million gigging musicians in English-speaking market
 
 ## Recent Changes (October 2025)
 
+### Tax Dashboard Feature (Phase 1 MVP - October 2025)
+- **Tax Dashboard Page** (/taxes): Comprehensive tax overview with year-to-date income, deductible expenses by category, tax health indicator (0-100 score), quarterly tax estimates, and expense categorization breakdown with pie chart visualization
+- **Tax-Deductible Expense Tracking**: Added toggle switches to expense list items with emerald green styling, "Tax OK" visual badges, real-time updates across dashboards, and proper cache invalidation for synchronized state
+- **Tax Backend APIs**: Three new endpoints for tax calculations (GET /api/taxes/summary for YTD overview, GET /api/taxes/quarterly-estimate for tax calculations, PUT /api/expenses/:id/tax-deductible for toggling status)
+- **Database Schema Updates**: Extended expenses table with tax_deductible (boolean, defaults false) and confidence_score (numeric) fields; created tax_profiles table for future tax configuration settings
+- **Navigation Integration**: Added "Taxes" link to sidebar with Calculator icon positioned between Reports and Calendar, routed to /taxes page
+
 ### UI/UX Enhancements
 - **Dashboard Transformation** (/app): Implemented vibrant modern dashboard with gradient hero section, colorful stat cards (emerald-green, purple-indigo, red-pink, blue-cyan), area charts with gradient fills, and semi-circle expense category chart
 - **Reports Page Redesign** (/reports): Modern dashboard with gray-50 background, gradient buttons, rounded-2xl cards with shadows, vibrant area charts, semi-circle pie charts, stat cards with trend indicators, and radial bar charts
@@ -19,6 +26,7 @@ The platform targets over 1 million gigging musicians in English-speaking market
 - **Fixed Expense Data Loading Issue**: Resolved React Query caching bug preventing expense data from loading on dashboard charts by implementing explicit queryFn with proper error handling
 - **Sidebar Navigation Fix**: Updated Dashboard button to correctly route to /app instead of deprecated /dashboard
 - **Chart Visualizations**: Recharts implementation with gradient fills, semi-circle pie charts (startAngle 180, endAngle 0), and responsive area charts
+- **Tax State Management**: Implemented comprehensive React Query cache invalidation across /api/expenses, /api/taxes/summary, and /api/stats for real-time tax status updates
 
 ## User Preferences
 
