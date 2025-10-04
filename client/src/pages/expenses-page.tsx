@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Plus, DollarSign, Filter, Search, Download, ChevronDown,
   Receipt, Calendar, Tag, Trash2, Edit, FileText, AlertCircle,
-  Loader2, Camera, PlusCircle, TrendingDown, Clock, ArrowRight
+  Loader2, Camera, PlusCircle, TrendingDown, Clock, ArrowRight,
+  BadgeCheck
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -35,6 +36,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 import { MobileExpenseForm } from "@/components/expenses/mobile-expense-form";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
 
 // Category colors for icons
 const categoryColors: Record<string, string> = {
@@ -227,6 +229,31 @@ export default function ExpensesPage() {
       toast({
         title: "Error",
         description: `Failed to update expense: ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Toggle tax deductible mutation
+  const toggleTaxDeductibleMutation = useMutation({
+    mutationFn: async ({ id, taxDeductible }: { id: number; taxDeductible: boolean }) => {
+      const res = await apiRequest("PUT", `/api/expenses/${id}/tax-deductible`, { taxDeductible });
+      return await res.json();
+    },
+    onSuccess: async () => {
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/taxes/summary"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
+      toast({
+        title: "Tax status updated",
+        description: "Expense tax deduction status has been updated.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to update tax status: ${error.message}`,
         variant: "destructive",
       });
     },
@@ -635,8 +662,28 @@ export default function ExpensesPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center space-x-3">
-                      <span className="font-semibold text-destructive text-sm">{amount}</span>
+                    <div className="flex items-center space-x-2">
+                      <div className="text-right mr-2">
+                        <span className="font-semibold text-destructive text-sm block">{amount}</span>
+                        {expense.taxDeductible && (
+                          <span className="text-xs text-emerald-600 flex items-center justify-end gap-1">
+                            <BadgeCheck className="h-3 w-3" />
+                            Tax OK
+                          </span>
+                        )}
+                      </div>
+                      <Switch
+                        checked={!!expense.taxDeductible}
+                        onCheckedChange={(checked) => {
+                          toggleTaxDeductibleMutation.mutate({ 
+                            id: expense.id, 
+                            taxDeductible: checked 
+                          });
+                        }}
+                        disabled={toggleTaxDeductibleMutation.isPending}
+                        data-testid={`switch-tax-deductible-${expense.id}`}
+                        className="data-[state=checked]:bg-emerald-600"
+                      />
                       <Button 
                         variant="ghost" 
                         size="icon" 
