@@ -400,6 +400,8 @@ const baseExpenseSchema = createInsertSchema(expenses).pick({
   gigId: true,
   receipt: true,
   notes: true,
+  taxDeductible: true,
+  confidenceScore: true,
 });
 
 // Create a custom schema for expenses that transforms the amount to a number

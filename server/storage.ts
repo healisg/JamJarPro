@@ -338,6 +338,8 @@ export class MemStorage implements IStorage {
     const expense: Expense = {
       id,
       ...expenseData,
+      taxDeductible: expenseData.taxDeductible ?? true,
+      confidenceScore: expenseData.confidenceScore ?? null,
       createdAt
     };
 

@@ -1263,6 +1263,129 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Tax endpoints
+  app.get("/api/taxes/summary", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const userId = req.user.id;
+    const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
+
+    try {
+      const allGigs = await storage.getGigsByUserId(userId);
+      const allExpenses = await storage.getExpensesByUserId(userId);
+      const allInvoices = await storage.getInvoicesByUserId(userId);
+
+      const yearlyIncome = [...allGigs.filter(gig => {
+        const gigDate = new Date(gig.date);
+        return gigDate.getFullYear() === year && gig.amount;
+      }).map(gig => Number(gig.amount || 0)),
+      ...allInvoices.filter(invoice => {
+        const invoiceDate = new Date(invoice.issueDate);
+        return invoiceDate.getFullYear() === year && invoice.status === 'paid';
+      }).map(invoice => Number(invoice.amount || 0))
+      ].reduce((sum, amount) => sum + amount, 0);
+
+      const deductibleExpenses = allExpenses
+        .filter(expense => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
+        })
+        .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+      const expensesByCategory = allExpenses
+        .filter(expense => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
+        })
+        .reduce((acc, expense) => {
+          const category = expense.category || 'other';
+          acc[category] = (acc[category] || 0) + Number(expense.amount || 0);
+          return acc;
+        }, {} as Record<string, number>);
+
+      const netIncome = yearlyIncome - deductibleExpenses;
+
+      res.json({
+        year,
+        totalIncome: yearlyIncome,
+        deductibleExpenses,
+        netIncome,
+        expensesByCategory,
+        taxableIncome: netIncome,
+        expenseCount: allExpenses.filter(e => {
+          const d = new Date(e.date);
+          return d.getFullYear() === year && e.taxDeductible !== false;
+        }).length
+      });
+    } catch (error: any) {
+      console.error('Error fetching tax summary:', error);
+      res.status(500).json({ error: 'Failed to fetch tax summary' });
+    }
+  });
+
+  app.get("/api/taxes/quarterly-estimate", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const userId = req.user.id;
+    const estimatedTaxRate = 0.25;
+
+    try {
+      const allGigs = await storage.getGigsByUserId(userId);
+      const allExpenses = await storage.getExpensesByUserId(userId);
+      const currentYear = new Date().getFullYear();
+
+      const yearToDateIncome = allGigs
+        .filter(gig => {
+          const gigDate = new Date(gig.date);
+          return gigDate.getFullYear() === currentYear && gig.amount;
+        })
+        .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
+
+      const yearToDateExpenses = allExpenses
+        .filter(expense => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate.getFullYear() === currentYear && expense.taxDeductible !== false;
+        })
+        .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+      const netIncome = yearToDateIncome - yearToDateExpenses;
+      const estimatedQuarterlyTax = (netIncome * estimatedTaxRate) / 4;
+
+      res.json({
+        yearToDateIncome,
+        yearToDateExpenses,
+        netIncome,
+        estimatedTaxRate,
+        estimatedQuarterlyTax,
+        estimatedAnnualTax: netIncome * estimatedTaxRate
+      });
+    } catch (error: any) {
+      console.error('Error calculating quarterly estimate:', error);
+      res.status(500).json({ error: 'Failed to calculate quarterly estimate' });
+    }
+  });
+
+  app.put("/api/expenses/:id/tax-deductible", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+
+    try {
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+
+      const { taxDeductible } = req.body;
+      const updatedExpense = await storage.updateExpense(id, { taxDeductible });
+
+      res.json(updatedExpense);
+    } catch (error: any) {
+      console.error('Error updating expense tax status:', error);
+      res.status(500).json({ error: 'Failed to update expense' });
+    }
+  });
+
   app.get("/api/dashboard/financial", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
