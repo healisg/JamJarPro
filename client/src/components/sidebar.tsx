@@ -20,6 +20,7 @@ import {
   BarChart,
   PiggyBank,
   CreditCard,
+  Calculator,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -72,6 +73,11 @@ export default function Sidebar({ className }: SidebarProps) {
       title: "Reports",
       href: "/reports",
       icon: <BarChart className="h-5 w-5" />,
+    },
+    {
+      title: "Taxes",
+      href: "/taxes",
+      icon: <Calculator className="h-5 w-5" />,
     },
     {
       title: "Calendar",
