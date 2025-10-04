@@ -17,6 +17,7 @@ export const taskStatusEnum = pgEnum('task_status', ['pending', 'in_progress', '
 export const messageStatusEnum = pgEnum('message_status', ['sent', 'delivered', 'read']);
 export const devLogCategoryEnum = pgEnum('dev_log_category', ['feature', 'bugfix', 'improvement', 'performance', 'ui', 'api', 'database', 'security', 'other']);
 export const devLogStatusEnum = pgEnum('dev_log_status', ['draft', 'published', 'archived']);
+export const filingStatusEnum = pgEnum('filing_status', ['single', 'married_joint', 'married_separate', 'head_of_household']);
 
 // Users table
 export const users = pgTable("users", {
@@ -117,7 +118,22 @@ export const expenses = pgTable("expenses", {
   category: expenseCategoryEnum("category").default('other'),
   receipt: text("receipt"),
   notes: text("notes"),
+  taxDeductible: boolean("tax_deductible").default(true),
+  confidenceScore: numeric("confidence_score"),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Tax Profiles table
+export const taxProfiles = pgTable("tax_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id).unique(),
+  filingStatus: filingStatusEnum("filing_status").default('single'),
+  state: text("state"),
+  estimatedTaxRate: numeric("estimated_tax_rate").default('0.25'),
+  quarterlyEstimateDue: boolean("quarterly_estimate_due").default(true),
+  lastYearIncome: numeric("last_year_income"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Activities table
@@ -613,3 +629,29 @@ export const insertWaitlistSchema = createInsertSchema(waitlist).pick({
   role: true,
   source: true,
 });
+
+// Tax Profile schema
+export const insertTaxProfileSchema = createInsertSchema(taxProfiles).pick({
+  filingStatus: true,
+  state: true,
+  quarterlyEstimateDue: true,
+}).extend({
+  estimatedTaxRate: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0.25 : parsed;
+    })
+  ]).optional().default(0.25),
+  lastYearIncome: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? null : parsed;
+    }),
+    z.null()
+  ]).optional().nullable(),
+});
+
+export type TaxProfile = typeof taxProfiles.$inferSelect;
+export type InsertTaxProfile = z.infer<typeof insertTaxProfileSchema>;
