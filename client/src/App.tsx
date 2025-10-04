@@ -27,6 +27,7 @@ import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
 import DiagramsPage from "@/pages/diagrams";
 import PrivacyPage from "@/pages/privacy-page";
+import TaxesPage from "@/pages/taxes-page";
 
 const queryClient = new QueryClient();
 
@@ -69,6 +70,11 @@ function Router() {
       <Route path="/reports">
         <ProtectedRoute>
           <ReportsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/taxes">
+        <ProtectedRoute>
+          <TaxesPage />
         </ProtectedRoute>
       </Route>
       <Route path="/profile">
