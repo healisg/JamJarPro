@@ -41,11 +41,6 @@ function Router() {
           <HomePage />
         </ProtectedRoute>
       </Route>
-      <Route path="/dashboard">
-        <ProtectedRoute>
-          <Dashboard />
-        </ProtectedRoute>
-      </Route>
       <Route path="/" component={LandingPage} />
       <Route path="/gigs">
         <ProtectedRoute>

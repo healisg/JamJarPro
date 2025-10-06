@@ -18,6 +18,7 @@ import {
   BarChart,
   LogOut,
   TrendingUp,
+  Calculator,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       icon: <BarChart className="h-5 w-5" />,
     },
     {
+      title: "Taxes",
+      href: "/taxes",
+      icon: <Calculator className="h-5 w-5" />,
+    },
+    {
       title: "Calendar",
       href: "/calendar",
       icon: <CalendarDays className="h-5 w-5" />,
@@ -86,6 +92,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       title: "Pricing",
       href: "/pricing",
       icon: <CreditCard className="h-5 w-5" />,
+    },
+    {
+      title: "Diagrams",
+      href: "/diagrams",
+      icon: <FileText className="h-5 w-5" />,
     },
   ];
 

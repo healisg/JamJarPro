@@ -74,9 +74,9 @@ export default function AuthPage() {
     analytics.pageView('auth_page', isLogin ? 'Login Page' : 'Registration Page');
     
     if (user && !isLoading) {
-      console.log("User already authenticated, redirecting to /dashboard");
+      console.log("User already authenticated, redirecting to /app");
       // Use navigate instead of window.location to avoid full page reload
-      navigate("/dashboard");
+      navigate("/app");
     }
   }, [user, isLoading, isLogin, navigate]);
   
