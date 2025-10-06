@@ -25,7 +25,6 @@ import ManagerDashboardPage from "@/pages/manager-dashboard-page";
 import GigDetailNew from "@/pages/gig-detail-new";
 import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
-import DiagramsPage from "@/pages/diagrams";
 import PrivacyPage from "@/pages/privacy-page";
 import TaxesPage from "@/pages/taxes-page";
 
@@ -115,11 +114,6 @@ function Router() {
       <Route path="/manager">
         <ProtectedRoute>
           <ManagerDashboardPage />
-        </ProtectedRoute>
-      </Route>
-      <Route path="/diagrams">
-        <ProtectedRoute>
-          <DiagramsPage />
         </ProtectedRoute>
       </Route>
       <Route path="/privacy" component={PrivacyPage} />
