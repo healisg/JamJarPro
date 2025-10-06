@@ -94,11 +94,6 @@ export default function Sidebar({ className }: SidebarProps) {
       href: "/pricing",
       icon: <CreditCard className="h-5 w-5" />,
     },
-    {
-      title: "Diagrams",
-      href: "/diagrams",
-      icon: <FileText className="h-5 w-5" />,
-    },
   ];
 
   return (
