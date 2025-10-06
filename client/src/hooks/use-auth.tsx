@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       
       // Fast navigation to dashboard
-      window.location.href = '/dashboard';
+      window.location.href = '/app';
     },
     onError: (error: Error) => {
       toast({
