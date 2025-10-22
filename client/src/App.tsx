@@ -27,6 +27,9 @@ import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
 import PrivacyPage from "@/pages/privacy-page";
 import TaxesPage from "@/pages/taxes-page";
+import TermsPage from "@/pages/terms-page";
+import ContactPage from "@/pages/contact-page";
+import HelpPage from "@/pages/help-page";
 
 const queryClient = new QueryClient();
 
@@ -117,6 +120,9 @@ function Router() {
         </ProtectedRoute>
       </Route>
       <Route path="/privacy" component={PrivacyPage} />
+      <Route path="/terms" component={TermsPage} />
+      <Route path="/contact" component={ContactPage} />
+      <Route path="/help" component={HelpPage} />
       <Route component={NotFoundPage} />
     </Switch>
   );

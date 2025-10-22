@@ -6,27 +6,65 @@ JamJar Pro is a comprehensive gig management platform designed specifically for 
 
 The platform targets over 1 million gigging musicians in English-speaking markets, addressing pain points like irregular income tracking, expense management, invoice generation, and booking conflicts. The system combines gig scheduling, financial oversight, and business analytics in a musician-friendly interface.
 
+## Application Status
+**Current Stage**: Alpha/MVP - Ready for customer waitlist and testing
+**Main Dashboard Route**: `/app` (consolidated from deprecated `/dashboard`)
+
+## Core Features
+
+### Financial Management
+- **Dashboard** (`/app`): Real-time financial overview with gig statistics, income tracking, expense summaries, and upcoming gigs calendar
+- **Income Tracking** (`/income`): Record and categorize all income sources with date-based filtering and analytics
+- **Expense Management** (`/expenses`): Comprehensive expense tracking with receipt uploads, categorization, tax-deductible toggles, and gig associations
+- **Budget Planning** (`/budget`): Budget creation and tracking against income/expenses with visual progress indicators
+- **Tax Dashboard** (`/taxes`): Year-to-date income, deductible expenses by category, tax health score (0-100), quarterly tax estimates, and expense categorization breakdown
+
+### Gig & Booking Management
+- **Gigs** (`/gigs`): Full CRUD operations for performance bookings with venue details, payment tracking, conflict detection, and status management
+- **Gig Details** (`/gigs/:id`): Detailed gig view with team members, gear lists, playlists, messages, and financial breakdown
+- **Calendar Integration** (`/calendar`): Export/import functionality with iCal support and Google Calendar OAuth2 sync
+
+### Professional Tools
+- **Documents** (`/documents`): Invoice generation and management with PDF export, client tracking, and payment status
+- **Reports** (`/reports`): Financial analytics with charts, trends, and insights for business planning
+- **Profile Management** (`/profile`): User settings, subscription status, payment preferences, and Google Calendar connection
+
+### Premium Features
+- **Manager Dashboard** (`/manager-dashboard`): Multi-artist management interface for professional managers (Manager tier)
+- **Subscription Management** (`/subscription`): Stripe-powered billing with Free, Pro, and Manager tiers
+
+### Marketing & Support
+- **Landing Page** (`/`): Public homepage with waitlist signup, feature showcase, and pricing information
+- **Pricing** (`/pricing`): Transparent tier comparison with FAQ
+- **Privacy Policy** (`/privacy`): GDPR-compliant privacy documentation
+- **Waitlist System**: Email automation with role-based welcome messages via SendGrid
+
 ## Recent Changes (October 2025)
 
-### Tax Dashboard Feature (Phase 1 MVP - October 2025)
-- **Tax Dashboard Page** (/taxes): Comprehensive tax overview with year-to-date income, deductible expenses by category, tax health indicator (0-100 score), quarterly tax estimates, and expense categorization breakdown with pie chart visualization
-- **Tax-Deductible Expense Tracking**: Added toggle switches to expense list items with emerald green styling, "Tax OK" visual badges, real-time updates across dashboards, and proper cache invalidation for synchronized state
-- **Tax Backend APIs**: Three new endpoints for tax calculations (GET /api/taxes/summary for YTD overview, GET /api/taxes/quarterly-estimate for tax calculations, PUT /api/expenses/:id/tax-deductible for toggling status)
-- **Database Schema Updates**: Extended expenses table with tax_deductible (boolean, defaults false) and confidence_score (numeric) fields; created tax_profiles table for future tax configuration settings
-- **Navigation Integration**: Added "Taxes" link to sidebar with Calculator icon positioned between Reports and Calendar, routed to /taxes page
+### Alpha Launch Preparation
+- **GDPR Compliance**: Added privacy policy page with consent checkboxes on all waitlist forms
+- **Waitlist System**: Implemented dual waitlist forms (hero section + modal) with analytics tracking
+- **Email Automation**: SendGrid integration for welcome emails and support acknowledgments
+- **Analytics Integration**: Google Analytics 4 with conversion tracking, page views, and user behavior monitoring
+- **Removed Diagrams Feature**: Cleaned up erroneous diagrams page and navigation created by previous agent
+
+### Tax Dashboard Feature (Phase 1 MVP)
+- **Tax Dashboard Page** (`/taxes`): Comprehensive tax overview with YTD income, deductible expenses, tax health indicator, and quarterly estimates
+- **Tax-Deductible Tracking**: Toggle switches on expense items with "Tax OK" badges and real-time cache invalidation
+- **Tax APIs**: GET `/api/taxes/summary`, GET `/api/taxes/quarterly-estimate`, PUT `/api/expenses/:id/tax-deductible`
 
 ### UI/UX Enhancements
-- **Dashboard Transformation** (/app): Implemented vibrant modern dashboard with gradient hero section, colorful stat cards (emerald-green, purple-indigo, red-pink, blue-cyan), area charts with gradient fills, and semi-circle expense category chart
-- **Reports Page Redesign** (/reports): Modern dashboard with gray-50 background, gradient buttons, rounded-2xl cards with shadows, vibrant area charts, semi-circle pie charts, stat cards with trend indicators, and radial bar charts
-- **Calendar Page Modernization** (/calendar): Applied Reports page design patterns with modern cards, gradient buttons, improved spacing, and vibrant integrations section while maintaining full calendar sync functionality
-- **Documents Page Redesign** (/documents): Modern UI with gray-50 background, gradient action buttons (violet-to-fuchsia), rounded-2xl cards with shadows, vibrant tab system with icons, and professional spacing throughout all invoice and receipt views
-- **Consistent Design Language**: All main pages now feature cohesive visual design with vibrant gradients, modern shadows, and professional typography
+- **Modern Design System**: Vibrant gradients, colorful stat cards, professional shadows, and consistent typography across all pages
+- **Dashboard** (`/app`): Gradient hero, emerald/purple/red/blue stat cards, area charts with gradient fills
+- **Reports** (`/reports`): Gray-50 background, rounded-2xl cards, semi-circle pie charts, trend indicators
+- **Calendar** (`/calendar`): Modern card design, gradient buttons, improved spacing
+- **Documents** (`/documents`): Violet-to-fuchsia gradient buttons, vibrant tab system with icons
 
 ### Technical Improvements
-- **Fixed Expense Data Loading Issue**: Resolved React Query caching bug preventing expense data from loading on dashboard charts by implementing explicit queryFn with proper error handling
-- **Sidebar Navigation Fix**: Updated Dashboard button to correctly route to /app instead of deprecated /dashboard
-- **Chart Visualizations**: Recharts implementation with gradient fills, semi-circle pie charts (startAngle 180, endAngle 0), and responsive area charts
-- **Tax State Management**: Implemented comprehensive React Query cache invalidation across /api/expenses, /api/taxes/summary, and /api/stats for real-time tax status updates
+- **Routing Consolidation**: Single dashboard route at `/app` (removed deprecated `/dashboard`)
+- **React Query Optimization**: Fixed caching bugs with explicit queryFn and proper invalidation
+- **Chart Library**: Recharts with gradient fills and semi-circle visualizations (startAngle 180, endAngle 0)
+- **Sidebar Navigation**: Dual-layout architecture with DashboardLayout for main app pages
 
 ## User Preferences
 
@@ -51,11 +89,15 @@ Preferred communication style: Simple, everyday language.
 
 ### Database Design
 The schema is built around core entities for musician business management:
-- **Users**: Profile management with subscription tracking and Google Calendar integration
-- **Gigs**: Performance bookings with venue details, payment tracking, and status management
-- **Expenses**: Categorized expense tracking with receipt uploads and gig associations
-- **Invoices**: Professional billing system with client management
+- **Users**: Profile management with subscription tracking, Google Calendar integration, and account type (individual/manager)
+- **Gigs**: Performance bookings with venue details, payment tracking, status management, and team collaboration
+- **Expenses**: Categorized expense tracking with receipt uploads, gig associations, and tax-deductible flags
+- **Income**: Income tracking with source categorization and date-based organization
+- **Budget**: Budget planning with spending limits and progress tracking
+- **Invoices**: Professional billing system with client management and PDF generation
 - **Activities**: User action logging for analytics and audit trails
+- **Waitlist**: Pre-launch email collection with role tracking and source attribution
+- **Tax Profiles**: Future tax configuration settings (Phase 2)
 
 ### Core Business Logic
 - **Conflict Prevention**: Sophisticated booking conflict detection preventing double-booking at the same time
@@ -71,11 +113,11 @@ The system implements a flexible dual authentication approach:
 - Protected routes with middleware for secure access control
 
 ### External Integrations
-- **Google Analytics 4**: Comprehensive conversion tracking and user behavior analytics with privacy-compliant consent management
-- **Google Calendar**: OAuth2 integration for bi-directional calendar sync
-- **Email Services**: SendGrid for transactional emails and customer communication
-- **Payment Processing**: Stripe integration for subscription management
-- **File Storage**: Local file system with organized directory structure for uploads
+- **Google Analytics 4**: Comprehensive conversion tracking, page views, user behavior analytics, and waitlist signup tracking with privacy-compliant consent management
+- **Google Calendar**: OAuth2 integration for bi-directional calendar sync with token refresh
+- **Email Services**: SendGrid for welcome emails, waitlist confirmations, and customer support acknowledgments
+- **Payment Processing**: Stripe integration for subscription management with Free, Pro, and Manager tiers
+- **File Storage**: Local file system with organized directory structure for invoice and receipt uploads
 
 ### Development Environment
 - **Database Management**: Separate development and production databases with automated migration scripts

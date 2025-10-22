@@ -1,0 +1,174 @@
+# JamJar Pro - Musician Management Platform
+
+## Overview
+
+JamJar Pro is a comprehensive gig and financial management platform designed specifically for freelance musicians. It addresses the unique challenges musicians face with irregular income tracking, expense management, booking conflicts, and professional invoicing.
+
+The platform serves over 1 million potential gigging musicians in English-speaking markets, providing an end-to-end "digital back office" that combines gig management, financial tracking, calendar integration, and premium subscription features.
+
+**Current Stage**: Alpha/MVP - Ready for customer waitlist and testing
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework**: React with TypeScript
+- **Build Tool**: Vite for fast development and optimized production builds
+- **Routing**: Wouter (lightweight client-side router)
+- **State Management**: TanStack Query (React Query) for server state
+- **UI Framework**: shadcn/ui components built on Radix UI primitives
+- **Styling**: Tailwind CSS with CSS variables for theming
+- **Form Handling**: React Hook Form with Zod validation
+
+**Key Design Decisions**:
+- Chosen shadcn/ui for consistent, accessible component library that can be customized
+- TanStack Query eliminates need for complex global state management by caching server data
+- Wouter selected over React Router for smaller bundle size and simpler API
+- Zod provides runtime type safety and form validation in single schema definitions
+
+### Backend Architecture
+
+**Framework**: Express.js with TypeScript
+- **Database ORM**: Drizzle ORM with PostgreSQL (Neon serverless)
+- **Authentication**: Passport.js with Local Strategy and session-based auth
+- **Session Store**: PostgreSQL-backed sessions (connect-pg-simple)
+- **File Storage**: Supabase for receipt/document uploads
+- **API Design**: RESTful endpoints with type-safe request/response handling
+
+**Key Design Decisions**:
+- Express chosen for its maturity and extensive middleware ecosystem
+- Drizzle ORM provides type-safe database queries with minimal abstraction overhead
+- Session-based auth (vs JWT) for better security on server-rendered pages
+- Neon PostgreSQL for serverless database with connection pooling
+- Separate development and production databases for safe testing
+
+**Environment-Specific Configuration**:
+- Development: Smaller connection pool (max 5), separate database
+- Production: Larger pool (max 20), uses Neon's connection pooler for performance
+
+### Database Schema
+
+**Core Tables**:
+- `users`: User accounts with profile data, subscription info, Google Calendar tokens
+- `gigs`: Performance bookings with venue details, payment tracking, status management
+- `expenses`: Expense records with categories, receipts, tax-deductible flags
+- `invoices`: Professional invoices with PDF generation capability
+- `services`: Reusable service templates for invoicing
+- `gig_services`: Many-to-many relationship between gigs and services
+- `activities`: User activity/changelog tracking
+- `waitlist`: Pre-launch email collection with role segmentation
+
+**Extended Gig Features**:
+- `gig_members`: Team members associated with gigs
+- `gig_gear`: Equipment/gear lists per gig
+- `gig_playlist`: Song/set lists per gig
+- `gig_messages`: Internal messaging system per gig
+
+**Design Patterns**:
+- Enum types for status fields (gig_status, payment_status, subscription_tier, etc.)
+- Soft deletes not implemented - hard deletes used for simplicity
+- Foreign keys enforce referential integrity
+- Timestamps track creation/update times
+
+### Authentication & Authorization
+
+**Strategy**: Session-based authentication with Passport.js
+- Password hashing using scrypt with random salts
+- Session storage in PostgreSQL for persistence
+- Dual auth support: Traditional sessions + Supabase token verification
+- Protected routes with middleware checking authentication state
+
+**User Roles** (via account_type enum):
+- `individual`: Solo musicians
+- `band`: Band accounts
+- `manager`: Professional managers (Manager tier subscription)
+
+**Subscription Tiers** (via subscription_tier enum):
+- `free`: Basic features
+- `pro`: Advanced analytics and unlimited gigs
+- `manager`: Multi-artist management dashboard
+
+### Booking Conflict Detection
+
+**Conflict Rules**:
+1. **Hard Conflict**: Same date AND exact same time - booking not allowed
+2. **Same Day**: Multiple gigs on same day allowed if different times
+3. **Soft Conflict**: Gigs within 2 hours - warning shown but allowed
+
+**Implementation**: Server-side validation in `/server/utils/time-conflicts.ts` checks all user gigs against new booking time with configurable buffer periods.
+
+### Calendar Integration
+
+**Google Calendar OAuth2**:
+- Full read/write access to user's Google Calendar
+- Two-way sync: Export JamJar gigs to Google, import Google events as gigs
+- Token storage encrypted in database
+- Automatic token refresh handling
+
+**iCal Support**:
+- Generate iCal (.ics) files from user gigs
+- Import external iCal files to create gigs
+- Uses `ical-generator` and `node-ical` libraries
+
+**Domain Configuration**: Currently forced to use Replit domain for OAuth callbacks until custom domain is properly configured with Google Cloud Console.
+
+## External Dependencies
+
+### Payment Processing
+- **Stripe**: Subscription billing, payment collection
+- Webhook handling for subscription events
+- Customer portal for self-service subscription management
+
+### Email Services
+- **SendGrid**: Transactional emails
+- Welcome emails for waitlist signups with role-based templates
+- Support acknowledgment emails
+- Uses template system in `server/email-service.ts`
+
+### File Storage
+- **Supabase**: Receipt and document storage
+- Public bucket for assets
+- Used alongside PostgreSQL for relational data
+
+### Database
+- **Neon PostgreSQL**: Serverless PostgreSQL database
+- Connection pooling for production performance
+- Separate databases for development and production environments
+- Environment-specific configuration via `.env.development` and `.env.production`
+
+### Analytics
+- **Google Analytics 4**: User behavior tracking
+- Page view tracking, conversion events
+- Initialized globally in `client/src/lib/analytics`
+
+### Third-Party APIs
+- **Google Calendar API**: OAuth2 integration for calendar sync
+- **Google People API**: User profile information retrieval
+
+### Development Tools
+- **Drizzle Kit**: Database migration generation and management
+- **Vite**: Frontend build tool with HMR in development
+- **Replit Runtime**: Development environment with custom error overlays
+
+### UI Component Libraries
+- **Radix UI**: Accessible component primitives (@radix-ui/react-*)
+- **shadcn/ui**: Pre-built component patterns
+- **Lucide React**: Icon library
+- **Chart.js**: Data visualization for reports
+- **Number Flow**: Animated number transitions
+- **date-fns**: Date formatting and manipulation
+
+### Form & Validation
+- **React Hook Form**: Form state management
+- **Zod**: Schema validation
+- **@hookform/resolvers**: Integration between React Hook Form and Zod
+
+### Build & Deploy
+- **TypeScript**: Type safety across frontend and backend
+- **tsx**: TypeScript execution for server
+- **PostCSS**: CSS processing with Tailwind
+- **Autoprefixer**: CSS vendor prefixing
