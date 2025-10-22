@@ -212,7 +212,7 @@ Support: hello@jamjarpro.com
             
             <p>We've received your message and one of our team members will get back to you within <strong>24 hours</strong>.</p>
             
-            <p>In the meantime, you might find answers to common questions on our website at <a href="https://jamjarpro.com" style="color: #1f2937;">jamjarpro.com</a></p>
+            <p>In the meantime, you might find answers to common questions on our website at <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a></p>
             
             <p>Thanks for being part of the JamJar Pro community!</p>
             
