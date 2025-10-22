@@ -125,6 +125,55 @@ The system implements a flexible dual authentication approach:
 - **Build Process**: Optimized production builds with static file serving
 - **Development Tools**: Hot reload, error overlays, and comprehensive logging
 
+## SendGrid Configuration
+
+### Email Setup
+JamJar Pro uses SendGrid for transactional emails including:
+- Welcome emails for waitlist signups with role-based templates
+- Support acknowledgment emails when users contact support
+- Future features: Invoice reminders, gig notifications, payment confirmations
+
+**Current Configuration**:
+- Sender Email: `hello@jamjarpro.com`
+- All email links point to: `https://www.jamjarpro.com`
+- Templates: Inline HTML with responsive design in `server/email-service.ts`
+
+### Link Branding Setup (Required for Production)
+
+SendGrid automatically wraps all email links with click-tracking subdomains (e.g., `url8236.jamjarpro.com`). Without proper domain authentication, these links trigger SSL certificate warnings in email clients.
+
+**To Fix Link Tracking Issues:**
+
+1. **Access SendGrid Dashboard**
+   - Log in to https://app.sendgrid.com
+   - Navigate to Settings → Sender Authentication → Link Branding
+
+2. **Configure Link Branding**
+   - Click "Brand Your Links"
+   - Domain: `jamjarpro.com`
+   - Subdomain: `click` (creates `click.jamjarpro.com`)
+   - Advanced Settings: Check "Use the same subdomain as your authenticated domain" if you've already set up domain authentication
+
+3. **Add DNS Records**
+   SendGrid will provide DNS records to add to your domain registrar:
+   ```
+   Type: CNAME
+   Host: click.jamjarpro.com (or em.jamjarpro.com)
+   Points to: sendgrid.net (or specific SendGrid URL)
+   ```
+
+4. **Verify DNS Records**
+   - Wait 24-48 hours for DNS propagation
+   - Return to SendGrid dashboard and click "Verify"
+   - Once verified, all email links will use `click.jamjarpro.com` with proper SSL
+
+**Alternative: Disable Click Tracking** (Not Recommended)
+If you don't need click analytics, you can disable tracking in SendGrid:
+- Settings → Tracking → Click Tracking → Toggle OFF
+- Note: This removes valuable analytics about email engagement
+
+**Current Status**: Link branding NOT yet configured - emails use temporary `url8236.jamjarpro.com` subdomain
+
 ## External Dependencies
 
 ### Core Infrastructure
