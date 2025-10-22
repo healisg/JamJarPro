@@ -95,7 +95,7 @@ The JamJar Pro Team
 
 ---
 JamJar Pro - Built for musicians, by musicians
-Website: https://jamjarpro.com
+Website: https://www.jamjarpro.com
 Support: hello@jamjarpro.com
     `.trim();
   }
@@ -142,7 +142,7 @@ Support: hello@jamjarpro.com
             <p>We're building the digital back office every musician deserves - from gig tracking to expense management, all designed by musicians who understand your workflow.</p>
             
             <div style="text-align: center; margin: 30px 0;">
-                <a href="https://jamjarpro.com" class="button">Visit Our Website</a>
+                <a href="https://www.jamjarpro.com" class="button">Visit Our Website</a>
             </div>
             
             <p style="margin-top: 30px;"><strong>Questions?</strong> Just reply to this email - we read every message.</p>
@@ -153,7 +153,7 @@ Support: hello@jamjarpro.com
         
         <div class="footer">
             <p><strong>JamJar Pro</strong> - Built for musicians, by musicians</p>
-            <p>Website: <a href="https://jamjarpro.com" style="color: #1f2937;">jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
+            <p>Website: <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
         </div>
     </div>
 </body>
@@ -169,7 +169,7 @@ Hi there!
 
 We've received your message and one of our team members will get back to you within 24 hours.
 
-In the meantime, you might find answers to common questions on our website at https://jamjarpro.com
+In the meantime, you might find answers to common questions on our website at https://www.jamjarpro.com
 
 Thanks for being part of the JamJar Pro community!
 
@@ -178,7 +178,7 @@ The JamJar Pro Support Team
 
 ---
 JamJar Pro - Built for musicians, by musicians
-Website: https://jamjarpro.com
+Website: https://www.jamjarpro.com
 Support: hello@jamjarpro.com
     `.trim();
   }
@@ -222,7 +222,7 @@ Support: hello@jamjarpro.com
         
         <div class="footer">
             <p><strong>JamJar Pro</strong> - Built for musicians, by musicians</p>
-            <p>Website: <a href="https://jamjarpro.com" style="color: #1f2937;">jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
+            <p>Website: <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
         </div>
     </div>
 </body>
