@@ -15,10 +15,6 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 32771
-externalPort = 8081
-
-[[ports]]
 localPort = 34259
 externalPort = 8008
 
@@ -96,4 +92,4 @@ args = "npm run dev"
 waitForPort = 5000
 
 [agent]
-integrations = ["javascript_stripe:1.0.0"]
+integrations = ["javascript_stripe:1.0.0", "resend:1.0.0"]
