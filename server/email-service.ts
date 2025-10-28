@@ -1,9 +1,49 @@
-import sgMail from '@sendgrid/mail';
+import { Resend } from 'resend';
 
-// Initialize SendGrid with API key
-sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
+// Resend client connection settings
+let connectionSettings: any;
 
-const FROM_EMAIL = 'hello@jamjarpro.com';
+async function getCredentials() {
+  const hostname = process.env.REPLIT_CONNECTORS_HOSTNAME;
+  const xReplitToken = process.env.REPL_IDENTITY 
+    ? 'repl ' + process.env.REPL_IDENTITY 
+    : process.env.WEB_REPL_RENEWAL 
+    ? 'depl ' + process.env.WEB_REPL_RENEWAL 
+    : null;
+
+  if (!xReplitToken) {
+    throw new Error('X_REPLIT_TOKEN not found for repl/depl');
+  }
+
+  connectionSettings = await fetch(
+    'https://' + hostname + '/api/v2/connection?include_secrets=true&connector_names=resend',
+    {
+      headers: {
+        'Accept': 'application/json',
+        'X_REPLIT_TOKEN': xReplitToken
+      }
+    }
+  ).then(res => res.json()).then(data => data.items?.[0]);
+
+  if (!connectionSettings || (!connectionSettings.settings.api_key)) {
+    throw new Error('Resend not connected');
+  }
+  return {
+    apiKey: connectionSettings.settings.api_key, 
+    fromEmail: connectionSettings.settings.from_email || 'hello@jamjarpro.com'
+  };
+}
+
+// WARNING: Never cache this client.
+// Access tokens expire, so a new client must be created each time.
+async function getUncachableResendClient() {
+  const credentials = await getCredentials();
+  return {
+    client: new Resend(credentials.apiKey),
+    fromEmail: credentials.fromEmail
+  };
+}
+
 const FROM_NAME = 'JamJar Pro';
 
 export interface EmailTemplate {
@@ -16,24 +56,27 @@ export interface EmailTemplate {
 export class EmailService {
   static async sendEmail(template: EmailTemplate): Promise<boolean> {
     try {
-      const msg = {
-        to: template.to,
-        from: {
-          email: FROM_EMAIL,
-          name: FROM_NAME
-        },
+      const { client, fromEmail } = await getUncachableResendClient();
+      
+      const { data, error } = await client.emails.send({
+        from: `${FROM_NAME} <${fromEmail}>`,
+        to: [template.to],
         subject: template.subject,
         text: template.text,
         html: template.html,
-      };
+      });
 
-      await sgMail.send(msg);
+      if (error) {
+        console.error('[EMAIL] Resend error:', error);
+        return false;
+      }
+
       console.log(`[EMAIL] Successfully sent to ${template.to}: ${template.subject}`);
       return true;
     } catch (error: any) {
       console.error('[EMAIL] Failed to send email:', error);
       if (error.response) {
-        console.error('[EMAIL] SendGrid error details:', error.response.body);
+        console.error('[EMAIL] Resend error details:', error.response);
       }
       return false;
     }
