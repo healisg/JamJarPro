@@ -115,7 +115,7 @@ The system implements a flexible dual authentication approach:
 ### External Integrations
 - **Google Analytics 4**: Comprehensive conversion tracking, page views, user behavior analytics, and waitlist signup tracking with privacy-compliant consent management
 - **Google Calendar**: OAuth2 integration for bi-directional calendar sync with token refresh
-- **Email Services**: SendGrid for welcome emails, waitlist confirmations, and customer support acknowledgments
+- **Email Services**: Resend for transactional emails including welcome emails, waitlist confirmations, and customer support acknowledgments (via Replit Connector for secure API key management)
 - **Payment Processing**: Stripe integration for subscription management with Free, Pro, and Manager tiers
 - **File Storage**: Local file system with organized directory structure for invoice and receipt uploads
 
@@ -125,54 +125,63 @@ The system implements a flexible dual authentication approach:
 - **Build Process**: Optimized production builds with static file serving
 - **Development Tools**: Hot reload, error overlays, and comprehensive logging
 
-## SendGrid Configuration
+## Resend Email Configuration
 
 ### Email Setup
-JamJar Pro uses SendGrid for transactional emails including:
+JamJar Pro uses Resend for transactional emails including:
 - Welcome emails for waitlist signups with role-based templates
 - Support acknowledgment emails when users contact support
 - Future features: Invoice reminders, gig notifications, payment confirmations
 
+**Integration Method**: Replit Connector (recommended)
+- Automatic API key management and rotation
+- Secure credential storage via Replit infrastructure
+- No manual environment variable configuration needed
+
 **Current Configuration**:
-- Sender Email: `hello@jamjarpro.com`
+- Sender Email: Configured via Resend connector (defaults to `hello@jamjarpro.com`)
 - All email links point to: `https://www.jamjarpro.com`
 - Templates: Inline HTML with responsive design in `server/email-service.ts`
 
-### Link Branding Setup (Required for Production)
+### Setting Up Resend
 
-SendGrid automatically wraps all email links with click-tracking subdomains (e.g., `url8236.jamjarpro.com`). Without proper domain authentication, these links trigger SSL certificate warnings in email clients.
+1. **Create Resend Account**
+   - Sign up at https://resend.com
+   - Verify your sending domain (`jamjarpro.com`)
+   - Generate an API key from the dashboard
 
-**To Fix Link Tracking Issues:**
+2. **Configure Replit Connector** (Already Set Up)
+   - The Resend integration is configured via Replit's native connector
+   - API keys are managed securely by Replit
+   - No manual environment variables needed
 
-1. **Access SendGrid Dashboard**
-   - Log in to https://app.sendgrid.com
-   - Navigate to Settings → Sender Authentication → Link Branding
-
-2. **Configure Link Branding**
-   - Click "Brand Your Links"
-   - Domain: `jamjarpro.com`
-   - Subdomain: `click` (creates `click.jamjarpro.com`)
-   - Advanced Settings: Check "Use the same subdomain as your authenticated domain" if you've already set up domain authentication
-
-3. **Add DNS Records**
-   SendGrid will provide DNS records to add to your domain registrar:
+3. **Domain Verification in Resend**
+   Add DNS records to verify your domain:
    ```
-   Type: CNAME
-   Host: click.jamjarpro.com (or em.jamjarpro.com)
-   Points to: sendgrid.net (or specific SendGrid URL)
+   Type: TXT
+   Name: _resend
+   Value: [provided by Resend dashboard]
+   
+   Type: MX
+   Name: @
+   Priority: 10
+   Value: feedback-smtp.resend.com
    ```
 
-4. **Verify DNS Records**
-   - Wait 24-48 hours for DNS propagation
-   - Return to SendGrid dashboard and click "Verify"
-   - Once verified, all email links will use `click.jamjarpro.com` with proper SSL
+4. **Verify Domain**
+   - Wait for DNS propagation (up to 48 hours)
+   - Return to Resend dashboard and click "Verify Domain"
+   - Once verified, you can send from `hello@jamjarpro.com`
 
-**Alternative: Disable Click Tracking** (Not Recommended)
-If you don't need click analytics, you can disable tracking in SendGrid:
-- Settings → Tracking → Click Tracking → Toggle OFF
-- Note: This removes valuable analytics about email engagement
+**Benefits of Resend over SendGrid**:
+- Simpler API with better developer experience
+- No link tracking issues or SSL certificate warnings
+- Direct email delivery without URL wrapping
+- Built-in email templates support
+- Better deliverability rates
+- More affordable pricing for startups
 
-**Current Status**: Link branding NOT yet configured - emails use temporary `url8236.jamjarpro.com` subdomain
+**Current Status**: Resend integration active via Replit Connector with automatic credential management
 
 ## External Dependencies
 
@@ -180,7 +189,7 @@ If you don't need click analytics, you can disable tracking in SendGrid:
 - **Neon Database**: PostgreSQL hosting with connection pooling for production performance
 - **Supabase**: Authentication and real-time features with environment-based configuration
 - **Stripe**: Subscription billing and payment processing with webhook integration
-- **SendGrid**: Email delivery service for welcome emails and customer support
+- **Resend**: Email delivery service for transactional emails (via Replit Connector)
 
 ### Development Tools
 - **Drizzle Kit**: Database schema management and migrations
