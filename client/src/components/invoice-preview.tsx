@@ -108,13 +108,13 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                     <div className="flex justify-between">
                       <span className="text-gray-600">Issue Date:</span>
                       <span className="font-medium text-gray-900">
-                        {format(new Date(invoice.issueDate), 'MMM dd, yyyy')}
+                        {invoice.issueDate ? format(new Date(invoice.issueDate), 'MMM dd, yyyy') : 'N/A'}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Due Date:</span>
                       <span className="font-medium text-gray-900">
-                        {format(new Date(invoice.dueDate), 'MMM dd, yyyy')}
+                        {invoice.dueDate ? format(new Date(invoice.dueDate), 'MMM dd, yyyy') : 'N/A'}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -173,7 +173,7 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Tax:</span>
                       <span className="font-medium text-gray-900">
-                        ${parseFloat(invoice.taxAmount).toFixed(2)}
+                        ${parseFloat(invoice.taxAmount || '0').toFixed(2)}
                       </span>
                     </div>
                   )}

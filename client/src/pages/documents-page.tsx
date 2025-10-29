@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema, type Gig } from "@shared/schema";
+import { insertInvoiceSchema, type Gig, type User } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck } from "lucide-react";
 import { format } from "date-fns";
@@ -75,7 +75,7 @@ export default function DocumentsPage() {
     queryKey: ["/api/expenses"],
   });
 
-  const { data: user } = useQuery({
+  const { data: user } = useQuery<User>({
     queryKey: ["/api/user"],
   });
 
