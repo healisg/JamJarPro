@@ -8,6 +8,22 @@ The platform serves over 1 million potential gigging musicians in English-speaki
 
 **Current Stage**: Alpha/MVP - Ready for customer waitlist and testing
 
+## Recent Changes
+
+### October 29, 2025
+- **Email Service Migration**: Replaced SendGrid with Resend using Replit Connector
+  - Better deliverability and simpler API
+  - No URL tracking issues or SSL certificate warnings
+  - Automatic API key management via Replit infrastructure
+  - Domain verified: jamjarpro.com
+  
+- **Invoice Preview Feature**: Added HTML preview modal in /documents section
+  - Users can preview invoices before downloading
+  - Professional invoice template with all invoice details
+  - Preview button (Eye icon) in both desktop table and mobile card views
+  - Download PDF directly from preview modal
+  - Full type safety with User and Invoice types
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
