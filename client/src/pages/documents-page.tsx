@@ -25,6 +25,7 @@ import jsPDF from "jspdf";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { InvoicePreview } from "@/components/invoice-preview";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
 
@@ -33,6 +34,8 @@ export default function DocumentsPage() {
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
+  const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState("created-invoices");
   const { toast } = useToast();
@@ -72,7 +75,21 @@ export default function DocumentsPage() {
     queryKey: ["/api/expenses"],
   });
 
+  const { data: user } = useQuery({
+    queryKey: ["/api/user"],
+  });
+
   const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
+
+  const handlePreviewInvoice = (invoice: Invoice) => {
+    setPreviewInvoice(invoice);
+    setIsPreviewOpen(true);
+  };
+
+  const handleClosePreview = () => {
+    setIsPreviewOpen(false);
+    setPreviewInvoice(null);
+  };
 
   const createMutation = useMutation({
     mutationFn: (data: InvoiceFormData) => {
@@ -785,6 +802,15 @@ export default function DocumentsPage() {
                             <Button 
                               variant="outline" 
                               size="sm" 
+                              onClick={() => handlePreviewInvoice(invoice)}
+                              className="flex-1"
+                              data-testid={`button-preview-${invoice.id}`}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
                               onClick={() => generatePDF(invoice)}
                               className="flex-1"
                               data-testid={`button-download-${invoice.id}`}
@@ -837,6 +863,15 @@ export default function DocumentsPage() {
                             <TableCell>{formatDate(invoice.issueDate)}</TableCell>
                             <TableCell className="text-right">
                               <div className="flex justify-end space-x-2">
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => handlePreviewInvoice(invoice)}
+                                  title="Preview Invoice"
+                                  data-testid={`button-preview-${invoice.id}`}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
                                 <Button 
                                   variant="ghost" 
                                   size="sm" 
@@ -1389,6 +1424,13 @@ export default function DocumentsPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      <InvoicePreview 
+        invoice={previewInvoice}
+        isOpen={isPreviewOpen}
+        onClose={handleClosePreview}
+        userInfo={user}
+      />
     </DashboardLayout>
   );
 }
