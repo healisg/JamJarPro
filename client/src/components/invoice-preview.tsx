@@ -129,7 +129,7 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                         invoice.status === 'overdue' ? 'text-red-600' :
                         'text-gray-600'
                       }`}>
-                        {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                        {invoice.status ? invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1) : 'Draft'}
                       </span>
                     </div>
                   </div>
@@ -197,7 +197,7 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
 
               <div className="mt-12 pt-8 border-t border-gray-200">
                 <p className="text-xs text-gray-500 text-center">
-                  Thank you for your business! Payment is due by {format(new Date(invoice.dueDate), 'MMMM dd, yyyy')}.
+                  Thank you for your business! Payment is due by {invoice.dueDate ? format(new Date(invoice.dueDate), 'MMMM dd, yyyy') : 'the due date'}.
                 </p>
               </div>
             </div>
