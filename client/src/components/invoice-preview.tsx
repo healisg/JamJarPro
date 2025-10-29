@@ -1,0 +1,209 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Download, X } from "lucide-react";
+import type { Invoice } from "@shared/schema";
+import { format } from "date-fns";
+
+interface InvoicePreviewProps {
+  invoice: Invoice | null;
+  isOpen: boolean;
+  onClose: () => void;
+  userInfo?: {
+    username: string;
+    email: string;
+    phone?: string | null;
+    address?: string | null;
+    city?: string | null;
+    state?: string | null;
+    zip?: string | null;
+  };
+}
+
+export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePreviewProps) {
+  if (!invoice) return null;
+
+  const handleDownload = () => {
+    window.open(`/api/invoices/${invoice.id}/download`, '_blank');
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0">
+        <DialogHeader className="p-6 pb-4 border-b sticky top-0 bg-white z-10">
+          <div className="flex items-center justify-between">
+            <DialogTitle>Invoice Preview - {invoice.invoiceNumber}</DialogTitle>
+            <div className="flex gap-2">
+              <Button 
+                onClick={handleDownload} 
+                variant="outline" 
+                size="sm"
+                data-testid="button-download-invoice-preview"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Download PDF
+              </Button>
+              <Button 
+                onClick={onClose} 
+                variant="ghost" 
+                size="sm"
+                data-testid="button-close-preview"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="p-8 bg-white" data-testid="invoice-preview-content">
+          <div className="max-w-3xl mx-auto bg-white border border-gray-200 shadow-sm">
+            <div className="p-12">
+              <div className="flex justify-between items-start mb-12">
+                <div>
+                  <h1 className="text-4xl font-bold text-gray-900 mb-2">INVOICE</h1>
+                  <div className="text-sm text-gray-600">
+                    <p className="font-semibold text-gray-900">{invoice.invoiceNumber}</p>
+                  </div>
+                </div>
+                
+                <div className="text-right">
+                  <div className="text-2xl font-bold text-gray-900 mb-2">JamJar Pro</div>
+                  {userInfo && (
+                    <div className="text-sm text-gray-600 space-y-1">
+                      <p className="font-medium text-gray-900">{userInfo.username}</p>
+                      <p>{userInfo.email}</p>
+                      {userInfo.phone && <p>{userInfo.phone}</p>}
+                      {userInfo.address && (
+                        <>
+                          <p>{userInfo.address}</p>
+                          <p>
+                            {[userInfo.city, userInfo.state, userInfo.zip]
+                              .filter(Boolean)
+                              .join(', ')}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-8 mb-12">
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">
+                    Bill To
+                  </h3>
+                  <div className="text-sm text-gray-600 space-y-1">
+                    <p className="font-semibold text-gray-900 text-base">{invoice.clientName}</p>
+                    {invoice.clientEmail && <p>{invoice.clientEmail}</p>}
+                    {invoice.clientPhone && <p>{invoice.clientPhone}</p>}
+                    {invoice.clientAddress && <p className="mt-2">{invoice.clientAddress}</p>}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">
+                    Invoice Details
+                  </h3>
+                  <div className="text-sm space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Issue Date:</span>
+                      <span className="font-medium text-gray-900">
+                        {format(new Date(invoice.issueDate), 'MMM dd, yyyy')}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Due Date:</span>
+                      <span className="font-medium text-gray-900">
+                        {format(new Date(invoice.dueDate), 'MMM dd, yyyy')}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Payment Terms:</span>
+                      <span className="font-medium text-gray-900">{invoice.paymentTerms || 'Net 30'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Status:</span>
+                      <span className={`font-semibold ${
+                        invoice.status === 'paid' ? 'text-green-600' :
+                        invoice.status === 'sent' ? 'text-blue-600' :
+                        invoice.status === 'overdue' ? 'text-red-600' :
+                        'text-gray-600'
+                      }`}>
+                        {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-12">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-b-2 border-gray-900">
+                      <th className="text-left py-4 text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                        Description
+                      </th>
+                      <th className="text-right py-4 text-sm font-semibold text-gray-900 uppercase tracking-wide">
+                        Amount
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-gray-200">
+                      <td className="py-4 text-gray-900">
+                        Professional Services
+                      </td>
+                      <td className="text-right py-4 text-gray-900 font-medium">
+                        ${parseFloat(invoice.amount).toFixed(2)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex justify-end mb-12">
+                <div className="w-64 space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Subtotal:</span>
+                    <span className="font-medium text-gray-900">
+                      ${parseFloat(invoice.amount).toFixed(2)}
+                    </span>
+                  </div>
+                  {parseFloat(invoice.taxAmount || '0') > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Tax:</span>
+                      <span className="font-medium text-gray-900">
+                        ${parseFloat(invoice.taxAmount).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between pt-3 border-t-2 border-gray-900">
+                    <span className="text-lg font-bold text-gray-900">Total:</span>
+                    <span className="text-lg font-bold text-gray-900">
+                      ${parseFloat(invoice.totalAmount).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {invoice.notes && (
+                <div className="border-t border-gray-200 pt-8">
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">
+                    Notes
+                  </h3>
+                  <p className="text-sm text-gray-600 whitespace-pre-wrap">{invoice.notes}</p>
+                </div>
+              )}
+
+              <div className="mt-12 pt-8 border-t border-gray-200">
+                <p className="text-xs text-gray-500 text-center">
+                  Thank you for your business! Payment is due by {format(new Date(invoice.dueDate), 'MMMM dd, yyyy')}.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
