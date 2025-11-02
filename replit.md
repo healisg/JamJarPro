@@ -10,14 +10,16 @@ The platform serves over 1 million potential gigging musicians in English-speaki
 
 ## Recent Changes
 
-### November 1, 2025
+### November 2, 2025
 - **Social Media Sharing (Twitter Cards/Open Graph)**: Implemented rich preview cards for social sharing
   - Added Open Graph meta tags for Facebook, LinkedIn, and other platforms
   - Added Twitter Card meta tags for X/Twitter with large image format
-  - Professional share image for social media posts
+  - Professional share image for social media posts (og-image.jpg)
   - Title: "JamJar Pro - Gig Management for Musicians"
   - Description highlights core features: gig tracking, expense management, invoicing
   - When shared on social platforms, displays branded card with image preview
+  - **Important**: Run `node scripts/copy-og-image.js` before deploying to ensure image is in build output
+  - Image locations: `client/public/og-image.jpg`, `server/public/og-image.jpg`, `dist/public/og-image.jpg`
 
 ### October 29, 2025
 - **Email Service Migration**: Replaced SendGrid with Resend using Replit Connector
