@@ -20,6 +20,8 @@ The platform serves over 1 million potential gigging musicians in English-speaki
   - When shared on social platforms, displays branded card with image preview
   - **Important**: Run `node scripts/copy-og-image.js` before deploying to ensure image is in build output
   - Image locations: `client/public/og-image.jpg`, `server/public/og-image.jpg`, `dist/public/og-image.jpg`
+  - **Twitter Card Fix**: Changed Twitter meta tags from `property` to `name` attribute (X/Twitter requirement)
+  - Added cache-busting parameter `?v=1` to Twitter image URL to force X to refresh cached preview
 
 ### October 29, 2025
 - **Email Service Migration**: Replaced SendGrid with Resend using Replit Connector
