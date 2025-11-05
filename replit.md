@@ -22,6 +22,7 @@ The platform serves over 1 million potential gigging musicians in English-speaki
   - Image locations: `client/public/og-image.jpg`, `server/public/og-image.jpg`, `dist/public/og-image.jpg`
   - **Twitter Card Fix**: Changed Twitter meta tags from `property` to `name` attribute (X/Twitter requirement)
   - Added cache-busting parameter `?v=1` to Twitter image URL to force X to refresh cached preview
+  - Added required Content-Type meta tag (`<meta content="text/html; charset=UTF-8" name="Content-Type" />`) for Twitterbot parsing
 
 ### October 29, 2025
 - **Email Service Migration**: Replaced SendGrid with Resend using Replit Connector
