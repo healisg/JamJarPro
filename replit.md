@@ -10,6 +10,24 @@ The platform serves over 1 million potential gigging musicians in English-speaki
 
 ## Recent Changes
 
+### November 13, 2025
+- **Live Demo Feature Enhancement (Plausible-Style)**: Upgraded dashboard preview to match Plausible's polished interaction style
+  - Changed all "Try the full dashboard" labels to clean "Live demo" copy throughout the landing page
+  - Added prominent "Live demo" link in hero section (below waitlist form) for better discoverability
+  - Implemented smooth hover effects on all interactive demo elements:
+    - Stat cards: Lift animation (-translate-y-1) with color-matched shadows
+    - Gig cards: Lift + scaling dot indicators using group hover pattern
+    - Expense cards: Lift + scaling icon backgrounds
+    - Quick action buttons: Lift + colored border highlights
+    - All transitions use duration-300ms with ease-out timing for professional feel
+  - Comprehensive data-testid coverage for testing and analytics:
+    - Entry points: hero-live-demo-link, preview-live-demo-button, card-live-demo-button
+    - Stats: demo-stat-income, demo-stat-gigs, demo-stat-expenses, demo-stat-profit
+    - Demo content: demo-gig-*, demo-expense-*, demo-action-*
+    - CTAs: demo-join-waitlist-cta, demo-modal-join-waitlist-cta
+  - Multiple entry points for Live Demo modal across landing page for better UX
+  - End-to-end tested and verified with Playwright automation
+
 ### November 2, 2025
 - **Social Media Sharing (Twitter Cards/Open Graph)**: Implemented rich preview cards for social sharing
   - Added Open Graph meta tags for Facebook, LinkedIn, and other platforms
