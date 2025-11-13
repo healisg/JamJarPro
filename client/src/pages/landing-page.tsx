@@ -441,6 +441,7 @@ export default function LandingPage() {
               </Select>
               <Button
                 type="submit"
+                data-testid="demo-join-waitlist-cta"
                 disabled={isSubmitting || !heroConsent}
                 className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap disabled:opacity-50"
               >
@@ -469,6 +470,17 @@ export default function LandingPage() {
             {!error && (
               <p className="text-xs text-neutral-500 text-center mt-2">Early access rolling out soon • No spam, unsubscribe anytime</p>
             )}
+            
+            {/* Live demo link */}
+            <div className="text-center mt-4">
+              <button
+                onClick={handleTryDashboard}
+                data-testid="hero-live-demo-link"
+                className="text-sm text-neutral-600 hover:text-neutral-900 transition-colors duration-200 font-medium underline underline-offset-4 hover:underline-offset-2"
+              >
+                Live demo
+              </button>
+            </div>
 
             {/* Dark preview panel */}
             <section id="preview" className="sm:p-8 relative overflow-hidden bg-zinc-900 border-zinc-800 border rounded-3xl mt-8 pt-6 pr-6 pb-6 pl-6">
@@ -514,10 +526,11 @@ export default function LandingPage() {
                       <p className="text-sm text-zinc-100 font-medium tracking-tight">Experience the clarity</p>
                       <p className="mt-1 text-sm text-zinc-400">Income, expenses, and profit update as you log gigs and receipts — no spreadsheets required.</p>
                       <Button 
-                        onClick={handleGetStarted}
+                        onClick={handleTryDashboard}
+                        data-testid="preview-live-demo-button"
                         className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 text-zinc-900 text-sm font-normal hover:bg-zinc-200 transition"
                       >
-                        See the dashboard
+                        Live demo
                         <span className="inline-flex h-2 w-2 rounded-full bg-zinc-900"></span>
                       </Button>
                     </div>
@@ -668,10 +681,11 @@ export default function LandingPage() {
                     <div className="absolute bottom-3 left-4 right-4 z-10">
                       <button 
                         onClick={handleTryDashboard}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 hover:bg-white transition bg-[#4d648d] text-[#ffffff]"
+                        data-testid="card-live-demo-button"
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 hover:bg-white transition-all duration-300 ease-out hover:scale-105 bg-[#4d648d] text-[#ffffff]"
                       >
                         <ArrowRight className="w-4 h-4" />
-                        Try the full dashboard
+                        Live demo
                       </button>
                     </div>
                   </article>
@@ -875,7 +889,10 @@ export default function LandingPage() {
           <div className="space-y-6">
             {/* Header Stats */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg border border-blue-200">
+              <div 
+                data-testid="demo-stat-income"
+                className="bg-gradient-to-r from-blue-50 to-blue-100 p-4 rounded-lg border border-blue-200 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-200/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-blue-800">This Month</p>
@@ -885,7 +902,10 @@ export default function LandingPage() {
                 </div>
               </div>
               
-              <div className="bg-gradient-to-r from-green-50 to-green-100 p-4 rounded-lg border border-green-200">
+              <div 
+                data-testid="demo-stat-gigs"
+                className="bg-gradient-to-r from-green-50 to-green-100 p-4 rounded-lg border border-green-200 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-green-200/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-green-800">Upcoming Gigs</p>
@@ -895,7 +915,10 @@ export default function LandingPage() {
                 </div>
               </div>
               
-              <div className="bg-gradient-to-r from-orange-50 to-orange-100 p-4 rounded-lg border border-orange-200">
+              <div 
+                data-testid="demo-stat-expenses"
+                className="bg-gradient-to-r from-orange-50 to-orange-100 p-4 rounded-lg border border-orange-200 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-orange-200/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-orange-800">Expenses</p>
@@ -905,7 +928,10 @@ export default function LandingPage() {
                 </div>
               </div>
               
-              <div className="bg-gradient-to-r from-purple-50 to-purple-100 p-4 rounded-lg border border-purple-200">
+              <div 
+                data-testid="demo-stat-profit"
+                className="bg-gradient-to-r from-purple-50 to-purple-100 p-4 rounded-lg border border-purple-200 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-purple-200/50 cursor-pointer"
+              >
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm font-medium text-purple-800">Net Profit</p>
@@ -926,9 +952,12 @@ export default function LandingPage() {
                 </div>
                 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div 
+                    data-testid="demo-gig-jazz"
+                    className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:shadow-blue-200/50 cursor-pointer group"
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
+                      <div className="w-3 h-3 bg-blue-500 rounded-full transition-transform duration-300 group-hover:scale-125"></div>
                       <div>
                         <p className="font-medium text-gray-900">Jazz Night at Blue Note</p>
                         <p className="text-sm text-gray-600">Dec 15 • 8:00 PM • London</p>
@@ -937,9 +966,12 @@ export default function LandingPage() {
                     <span className="text-sm font-semibold text-green-700">£450</span>
                   </div>
                   
-                  <div className="flex items-center justify-between p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                  <div 
+                    data-testid="demo-gig-wedding"
+                    className="flex items-center justify-between p-3 bg-amber-50 border border-amber-200 rounded-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:shadow-amber-200/50 cursor-pointer group"
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-amber-500 rounded-full"></div>
+                      <div className="w-3 h-3 bg-amber-500 rounded-full transition-transform duration-300 group-hover:scale-125"></div>
                       <div>
                         <p className="font-medium text-gray-900">Wedding Reception</p>
                         <p className="text-sm text-gray-600">Dec 18 • 7:00 PM • Brighton</p>
@@ -948,9 +980,12 @@ export default function LandingPage() {
                     <span className="text-sm font-semibold text-green-700">£800</span>
                   </div>
                   
-                  <div className="flex items-center justify-between p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                  <div 
+                    data-testid="demo-gig-corporate"
+                    className="flex items-center justify-between p-3 bg-purple-50 border border-purple-200 rounded-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:shadow-purple-200/50 cursor-pointer group"
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
+                      <div className="w-3 h-3 bg-purple-500 rounded-full transition-transform duration-300 group-hover:scale-125"></div>
                       <div>
                         <p className="font-medium text-gray-900">Corporate Event</p>
                         <p className="text-sm text-gray-600">Dec 22 • 6:30 PM • Manchester</p>
@@ -969,9 +1004,12 @@ export default function LandingPage() {
                 </div>
                 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg">
+                  <div 
+                    data-testid="demo-expense-fuel"
+                    className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:shadow-red-200/50 cursor-pointer group"
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="bg-red-100 p-2 rounded-full">
+                      <div className="bg-red-100 p-2 rounded-full transition-transform duration-300 group-hover:scale-110">
                         <Scan className="h-4 w-4 text-red-600" />
                       </div>
                       <div>
@@ -982,9 +1020,12 @@ export default function LandingPage() {
                     <span className="text-sm font-semibold text-red-700">-£45</span>
                   </div>
                   
-                  <div className="flex items-center justify-between p-3 bg-orange-50 border border-orange-200 rounded-lg">
+                  <div 
+                    data-testid="demo-expense-cable"
+                    className="flex items-center justify-between p-3 bg-orange-50 border border-orange-200 rounded-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:shadow-orange-200/50 cursor-pointer group"
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="bg-orange-100 p-2 rounded-full">
+                      <div className="bg-orange-100 p-2 rounded-full transition-transform duration-300 group-hover:scale-110">
                         <Mic2 className="h-4 w-4 text-orange-600" />
                       </div>
                       <div>
@@ -995,9 +1036,12 @@ export default function LandingPage() {
                     <span className="text-sm font-semibold text-red-700">-£25</span>
                   </div>
                   
-                  <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <div 
+                    data-testid="demo-expense-music"
+                    className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:shadow-yellow-200/50 cursor-pointer group"
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="bg-yellow-100 p-2 rounded-full">
+                      <div className="bg-yellow-100 p-2 rounded-full transition-transform duration-300 group-hover:scale-110">
                         <FileText className="h-4 w-4 text-yellow-600" />
                       </div>
                       <div>
@@ -1015,19 +1059,35 @@ export default function LandingPage() {
             <div className="bg-gradient-to-r from-neutral-50 to-gray-50 p-6 rounded-lg border border-gray-200">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                <Button 
+                  variant="outline" 
+                  data-testid="demo-action-add-gig"
+                  className="flex items-center gap-2 h-auto p-4 flex-col transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:border-blue-400"
+                >
                   <CalendarCheck2 className="h-5 w-5 text-blue-600" />
                   <span className="text-sm">Add Gig</span>
                 </Button>
-                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                <Button 
+                  variant="outline" 
+                  data-testid="demo-action-add-expense"
+                  className="flex items-center gap-2 h-auto p-4 flex-col transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:border-orange-400"
+                >
                   <ReceiptText className="h-5 w-5 text-orange-600" />
                   <span className="text-sm">Add Expense</span>
                 </Button>
-                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                <Button 
+                  variant="outline" 
+                  data-testid="demo-action-create-invoice"
+                  className="flex items-center gap-2 h-auto p-4 flex-col transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:border-green-400"
+                >
                   <CreditCard className="h-5 w-5 text-green-600" />
                   <span className="text-sm">Create Invoice</span>
                 </Button>
-                <Button variant="outline" className="flex items-center gap-2 h-auto p-4 flex-col">
+                <Button 
+                  variant="outline" 
+                  data-testid="demo-action-view-reports"
+                  className="flex items-center gap-2 h-auto p-4 flex-col transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-md hover:border-purple-400"
+                >
                   <LineChart className="h-5 w-5 text-purple-600" />
                   <span className="text-sm">View Reports</span>
                 </Button>
@@ -1043,7 +1103,8 @@ export default function LandingPage() {
                   setIsDashboardPreviewOpen(false);
                   setIsModalOpen(true);
                 }}
-                className="bg-white text-neutral-900 hover:bg-gray-100"
+                data-testid="demo-modal-join-waitlist-cta"
+                className="bg-white text-neutral-900 hover:bg-gray-100 transition-all duration-300 ease-out hover:scale-105"
               >
                 Join Waitlist Now
               </Button>
