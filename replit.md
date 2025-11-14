@@ -11,6 +11,12 @@ The platform serves over 1 million potential gigging musicians in English-speaki
 ## Recent Changes
 
 ### November 14, 2025
+- **Fixed Blank Screen on Gig Detail Page**: Resolved issue where clicking a gig showed a blank white screen
+  - Added missing `DashboardLayout` wrapper to `client/src/pages/gig-detail-new.tsx`
+  - All render states (loading, error, success) now properly wrapped with dashboard layout
+  - Error state (gig not found) displays user-friendly message with navigation instead of blank screen
+  - Maintains consistent layout across all protected pages (header, sidebar, navigation)
+  
 - **Real Dashboard in Live Demo**: Replaced static mockup with actual JamJar Pro dashboard components
   - **DemoDataProvider** (`client/src/contexts/demo-data-context.tsx`): Synchronously intercepts `window.fetch` to mock API responses before components render
     - Intercepts /api/stats, /api/gigs, /api/expenses, /api/user endpoints
