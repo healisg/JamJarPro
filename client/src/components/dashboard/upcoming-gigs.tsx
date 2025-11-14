@@ -8,7 +8,11 @@ import { formatCurrency } from "@/lib/utils/currency-utils";
 import { formatDate } from "@/lib/utils/date-utils";
 import { MapPin, Calendar, Clock } from "lucide-react";
 
-export function UpcomingGigs() {
+interface UpcomingGigsProps {
+  onGigClick?: (gigId: number) => void;
+}
+
+export function UpcomingGigs({ onGigClick }: UpcomingGigsProps = {}) {
   const { data: gigs, isLoading } = useQuery<Gig[]>({ 
     queryKey: ["/api/gigs"],
   });
@@ -94,13 +98,24 @@ export function UpcomingGigs() {
                 <div 
                   key={gig.id} 
                   className={`border-l-4 ${getBorderColor()} pl-4 pb-6`}
+                  data-gig-id={gig.id}
+                  data-testid={`gig-card-${gig.id}`}
                 >
                   <div className="mb-3">
-                    <Link href={`/gigs/${gig.id}`}>
-                      <p className="hover:text-primary transition-colors cursor-pointer font-bold text-[#337ab7]">
+                    {onGigClick ? (
+                      <button 
+                        onClick={() => onGigClick(gig.id)}
+                        className="text-left hover:text-primary transition-colors cursor-pointer font-bold text-[#337ab7]"
+                      >
                         {gig.title}
-                      </p>
-                    </Link>
+                      </button>
+                    ) : (
+                      <Link href={`/gigs/${gig.id}`}>
+                        <p className="hover:text-primary transition-colors cursor-pointer font-bold text-[#337ab7]">
+                          {gig.title}
+                        </p>
+                      </Link>
+                    )}
                     <p className="text-sm text-muted-foreground flex items-center mt-1">
                       <Calendar className="h-3.5 w-3.5 mr-2" />
                       {formatDate(gig.date)} {gig.time ? `• ${gig.time}` : ''}
