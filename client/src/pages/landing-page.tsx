@@ -624,58 +624,15 @@ export default function LandingPage() {
                       </div>
                     </div>
 
-                    {/* Static Dashboard Preview */}
-                    <div className="mt-12 relative overflow-hidden rounded-lg bg-white">
-                      <div className="p-4 space-y-3">
-                        {/* Demo Header */}
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-lg font-semibold text-gray-900">Upcoming Gigs</h3>
-                          <span className="text-sm text-gray-500">December 2024</span>
-                        </div>
-                        
-                        {/* Demo Gig Entries */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                            <div className="flex items-center gap-3">
-                              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                              <div>
-                                <p className="font-medium text-gray-900">Jazz Night at Blue Note</p>
-                                <p className="text-sm text-gray-600">Dec 15 • 8:00 PM</p>
-                              </div>
-                            </div>
-                            <span className="text-sm font-semibold text-green-700">£450</span>
-                          </div>
-                          
-                          <div className="flex items-center justify-between p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                            <div className="flex items-center gap-3">
-                              <div className="w-2 h-2 bg-amber-500 rounded-full"></div>
-                              <div>
-                                <p className="font-medium text-gray-900">Wedding Reception</p>
-                                <p className="text-sm text-gray-600">Dec 18 • 7:00 PM</p>
-                              </div>
-                            </div>
-                            <span className="text-sm font-semibold text-green-700">£800</span>
-                          </div>
-                          
-                          <div className="flex items-center justify-between p-3 bg-purple-50 border border-purple-200 rounded-lg">
-                            <div className="flex items-center gap-3">
-                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                              <div>
-                                <p className="font-medium text-gray-900">Corporate Event</p>
-                                <p className="text-sm text-gray-600">Dec 22 • 6:30 PM</p>
-                              </div>
-                            </div>
-                            <span className="text-sm font-semibold text-green-700">£650</span>
-                          </div>
-                        </div>
-                        
-                        {/* Demo Stats */}
-                        <div className="flex items-center justify-between pt-2 border-t border-gray-200">
-                          <span className="text-sm text-gray-600">Total This Month</span>
-                          <span className="text-lg font-bold text-green-700">£1,900</span>
-                        </div>
-                      </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/20 to-transparent pointer-events-none"></div>
+                    {/* Real Dashboard Preview Screenshot */}
+                    <div className="mt-12 relative overflow-hidden rounded-lg">
+                      <img 
+                        src="/demo-dashboard-preview.png" 
+                        alt="JamJar Pro Dashboard - Real application preview showing gigs, expenses, and financial overview"
+                        className="w-full h-auto rounded-lg shadow-lg"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/30 to-transparent pointer-events-none"></div>
                     </div>
 
                     {/* Call to action overlay */}
