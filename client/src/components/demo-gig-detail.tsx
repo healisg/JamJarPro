@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -101,37 +101,57 @@ const DEMO_GIGS_DATA: Record<number, any> = {
 export function DemoGigDetail({ gigId, onClose, onBack, onTriggerWaitlist }: DemoGigDetailProps) {
   const [hasScrolled, setHasScrolled] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [popupTriggered, setPopupTriggered] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   const gig = DEMO_GIGS_DATA[gigId] || DEMO_GIGS_DATA[1];
 
-  // Track scroll for waitlist popup trigger
+  // Trigger waitlist popup helper
+  const triggerWaitlistPopup = () => {
+    if (!popupTriggered && onTriggerWaitlist) {
+      setPopupTriggered(true);
+      onTriggerWaitlist();
+    }
+  };
+
+  // Track scroll within the modal container for waitlist popup trigger
   useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
     const handleScroll = () => {
-      const scrolled = window.scrollY > 300 || document.documentElement.scrollTop > 300;
-      if (scrolled && !hasScrolled && !hasInteracted) {
+      const scrolled = container.scrollTop > 300;
+      if (scrolled && !hasScrolled && !popupTriggered) {
         setHasScrolled(true);
         // Trigger waitlist popup after scrolling
         setTimeout(() => {
-          if (onTriggerWaitlist) {
-            onTriggerWaitlist();
-          }
+          triggerWaitlistPopup();
         }, 1500);
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [hasScrolled, hasInteracted, onTriggerWaitlist]);
+    container.addEventListener('scroll', handleScroll);
+    return () => container.removeEventListener('scroll', handleScroll);
+  }, [hasScrolled, popupTriggered]);
+
+  // Fallback timer - ensure waitlist popup appears after 10 seconds
+  useEffect(() => {
+    const fallbackTimer = setTimeout(() => {
+      if (!popupTriggered) {
+        triggerWaitlistPopup();
+      }
+    }, 10000); // 10 seconds
+
+    return () => clearTimeout(fallbackTimer);
+  }, [popupTriggered]);
 
   // Track tab clicks for waitlist popup trigger
   const handleTabClick = () => {
-    if (!hasInteracted && !hasScrolled) {
+    if (!hasInteracted && !popupTriggered) {
       setHasInteracted(true);
-      // Trigger waitlist popup after clicking a few tabs
+      // Trigger waitlist popup after clicking tabs
       setTimeout(() => {
-        if (onTriggerWaitlist) {
-          onTriggerWaitlist();
-        }
+        triggerWaitlistPopup();
       }, 2000);
     }
   };
@@ -146,7 +166,10 @@ export function DemoGigDetail({ gigId, onClose, onBack, onTriggerWaitlist }: Dem
   const formatCurrency = (amount: number) => `£${amount.toFixed(2)}`;
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-neutral-50 to-neutral-100 p-6">
+    <div 
+      ref={scrollContainerRef}
+      className="relative min-h-screen bg-gradient-to-br from-neutral-50 to-neutral-100 p-6 overflow-y-auto max-h-[90vh]"
+    >
       {/* Close button */}
       {onClose && (
         <Button
