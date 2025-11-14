@@ -10,6 +10,30 @@ The platform serves over 1 million potential gigging musicians in English-speaki
 
 ## Recent Changes
 
+### November 14, 2025
+- **Real Dashboard in Live Demo**: Replaced static mockup with actual JamJar Pro dashboard components
+  - **DemoDataProvider** (`client/src/contexts/demo-data-context.tsx`): Synchronously intercepts `window.fetch` to mock API responses before components render
+    - Intercepts /api/stats, /api/gigs, /api/expenses, /api/user endpoints
+    - Returns realistic musician sample data: £2,450 income, 8 upcoming gigs, £380 expenses, 12 completed gigs
+    - Includes 5 sample gigs (Jazz Night, Wedding, Corporate Event, Festival, Jazz Brunch)
+    - Includes 9 sample expenses across all categories (travel, equipment, lodging, marketing, etc.)
+    - Restores original fetch on component unmount
+  - **DemoDashboard** (`client/src/components/demo-dashboard.tsx`): Wraps real production dashboard components
+    - Uses actual QuickStats, FinancialOverview, UpcomingGigs, ExpenseCategoryChart components
+    - Provides close button and "Join Waitlist" CTA within modal
+    - All data populated via fetch interception - no mock HTML
+  - **Landing Page Integration**: Modal now shows authentic product experience
+    - Replaced 200+ lines of static HTML with single `<DemoDashboard />` component
+    - Users see the ACTUAL JamJar Pro dashboard instead of simplified mockups
+    - Charts render with real data visualization
+    - Expense category pie charts display 6 tracked categories
+    - Financial overview shows income/expense trends over time
+  - **Technical Implementation**: Global fetch override with cleanup
+    - Override happens synchronously during render (before children mount)
+    - Prevents real API calls to protected endpoints
+    - Global state management ensures single active override
+    - Console-silent in production (debug logs removed)
+
 ### November 13, 2025
 - **Live Demo Feature Enhancement (Plausible-Style)**: Upgraded dashboard preview to match Plausible's polished interaction style
   - Changed all "Try the full dashboard" labels to clean "Live demo" copy throughout the landing page
