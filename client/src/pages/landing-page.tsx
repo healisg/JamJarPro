@@ -627,8 +627,8 @@ export default function LandingPage() {
                     {/* Real Dashboard Preview Screenshot */}
                     <div className="mt-12 relative overflow-hidden rounded-lg">
                       <img 
-                        src="/demo-dashboard-preview.png" 
-                        alt="JamJar Pro Dashboard - Real application preview showing gigs, expenses, and financial overview"
+                        src="/demo-dashboard-glimpse.png" 
+                        alt="JamJar Pro Dashboard - Quick overview of gigs, income, and expenses"
                         className="w-full h-auto rounded-lg shadow-lg"
                         loading="lazy"
                       />
