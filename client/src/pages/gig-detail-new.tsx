@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
 import { useState } from 'react';
 import { GigForm } from '@/components/gigs/gig-form';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
 
 // Import tab components
 import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
@@ -48,30 +49,34 @@ export default function GigDetailNew() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-6">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-32 mt-2" />
+      <DashboardLayout title="Gig Details">
+        <div className="container mx-auto px-4 py-8">
+          <div className="mb-6">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-32 mt-2" />
+          </div>
+          <Skeleton className="h-96 w-full" />
         </div>
-        <Skeleton className="h-96 w-full" />
-      </div>
+      </DashboardLayout>
     );
   }
 
   if (error || !gig) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Gig Not Found</h1>
-          <p className="text-gray-600 mb-4">
-            The gig you're looking for doesn't exist or you don't have access to it.
-          </p>
-          <Button onClick={() => navigate('/gigs')}>
-            <ArrowLeftIcon className="h-4 w-4 mr-2" />
-            Back to Gigs
-          </Button>
+      <DashboardLayout title="Gig Not Found">
+        <div className="container mx-auto px-4 py-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Gig Not Found</h1>
+            <p className="text-gray-600 mb-4">
+              The gig you're looking for doesn't exist or you don't have access to it.
+            </p>
+            <Button onClick={() => navigate('/gigs')}>
+              <ArrowLeftIcon className="h-4 w-4 mr-2" />
+              Back to Gigs
+            </Button>
+          </div>
         </div>
-      </div>
+      </DashboardLayout>
     );
   }
 
@@ -83,7 +88,8 @@ export default function GigDetailNew() {
   });
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <DashboardLayout title={gig.title || "Gig Details"}>
+      <div className="container mx-auto px-4 py-8">
       {/* Header with Back Button */}
       <div className="mb-6">
         <Button 
@@ -255,6 +261,7 @@ export default function GigDetailNew() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
