@@ -834,7 +834,7 @@ export default function LandingPage() {
 
       {/* Dashboard Preview Modal */}
       <Dialog open={isDashboardPreviewOpen} onOpenChange={handleDashboardPreviewClose}>
-        <DialogContent className="max-w-[95vw] max-h-[95vh] overflow-y-auto p-0">
+        <DialogContent className="max-w-[95vw] max-h-[95vh] overflow-y-auto p-0 [&>button]:hidden">
           <DemoDashboard 
             onClose={handleDashboardPreviewClose}
             onJoinWaitlist={() => {
