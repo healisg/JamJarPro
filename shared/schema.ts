@@ -41,6 +41,7 @@ export const users = pgTable("users", {
   googleCalendarConnected: boolean("google_calendar_connected").default(false),
   googleCalendarTokens: text("google_calendar_tokens"),
   googleCalendarSyncEnabled: boolean("google_calendar_sync_enabled").default(false),
+  subscriptionTier: subscriptionTierEnum("subscription_tier").default('free'),
   subscriptionStatus: subscriptionStatusEnum("subscription_status").default('free_trial'),
   subscriptionEndDate: date("subscription_end_date"),
   taxId: text("tax_id"),
