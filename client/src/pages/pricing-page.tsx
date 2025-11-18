@@ -9,9 +9,27 @@ export default function PricingPage() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
 
-  // Navigate to subscription page for payment processing
-  const handleSubscribe = (plan: string) => {
-    navigate("/subscription");
+  // Handle subscription via Stripe Checkout
+  const handleSubscribe = async (plan: string, priceId: string) => {
+    try {
+      const response = await fetch('/api/stripe/create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ priceId, plan }),
+      });
+      
+      const data = await response.json();
+      
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Could not initialize checkout. Please try again later.",
+        variant: "destructive",
+      });
+    }
   };
 
   // Contact for enterprise plan
@@ -57,8 +75,16 @@ export default function PricingPage() {
         "Priority support",
       ],
       description: "Everything you need for career growth",
-      buttonText: "Start Free Trial",
-      onClick: () => handleSubscribe("pro"),
+      buttonText: user ? "Upgrade Now" : "Start Free Trial",
+      onClick: () => {
+        if (!user) {
+          navigate("/auth");
+          return;
+        }
+        // Use environment variable for price ID or placeholder
+        const priceId = import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro';
+        handleSubscribe("pro", priceId);
+      },
       isPopular: true,
     },
     {

@@ -102,15 +102,40 @@ export default function SubscriptionPage() {
   const isCancelled = user?.subscriptionStatus === 'cancelled';
   
   // Create subscription - moved before subscription plans to fix initialization error
-  const handleSubscribe = async () => {
+  const handleSubscribe = async (plan: 'pro' | 'manager', priceId: string) => {
     try {
-      const response = await apiRequest("POST", "/api/create-subscription");
+      const response = await apiRequest("POST", "/api/stripe/create-checkout-session", {
+        priceId,
+        plan,
+      });
       const data = await response.json();
-      setClientSecret(data.clientSecret);
+      
+      // Redirect to Stripe Checkout
+      if (data.url) {
+        window.location.href = data.url;
+      }
     } catch (error) {
       toast({
         title: "Error",
         description: "Could not initialize subscription. Please try again later.",
+        variant: "destructive",
+      });
+    }
+  };
+  
+  // Open Stripe Customer Portal
+  const handleManageSubscription = async () => {
+    try {
+      const response = await apiRequest("POST", "/api/stripe/create-portal-session");
+      const data = await response.json();
+      
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Could not open subscription management portal.",
         variant: "destructive",
       });
     }
@@ -150,7 +175,12 @@ export default function SubscriptionPage() {
       ],
       description: "Everything you need for career growth",
       buttonText: isSubscribed ? "Current Plan" : isTrialActive ? "Upgrade Now" : "Start Free Trial",
-      onClick: () => !isSubscribed && handleSubscribe(),
+      onClick: () => {
+        if (!isSubscribed) {
+          const priceId = import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro';
+          handleSubscribe('pro', priceId);
+        }
+      },
       isPopular: true,
       disabled: isSubscribed,
     },
@@ -171,7 +201,11 @@ export default function SubscriptionPage() {
       ],
       description: "Advanced collaboration tools for manager-artist relationships",
       buttonText: "Contact Sales",
-      onClick: () => window.location.href = "mailto:hello@jamjarpro.com?subject=Manager Plan Inquiry",
+      onClick: () => {
+        // For now, redirect to contact form
+        // In future, could implement manager tier Stripe checkout
+        window.location.href = "mailto:hello@jamjarpro.com?subject=Manager Plan Inquiry";
+      },
       isPopular: false,
     },
   ];
