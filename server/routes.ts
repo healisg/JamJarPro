@@ -2,6 +2,8 @@ import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
+import { createCheckoutSession, handleWebhook, createCustomerPortalSession } from "./stripe";
+import { canCreateGig, getUserTier, TIER_LIMITS } from "./utils/subscription";
 import { 
   insertGigSchema, 
   insertExpenseSchema,
@@ -84,6 +86,9 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication routes (keeping for backwards compatibility)
   setupAuth(app);
+
+  // Stripe webhook endpoint - MUST be before body parser middleware
+  app.post('/api/stripe-webhook', express.raw({ type: 'application/json' }), handleWebhook);
 
   // Add Supabase authentication middleware for all API routes
   app.use('/api', verifySupabaseToken);
@@ -259,6 +264,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const validatedData = insertGigSchema.parse(req.body);
+
+      // Check subscription tier gig limit
+      const userGigs = await storage.getGigsByUserId(req.user.id);
+      if (!canCreateGig(req.user, userGigs.length)) {
+        const tier = getUserTier(req.user);
+        const limit = TIER_LIMITS[tier].maxGigs;
+        return res.status(403).json({
+          error: "Gig limit reached",
+          message: `You've reached the maximum of ${limit} gigs for your ${tier} plan. Upgrade to JamJar Pro for unlimited gigs.`,
+          limit,
+          currentCount: userGigs.length,
+          tier
+        });
+      }
 
       // Check for exact time conflicts before saving
       if (validatedData.date) {
@@ -1597,6 +1616,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     });
   }
+
+  // New Stripe Checkout Endpoints
+  app.post('/api/stripe/create-checkout-session', createCheckoutSession);
+  app.post('/api/stripe/create-portal-session', createCustomerPortalSession);
 
   // Calendar Sync Endpoints - iCal Integration
   app.get("/api/calendar/export", async (req, res) => {
