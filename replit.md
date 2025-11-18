@@ -67,6 +67,25 @@ Preferred communication style: Simple, everyday language.
 ### Payment Processing
 - **Stripe**: For subscription billing and payment collection, including webhook handling and a customer portal.
 
+**Implementation Details** (Added: November 18, 2025):
+- **Checkout Flow**: Stripe Checkout (redirect-based) for subscription upgrades
+- **Pricing Tiers**:
+  - Free: £0/month - 5 gig limit, basic features
+  - JamJar Pro: £9.99/month - Unlimited gigs, advanced features
+  - Manager: £15.99/month - Multi-artist support (up to 10 artists)
+- **Endpoints**:
+  - `POST /api/stripe/create-checkout-session` - Creates Stripe checkout session
+  - `POST /api/stripe/create-portal-session` - Opens Stripe customer portal for subscription management
+  - `POST /api/stripe-webhook` - Handles subscription lifecycle webhooks
+- **Webhook Events**: Handles subscription created, updated, deleted, invoice payment succeeded/failed
+- **Feature Enforcement**: Gig creation limit enforced at API level based on subscription tier
+- **Environment Variables Required**:
+  - `STRIPE_SECRET_KEY` - Stripe secret API key
+  - `VITE_STRIPE_PUBLIC_KEY` - Stripe publishable key (frontend)
+  - `STRIPE_WEBHOOK_SECRET` - Webhook signing secret
+  - `VITE_STRIPE_PRO_PRICE_ID` - Price ID for Pro tier (create in Stripe Dashboard)
+  - `VITE_STRIPE_MANAGER_PRICE_ID` - Price ID for Manager tier (create in Stripe Dashboard)
+
 ### Email Services
 - **Resend**: For transactional emails, including welcome emails for waitlist signups and support acknowledgments.
 
