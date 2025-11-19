@@ -21,7 +21,7 @@ interface PricingPlan {
   description: string;
   buttonText: string;
   href?: string;
-  onClick?: () => void;
+  onClick?: (isMonthly: boolean) => void;
   isPopular: boolean;
   disabled?: boolean;
 }
@@ -72,7 +72,7 @@ export function Pricing({
 
   const handlePlanClick = (plan: PricingPlan) => {
     if (plan.onClick) {
-      plan.onClick();
+      plan.onClick(isMonthly);
     } else if (plan.href) {
       window.location.href = plan.href;
     }
