@@ -9,8 +9,31 @@ export default function PricingPage() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
 
+  // Helper function to get the correct Stripe price ID
+  const getPriceId = (plan: 'pro' | 'manager', isMonthly: boolean): string | null => {
+    if (plan === 'pro') {
+      return isMonthly
+        ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || null
+        : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || null;
+    } else {
+      return isMonthly
+        ? import.meta.env.VITE_STRIPE_MANAGER_PRICE_ID || null
+        : import.meta.env.VITE_STRIPE_MANAGER_PRICE_ID_ANNUAL || null;
+    }
+  };
+
   // Handle subscription via Stripe Checkout
-  const handleSubscribe = async (plan: string, priceId: string) => {
+  const handleSubscribe = async (plan: string, priceId: string | null) => {
+    // Validate price ID is present
+    if (!priceId || !priceId.startsWith('price_')) {
+      toast({
+        title: "Configuration Error",
+        description: "Stripe price IDs are not configured. Please contact support.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const response = await fetch('/api/stripe/create-checkout-session', {
         method: 'POST',
@@ -81,10 +104,7 @@ export default function PricingPage() {
           navigate("/auth");
           return;
         }
-        // Select price ID based on billing period
-        const priceId = isMonthly 
-          ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro_monthly'
-          : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || 'price_pro_annual';
+        const priceId = getPriceId('pro', isMonthly);
         handleSubscribe("pro", priceId);
       },
       isPopular: true,
