@@ -83,8 +83,10 @@ Preferred communication style: Simple, everyday language.
   - `STRIPE_SECRET_KEY` - Stripe secret API key
   - `VITE_STRIPE_PUBLIC_KEY` - Stripe publishable key (frontend)
   - `STRIPE_WEBHOOK_SECRET` - Webhook signing secret
-  - `VITE_STRIPE_PRO_PRICE_ID` - Price ID for Pro tier (create in Stripe Dashboard)
-  - `VITE_STRIPE_MANAGER_PRICE_ID` - Price ID for Manager tier (create in Stripe Dashboard)
+  - `VITE_STRIPE_PRO_PRICE_ID` - Price ID for Pro tier monthly billing (create in Stripe Dashboard)
+  - `VITE_STRIPE_PRO_PRICE_ID_ANNUAL` - Price ID for Pro tier annual billing (create in Stripe Dashboard)
+  - `VITE_STRIPE_MANAGER_PRICE_ID` - Price ID for Manager tier monthly billing (create in Stripe Dashboard)
+  - `VITE_STRIPE_MANAGER_PRICE_ID_ANNUAL` - Price ID for Manager tier annual billing (create in Stripe Dashboard)
 
 ### Email Services
 - **Resend**: For transactional emails, including welcome emails for waitlist signups and support acknowledgments.

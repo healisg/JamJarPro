@@ -758,7 +758,11 @@ export default function SubscriptionPage() {
                       className="w-full" 
                       onClick={() => {
                         setShowPlans(false);
-                        handleSubscribe();
+                        // Select price ID based on selected plan (monthly or yearly)
+                        const priceId = selectedPlan === "monthly" 
+                          ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro_monthly'
+                          : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || 'price_pro_annual';
+                        handleSubscribe('pro', priceId);
                       }}
                     >
                       <Crown className="mr-2 h-4 w-4" />
