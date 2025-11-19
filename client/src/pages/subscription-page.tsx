@@ -92,7 +92,7 @@ export default function SubscriptionPage() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<"monthly" | "yearly">("monthly");
+  const [isMonthly, setIsMonthly] = useState<boolean>(true);
   const [showPlans, setShowPlans] = useState(false);
   
   // Check if user is on trial - moved before subscription plans to fix initialization error
@@ -101,8 +101,31 @@ export default function SubscriptionPage() {
   const isPastDue = user?.subscriptionStatus === 'past_due';
   const isCancelled = user?.subscriptionStatus === 'cancelled';
   
+  // Helper function to get the correct Stripe price ID based on plan and billing period
+  const getPriceId = (plan: 'pro' | 'manager', isMonthly: boolean): string | null => {
+    if (plan === 'pro') {
+      return isMonthly
+        ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || null
+        : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || null;
+    } else {
+      return isMonthly
+        ? import.meta.env.VITE_STRIPE_MANAGER_PRICE_ID || null
+        : import.meta.env.VITE_STRIPE_MANAGER_PRICE_ID_ANNUAL || null;
+    }
+  };
+
   // Create subscription - moved before subscription plans to fix initialization error
-  const handleSubscribe = async (plan: 'pro' | 'manager', priceId: string) => {
+  const handleSubscribe = async (plan: 'pro' | 'manager', priceId: string | null) => {
+    // Validate price ID is present
+    if (!priceId || !priceId.startsWith('price_')) {
+      toast({
+        title: "Configuration Error",
+        description: "Stripe price IDs are not configured. Please contact support.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const response = await apiRequest("POST", "/api/stripe/create-checkout-session", {
         priceId,
@@ -178,10 +201,7 @@ export default function SubscriptionPage() {
       buttonText: isSubscribed ? "Current Plan" : isTrialActive ? "Upgrade Now" : "Start Free Trial",
       onClick: (isMonthly: boolean) => {
         if (!isSubscribed) {
-          // Select price ID based on billing period
-          const priceId = isMonthly 
-            ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro_monthly'
-            : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || 'price_pro_annual';
+          const priceId = getPriceId('pro', isMonthly);
           handleSubscribe('pro', priceId);
         }
       },
@@ -326,7 +346,10 @@ export default function SubscriptionPage() {
         <div className="flex gap-2 mt-4">
           {isTrialActive && (
             <Button 
-              onClick={handleSubscribe} 
+              onClick={() => {
+                const priceId = getPriceId('pro', isMonthly);
+                handleSubscribe('pro', priceId);
+              }} 
               className="flex-1 bg-amber-600 hover:bg-amber-700"
               size="sm"
             >
@@ -416,7 +439,10 @@ export default function SubscriptionPage() {
             className="w-full" 
             variant={plan === "Free" ? "outline" : "default"}
             size="sm"
-            onClick={plan === "Free" ? undefined : handleSubscribe}
+            onClick={plan === "Free" ? undefined : () => {
+              const priceId = getPriceId('pro', isMonthly);
+              handleSubscribe('pro', priceId);
+            }}
             disabled={plan === "Free"}
           >
             {plan === "Free" ? "Current Plan" : "Subscribe"}
@@ -565,13 +591,19 @@ export default function SubscriptionPage() {
               )}
               
               {isTrialActive && (
-                <Button onClick={handleSubscribe}>
+                <Button onClick={() => {
+                  const priceId = getPriceId('pro', isMonthly);
+                  handleSubscribe('pro', priceId);
+                }}>
                   Subscribe Now
                 </Button>
               )}
               
               {(isPastDue || isCancelled) && (
-                <Button onClick={handleSubscribe}>
+                <Button onClick={() => {
+                  const priceId = getPriceId('pro', isMonthly);
+                  handleSubscribe('pro', priceId);
+                }}>
                   Reactivate Subscription
                 </Button>
               )}
@@ -586,6 +618,8 @@ export default function SubscriptionPage() {
               plans={subscriptionPlans}
               title="Choose Your Plan"
               description="Select the plan that best fits your music career needs"
+              isMonthly={isMonthly}
+              onBillingPeriodChange={setIsMonthly}
             />
           </div>
         )}
@@ -695,17 +729,17 @@ export default function SubscriptionPage() {
               <div className="flex justify-center">
                 <div className="bg-muted p-1 rounded-full flex">
                   <Button
-                    variant={selectedPlan === "monthly" ? "default" : "ghost"}
+                    variant={isMonthly ? "default" : "ghost"}
                     size="sm"
-                    onClick={() => setSelectedPlan("monthly")}
+                    onClick={() => setIsMonthly(true)}
                     className="rounded-full"
                   >
                     Monthly
                   </Button>
                   <Button
-                    variant={selectedPlan === "yearly" ? "default" : "ghost"}
+                    variant={!isMonthly ? "default" : "ghost"}
                     size="sm"
-                    onClick={() => setSelectedPlan("yearly")}
+                    onClick={() => setIsMonthly(false)}
                     className="rounded-full"
                   >
                     <Gift className="mr-1 h-3 w-3" />
@@ -742,12 +776,12 @@ export default function SubscriptionPage() {
                       </div>
                       <div className="text-right">
                         <div className="text-lg font-bold">
-                          {selectedPlan === "monthly" ? "£9.99" : "£7.99"}
+                          {isMonthly ? "£9.99" : "£7.99"}
                         </div>
                         <div className="text-xs text-muted-foreground">
                           per month
                         </div>
-                        {selectedPlan === "yearly" && (
+                        {!isMonthly && (
                           <div className="text-xs text-green-600 font-medium">
                             Save £24/year
                           </div>
@@ -758,10 +792,7 @@ export default function SubscriptionPage() {
                       className="w-full" 
                       onClick={() => {
                         setShowPlans(false);
-                        // Select price ID based on selected plan (monthly or yearly)
-                        const priceId = selectedPlan === "monthly" 
-                          ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro_monthly'
-                          : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || 'price_pro_annual';
+                        const priceId = getPriceId('pro', isMonthly);
                         handleSubscribe('pro', priceId);
                       }}
                     >
