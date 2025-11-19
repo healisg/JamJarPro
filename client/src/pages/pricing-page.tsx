@@ -56,7 +56,7 @@ export default function PricingPage() {
       ],
       description: "Perfect for solo musicians just starting out",
       buttonText: user ? "Current Plan" : "Get Started",
-      onClick: () => user ? null : navigate("/auth"),
+      onClick: (isMonthly: boolean) => user ? null : navigate("/auth"),
       isPopular: false,
       disabled: !!user,
     },
@@ -76,13 +76,15 @@ export default function PricingPage() {
       ],
       description: "Everything you need for career growth",
       buttonText: user ? "Upgrade Now" : "Start Free Trial",
-      onClick: () => {
+      onClick: (isMonthly: boolean) => {
         if (!user) {
           navigate("/auth");
           return;
         }
-        // Use environment variable for price ID or placeholder
-        const priceId = import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro';
+        // Select price ID based on billing period
+        const priceId = isMonthly 
+          ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro_monthly'
+          : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || 'price_pro_annual';
         handleSubscribe("pro", priceId);
       },
       isPopular: true,
@@ -104,7 +106,7 @@ export default function PricingPage() {
       ],
       description: "Advanced collaboration tools for manager-artist relationships",
       buttonText: "Contact Sales",
-      onClick: () => handleContact(),
+      onClick: (isMonthly: boolean) => handleContact(),
       isPopular: false,
     },
   ];
