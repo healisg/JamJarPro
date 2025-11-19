@@ -156,6 +156,7 @@ export default function SubscriptionPage() {
       ],
       description: "Perfect for solo musicians just starting out",
       buttonText: "Current Plan",
+      onClick: (isMonthly: boolean) => {},
       isPopular: false,
       disabled: true,
     },
@@ -175,9 +176,12 @@ export default function SubscriptionPage() {
       ],
       description: "Everything you need for career growth",
       buttonText: isSubscribed ? "Current Plan" : isTrialActive ? "Upgrade Now" : "Start Free Trial",
-      onClick: () => {
+      onClick: (isMonthly: boolean) => {
         if (!isSubscribed) {
-          const priceId = import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro';
+          // Select price ID based on billing period
+          const priceId = isMonthly 
+            ? import.meta.env.VITE_STRIPE_PRO_PRICE_ID || 'price_pro_monthly'
+            : import.meta.env.VITE_STRIPE_PRO_PRICE_ID_ANNUAL || 'price_pro_annual';
           handleSubscribe('pro', priceId);
         }
       },
@@ -201,7 +205,7 @@ export default function SubscriptionPage() {
       ],
       description: "Advanced collaboration tools for manager-artist relationships",
       buttonText: "Contact Sales",
-      onClick: () => {
+      onClick: (isMonthly: boolean) => {
         // For now, redirect to contact form
         // In future, could implement manager tier Stripe checkout
         window.location.href = "mailto:hello@jamjarpro.com?subject=Manager Plan Inquiry";
