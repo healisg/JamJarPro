@@ -75,8 +75,12 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
 
   // Delete gear mutation
   const deleteGearMutation = useMutation({
-    mutationFn: (id: number) => {
-      return apiRequest('DELETE', `/api/gigs/${gigId}/gear/${id}`);
+    mutationFn: async (id: number) => {
+      const res = await apiRequest('DELETE', `/api/gigs/${gigId}/gear/${id}`);
+      if (!res.ok) {
+        throw new Error('Failed to delete gear item');
+      }
+      return { success: true };
     },
     onSuccess: () => {
       // Invalidate and refetch the gear data
