@@ -56,10 +56,13 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return response.json();
     },
     onSuccess: (newItem) => {
-      // Optimistically update the cache with the new playlist item
+      // Update the cache with the new playlist item
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? [...old, newItem] : [newItem];
       });
+      
+      // Also invalidate to ensure UI updates
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       // Close form and reset
       setIsFormOpen(false);
@@ -80,10 +83,14 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return res.json();
     },
     onSuccess: (updatedItem) => {
-      // Optimistically update the cache with the updated playlist item
+      // Update the cache with the updated playlist item
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? old.map(item => item.id === updatedItem.id ? updatedItem : item) : [updatedItem];
       });
+      
+      // Also invalidate to ensure UI updates
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      
       setEditingPlaylistItem(null);
       resetForm();
       toast({ title: 'Song updated successfully' });
@@ -104,10 +111,14 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return id;
     },
     onSuccess: (deletedId) => {
-      // Optimistically update the cache by removing the deleted item
+      // Update the cache by removing the deleted item
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? old.filter(item => item.id !== deletedId) : [];
       });
+      
+      // Also invalidate to ensure UI updates
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      
       toast({ title: 'Song removed from playlist' });
     },
     onError: (error) => {

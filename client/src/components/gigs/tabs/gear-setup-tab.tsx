@@ -45,16 +45,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return await res.json();
     },
     onSuccess: (newGear) => {
-      console.log('Add gear onSuccess - received:', newGear);
-      console.log('Query key:', ['/api/gigs', gigId, 'gear']);
-      
-      // Optimistically update the cache with the new gear item
+      // Update the cache with the new gear item
       queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
-        console.log('setQueryData - old value:', old);
-        const updated = old ? [...old, newGear] : [newGear];
-        console.log('setQueryData - new value:', updated);
-        return updated;
+        return old ? [...old, newGear] : [newGear];
       });
+      
+      // Also invalidate to ensure UI updates
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       
       setIsFormOpen(false);
       resetForm();
@@ -73,10 +70,14 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return await res.json();
     },
     onSuccess: (updatedGear) => {
-      // Optimistically update the cache with the updated gear item
+      // Update the cache with the updated gear item
       queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
         return old ? old.map(item => item.id === updatedGear.id ? updatedGear : item) : [updatedGear];
       });
+      
+      // Also invalidate to ensure UI updates
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
@@ -96,10 +97,14 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return id;
     },
     onSuccess: (deletedId) => {
-      // Optimistically update the cache by removing the deleted item
+      // Update the cache by removing the deleted item
       queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
         return old ? old.filter(item => item.id !== deletedId) : [];
       });
+      
+      // Also invalidate to ensure UI updates
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {
