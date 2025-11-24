@@ -55,10 +55,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       }
       return response.json();
     },
-    onSuccess: () => {
-      // Invalidate and refetch queries to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
-      queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+    onSuccess: (newItem) => {
+      // Optimistically update the cache with the new playlist item
+      queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
+        return old ? [...old, newItem] : [newItem];
+      });
       
       // Close form and reset
       setIsFormOpen(false);
@@ -74,11 +75,15 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   // Update playlist item mutation
   const updatePlaylistItemMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: PlaylistFormData & { orderIndex: number } }) => {
-      return apiRequest('PUT', `/api/gigs/${gigId}/playlist/${id}`, data);
+      const res = await apiRequest('PUT', `/api/gigs/${gigId}/playlist/${id}`, data);
+      if (!res.ok) throw new Error('Failed to update song');
+      return res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
-      queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+    onSuccess: (updatedItem) => {
+      // Optimistically update the cache with the updated playlist item
+      queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
+        return old ? old.map(item => item.id === updatedItem.id ? updatedItem : item) : [updatedItem];
+      });
       setEditingPlaylistItem(null);
       resetForm();
       toast({ title: 'Song updated successfully' });
@@ -96,11 +101,13 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       if (!response.ok) {
         throw new Error('Failed to remove song from playlist');
       }
-      return response;
+      return id;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
-      queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+    onSuccess: (deletedId) => {
+      // Optimistically update the cache by removing the deleted item
+      queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
+        return old ? old.filter(item => item.id !== deletedId) : [];
+      });
       toast({ title: 'Song removed from playlist' });
     },
     onError: (error) => {
