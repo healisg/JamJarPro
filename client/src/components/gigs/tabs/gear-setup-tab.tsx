@@ -42,10 +42,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
     mutationFn: (data: z.infer<typeof insertGigGearSchema>) => {
       return apiRequest('POST', `/api/gigs/${gigId}/gear`, data);
     },
-    onSuccess: () => {
-      // Invalidate and refetch the gear data
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: async () => {
+      // Invalidate and wait for refetch to complete before updating UI
+      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
@@ -60,10 +59,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
     mutationFn: ({ id, data }: { id: number; data: z.infer<typeof insertGigGearSchema> }) => {
       return apiRequest('PUT', `/api/gigs/${gigId}/gear/${id}`, data);
     },
-    onSuccess: () => {
-      // Invalidate and refetch the gear data
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: async () => {
+      // Invalidate and wait for refetch to complete before updating UI
+      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
@@ -82,10 +80,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       }
       return { success: true };
     },
-    onSuccess: () => {
-      // Invalidate and refetch the gear data
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: async () => {
+      // Invalidate and wait for refetch to complete before showing toast
+      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {
