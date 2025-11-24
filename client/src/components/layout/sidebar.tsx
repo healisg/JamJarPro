@@ -16,7 +16,9 @@ import {
   CreditCard,
   Calendar,
   BarChart,
-  LogOut
+  LogOut,
+  TrendingUp,
+  Calculator,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,7 +45,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const navItems = [
     {
       title: "Dashboard",
-      href: "/",
+      href: "/app",
       icon: <LayoutDashboard className="h-5 w-5" />,
     },
     {
@@ -59,7 +61,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     {
       title: "Income",
       href: "/income",
-      icon: <DollarSign className="h-5 w-5" />,
+      icon: <TrendingUp className="h-5 w-5" />,
     },
     {
       title: "Budget",
@@ -70,6 +72,11 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       title: "Reports",
       href: "/reports",
       icon: <BarChart className="h-5 w-5" />,
+    },
+    {
+      title: "Taxes",
+      href: "/taxes",
+      icon: <Calculator className="h-5 w-5" />,
     },
     {
       title: "Calendar",

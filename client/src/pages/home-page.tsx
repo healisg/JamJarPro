@@ -2,26 +2,65 @@ import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { FinancialOverview } from "@/components/dashboard/financial-overview";
 import { UpcomingGigs } from "@/components/dashboard/upcoming-gigs";
 import { MonthlyCalendar } from "@/components/dashboard/monthly-calendar";
-import { RecentExpenses } from "@/components/dashboard/recent-expenses";
+import { ExpenseCategoryChart } from "@/components/dashboard/expense-category-chart";
 import { ActionCards } from "@/components/dashboard/action-cards";
 import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
-import { useState } from "react";
-import { Plus, Zap } from "lucide-react";
+import AvailabilityChecker from "@/components/availability-checker";
+import { useState, useEffect } from "react";
+import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/api";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
+import { analytics } from "@/lib/analytics";
+import { formatCurrency } from "@/lib/utils";
+
+interface StatsData {
+  totalIncome: number;
+  pendingGigs: number;
+  totalExpenses: number;
+  gigCount: number;
+}
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Fetch stats for hero section
+  const { data: stats = {} as StatsData } = useQuery<StatsData>({
+    queryKey: ["/api/stats"],
+    queryFn: async () => {
+      const res = await fetch("/api/stats", {
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+      }
+      
+      return res.json();
+    },
+    refetchOnWindowFocus: false,
+  });
+  
+  // Track page view
+  useEffect(() => {
+    analytics.pageView('dashboard', 'JamJar Pro - Dashboard');
+    
+    if (user) {
+      analytics.setUser(user.id.toString(), {
+        user_type: user.accountType || 'individual',
+        subscription_status: user.subscriptionStatus || 'free_trial'
+      });
+    }
+  }, [user]);
   
   // Get user's full name or username for greeting
   const userName = user?.fullName || user?.username || "";
@@ -44,6 +83,10 @@ export default function HomePage() {
     };
     return new Date().toLocaleDateString('en-US', options);
   };
+  
+  // Calculate net income
+  const netIncome = (stats?.totalIncome || 0) - (stats?.totalExpenses || 0);
+  const isProfit = netIncome >= 0;
 
   // Handle mobile gig form submission
   const handleMobileSubmit = async (data: any) => {
@@ -59,6 +102,9 @@ export default function HomePage() {
 
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      
+      // Track gig creation
+      analytics.trackGigCreated(data.gigType);
 
       toast({
         title: "Success!",
@@ -77,58 +123,87 @@ export default function HomePage() {
   
   return (
     <DashboardLayout title="Dashboard">
-      {/* Welcome & Date Banner with Animation */}
+      {/* Hero Section with Gradient Background */}
       <motion.div 
-        className="mb-8"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.5 }}
+        className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-8 mb-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
       >
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
-          <motion.div
-            initial={{ x: -20 }}
-            animate={{ x: 0 }}
-            transition={{ delay: 0.2, type: "spring", stiffness: 100 }}
-          >
-            <h2 className="text-2xl font-semibold text-gray-800">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
-                {getGreeting()},
-              </span>{" "}
-              {userName}
-            </h2>
-            <p className="text-gray-500 mt-1">{formatCurrentDate()}</p>
-          </motion.div>
-          <motion.div 
-            className="mt-4 md:mt-0"
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.4 }}
-            whileHover={{ scale: 1.05 }}
-          >
-            <Button 
-              className="flex items-center bg-gradient-to-r from-primary to-secondary hover:opacity-90 transition-all duration-300 shadow-md" 
-              onClick={() => setIsAddGigModalOpen(true)}
-            >
-              <Plus className="mr-2 h-4 w-4 animate-pulse" /> Add New Gig
-            </Button>
-          </motion.div>
+        {/* Background pattern */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+          <div className="absolute bottom-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2"></div>
+        </div>
+        
+        <div className="relative z-10">
+          {/* Date and Greeting */}
+          <div className="flex items-center gap-2 mb-2">
+            <Sparkles className="h-5 w-5" />
+            <span className="text-sm font-medium opacity-90">
+              {formatCurrentDate()}
+            </span>
+          </div>
+          
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+            {/* Left: Greeting and Net Income */}
+            <div className="flex-1">
+              <h1 className="text-4xl md:text-5xl font-bold mb-4">
+                {getGreeting()}, {userName}!
+              </h1>
+              
+              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+                <div className="flex items-center gap-3 mb-2">
+                  {isProfit ? (
+                    <TrendingUp className="h-6 w-6 text-green-300" />
+                  ) : (
+                    <TrendingDown className="h-6 w-6 text-red-300" />
+                  )}
+                  <span className="text-sm font-medium text-white/80">Your Net Income</span>
+                </div>
+                <div className="text-5xl font-bold">
+                  {formatCurrency(netIncome)}
+                </div>
+                <div className="mt-2 text-sm text-white/70">
+                  Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
+                  Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
+                </div>
+              </div>
+            </div>
+            
+            {/* Right: Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                <Button 
+                  className="flex items-center bg-white text-purple-600 hover:bg-white/90 transition-all duration-300 shadow-lg h-12 px-6" 
+                  onClick={() => setIsAddGigModalOpen(true)}
+                  data-testid="button-add-gig-hero"
+                >
+                  <Plus className="mr-2 h-5 w-5" /> Add New Gig
+                </Button>
+              </motion.div>
+              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                <AvailabilityChecker
+                  trigger={
+                    <Button 
+                      variant="outline"
+                      className="flex items-center border-2 border-white/30 bg-white/10 text-white hover:bg-white/20 hover:border-white/50 transition-all duration-300 shadow-lg h-12 px-6 backdrop-blur-sm"
+                      data-testid="button-availability-checker-hero"
+                    >
+                      <Clock className="mr-2 h-5 w-5" /> Check Availability
+                    </Button>
+                  }
+                />
+              </motion.div>
+            </div>
+          </div>
         </div>
       </motion.div>
       
-      {/* Interactive Welcome Card with Animation - New Component */}
+      {/* QuickStats - Simplified animations */}
       <div className="mb-8">
-        <WelcomeCard />
-      </div>
-      
-      {/* Colorful QuickStats with Animation - New Component */}
-      <motion.div
-        className="mb-8"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.4 }}
-      >
         <QuickStats />
-      </motion.div>
+      </div>
       
       {/* Interactive Action Cards with Animations */}
       <motion.div
@@ -179,12 +254,12 @@ export default function HomePage() {
           <MonthlyCalendar />
         </motion.div>
         
-        {/* Recent Expenses */}
+        {/* Expense Category Chart */}
         <motion.div 
           className="transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
-          <RecentExpenses />
+          <ExpenseCategoryChart />
         </motion.div>
       </motion.div>
       

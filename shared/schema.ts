@@ -1,9 +1,9 @@
-import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Enums
-export const gigStatusEnum = pgEnum('gig_status', ['confirmed', 'pending', 'cancelled']);
+export const gigStatusEnum = pgEnum('gig_status', ['enquiry', 'offer_made', 'offer_accepted', 'pending_confirmation', 'pending_members', 'awaiting_confirmation', 'confirmed', 'cancelled']);
 export const expenseCategoryEnum = pgEnum('expense_category', [
   'travel', 'equipment', 'lodging', 'food', 'marketing', 'transportation', 'merchandise', 'other'
 ]);
@@ -15,6 +15,9 @@ export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'pai
 export const permissionLevelEnum = pgEnum('permission_level', ['view', 'edit', 'admin']);
 export const taskStatusEnum = pgEnum('task_status', ['pending', 'in_progress', 'completed', 'cancelled']);
 export const messageStatusEnum = pgEnum('message_status', ['sent', 'delivered', 'read']);
+export const devLogCategoryEnum = pgEnum('dev_log_category', ['feature', 'bugfix', 'improvement', 'performance', 'ui', 'api', 'database', 'security', 'other']);
+export const devLogStatusEnum = pgEnum('dev_log_status', ['draft', 'published', 'archived']);
+export const filingStatusEnum = pgEnum('filing_status', ['single', 'married_joint', 'married_separate', 'head_of_household']);
 
 // Users table
 export const users = pgTable("users", {
@@ -33,11 +36,12 @@ export const users = pgTable("users", {
   // Payment and subscription fields
   stripeCustomerId: text("stripe_customer_id"),
   stripeSubscriptionId: text("stripe_subscription_id"),
-  
+
   // Google Calendar integration
   googleCalendarConnected: boolean("google_calendar_connected").default(false),
   googleCalendarTokens: text("google_calendar_tokens"),
   googleCalendarSyncEnabled: boolean("google_calendar_sync_enabled").default(false),
+  subscriptionTier: subscriptionTierEnum("subscription_tier").default('free'),
   subscriptionStatus: subscriptionStatusEnum("subscription_status").default('free_trial'),
   subscriptionEndDate: date("subscription_end_date"),
   taxId: text("tax_id"),
@@ -53,22 +57,54 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Locations table - for reusable venue information
+export const locations = pgTable("locations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  venueName: text("venue_name").notNull(),
+  venueAddress: text("venue_address"),
+  city: text("city"),
+  country: text("country"),
+  what3words: text("what3words"),
+  parking: text("parking"),
+  loadIn: text("load_in"),
+  notes: text("notes"),
+  venueContact: text("venue_contact"),
+  venuePhone: text("venue_phone"),
+  venueEmail: text("venue_email"),
+  latitude: numeric("latitude"),
+  longitude: numeric("longitude"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Gigs table
 export const gigs = pgTable("gigs", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
+  locationId: integer("location_id").references(() => locations.id), // Reference to reusable location
   title: text("title").notNull(),
   venueName: text("venue_name").notNull(),
   venueAddress: text("venue_address"),
   city: text("city"),
   country: text("country"),
+  what3words: text("what3words"),
+  parking: text("parking"),
+  loadIn: text("load_in"),
+  venueContact: text("venue_contact"),
+  venuePhone: text("venue_phone"),
+  venueEmail: text("venue_email"),
+  latitude: numeric("latitude"),
+  longitude: numeric("longitude"),
   date: date("date").notNull(),
   time: text("time"),
+  endTime: text("end_time"),
   amount: numeric("amount"),
-  status: gigStatusEnum("status").default('pending'),
+  status: gigStatusEnum("status").default('enquiry'),
   paymentStatus: paymentStatusEnum("payment_status").default('not_paid'),
   invoice: text("invoice"), // Store the file path or URL to the invoice document
   notes: text("notes"),
+  referralSource: text("referral_source"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -83,7 +119,22 @@ export const expenses = pgTable("expenses", {
   category: expenseCategoryEnum("category").default('other'),
   receipt: text("receipt"),
   notes: text("notes"),
+  taxDeductible: boolean("tax_deductible").default(true),
+  confidenceScore: numeric("confidence_score"),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Tax Profiles table
+export const taxProfiles = pgTable("tax_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id).unique(),
+  filingStatus: filingStatusEnum("filing_status").default('single'),
+  state: text("state"),
+  estimatedTaxRate: numeric("estimated_tax_rate").default('0.25'),
+  quarterlyEstimateDue: boolean("quarterly_estimate_due").default(true),
+  lastYearIncome: numeric("last_year_income"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Activities table
@@ -103,32 +154,32 @@ export const invoices = pgTable("invoices", {
   userId: integer("user_id").notNull().references(() => users.id),
   gigId: integer("gig_id").references(() => gigs.id),
   invoiceNumber: text("invoice_number").notNull().unique(),
-  
+
   // Client information
   clientName: text("client_name").notNull(),
   clientEmail: text("client_email"),
   clientAddress: text("client_address"),
   clientPhone: text("client_phone"),
-  
+
   // Invoice details
   issueDate: date("issue_date").notNull(),
   dueDate: date("due_date").notNull(),
   amount: numeric("amount").notNull(),
   taxAmount: numeric("tax_amount").default('0'),
   totalAmount: numeric("total_amount").notNull(),
-  
+
   // Payment terms and notes
   paymentTerms: text("payment_terms").default('Net 30'),
   notes: text("notes"),
-  
+
   // Status and tracking
   status: invoiceStatusEnum("status").default('draft'),
   sentDate: timestamp("sent_date"),
   paidDate: timestamp("paid_date"),
-  
+
   // File storage
   pdfPath: text("pdf_path"), // Path to generated PDF
-  
+
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -198,6 +249,86 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Services/Offerings table - for reusable services
+export const services = pgTable("services", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  defaultRate: numeric("default_rate"),
+  rateType: text("rate_type").default('per_hour'), // per_hour, per_song, flat_rate
+  category: text("category").default('performance'), // performance, setup, travel, etc.
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Gig Services junction table - links services to specific gigs
+export const gigServices = pgTable("gig_services", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id).notNull(),
+  serviceId: integer("service_id").references(() => services.id).notNull(),
+  customRate: numeric("custom_rate"), // Override default rate for this gig
+  quantity: numeric("quantity").default('1'), // For songs count or hours
+  notes: text("notes"),
+  includeInInvoice: boolean("include_in_invoice").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Gig Members table
+export const gigMembers = pgTable("gig_members", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  contact: text("contact"),
+  status: text("status").notNull().default("confirmed"), // confirmed, pending, declined
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Gig Gear table
+export const gigGear = pgTable("gig_gear", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  item: text("item").notNull(),
+  category: text("category").notNull(), // instruments, audio, lighting, transport, etc.
+  status: text("status").notNull().default("needed"), // needed, confirmed, brought, hired
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Gig Playlist table
+export const gigPlaylist = pgTable("gig_playlist", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  song: text("song").notNull(),
+  artist: text("artist"),
+  duration: text("duration"), // e.g., "3:45"
+  orderIndex: integer("order_index").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Gig Messages table
+export const gigMessages = pgTable("gig_messages", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").references(() => gigs.id, { onDelete: "cascade" }).notNull(),
+  message: text("message").notNull(),
+  sender: text("sender").notNull(), // name or "system"
+  messageType: text("message_type").notNull().default("note"), // note, reminder, client_message, system
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+// Waitlist table
+export const waitlist = pgTable("waitlist", {
+  id: serial("id").primaryKey(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  role: varchar("role", { length: 50 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  source: varchar("source", { length: 50 }).default("landing_page"),
+});
+
 // Schemas for API validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -224,6 +355,15 @@ const baseGigSchema = createInsertSchema(gigs).pick({
   venueAddress: true,
   city: true,
   country: true,
+  what3words: true,
+  parking: true,
+  loadIn: true,
+  venueContact: true,
+  venuePhone: true,
+  venueEmail: true,
+  latitude: true,
+  longitude: true,
+  locationId: true,
   date: true,
   time: true,
   status: true,
@@ -243,6 +383,15 @@ export const insertGigSchema = baseGigSchema.extend({
     }),
     z.null()
   ]).optional().nullable(),
+}).extend({
+  endTime: z.string().optional(),
+});
+
+// Location insert schema
+export const insertLocationSchema = createInsertSchema(locations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 const baseExpenseSchema = createInsertSchema(expenses).pick({
@@ -252,6 +401,8 @@ const baseExpenseSchema = createInsertSchema(expenses).pick({
   gigId: true,
   receipt: true,
   notes: true,
+  taxDeductible: true,
+  confidenceScore: true,
 });
 
 // Create a custom schema for expenses that transforms the amount to a number
@@ -338,6 +489,34 @@ export type InsertDocument = typeof documents.$inferInsert;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
 
+// Service types
+export type Service = typeof services.$inferSelect;
+export type InsertService = z.infer<typeof insertServiceSchema>;
+
+export type GigService = typeof gigServices.$inferSelect;
+
+// Location types
+export type Location = typeof locations.$inferSelect;
+export type InsertLocation = z.infer<typeof insertLocationSchema>;
+export type InsertGigService = z.infer<typeof insertGigServiceSchema>;
+
+// Gig management types
+export type GigMember = typeof gigMembers.$inferSelect;
+export type InsertGigMember = typeof gigMembers.$inferInsert;
+
+export type GigGear = typeof gigGear.$inferSelect;
+export type InsertGigGear = typeof gigGear.$inferInsert;
+
+export type GigPlaylist = typeof gigPlaylist.$inferSelect;
+export type InsertGigPlaylist = typeof gigPlaylist.$inferInsert;
+
+export type GigMessage = typeof gigMessages.$inferSelect;
+export type InsertGigMessage = typeof gigMessages.$inferInsert;
+
+// Waitlist types
+export type Waitlist = typeof waitlist.$inferSelect;
+export type InsertWaitlist = typeof waitlist.$inferInsert;
+
 // Manager tier schemas for validation
 export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
   artistId: true,
@@ -375,3 +554,107 @@ export const insertNotificationSchema = createInsertSchema(notifications).pick({
   type: true,
   actionUrl: true,
 });
+
+// Service schemas
+export const insertServiceSchema = createInsertSchema(services).pick({
+  name: true,
+  description: true,
+  rateType: true,
+  category: true,
+}).extend({
+  defaultRate: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0 : parsed;
+    })
+  ]).optional(),
+});
+
+export const insertGigServiceSchema = createInsertSchema(gigServices).pick({
+  serviceId: true,
+  notes: true,
+  includeInInvoice: true,
+}).extend({
+  customRate: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? null : parsed;
+    }),
+    z.null()
+  ]).optional().nullable(),
+  quantity: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 1 : parsed;
+    })
+  ]).optional().default(1),
+});
+
+// Gig Members schema
+export const insertGigMemberSchema = createInsertSchema(gigMembers).pick({
+  name: true,
+  role: true,
+  contact: true,
+  status: true,
+  notes: true,
+});
+
+// Gig Gear schema
+export const insertGigGearSchema = createInsertSchema(gigGear).pick({
+  item: true,
+  category: true,
+  status: true,
+  notes: true,
+});
+
+// Gig Playlist schema
+export const insertGigPlaylistSchema = createInsertSchema(gigPlaylist).pick({
+  song: true,
+  artist: true,
+  duration: true,
+  orderIndex: true,
+  notes: true,
+});
+
+// Gig Messages schema
+export const insertGigMessageSchema = createInsertSchema(gigMessages).pick({
+  message: true,
+  sender: true,
+  messageType: true,
+});
+
+// Waitlist schema
+export const insertWaitlistSchema = createInsertSchema(waitlist).pick({
+  email: true,
+  role: true,
+  source: true,
+});
+
+// Tax Profile schema
+export const insertTaxProfileSchema = createInsertSchema(taxProfiles).pick({
+  filingStatus: true,
+  state: true,
+  quarterlyEstimateDue: true,
+}).extend({
+  estimatedTaxRate: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0.25 : parsed;
+    })
+  ]).optional().default(0.25),
+  lastYearIncome: z.union([
+    z.number(),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? null : parsed;
+    }),
+    z.null()
+  ]).optional().nullable(),
+});
+
+export type TaxProfile = typeof taxProfiles.$inferSelect;
+export type InsertTaxProfile = z.infer<typeof insertTaxProfileSchema>;

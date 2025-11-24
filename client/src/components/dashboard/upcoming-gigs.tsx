@@ -8,20 +8,13 @@ import { formatCurrency } from "@/lib/utils/currency-utils";
 import { formatDate } from "@/lib/utils/date-utils";
 import { MapPin, Calendar, Clock } from "lucide-react";
 
-export function UpcomingGigs() {
+interface UpcomingGigsProps {
+  onGigClick?: (gigId: number) => void;
+}
+
+export function UpcomingGigs({ onGigClick }: UpcomingGigsProps = {}) {
   const { data: gigs, isLoading } = useQuery<Gig[]>({ 
     queryKey: ["/api/gigs"],
-    queryFn: async () => {
-      const res = await fetch("/api/gigs", {
-        credentials: "include",
-      });
-      
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-      
-      return res.json();
-    },
   });
   
   // Filter and sort upcoming gigs
@@ -38,7 +31,6 @@ export function UpcomingGigs() {
           View All
         </Link>
       </CardHeader>
-      
       <CardContent>
         {isLoading ? (
           <div className="space-y-6">
@@ -63,22 +55,67 @@ export function UpcomingGigs() {
         ) : (
           <div className="space-y-0">
             {upcomingGigs.map((gig) => {
-              // Determine badge color based on status
-              const statusColor = 
-                gig.status === 'confirmed' ? 'success' :
-                gig.status === 'pending' ? 'warning' : 'destructive';
+              // Get consistent badge colors using the utility function
+              const getBadgeClass = () => {
+                switch (gig.status) {
+                  case 'enquiry':
+                    return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+                  case 'offer_made':
+                    return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
+                  case 'offer_accepted':
+                    return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+                  case 'pending_confirmation':
+                    return 'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200';
+                  case 'pending_members':
+                    return 'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200';
+                  case 'awaiting_confirmation':
+                    return 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200';
+                  case 'confirmed':
+                    return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
+                  case 'cancelled':
+                    return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+                  default:
+                    return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+                }
+              };
+
+              const getBorderColor = () => {
+                switch (gig.status) {
+                  case 'confirmed':
+                    return 'border-green-500';
+                  case 'cancelled':
+                    return 'border-red-500';
+                  case 'offer_made':
+                    return 'border-orange-500';
+                  case 'offer_accepted':
+                    return 'border-blue-500';
+                  default:
+                    return 'border-gray-400';
+                }
+              };
                 
               return (
                 <div 
                   key={gig.id} 
-                  className={`border-l-4 border-${statusColor === 'success' ? 'primary' : statusColor} pl-4 pb-6`}
+                  className={`border-l-4 ${getBorderColor()} pl-4 pb-6`}
+                  data-gig-id={gig.id}
+                  data-testid={`gig-card-${gig.id}`}
                 >
                   <div className="mb-3">
-                    <Link href={`/gigs/${gig.id}`}>
-                      <p className="font-semibold hover:text-primary transition-colors cursor-pointer">
+                    {onGigClick ? (
+                      <button 
+                        onClick={() => onGigClick(gig.id)}
+                        className="text-left hover:text-primary transition-colors cursor-pointer font-bold text-[#337ab7]"
+                      >
                         {gig.title}
-                      </p>
-                    </Link>
+                      </button>
+                    ) : (
+                      <Link href={`/gigs/${gig.id}`}>
+                        <p className="hover:text-primary transition-colors cursor-pointer font-bold text-[#337ab7]">
+                          {gig.title}
+                        </p>
+                      </Link>
+                    )}
                     <p className="text-sm text-muted-foreground flex items-center mt-1">
                       <Calendar className="h-3.5 w-3.5 mr-2" />
                       {formatDate(gig.date)} {gig.time ? `• ${gig.time}` : ''}
@@ -89,10 +126,17 @@ export function UpcomingGigs() {
                     </p>
                     <div className="flex items-center mt-2">
                       <Badge 
-                        variant={statusColor === 'success' ? 'default' : statusColor === 'warning' ? 'outline' : 'destructive'}
-                        className={`${statusColor === 'success' ? 'bg-secondary/20 text-secondary hover:bg-secondary/30' : ''}`}
+                        variant="outline"
+                        className={getBadgeClass()}
                       >
-                        {gig.status.charAt(0).toUpperCase() + gig.status.slice(1)}
+                        {gig.status ? (
+                          gig.status === 'offer_made' ? 'Offer Made' :
+                          gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                          gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                          gig.status === 'pending_members' ? 'Pending Members' :
+                          gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                          (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
+                        ) : 'Unknown'}
                       </Badge>
                       {gig.amount && (
                         <span className="ml-3 text-sm font-medium">

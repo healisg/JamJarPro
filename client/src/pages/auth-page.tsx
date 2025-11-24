@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Music, DollarSign, Calendar, PieChart } from "lucide-react";
+import { analytics } from "@/lib/analytics";
 
 // Login form schema
 const loginSchema = z.object({
@@ -63,21 +64,24 @@ export default function AuthPage() {
   
   // Handle registration form submission
   const onRegisterSubmit = async (data: z.infer<typeof registerSchema>) => {
-    console.log("Form submission data:", data);
+    
     registerMutation.mutate(data);
   };
   
-  // Redirect to home if user is already logged in
+  // Track page view and redirect if authenticated
   useEffect(() => {
-    console.log("Auth page useEffect - User:", user);
+    // Track auth page view
+    analytics.pageView('auth_page', isLogin ? 'Login Page' : 'Registration Page');
+    
     if (user && !isLoading) {
-      console.log("Login/Registration successful, redirecting to /");
-      navigate("/");
+      console.log("User already authenticated, redirecting to /app");
+      // Use navigate instead of window.location to avoid full page reload
+      navigate("/app");
     }
-  }, [user, isLoading, navigate]);
+  }, [user, isLoading, isLogin, navigate]);
   
-  // Don't render the form if being redirected
-  if (user || loginMutation.isSuccess || registerMutation.isSuccess) {
+  // Show loading while checking authentication or redirecting
+  if (isLoading || user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -135,7 +139,15 @@ export default function AuthPage() {
       {/* Right Section: Auth Forms */}
       <div className="w-full md:w-1/2 flex items-center justify-center p-8">
         <Card className="w-full max-w-md">
-          <Tabs defaultValue="login" onValueChange={(val) => setIsLogin(val === "login")}>
+          <Tabs defaultValue="login" onValueChange={(val) => {
+            const newIsLogin = val === "login";
+            setIsLogin(newIsLogin);
+            // Track tab changes
+            analytics.track('auth_tab_switch', {
+              category: 'user_interaction',
+              tab: newIsLogin ? 'login' : 'register'
+            });
+          }}>
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Login</TabsTrigger>
               <TabsTrigger value="register">Register</TabsTrigger>

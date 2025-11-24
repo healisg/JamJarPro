@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { analytics } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   Plus, DollarSign, Filter, Search, Download, ChevronDown,
   Receipt, Calendar, Tag, Trash2, Edit, FileText, AlertCircle,
-  Loader2, Camera, PlusCircle, TrendingDown, Clock, ArrowRight
+  Loader2, Camera, PlusCircle, TrendingDown, Clock, ArrowRight,
+  BadgeCheck
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -33,6 +35,8 @@ import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { MobileExpenseForm } from "@/components/expenses/mobile-expense-form";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
 
 // Category colors for icons
 const categoryColors: Record<string, string> = {
@@ -102,11 +106,20 @@ export default function ExpensesPage() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterDate, setFilterDate] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
+  const [expenseToDelete, setExpenseToDelete] = useState<number | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  
+  // Track page view
+  useEffect(() => {
+    analytics.pageView('expenses', 'JamJar Pro - Expenses');
+    analytics.trackFeatureUsage('expenses_page');
+  }, []);
 
-  // Fetch expenses - with proper authentication handling
-  const { data: expenses, isLoading, isError, error } = useQuery<Expense[]>({
+  // Fetch expenses - with proper authentication handling and explicit queryFn
+  const { data: expenses, isLoading, isError, error, refetch } = useQuery<Expense[]>({
     queryKey: ["/api/expenses"],
     queryFn: async () => {
+      console.log("Fetching expenses from /api/expenses");
       const res = await fetch("/api/expenses", {
         credentials: "include",
       });
@@ -115,7 +128,9 @@ export default function ExpensesPage() {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
       
-      return res.json();
+      const data = await res.json();
+      console.log("Successfully fetched expenses:", data?.length || 0);
+      return data;
     },
   });
 
@@ -142,12 +157,17 @@ export default function ExpensesPage() {
     mutationFn: async (expenseId: number) => {
       await apiRequest("DELETE", `/api/expenses/${expenseId}`);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
+    onSuccess: async () => {
+      console.log("Expense deletion successful, forcing refetch");
+      // Force immediate refetch to ensure UI updates
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
       toast({
         title: "Expense deleted",
         description: "The expense has been deleted successfully.",
       });
+      setExpenseToDelete(null);
+      setIsDeleteDialogOpen(false);
     },
     onError: (error) => {
       toast({
@@ -164,9 +184,14 @@ export default function ExpensesPage() {
       const res = await apiRequest("POST", "/api/expenses", data);
       return await res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    onSuccess: async (data) => {
+      console.log("Expense creation successful, forcing refetch");
+      // Track expense creation
+      analytics.trackExpenseAdded(data.category, !!data.receipt);
+      
+      // Force immediate refetch to ensure new expense appears
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
       toast({
         title: "Expense added",
         description: "The expense has been added successfully.",
@@ -189,9 +214,11 @@ export default function ExpensesPage() {
       const res = await apiRequest("PUT", `/api/expenses/${id}`, data);
       return await res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+    onSuccess: async () => {
+      console.log("Expense update successful, forcing refetch");
+      // Force immediate refetch to ensure UI updates
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
       toast({
         title: "Expense updated",
         description: "The expense has been updated successfully.",
@@ -202,6 +229,31 @@ export default function ExpensesPage() {
       toast({
         title: "Error",
         description: `Failed to update expense: ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Toggle tax deductible mutation
+  const toggleTaxDeductibleMutation = useMutation({
+    mutationFn: async ({ id, taxDeductible }: { id: number; taxDeductible: boolean }) => {
+      const res = await apiRequest("PUT", `/api/expenses/${id}/tax-deductible`, { taxDeductible });
+      return await res.json();
+    },
+    onSuccess: async () => {
+      await refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/taxes/summary"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
+      toast({
+        title: "Tax status updated",
+        description: "Expense tax deduction status has been updated.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to update tax status: ${error.message}`,
         variant: "destructive",
       });
     },
@@ -277,9 +329,10 @@ export default function ExpensesPage() {
     setEditingExpense(expense);
   };
 
-  // Handle form submission
+  // Handle form submission - with direct refetch for immediate UI updates
   const handleSubmit = async (data: ExpenseFormValues) => {
     try {
+      console.log("Submitting expense form:", data);
       const response = await apiRequest("POST", "/api/expenses", {
         ...data,
         amount: parseFloat(data.amount),
@@ -287,8 +340,10 @@ export default function ExpensesPage() {
       });
 
       if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+        console.log("Expense form submission successful, forcing refetch");
+        // Force immediate refetch to ensure new expense appears
+        await refetch();
+        queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
         toast({
           title: "Success!",
@@ -299,6 +354,7 @@ export default function ExpensesPage() {
         form.reset();
       }
     } catch (error) {
+      console.error("Expense form submission error:", error);
       toast({
         title: "Error",
         description: "Failed to add expense. Please try again.",
@@ -307,17 +363,27 @@ export default function ExpensesPage() {
     }
   };
 
-  // Handle mobile form submission
+  // Handle mobile form submission - with direct refetch for immediate UI updates
   const handleMobileSubmit = async (data: any) => {
     try {
-      const response = await apiRequest("POST", "/api/expenses", {
+      console.log("Submitting mobile expense form:", data);
+      // Map receiptUrl to receipt for API compatibility
+      const expenseData = {
         ...data,
+        receipt: data.receiptUrl || null, // Map receiptUrl to receipt
         gigId: data.gigId || null,
-      });
+      };
+      // Remove receiptUrl since we mapped it to receipt
+      delete expenseData.receiptUrl;
+      
+      console.log("Mapped expense data for API:", expenseData);
+      const response = await apiRequest("POST", "/api/expenses", expenseData);
 
       if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ["/api/expenses"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+        console.log("Mobile expense form submission successful, forcing refetch");
+        // Force immediate refetch to ensure new expense appears
+        await refetch();
+        queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
         toast({
           title: "Success!",
@@ -325,8 +391,10 @@ export default function ExpensesPage() {
         });
 
         setIsAddExpenseModalOpen(false);
+        setIsQuickAddOpen(false);
       }
     } catch (error) {
+      console.error("Mobile expense form submission error:", error);
       toast({
         title: "Error",
         description: "Failed to add expense. Please try again.",
@@ -352,8 +420,14 @@ export default function ExpensesPage() {
 
   // Handle expense deletion
   const handleDeleteExpense = (expenseId: number) => {
-    if (confirm("Are you sure you want to delete this expense?")) {
-      deleteExpenseMutation.mutate(expenseId);
+    setExpenseToDelete(expenseId);
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Confirm deletion in the dialog
+  const confirmExpenseDelete = () => {
+    if (expenseToDelete) {
+      deleteExpenseMutation.mutate(expenseToDelete);
     }
   };
 
@@ -578,7 +652,9 @@ export default function ExpensesPage() {
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-sm truncate">{expense.title}</p>
+                      <Link href={`/expenses/${expense.id}`}>
+                        <p className="font-medium text-sm truncate hover:text-primary cursor-pointer transition-colors text-[#337ab7] font-semibold">{expense.title}</p>
+                      </Link>
                       <div className="flex items-center text-xs text-muted-foreground mt-1">
                         <span className="capitalize">{category}</span>
                         <span className="mx-1">•</span>
@@ -587,24 +663,45 @@ export default function ExpensesPage() {
                     </div>
 
                     <div className="flex items-center space-x-2">
-                      <span className="font-semibold text-destructive text-sm">{amount}</span>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <ChevronDown className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEditExpense(expense)}>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDeleteExpense(expense.id)} className="text-destructive">
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <div className="text-right mr-2">
+                        <span className="font-semibold text-destructive text-sm block">{amount}</span>
+                        {expense.taxDeductible && (
+                          <span className="text-xs text-emerald-600 flex items-center justify-end gap-1">
+                            <BadgeCheck className="h-3 w-3" />
+                            Tax OK
+                          </span>
+                        )}
+                      </div>
+                      <Switch
+                        checked={!!expense.taxDeductible}
+                        onCheckedChange={(checked) => {
+                          toggleTaxDeductibleMutation.mutate({ 
+                            id: expense.id, 
+                            taxDeductible: checked 
+                          });
+                        }}
+                        disabled={toggleTaxDeductibleMutation.isPending}
+                        data-testid={`switch-tax-deductible-${expense.id}`}
+                        className="data-[state=checked]:bg-emerald-600"
+                      />
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8"
+                        onClick={() => handleEditExpense(expense)}
+                        data-testid={`button-edit-expense-${expense.id}`}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-8 w-8 text-red-600 hover:text-red-800"
+                        onClick={() => handleDeleteExpense(expense.id)}
+                        data-testid={`button-delete-expense-${expense.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 );
@@ -730,11 +827,32 @@ export default function ExpensesPage() {
           amount: editingExpense.amount.toString(),
           category: editingExpense.category as any,
           date: new Date(editingExpense.date),
-          gigId: editingExpense.gigId,
+          gigId: editingExpense.gigId || undefined,
           notes: editingExpense.notes || "",
           receiptUrl: editingExpense.receipt || "",
         } : undefined}
       />
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this expense. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setExpenseToDelete(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmExpenseDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }

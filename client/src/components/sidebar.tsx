@@ -20,6 +20,7 @@ import {
   BarChart,
   PiggyBank,
   CreditCard,
+  Calculator,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -72,6 +73,11 @@ export default function Sidebar({ className }: SidebarProps) {
       title: "Reports",
       href: "/reports",
       icon: <BarChart className="h-5 w-5" />,
+    },
+    {
+      title: "Taxes",
+      href: "/taxes",
+      icon: <Calculator className="h-5 w-5" />,
     },
     {
       title: "Calendar",
@@ -168,13 +174,6 @@ export default function Sidebar({ className }: SidebarProps) {
                   ? "Premium Plan"
                   : "Free Trial"}
               </p>
-              {user?.subscriptionStatus === "free_trial" && user?.trialEndsAt && (
-                <span className="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">
-                  {new Date(user.trialEndsAt) > new Date()
-                    ? `${Math.ceil((new Date(user.trialEndsAt).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))} days left`
-                    : "Trial expired"}
-                </span>
-              )}
             </div>
             <Button
               className="mt-3 w-full"

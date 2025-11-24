@@ -1,0 +1,19 @@
+Invoices query result: 
+Object {invoices: undefined, invoicesLoading: false, invoicesError: Error}
+Invoices query error details: 
+Error {}
+
+Invoices query result: 
+Object {invoices: undefined, invoicesLoading: false, invoicesError: Error}
+Invoices query error details: 
+Error {}
+message: "Missing queryFn: '["/api/invoices"]'"
+stack: "Error: Missing queryFn: '["/api/invoices"]'↵ at https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:255:33↵ at Object.fetchFn [as fn] (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:840:14)↵ at run (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:494:49)↵ at Object.start (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:536:9)↵ at _a4.fetch (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:926:41)↵ at https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:1726:29↵ at Array.map (<anonymous>)↵ at https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:1725:101↵ at Object.batch (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:583:18)↵ at _a8.refetchQueries (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=f85a85cc:1724:36)"
+get stack: ƒ ()
+set stack: ƒ ()
+[[Prototype]]: Object
+
+at t.value (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:17465)
+at new t (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:12630)
+at t.value (https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:32766)
+at https://bf80b847-29d0-4235-b773-8a2fb6917aa0-00-2zg61694cpa5m.kirk.replit.dev/__replco/static/devtools/eruda/3.2.3/eruda.js:2:34400

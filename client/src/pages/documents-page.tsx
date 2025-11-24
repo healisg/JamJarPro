@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
@@ -16,8 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema, type Gig } from "@shared/schema";
-import { apiRequest } from "@/lib/queryClient";
+import { insertInvoiceSchema, type Gig, type User } from "@shared/schema";
+import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
@@ -26,6 +25,7 @@ import jsPDF from "jspdf";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { InvoicePreview } from "@/components/invoice-preview";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
 
@@ -34,43 +34,91 @@ export default function DocumentsPage() {
   const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
+  const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState("created-invoices");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Check for gig parameter in URL
   const urlParams = new URLSearchParams(window.location.search);
   const gigIdFromUrl = urlParams.get('gig');
   const tabFromUrl = urlParams.get('tab');
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+  useEffect(() => {
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
+
+  const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
+    queryFn: async () => {
+      const response = await fetch("/api/invoices");
+      if (!response.ok) throw new Error("Failed to fetch invoices");
+      return response.json();
+    },
+    retry: false,
   });
 
-  const { data: gigs, isLoading: gigsLoading } = useQuery({
+  const { data: gigs, isLoading: gigsLoading, error: gigsError, refetch: refetchGigs } = useQuery({
     queryKey: ["/api/gigs"],
   });
+
+  useEffect(() => {
+    if (gigIdFromUrl && !gigsLoading) {
+      refetchGigs();
+    }
+  }, [gigIdFromUrl, gigsLoading, refetchGigs]);
 
   const { data: expenses, isLoading: expensesLoading } = useQuery({
     queryKey: ["/api/expenses"],
   });
 
-  // Find the gig if we have a gigIdFromUrl
+  const { data: user } = useQuery<User>({
+    queryKey: ["/api/user"],
+  });
+
   const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
 
+  const handlePreviewInvoice = (invoice: Invoice) => {
+    setPreviewInvoice(invoice);
+    setIsPreviewOpen(true);
+  };
+
+  const handleClosePreview = () => {
+    setIsPreviewOpen(false);
+    setPreviewInvoice(null);
+  };
+
   const createMutation = useMutation({
-    mutationFn: (data: InvoiceFormData) => apiRequest("POST", "/api/invoices", data),
-    onSuccess: () => {
+    mutationFn: (data: InvoiceFormData) => {
+      console.log("Creating invoice with data:", data);
+      return apiRequest("POST", "/api/invoices", data);
+    },
+    onSuccess: (response) => {
+      console.log("Invoice created successfully:", response);
+
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
+
+      resetForm();
       setIsInvoiceDialogOpen(false);
       setIsQuickAddOpen(false);
+
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('gig')) {
+        url.searchParams.delete('gig');
+        window.history.replaceState({}, '', url.toString());
+      }
+
       toast({
         title: "Success",
         description: "Invoice created successfully",
       });
     },
     onError: (error: any) => {
+      console.error("Invoice creation error:", error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -84,8 +132,13 @@ export default function DocumentsPage() {
       apiRequest("PATCH", `/api/invoices/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
+
+      resetForm();
       setIsInvoiceDialogOpen(false);
+      setIsQuickAddOpen(false);
       setEditingInvoice(null);
+
       toast({
         title: "Success",
         description: "Invoice updated successfully",
@@ -104,6 +157,7 @@ export default function DocumentsPage() {
     mutationFn: (id: number) => apiRequest("DELETE", `/api/invoices/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       toast({
         title: "Success",
         description: "Invoice deleted successfully",
@@ -136,28 +190,48 @@ export default function DocumentsPage() {
     },
   });
 
-  // Auto-open dialog and populate form when coming from a gig
   useEffect(() => {
-    if (gigIdFromUrl && selectedGig && gigs) {
-      setIsInvoiceDialogOpen(true);
-      form.reset({
-        gigId: selectedGig.id,
-        clientName: selectedGig.venueName || "",
-        clientEmail: "",
-        clientAddress: selectedGig.venueAddress || "",
-        clientPhone: "",
-        issueDate: format(new Date(), "yyyy-MM-dd"),
-        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-        amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
-        taxAmount: 0,
-        paymentTerms: "Net 30",
-        notes: `Invoice for performance: ${selectedGig.title}`,
-        status: "draft",
-      });
-    }
-  }, [gigIdFromUrl, selectedGig, gigs, form]);
+    console.log('Invoice form useEffect triggered:', {
+      gigIdFromUrl,
+      selectedGig: selectedGig?.id,
+      gigs: Array.isArray(gigs) ? `Array with ${gigs.length} items` : gigs,
+      gigsLoading,
+      isInvoiceDialogOpen,
+      isQuickAddOpen,
+      isMobile
+    });
 
-  // Quick invoice templates for mobile
+    if (gigIdFromUrl && selectedGig && !gigsLoading && !isInvoiceDialogOpen && !isQuickAddOpen) {
+      console.log('Opening invoice dialog for gig:', selectedGig.id);
+
+      if (isMobile) {
+        setIsQuickAddOpen(true);
+      } else {
+        setIsInvoiceDialogOpen(true);
+      }
+
+      setTimeout(() => {
+        const formData = {
+          gigId: selectedGig.id,
+          clientName: selectedGig.venueName || "",
+          clientEmail: "",
+          clientAddress: selectedGig.venueAddress || "",
+          clientPhone: "",
+          issueDate: format(new Date(), "yyyy-MM-dd"),
+          dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+          amount: selectedGig.amount ? Number(selectedGig.amount) : 0,
+          taxAmount: 0,
+          paymentTerms: "Net 30",
+          notes: `Invoice for performance: ${selectedGig.title}`,
+          status: "draft" as const,
+        };
+
+        console.log('Pre-filling invoice form with gig data:', formData);
+        form.reset(formData);
+      }, 100);
+    }
+  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading]);
+
   const quickInvoiceTemplates = [
     {
       id: "standard",
@@ -208,6 +282,9 @@ export default function DocumentsPage() {
   };
 
   const onSubmit = (data: InvoiceFormData) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
+
     if (editingInvoice) {
       updateMutation.mutate({ id: editingInvoice.id, data });
     } else {
@@ -258,55 +335,50 @@ export default function DocumentsPage() {
       paymentTerms: "Net 30",
       notes: "",
       status: "draft",
+      gigId: null,
     });
   };
 
-  // Function to generate professional PDF invoice
   const generatePDF = (invoice: Invoice) => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.width;
     const pageHeight = doc.internal.pageSize.height;
-    
-    // Colors
-    const primaryColor = [64, 64, 64]; // Dark gray
-    const secondaryColor = [128, 128, 128]; // Medium gray
-    const accentColor = [34, 197, 94]; // Green accent
-    
-    // Header Section
+
+    const primaryColor = { r: 64, g: 64, b: 64 };
+    const secondaryColor = { r: 128, g: 128, b: 128 };
+    const accentColor = { r: 34, g: 197, b: 94 };
+
     doc.setFillColor(250, 250, 250);
     doc.rect(0, 0, pageWidth, 35, 'F');
-    
-    // Company branding
+
     doc.setFontSize(24);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('JamJar Pro', 20, 25);
-    
-    // Invoice title
+
     doc.setFontSize(14);
-    doc.setTextColor(...secondaryColor);
+    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.setFont('helvetica', 'normal');
     doc.text('INVOICE', pageWidth - 20, 20, { align: 'right' });
     doc.text(`#${invoice.invoiceNumber}`, pageWidth - 20, 28, { align: 'right' });
-    
-    // Client Information Section
+
     let yPos = 55;
     doc.setFontSize(16);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Bill To:', 20, yPos);
-    
+
     yPos += 10;
     doc.setFontSize(12);
     doc.setFont('helvetica', 'normal');
     doc.text(invoice.clientName, 20, yPos);
-    
+
     if (invoice.clientEmail) {
       yPos += 6;
-      doc.setTextColor(...secondaryColor);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.text(invoice.clientEmail, 20, yPos);
     }
-    
+
     if (invoice.clientAddress) {
       yPos += 6;
       const addressLines = invoice.clientAddress.split('\n');
@@ -315,27 +387,26 @@ export default function DocumentsPage() {
         yPos += 6;
       });
     }
-    
+
     if (invoice.clientPhone) {
       yPos += 6;
       doc.text(invoice.clientPhone, 20, yPos);
     }
-    
-    // Invoice Details (Right side)
+
     let rightYPos = 55;
     doc.setFontSize(12);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Invoice Date:', pageWidth - 80, rightYPos);
     doc.setFont('helvetica', 'normal');
     doc.text(format(new Date(invoice.issueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
-    
+
     rightYPos += 8;
     doc.setFont('helvetica', 'bold');
     doc.text('Due Date:', pageWidth - 80, rightYPos);
     doc.setFont('helvetica', 'normal');
     doc.text(format(new Date(invoice.dueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
-    
+
     if (invoice.gigId) {
       rightYPos += 8;
       doc.setFont('helvetica', 'bold');
@@ -343,131 +414,114 @@ export default function DocumentsPage() {
       doc.setFont('helvetica', 'normal');
       doc.text(`#${invoice.gigId}`, pageWidth - 20, rightYPos, { align: 'right' });
     }
-    
-    // Service Details Section
+
     yPos = Math.max(yPos, rightYPos) + 25;
-    
-    // Table header
+
     doc.setFillColor(248, 248, 248);
     doc.rect(20, yPos - 5, pageWidth - 40, 12, 'F');
-    
+
     doc.setFontSize(10);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('DESCRIPTION', 25, yPos + 3);
     doc.text('AMOUNT', pageWidth - 25, yPos + 3, { align: 'right' });
-    
-    // Service line
+
     yPos += 15;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(11);
-    
-    const description = invoice.description || 'Professional Music Services';
+
+    const description = invoice.notes || 'Professional Music Services';
     const serviceAmount = Number(invoice.amount || 0);
-    
+
     doc.text(description, 25, yPos);
     doc.text(`$${serviceAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-    
-    // Subtotal section
+
     yPos += 20;
     const subtotal = serviceAmount;
     const taxAmount = Number(invoice.taxAmount || 0);
     const totalAmount = subtotal + taxAmount;
-    
-    // Draw separator line
+
     doc.setDrawColor(220, 220, 220);
     doc.line(20, yPos, pageWidth - 20, yPos);
     yPos += 15;
-    
-    // Subtotal
+
     doc.setFontSize(11);
-    doc.setTextColor(...secondaryColor);
+    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.text('Subtotal:', pageWidth - 80, yPos);
     doc.text(`$${subtotal.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-    
-    // Tax (if applicable)
+
     if (taxAmount > 0) {
       yPos += 8;
       doc.text('Tax:', pageWidth - 80, yPos);
       doc.text(`$${taxAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
     }
-    
-    // Total
+
     yPos += 12;
     doc.setFontSize(14);
-    doc.setTextColor(...primaryColor);
+    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Total:', pageWidth - 80, yPos);
     doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-    
-    // Payment Terms
+
     if (invoice.paymentTerms) {
       yPos += 25;
       doc.setFontSize(12);
-      doc.setTextColor(...primaryColor);
+      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
       doc.setFont('helvetica', 'bold');
       doc.text('Payment Terms:', 20, yPos);
-      
+
       yPos += 8;
       doc.setFontSize(10);
-      doc.setTextColor(...secondaryColor);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.setFont('helvetica', 'normal');
-      
+
       const terms = invoice.paymentTerms.split('\n');
       terms.forEach(term => {
         doc.text(term, 20, yPos);
         yPos += 6;
       });
     }
-    
-    // Notes
+
     if (invoice.notes) {
       yPos += 15;
       doc.setFontSize(12);
-      doc.setTextColor(...primaryColor);
+      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
       doc.setFont('helvetica', 'bold');
       doc.text('Notes:', 20, yPos);
-      
+
       yPos += 8;
       doc.setFontSize(10);
-      doc.setTextColor(...secondaryColor);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
       doc.setFont('helvetica', 'normal');
-      
+
       const notes = invoice.notes.split('\n');
       notes.forEach(note => {
         doc.text(note, 20, yPos);
         yPos += 6;
       });
     }
-    
-    // Footer
+
     const footerY = pageHeight - 30;
     doc.setFontSize(8);
-    doc.setTextColor(...secondaryColor);
+    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.text('Thank you for your business!', 20, footerY);
     doc.text('JamJar Pro - Professional Music Services', pageWidth - 20, footerY, { align: 'right' });
-    
-    // Status badge
+
     if (invoice.status === 'paid') {
-      doc.setFillColor(...accentColor);
+      doc.setFillColor(accentColor.r, accentColor.g, accentColor.b);
       doc.roundedRect(pageWidth - 60, 40, 35, 10, 2, 2, 'F');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
       doc.setFont('helvetica', 'bold');
       doc.text('PAID', pageWidth - 42.5, 46.5, { align: 'center' });
     }
-    
-    // Save the PDF
+
     doc.save(`invoice-${invoice.invoiceNumber}.pdf`);
   };
 
-  // Filter gigs with invoices
-  const gigsWithInvoices = gigs?.filter(gig => gig.invoice) || [];
+  const gigsWithInvoices = Array.isArray(gigs) ? gigs.filter((gig: any) => gig.invoice) : [];
+  const expensesWithReceipts = Array.isArray(expenses) ? expenses.filter((expense: any) => expense.receipt) : [];
 
-  // Filter expenses with receipts
-  const expensesWithReceipts = expenses?.filter(expense => expense.receipt) || [];
-
-  // Format date for display
   const formatDate = (dateString: string | Date) => {
     const date = new Date(dateString);
     return date.toLocaleDateString('en-US', { 
@@ -477,9 +531,13 @@ export default function DocumentsPage() {
     });
   };
 
-  // Mobile Quick Add Sheet Component
   const QuickAddSheet = () => (
-    <Sheet open={isQuickAddOpen} onOpenChange={(open) => { setIsQuickAddOpen(open); if (!open) resetForm(); }}>
+    <Sheet open={isQuickAddOpen} onOpenChange={(open) => { 
+      setIsQuickAddOpen(open); 
+      if (!open && !gigIdFromUrl) {
+        resetForm();
+      }
+    }}>
       <SheetContent side="bottom" className="h-[90vh] overflow-y-auto">
         <SheetHeader className="pb-4">
           <SheetTitle>{editingInvoice ? "Edit Invoice" : "Create Invoice"}</SheetTitle>
@@ -503,7 +561,7 @@ export default function DocumentsPage() {
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={form.control}
                 name="clientEmail"
@@ -511,7 +569,7 @@ export default function DocumentsPage() {
                   <FormItem>
                     <FormLabel>Client Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter client email" type="email" {...field} />
+                      <Input placeholder="Enter client email" type="email" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -538,7 +596,7 @@ export default function DocumentsPage() {
                     </FormItem>
                   )}
                 />
-                
+
                 <FormField
                   control={form.control}
                   name="status"
@@ -596,58 +654,25 @@ export default function DocumentsPage() {
 
               <FormField
                 control={form.control}
-                name="paymentTerms"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Payment Terms</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value || ""}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select payment terms" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Net 15">Net 15</SelectItem>
-                        <SelectItem value="Net 30">Net 30</SelectItem>
-                        <SelectItem value="Net 60">Net 60</SelectItem>
-                        <SelectItem value="Due on receipt">Due on receipt</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Notes</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Additional notes..." {...field} rows={3} />
+                      <Textarea placeholder="Add notes" {...field} value={field.value || ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
 
-            <div className="flex gap-2 pt-4">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => { setIsQuickAddOpen(false); resetForm(); }}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
               <Button 
                 type="submit" 
+                className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
                 disabled={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                data-testid="button-submit-invoice"
               >
-                {editingInvoice ? "Update" : "Create"} Invoice
+                {editingInvoice ? "Update Invoice" : "Create Invoice"}
               </Button>
             </div>
           </form>
@@ -657,578 +682,519 @@ export default function DocumentsPage() {
   );
 
   return (
-    <DashboardLayout title="Documents">
-      {/* Mobile-First Header */}
-      <div className="mb-4 md:mb-6">
-        <div className="flex flex-col space-y-3 md:flex-row md:justify-between md:items-center md:space-y-0">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Documents</h1>
-            <p className="text-muted-foreground text-sm md:text-base">
-              Manage invoices, receipts, and files
-            </p>
-          </div>
-          {!isMobile && (
-            <Button onClick={() => setIsInvoiceDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Invoice
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Mobile-First Quick Actions */}
-      {isMobile && (
-        <div className="mb-6 space-y-4">
-          {/* Quick Invoice Templates */}
-          <div>
-            <h3 className="text-sm font-medium text-muted-foreground mb-3">Quick Invoice Templates</h3>
-            <div className="grid grid-cols-2 gap-3">
-              {quickInvoiceTemplates.map((template) => (
-                <Card 
-                  key={template.id}
-                  className="cursor-pointer hover:shadow-md transition-shadow"
-                  onClick={() => handleQuickInvoice(template)}
-                >
-                  <CardContent className="p-3 text-center">
-                    <div className="text-2xl mb-1">{template.icon}</div>
-                    <p className="text-xs font-medium">{template.name}</p>
-                    <p className="text-xs text-muted-foreground">${template.amount}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-
-          {/* Mobile Action Buttons */}
-          <div className="flex gap-2">
-            <Button 
-              onClick={() => setIsQuickAddOpen(true)} 
-              className="flex-1"
-            >
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create Invoice
-            </Button>
-            <Button 
-              variant="outline"
-              size="icon"
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Document Stats - Mobile Optimized */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-4 md:mb-6">
-        <Card className="p-3 md:p-4">
-          <div className="flex items-center space-x-2">
-            <div className="bg-blue-100 p-2 rounded-full">
-              <FileText className="h-3 w-3 md:h-4 md:w-4 text-blue-600" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">Invoices</p>
-              <p className="text-sm md:text-base font-semibold">
-                {Array.isArray(invoices) ? invoices.length : 0}
+    <DashboardLayout title="Documents & Invoices">
+      <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Page Header */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-[28px] font-semibold text-gray-900 tracking-tight">Documents</h1>
+              <p className="text-sm text-gray-600">
+                Manage invoices, receipts, and files
               </p>
             </div>
-          </div>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <div className="flex items-center space-x-2">
-            <div className="bg-green-100 p-2 rounded-full">
-              <FileCheck className="h-3 w-3 md:h-4 md:w-4 text-green-600" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">Paid</p>
-              <p className="text-sm md:text-base font-semibold">
-                {Array.isArray(invoices) ? invoices.filter(inv => inv.status === 'paid').length : 0}
-              </p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-3 md:p-4">
-          <div className="flex items-center space-x-2">
-            <div className="bg-purple-100 p-2 rounded-full">
-              <FileImage className="h-3 w-3 md:h-4 md:w-4 text-purple-600" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">Receipts</p>
-              <p className="text-sm md:text-base font-semibold">
-                {expensesWithReceipts.length}
-              </p>
+            <div className="flex items-center gap-2">
+              <Button 
+                onClick={() => {
+                  resetForm();
+                  if (isMobile) {
+                    setIsQuickAddOpen(true);
+                  } else {
+                    setIsInvoiceDialogOpen(true);
+                  }
+                }}
+                className="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white shadow-lg"
+                data-testid="button-create-invoice"
+              >
+                <Plus className="h-4 w-4" />
+                Create Invoice
+              </Button>
             </div>
           </div>
-        </Card>
 
-        <Card className="p-3 md:p-4">
-          <div className="flex items-center space-x-2">
-            <div className="bg-orange-100 p-2 rounded-full">
-              <CalendarDays className="h-3 w-3 md:h-4 md:w-4 text-orange-600" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground">Gig Files</p>
-              <p className="text-sm md:text-base font-semibold">
-                {gigsWithInvoices.length}
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
+          {/* Tabs */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="bg-white border border-gray-200 p-1 rounded-lg">
+              <TabsTrigger value="created-invoices" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-600 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white">
+                <FileCheck className="h-4 w-4 mr-2" />
+                My Invoices
+              </TabsTrigger>
+              <TabsTrigger value="gig-invoices" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-600 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white">
+                <CalendarDays className="h-4 w-4 mr-2" />
+                Gig Files
+              </TabsTrigger>
+              <TabsTrigger value="receipts" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-600 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white">
+                <Receipt className="h-4 w-4 mr-2" />
+                Receipts
+              </TabsTrigger>
+            </TabsList>
 
-      <div className="space-y-4">
-        <Tabs 
-          value={activeTab} 
-          onValueChange={setActiveTab}
-          defaultValue={tabFromUrl || "created-invoices"} 
-          className="w-full"
-        >
-          <TabsList className={`grid w-full ${isMobile ? 'grid-cols-3' : 'grid-cols-3'}`}>
-            <TabsTrigger value="created-invoices" className="flex items-center gap-1 text-xs md:text-sm">
-              <FileText className="h-3 w-3 md:h-4 md:w-4" />
-              {isMobile ? "Invoices" : "Created Invoices"}
-              {Array.isArray(invoices) && invoices.length > 0 && (
-                <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs text-primary">
-                  {invoices.length}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="gig-invoices" className="flex items-center gap-1 text-xs md:text-sm">
-              <FileText className="h-3 w-3 md:h-4 md:w-4" />
-              {isMobile ? "Gig Files" : "Gig Files"}
-              {gigsWithInvoices.length > 0 && (
-                <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs text-primary">
-                  {gigsWithInvoices.length}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="receipts" className="flex items-center gap-1 text-xs md:text-sm">
-              <FileUp className="h-3 w-3 md:h-4 md:w-4" />
-              {isMobile ? "Receipts" : "Receipts"}
-              {expensesWithReceipts.length > 0 && (
-                <span className="ml-1 rounded-full bg-primary/20 px-1.5 py-0.5 text-xs text-primary">
-                  {expensesWithReceipts.length}
-                </span>
-              )}
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Created Invoices Tab */}
-          <TabsContent value="created-invoices" className="mt-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg md:text-xl">Your Invoices</CardTitle>
-                <CardDescription className="text-sm">
-                  All invoices created through your invoice management system
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {invoicesLoading ? (
-                  <div className="py-8 text-center">
-                    <div className="animate-spin inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full"></div>
-                    <p className="mt-2 text-sm text-muted-foreground">Loading invoices...</p>
+            {/* Created Invoices Tab */}
+            <TabsContent value="created-invoices" className="mt-6">
+              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                        Created Invoices
+                      </CardTitle>
+                      <CardDescription className="text-xs text-gray-500 mt-1">
+                        Invoices you've created in JamJar Pro
+                      </CardDescription>
+                    </div>
                   </div>
-                ) : !Array.isArray(invoices) || invoices.length === 0 ? (
-                  <div className="py-8 text-center">
-                    <FileText className="mx-auto h-12 w-12 text-muted-foreground opacity-20" />
-                    <h3 className="mt-4 text-lg font-medium">No invoices found</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      You haven't created any invoices yet.
-                    </p>
-                    <Button 
-                      variant="outline" 
-                      className="mt-4"
-                      onClick={() => isMobile ? setIsQuickAddOpen(true) : setIsInvoiceDialogOpen(true)}
-                    >
-                      Create Invoice
-                    </Button>
-                  </div>
-                ) : isMobile ? (
-                  /* Mobile: Card Layout */
-                  <div className="space-y-4">
-                    {invoices.map((invoice) => (
-                      <Card key={invoice.id} className="p-4">
-                        <div className="flex justify-between items-start mb-3">
-                          <div>
-                            <p className="font-medium">#{invoice.invoiceNumber}</p>
-                            <p className="text-sm text-muted-foreground">{invoice.clientName}</p>
-                          </div>
-                          <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                            invoice.status === 'paid' ? 'bg-green-100 text-green-800' :
-                            invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
-                            invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
-                            invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
-                            {invoice.status?.charAt(0).toUpperCase() + (invoice.status?.slice(1) || '')}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <div>
-                            <p className="text-lg font-semibold">
-                              ${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {formatDate(invoice.issueDate)}
-                            </p>
+                </CardHeader>
+                <CardContent className="pt-4">
+                  {invoicesLoading ? (
+                    <div className="py-8 text-center">
+                      <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
+                      <p className="mt-2 text-sm text-gray-600">Loading invoices...</p>
+                    </div>
+                  ) : !invoices || invoices.length === 0 ? (
+                    <div className="py-8 text-center">
+                      <FileText className="mx-auto h-12 w-12 text-gray-300" />
+                      <h3 className="mt-4 text-lg font-medium text-gray-900">No invoices yet</h3>
+                      <p className="mt-2 text-sm text-gray-600">
+                        Create your first invoice to get started
+                      </p>
+                      <Button 
+                        onClick={() => {
+                          resetForm();
+                          if (isMobile) {
+                            setIsQuickAddOpen(true);
+                          } else {
+                            setIsInvoiceDialogOpen(true);
+                          }
+                        }}
+                        className="mt-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+                        data-testid="button-create-first-invoice"
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Create Invoice
+                      </Button>
+                    </div>
+                  ) : isMobile ? (
+                    <div className="space-y-4">
+                      {invoices.map((invoice: Invoice) => (
+                        <Card key={invoice.id} className="p-4 border-gray-200">
+                          <div className="flex justify-between items-start mb-3">
+                            <div>
+                              <p className="font-medium text-gray-900">#{invoice.invoiceNumber}</p>
+                              <p className="text-sm text-gray-600">{invoice.clientName}</p>
+                              <p className="text-xs text-gray-500 mt-1">{formatDate(invoice.issueDate)}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-semibold text-gray-900">
+                                ${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
+                              </p>
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium mt-1 ${
+                                invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
+                                invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
+                                invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
+                                invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {invoice.status?.charAt(0).toUpperCase() + (invoice.status?.slice(1) || '')}
+                              </span>
+                            </div>
                           </div>
                           <div className="flex gap-2">
                             <Button 
-                              variant="ghost" 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => handlePreviewInvoice(invoice)}
+                              className="flex-1"
+                              data-testid={`button-preview-${invoice.id}`}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            <Button 
+                              variant="outline" 
                               size="sm" 
                               onClick={() => generatePDF(invoice)}
-                              title="Download PDF"
+                              className="flex-1"
+                              data-testid={`button-download-${invoice.id}`}
                             >
                               <Download className="h-4 w-4" />
                             </Button>
                             <Button 
-                              variant="ghost" 
+                              variant="outline" 
                               size="sm" 
                               onClick={() => handleEdit(invoice)}
+                              className="flex-1"
+                              data-testid={`button-edit-${invoice.id}`}
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
                           </div>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  /* Desktop: Table Layout */
-                  <Table>
-                    <TableCaption>A list of all your created invoices.</TableCaption>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Invoice #</TableHead>
-                        <TableHead>Client</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Issue Date</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {invoices.map((invoice) => (
-                        <TableRow key={invoice.id}>
-                          <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
-                          <TableCell>{invoice.clientName}</TableCell>
-                          <TableCell>${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
-                          <TableCell>
-                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                              invoice.status === 'paid' ? 'bg-green-100 text-green-800' :
-                              invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
-                              invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
-                              invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
-                              'bg-gray-100 text-gray-800'
-                            }`}>
-                              {invoice.status?.charAt(0).toUpperCase() + (invoice.status?.slice(1) || '')}
-                            </span>
-                          </TableCell>
-                          <TableCell>{formatDate(invoice.issueDate)}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end space-x-2">
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                onClick={() => generatePDF(invoice)}
-                                title="Download PDF"
-                              >
-                                <Download className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="sm" onClick={() => handleEdit(invoice)}>
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                onClick={() => handleDelete(invoice.id)}
-                                className="text-red-600 hover:text-red-800"
-                              >
-                                <Trash className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
+                        </Card>
                       ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Gig Files Tab */}
-          <TabsContent value="gig-invoices" className="mt-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg md:text-xl">Gig Invoice Files</CardTitle>
-                <CardDescription className="text-sm">
-                  Invoice files uploaded and attached to your gigs
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {gigsLoading ? (
-                  <div className="py-8 text-center">
-                    <div className="animate-spin inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full"></div>
-                    <p className="mt-2 text-sm text-muted-foreground">Loading files...</p>
-                  </div>
-                ) : gigsWithInvoices.length === 0 ? (
-                  <div className="py-8 text-center">
-                    <FileText className="mx-auto h-12 w-12 text-muted-foreground opacity-20" />
-                    <h3 className="mt-4 text-lg font-medium">No invoice files found</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      You haven't uploaded any invoice files to your gigs yet.
-                    </p>
-                    <Link href="/gigs">
-                      <Button variant="outline" className="mt-4">
-                        Go to Gigs
-                      </Button>
-                    </Link>
-                  </div>
-                ) : isMobile ? (
-                  /* Mobile: Card Layout */
-                  <div className="space-y-4">
-                    {gigsWithInvoices.map((gig) => (
-                      <Card key={gig.id} className="p-4">
-                        <div className="flex justify-between items-start mb-3">
-                          <div>
-                            <p className="font-medium">{gig.title}</p>
-                            <p className="text-sm text-muted-foreground">{formatDate(gig.date)}</p>
-                          </div>
-                          <p className="text-sm font-medium">
-                            {gig.amount ? `$${gig.amount}` : '-'}
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <a 
-                            href={gig.invoice || '#'} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="flex-1"
-                          >
-                            <Button variant="outline" size="sm" className="w-full">
-                              <Eye className="mr-2 h-4 w-4" />
-                              View
-                            </Button>
-                          </a>
-                          <Link href={`/gigs/${gig.id}`} className="flex-1">
-                            <Button variant="outline" size="sm" className="w-full">
-                              <ExternalLink className="mr-2 h-4 w-4" />
-                              Gig
-                            </Button>
-                          </Link>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                ) : (
-                  /* Desktop: Table Layout */
-                  <Table>
-                    <TableCaption>A list of all invoice files uploaded to your gigs.</TableCaption>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Gig</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {gigsWithInvoices.map((gig) => (
-                        <TableRow key={gig.id}>
-                          <TableCell className="font-medium">{gig.title}</TableCell>
-                          <TableCell>{formatDate(gig.date)}</TableCell>
-                          <TableCell>{gig.amount ? `£${gig.amount}` : '-'}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <a 
-                                href={gig.invoice || '#'} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
-                              >
-                                <Eye className="h-4 w-4" />
-                                <span className="sr-only">View</span>
-                              </a>
-                              <a 
-                                href={gig.invoice || '#'} 
-                                download
-                                className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
-                              >
-                                <Download className="h-4 w-4" />
-                                <span className="sr-only">Download</span>
-                              </a>
-                              <Link href={`/gigs/${gig.id}`}>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                  <ExternalLink className="h-4 w-4" />
-                                  <span className="sr-only">Go to Gig</span>
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableCaption>A list of all your created invoices.</TableCaption>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Invoice #</TableHead>
+                          <TableHead>Client</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Issue Date</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {invoices.map((invoice: Invoice) => (
+                          <TableRow key={invoice.id}>
+                            <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
+                            <TableCell>{invoice.clientName}</TableCell>
+                            <TableCell>${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
+                                invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
+                                invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
+                                invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {invoice.status?.charAt(0).toUpperCase() + (invoice.status?.slice(1) || '')}
+                              </span>
+                            </TableCell>
+                            <TableCell>{formatDate(invoice.issueDate)}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end space-x-2">
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => handlePreviewInvoice(invoice)}
+                                  title="Preview Invoice"
+                                  data-testid={`button-preview-${invoice.id}`}
+                                >
+                                  <Eye className="h-4 w-4" />
                                 </Button>
-                              </Link>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => generatePDF(invoice)}
+                                  title="Download PDF"
+                                  data-testid={`button-download-${invoice.id}`}
+                                >
+                                  <Download className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => handleEdit(invoice)}
+                                  data-testid={`button-edit-${invoice.id}`}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => handleDelete(invoice.id)}
+                                  className="text-red-600 hover:text-red-800"
+                                  data-testid={`button-delete-${invoice.id}`}
+                                >
+                                  <Trash className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
 
-          {/* Receipts Tab */}
-          <TabsContent value="receipts" className="mt-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg md:text-xl">Expense Receipts</CardTitle>
-                <CardDescription className="text-sm">
-                  All receipts attached to your expenses
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {expensesLoading ? (
-                  <div className="py-8 text-center">
-                    <div className="animate-spin inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full"></div>
-                    <p className="mt-2 text-sm text-muted-foreground">Loading receipts...</p>
+            {/* Gig Files Tab */}
+            <TabsContent value="gig-invoices" className="mt-6">
+              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                        Gig Invoice Files
+                      </CardTitle>
+                      <CardDescription className="text-xs text-gray-500 mt-1">
+                        Invoice files uploaded and attached to your gigs
+                      </CardDescription>
+                    </div>
                   </div>
-                ) : expensesWithReceipts.length === 0 ? (
-                  <div className="py-8 text-center">
-                    <FileUp className="mx-auto h-12 w-12 text-muted-foreground opacity-20" />
-                    <h3 className="mt-4 text-lg font-medium">No receipts found</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      You haven't attached any receipts to your expenses yet.
-                    </p>
-                    <Link href="/expenses">
-                      <Button variant="outline" className="mt-4">
-                        Go to Expenses
-                      </Button>
-                    </Link>
-                  </div>
-                ) : isMobile ? (
-                  /* Mobile: Card Layout */
-                  <div className="space-y-4">
-                    {expensesWithReceipts.map((expense) => {
-                      const receipts = typeof expense.receipt === 'string' 
-                        ? [expense.receipt] 
-                        : Array.isArray(expense.receipt) ? expense.receipt : [];
-
-                      return (
-                        <Card key={expense.id} className="p-4">
+                </CardHeader>
+                <CardContent className="pt-4">
+                  {gigsLoading ? (
+                    <div className="py-8 text-center">
+                      <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
+                      <p className="mt-2 text-sm text-gray-600">Loading files...</p>
+                    </div>
+                  ) : gigsWithInvoices.length === 0 ? (
+                    <div className="py-8 text-center">
+                      <FileText className="mx-auto h-12 w-12 text-gray-300" />
+                      <h3 className="mt-4 text-lg font-medium text-gray-900">No invoice files found</h3>
+                      <p className="mt-2 text-sm text-gray-600">
+                        You haven't uploaded any invoice files to your gigs yet.
+                      </p>
+                      <Link href="/gigs">
+                        <Button variant="outline" className="mt-4" data-testid="button-go-to-gigs">
+                          Go to Gigs
+                        </Button>
+                      </Link>
+                    </div>
+                  ) : isMobile ? (
+                    <div className="space-y-4">
+                      {gigsWithInvoices.map((gig) => (
+                        <Card key={gig.id} className="p-4 border-gray-200">
                           <div className="flex justify-between items-start mb-3">
                             <div>
-                              <p className="font-medium">{expense.title}</p>
-                              <p className="text-sm text-muted-foreground">{formatDate(expense.date)}</p>
+                              <p className="font-medium text-gray-900">{gig.title}</p>
+                              <p className="text-sm text-gray-600">{formatDate(gig.date)}</p>
                             </div>
-                            <p className="text-sm font-medium">
-                              {expense.amount ? `$${expense.amount}` : '-'}
+                            <p className="text-sm font-medium text-gray-900">
+                              {gig.amount ? `$${gig.amount}` : '-'}
                             </p>
                           </div>
                           <div className="flex gap-2">
-                            {receipts.length > 0 && (
-                              <a 
-                                href={receipts[0]} 
-                                target="_blank" 
-                                rel="noopener noreferrer"
-                                className="flex-1"
-                              >
-                                <Button variant="outline" size="sm" className="w-full">
-                                  <Eye className="mr-2 h-4 w-4" />
-                                  View
-                                </Button>
-                              </a>
-                            )}
-                            <Link href={`/expenses/${expense.id}`} className="flex-1">
-                              <Button variant="outline" size="sm" className="w-full">
+                            <a 
+                              href={gig.invoice || '#'} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="flex-1"
+                            >
+                              <Button variant="outline" size="sm" className="w-full" data-testid={`button-view-gig-${gig.id}`}>
+                                <Eye className="mr-2 h-4 w-4" />
+                                View
+                              </Button>
+                            </a>
+                            <Link href={`/gigs/${gig.id}`} className="flex-1">
+                              <Button variant="outline" size="sm" className="w-full" data-testid={`button-goto-gig-${gig.id}`}>
                                 <ExternalLink className="mr-2 h-4 w-4" />
-                                Expense
+                                Gig
                               </Button>
                             </Link>
                           </div>
                         </Card>
-                      );
-                    })}
+                      ))}
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableCaption>A list of all invoice files uploaded to your gigs.</TableCaption>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Gig</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {gigsWithInvoices.map((gig) => (
+                          <TableRow key={gig.id}>
+                            <TableCell className="font-medium">{gig.title}</TableCell>
+                            <TableCell>{formatDate(gig.date)}</TableCell>
+                            <TableCell>{gig.amount ? `£${gig.amount}` : '-'}</TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <a 
+                                  href={gig.invoice || '#'} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                  data-testid={`button-view-gig-${gig.id}`}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                  <span className="sr-only">View</span>
+                                </a>
+                                <a 
+                                  href={gig.invoice || '#'} 
+                                  download
+                                  className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                  data-testid={`button-download-gig-${gig.id}`}
+                                >
+                                  <Download className="h-4 w-4" />
+                                  <span className="sr-only">Download</span>
+                                </a>
+                                <Link href={`/gigs/${gig.id}`}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-goto-gig-${gig.id}`}>
+                                    <ExternalLink className="h-4 w-4" />
+                                    <span className="sr-only">Go to Gig</span>
+                                  </Button>
+                                </Link>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Receipts Tab */}
+            <TabsContent value="receipts" className="mt-6">
+              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                        Expense Receipts
+                      </CardTitle>
+                      <CardDescription className="text-xs text-gray-500 mt-1">
+                        All receipts attached to your expenses
+                      </CardDescription>
+                    </div>
                   </div>
-                ) : (
-                  /* Desktop: Table Layout */
-                  <Table>
-                    <TableCaption>A list of all receipts for your expenses.</TableCaption>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Expense</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                </CardHeader>
+                <CardContent className="pt-4">
+                  {expensesLoading ? (
+                    <div className="py-8 text-center">
+                      <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
+                      <p className="mt-2 text-sm text-gray-600">Loading receipts...</p>
+                    </div>
+                  ) : expensesWithReceipts.length === 0 ? (
+                    <div className="py-8 text-center">
+                      <FileUp className="mx-auto h-12 w-12 text-gray-300" />
+                      <h3 className="mt-4 text-lg font-medium text-gray-900">No receipts found</h3>
+                      <p className="mt-2 text-sm text-gray-600">
+                        You haven't attached any receipts to your expenses yet.
+                      </p>
+                      <Link href="/expenses">
+                        <Button variant="outline" className="mt-4" data-testid="button-go-to-expenses">
+                          Go to Expenses
+                        </Button>
+                      </Link>
+                    </div>
+                  ) : isMobile ? (
+                    <div className="space-y-4">
                       {expensesWithReceipts.map((expense) => {
                         const receipts = typeof expense.receipt === 'string' 
                           ? [expense.receipt] 
                           : Array.isArray(expense.receipt) ? expense.receipt : [];
 
                         return (
-                          <TableRow key={expense.id}>
-                            <TableCell className="font-medium">{expense.title}</TableCell>
-                            <TableCell>{formatDate(expense.date)}</TableCell>
-                            <TableCell>{expense.amount ? `$${expense.amount}` : '-'}</TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex items-center justify-end gap-2">
-                                {receipts.length > 0 ? (
-                                  <>
-                                    <a 
-                                      href={receipts[0]} 
-                                      target="_blank" 
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
-                                    >
-                                      <Eye className="h-4 w-4" />
-                                      <span className="sr-only">View</span>
-                                    </a>
-                                    <a 
-                                      href={receipts[0]} 
-                                      download
-                                      className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
-                                    >
-                                      <Download className="h-4 w-4" />
-                                      <span className="sr-only">Download</span>
-                                    </a>
-                                  </>
-                                ) : null}
-
-                                <Link href={`/expenses/${expense.id}`}>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                                    <ExternalLink className="h-4 w-4" />
-                                    <span className="sr-only">Go to Expense</span>
-                                  </Button>
-                                </Link>
+                          <Card key={expense.id} className="p-4 border-gray-200">
+                            <div className="flex justify-between items-start mb-3">
+                              <div>
+                                <p className="font-medium text-gray-900">{expense.title}</p>
+                                <p className="text-sm text-gray-600">{formatDate(expense.date)}</p>
                               </div>
-                            </TableCell>
-                          </TableRow>
+                              <p className="text-sm font-medium text-gray-900">
+                                {expense.amount ? `$${expense.amount}` : '-'}
+                              </p>
+                            </div>
+                            <div className="flex gap-2">
+                              {receipts.length > 0 && (
+                                <a 
+                                  href={receipts[0]} 
+                                  target="_blank" 
+                                  rel="noopener noreferrer"
+                                  className="flex-1"
+                                >
+                                  <Button variant="outline" size="sm" className="w-full" data-testid={`button-view-expense-${expense.id}`}>
+                                    <Eye className="mr-2 h-4 w-4" />
+                                    View
+                                  </Button>
+                                </a>
+                              )}
+                              <Link href={`/expenses/${expense.id}`} className="flex-1">
+                                <Button variant="outline" size="sm" className="w-full" data-testid={`button-goto-expense-${expense.id}`}>
+                                  <ExternalLink className="mr-2 h-4 w-4" />
+                                  Expense
+                                </Button>
+                              </Link>
+                            </div>
+                          </Card>
                         );
                       })}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableCaption>A list of all receipts for your expenses.</TableCaption>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Expense</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {expensesWithReceipts.map((expense) => {
+                          const receipts = typeof expense.receipt === 'string' 
+                            ? [expense.receipt] 
+                            : Array.isArray(expense.receipt) ? expense.receipt : [];
 
-        <Alert className="mt-4 bg-muted">
-          <Info className="h-4 w-4" />
-          <AlertDescription className="text-sm">
-            All documents are stored securely and are only accessible to you.
-          </AlertDescription>
-        </Alert>
+                          return (
+                            <TableRow key={expense.id}>
+                              <TableCell className="font-medium">{expense.title}</TableCell>
+                              <TableCell>{formatDate(expense.date)}</TableCell>
+                              <TableCell>{expense.amount ? `$${expense.amount}` : '-'}</TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                  {receipts.length > 0 ? (
+                                    <>
+                                      <a 
+                                        href={receipts[0]} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                        data-testid={`button-view-expense-${expense.id}`}
+                                      >
+                                        <Eye className="h-4 w-4" />
+                                        <span className="sr-only">View</span>
+                                      </a>
+                                      <a 
+                                        href={receipts[0]} 
+                                        download
+                                        className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                        data-testid={`button-download-expense-${expense.id}`}
+                                      >
+                                        <Download className="h-4 w-4" />
+                                        <span className="sr-only">Download</span>
+                                      </a>
+                                    </>
+                                  ) : null}
+
+                                  <Link href={`/expenses/${expense.id}`}>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-goto-expense-${expense.id}`}>
+                                      <ExternalLink className="h-4 w-4" />
+                                      <span className="sr-only">Go to Expense</span>
+                                    </Button>
+                                  </Link>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+
+          <Alert className="bg-blue-50 border-blue-200">
+            <Info className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-sm text-blue-700">
+              All documents are stored securely and are only accessible to you.
+            </AlertDescription>
+          </Alert>
+        </div>
       </div>
 
-      {/* Mobile Quick Add Sheet */}
       {isMobile && <QuickAddSheet />}
 
-      {/* Desktop Invoice Creation Dialog */}
       {!isMobile && (
-        <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { setIsInvoiceDialogOpen(open); if (!open) resetForm(); }}>
+        <Dialog open={isInvoiceDialogOpen} onOpenChange={(open) => { 
+          setIsInvoiceDialogOpen(open); 
+          if (!open) {
+            resetForm();
+          }
+        }}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingInvoice ? "Edit Invoice" : "Create New Invoice"}</DialogTitle>
@@ -1311,7 +1277,7 @@ export default function DocumentsPage() {
                       <FormItem>
                         <FormLabel>Client Email</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter client email" type="email" {...field} />
+                          <Input placeholder="Enter client email" type="email" {...field} value={field.value || ""} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -1326,7 +1292,7 @@ export default function DocumentsPage() {
                     <FormItem>
                       <FormLabel>Client Address</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Enter client address" {...field} />
+                        <Textarea placeholder="Enter client address" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1340,7 +1306,7 @@ export default function DocumentsPage() {
                     <FormItem>
                       <FormLabel>Client Phone</FormLabel>
                       <FormControl>
-                        <Input placeholder="Enter client phone" {...field} />
+                        <Input placeholder="Enter client phone" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -1423,19 +1389,9 @@ export default function DocumentsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Payment Terms</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value || ""}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select payment terms" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="Net 15">Net 15</SelectItem>
-                          <SelectItem value="Net 30">Net 30</SelectItem>
-                          <SelectItem value="Net 60">Net 60</SelectItem>
-                          <SelectItem value="Due on receipt">Due on receipt</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <Textarea placeholder="e.g., Net 30" {...field} value={field.value || ""} />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -1448,33 +1404,33 @@ export default function DocumentsPage() {
                     <FormItem>
                       <FormLabel>Notes</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Additional notes..." {...field} />
+                        <Textarea placeholder="Add notes or description" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
 
-                <div className="flex justify-end space-x-2">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => { setIsInvoiceDialogOpen(false); resetForm(); }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    type="submit" 
-                    disabled={createMutation.isPending || updateMutation.isPending}
-                  >
-                    {editingInvoice ? "Update Invoice" : "Create Invoice"}
-                  </Button>
-                </div>
+                <Button 
+                  type="submit" 
+                  className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                  data-testid="button-submit-invoice-desktop"
+                >
+                  {editingInvoice ? "Update Invoice" : "Create Invoice"}
+                </Button>
               </form>
             </Form>
           </DialogContent>
         </Dialog>
       )}
+
+      <InvoicePreview 
+        invoice={previewInvoice}
+        isOpen={isPreviewOpen}
+        onClose={handleClosePreview}
+        userInfo={user}
+      />
     </DashboardLayout>
   );
 }

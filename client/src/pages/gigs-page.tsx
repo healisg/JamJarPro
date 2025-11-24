@@ -4,7 +4,8 @@ import { Link, useLocation } from "wouter";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { GigForm } from "@/components/gigs/gig-form";
 import { Button } from "@/components/ui/button";
-import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit, ExternalLink, Music } from "lucide-react";
+import { Plus, Calendar, Search, Filter, MoreHorizontal, MapPin, Clock, DollarSign, Trash2, Edit, ExternalLink, Music, Eye } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Gig } from "@shared/schema";
 import { formatDate } from "@/lib/utils/date-utils";
 import { formatCurrency } from "@/lib/utils/currency-utils";
@@ -34,47 +35,114 @@ export default function GigsPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
 
-  // Fetch gigs
-  const { data: gigs, isLoading, isError, error } = useQuery<Gig[]>({
+  // Fetch gigs with explicit queryFn
+  const { data: gigs, isLoading, isError, error, refetch } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
     queryFn: async () => {
+      console.log("Fetching gigs from /api/gigs");
       const res = await fetch("/api/gigs", {
         credentials: "include",
       });
       
       if (!res.ok) {
+        console.error(`Failed to fetch gigs: ${res.status} ${res.statusText}`);
         throw new Error(`Failed to load gigs: ${res.status}`);
       }
       
-      return res.json();
+      const data = await res.json();
+      console.log("Successfully fetched gigs:", data.length);
+      return data;
     },
-    retry: 3,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 0, // Always consider data stale so invalidation works
+    refetchOnWindowFocus: false,
+    retry: 1,
   });
+
+  // Track which gigs are being deleted to prevent multiple attempts
+  const [deletingGigs, setDeletingGigs] = useState<Set<number>>(new Set());
+  
+  // Track which dropdown menus are open to manage state properly
+  const [openDropdowns, setOpenDropdowns] = useState<Set<number>>(new Set());
 
   // Delete gig mutation
   const deleteGigMutation = useMutation({
     mutationFn: async (gigId: number) => {
-      await apiRequest("DELETE", `/api/gigs/${gigId}`);
+      const response = await apiRequest("DELETE", `/api/gigs/${gigId}`);
+      if (!response.ok) {
+        const errorText = response.status === 404 ? "Gig not found or already deleted" : `Failed to delete gig: ${response.status}`;
+        throw new Error(errorText);
+      }
+      return gigId;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+    onMutate: async (gigId: number) => {
+      // Mark gig as being deleted for UI feedback immediately
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.add(gigId);
+        return newSet;
+      });
+
+      console.log("Starting deletion for gig ID:", gigId);
+      return { gigId };
+    },
+    onError: (err, gigId) => {
+      console.log("Deletion error for gig ID:", gigId, "error:", err.message);
+      
+      // Remove from deleting set
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(gigId);
+        return newSet;
+      });
+      
+      // For 404 errors (already deleted), show success message
+      if (err.message.includes("404") || err.message.includes("not found")) {
+        toast({
+          title: "Gig deleted",
+          description: "The gig has been deleted successfully.",
+        });
+        // Force immediate refetch to sync with server
+        console.log("Forcing refetch after 404 deletion");
+        refetch();
+      } else {
+        toast({
+          title: "Error",
+          description: err.message,
+          variant: "destructive",
+        });
+      }
+    },
+    onSuccess: (gigId) => {
+      console.log("Deletion successful for gig ID:", gigId);
+      
+      // Remove from deleting set
+      setDeletingGigs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(gigId);
+        return newSet;
+      });
+
+      // Force immediate refetch to show updated list
+      console.log("Forcing refetch after successful deletion");
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
+
       toast({
         title: "Gig deleted",
         description: "The gig has been deleted successfully.",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: `Failed to delete gig: ${error.message}`,
-        variant: "destructive",
       });
     },
   });
 
   // Handle gig deletion
   const handleDeleteGig = (gigId: number) => {
+    // Close the dropdown menu immediately
+    setOpenDropdowns(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(gigId);
+      return newSet;
+    });
+    
     setGigToDelete(gigId);
     setIsDeleteDialogOpen(true);
   };
@@ -82,15 +150,24 @@ export default function GigsPage() {
   // Confirm deletion in the dialog
   const confirmDelete = () => {
     if (gigToDelete) {
-      deleteGigMutation.mutate(gigToDelete);
-      setGigToDelete(null);
+      // Close dialog immediately and trigger the deletion
       setIsDeleteDialogOpen(false);
+      const gigIdToDelete = gigToDelete;
+      setGigToDelete(null);
+      
+      // Trigger the mutation which will handle optimistic updates
+      deleteGigMutation.mutate(gigIdToDelete);
     }
   };
 
-  const handleSuccess = () => {
+  const handleSuccess = async () => {
+    // Close the modal - this will be called by the gig form after invoice dialog actions
     setIsAddGigModalOpen(false);
     setEditingGig(null);
+    // Force immediate refetch of gigs to ensure new gigs appear
+    console.log("Forcing refetch after gig creation success");
+    await refetch();
+    queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
   };
 
   const handleMobileSubmit = async (data: any) => {
@@ -104,8 +181,10 @@ export default function GigsPage() {
       const res = await apiRequest("POST", "/api/gigs", gigData);
       const result = await res.json();
 
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      // Force immediate refetch to ensure new gigs appear
+      console.log("Forcing refetch after mobile gig creation");
+      refetch();
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"], refetchType: 'active' });
 
       toast({
         title: "Success!",
@@ -139,6 +218,7 @@ export default function GigsPage() {
     // Date filter
     let matchesDate = true;
     const gigDate = new Date(gig.date);
+    gigDate.setHours(0, 0, 0, 0); // Reset time for fair comparison
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -158,26 +238,55 @@ export default function GigsPage() {
   });
 
   // Process gigs into upcoming and past
-  const upcomingGigs = filteredGigs?.filter(gig => new Date(gig.date) >= new Date()) || [];
-  const pastGigs = filteredGigs?.filter(gig => new Date(gig.date) < new Date()) || [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0); // Reset time to start of day for fair comparison
+  
+  const upcomingGigs = filteredGigs?.filter(gig => {
+    const gigDate = new Date(gig.date);
+    gigDate.setHours(0, 0, 0, 0); // Reset time to start of day
+    return gigDate >= today;
+  }) || [];
+  
+  const pastGigs = filteredGigs?.filter(gig => {
+    const gigDate = new Date(gig.date);
+    gigDate.setHours(0, 0, 0, 0); // Reset time to start of day
+    return gigDate < today;
+  }) || [];
 
   // Sort gigs by date
   upcomingGigs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   pastGigs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  // Render a mobile-first gig card
-  const renderMobileGigCard = (gig: Gig) => {
+  // Render compact table row for gigs
+  const renderGigTableRow = (gig: Gig) => {
     // Determine status badge styling
     const getBadgeVariant = () => {
       if (gig.status === 'confirmed') return 'default';
-      if (gig.status === 'pending') return 'outline';
-      return 'destructive';
+      if (gig.status === 'cancelled') return 'outline';
+      return 'outline'; // Use outline for all except confirmed to let custom colors show
     };
 
     const getBadgeClass = () => {
-      if (gig.status === 'confirmed') return 'bg-green-500 hover:bg-green-600';
-      if (gig.status === 'pending') return 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100';
-      return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
+      switch (gig.status) {
+        case 'enquiry':
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+        case 'offer_made':
+          return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
+        case 'offer_accepted':
+          return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+        case 'pending_confirmation':
+          return 'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200';
+        case 'pending_members':
+          return 'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200';
+        case 'awaiting_confirmation':
+          return 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200';
+        case 'confirmed':
+          return 'bg-green-500 hover:bg-green-600 text-white border-green-500';
+        case 'cancelled':
+          return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+        default:
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+      }
     };
 
     // Determine payment status display
@@ -186,70 +295,207 @@ export default function GigsPage() {
       gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
 
     const getPaymentBadgeClass = () => {
-      if (gig.paymentStatus === 'fully_paid') return 'bg-green-50 text-green-700 border-green-200';
-      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-50 text-blue-700 border-blue-200';
-      return 'bg-gray-50 text-gray-600 border-gray-200';
+      if (gig.paymentStatus === 'fully_paid') return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
+      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+      return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
     };
 
-    const handleCardClick = (e: React.MouseEvent, gigId: number) => {
-      // Don't navigate if clicking on the dropdown menu or its children
-      if ((e.target as HTMLElement).closest('.dropdown-menu-area')) {
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
+    return (
+      <TableRow key={gig.id} className="hover:bg-gray-50">
+        <TableCell className="font-medium">
+          <Badge 
+            variant={getBadgeVariant()}
+            className={`inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-xs px-2 py-1 text-center ${getBadgeClass()}`}
+          >
+            {gig.status ? (
+              gig.status === 'offer_made' ? 'Offer Made' :
+              gig.status === 'offer_accepted' ? 'Offer Accepted' :
+              gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+              gig.status === 'pending_members' ? 'Pending Members' :
+              gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+              (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
+            ) : 'Unknown'}
+          </Badge>
+        </TableCell>
+        <TableCell>
+          <div className="text-sm text-gray-900 font-medium">
+            {formatDate(gig.date)}
+          </div>
+          {gig.time && (
+            <div className="text-xs text-gray-500">
+              {gig.time}
+              {gig.endTime && ` - ${gig.endTime}`}
+            </div>
+          )}
+        </TableCell>
+        <TableCell>
+          <Link href={`/gigs/${gig.id}`}>
+            <div className="text-sm max-w-[200px] truncate hover:text-primary cursor-pointer transition-colors text-[#337ab7] font-semibold">
+              {gig.title}
+            </div>
+          </Link>
+          <div className="text-xs text-gray-500 max-w-[200px] truncate">
+            {gig.venueName}
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="text-sm text-gray-900">
+            {gig.city ? `${gig.city}, ${gig.country}` : '-'}
+          </div>
+        </TableCell>
+        <TableCell>
+          <div className="text-sm font-medium text-gray-900">
+            {gig.amount ? formatCurrency(Number(gig.amount)) : '-'}
+          </div>
+        </TableCell>
+        <TableCell>
+          <Badge variant="outline" className={`inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-xs px-2 py-1 text-center ${getPaymentBadgeClass()}`}>
+            {paymentStatusDisplay}
+          </Badge>
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center gap-2">
+            <Link href={`/gigs/${gig.id}`}>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8"
+                title="View gig details"
+              >
+                <Eye className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className={`h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+              disabled={deletingGigs.has(gig.id)}
+              title={deletingGigs.has(gig.id) ? 'Deleting...' : 'Delete gig'}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!deletingGigs.has(gig.id)) {
+                  handleDeleteGig(gig.id);
+                }
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+    );
+  };
 
-      // Navigate to gig detail page
-      window.location.href = `/gigs/${gigId}`;
+  // Render a mobile-first gig card
+  const renderMobileGigCard = (gig: Gig) => {
+    // Determine status badge styling
+    const getBadgeVariant = () => {
+      if (gig.status === 'confirmed') return 'default';
+      if (gig.status === 'cancelled') return 'outline';
+      return 'outline'; // Use outline for all except confirmed to let custom colors show
+    };
+
+    const getBadgeClass = () => {
+      switch (gig.status) {
+        case 'enquiry':
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+        case 'offer_made':
+          return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
+        case 'offer_accepted':
+          return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+        case 'pending_confirmation':
+          return 'bg-yellow-100 text-yellow-700 border-yellow-300 hover:bg-yellow-200';
+        case 'pending_members':
+          return 'bg-purple-100 text-purple-700 border-purple-300 hover:bg-purple-200';
+        case 'awaiting_confirmation':
+          return 'bg-amber-100 text-amber-700 border-amber-300 hover:bg-amber-200';
+        case 'confirmed':
+          return 'bg-green-500 hover:bg-green-600 text-white border-green-500';
+        case 'cancelled':
+          return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+        default:
+          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+      }
+    };
+
+    // Determine payment status display
+    const paymentStatusDisplay = 
+      gig.paymentStatus === 'fully_paid' ? 'Paid' :
+      gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 'Not Paid';
+
+    const getPaymentBadgeClass = () => {
+      if (gig.paymentStatus === 'fully_paid') return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
+      if (gig.paymentStatus === 'deposit_paid') return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
+      return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
     };
 
     return (
       <Card 
         key={gig.id} 
-        className="hover:shadow-lg transition-all duration-200 cursor-pointer border-l-4 border-l-primary active:scale-[0.98]" 
-        onClick={(e) => handleCardClick(e, gig.id)}
+        className="hover:shadow-lg transition-all duration-200 border-l-4 border-l-primary" 
       >
         <CardContent className="p-5">
           {/* Header with title and menu */}
           <div className="flex items-start justify-between mb-4">
             <div className="flex-1 min-w-0">
-              <h3 className="text-lg font-semibold text-gray-900 truncate">
-                {gig.title}
-              </h3>
+              <Link href={`/gigs/${gig.id}`}>
+                <h3 className="text-lg font-semibold text-gray-900 truncate hover:text-primary cursor-pointer transition-colors">
+                  {gig.title}
+                </h3>
+              </Link>
               <p className="text-sm text-gray-600 mt-1 truncate">
                 {gig.venueName}
               </p>
             </div>
 
             <div className="dropdown-menu-area ml-2">
-              <DropdownMenu>
+              <DropdownMenu 
+                open={openDropdowns.has(gig.id)} 
+                onOpenChange={(open) => {
+                  setOpenDropdowns(prev => {
+                    const newSet = new Set(prev);
+                    if (open) {
+                      newSet.add(gig.id);
+                    } else {
+                      newSet.delete(gig.id);
+                    }
+                    return newSet;
+                  });
+                }}
+              >
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 dropdown-menu-area">
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8 dropdown-menu-area"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                  >
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setEditingGig(gig)}>
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit
-                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href={`/gigs/${gig.id}`}>
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      View Details
+                      <Eye className="h-4 w-4 mr-2" />
+                      View
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setGigToDelete(gig.id);
-                      setIsDeleteDialogOpen(true);
-                    }} 
-                    className="text-destructive"
+                    className={`text-destructive ${deletingGigs.has(gig.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    disabled={deletingGigs.has(gig.id)}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      if (!deletingGigs.has(gig.id)) {
+                        handleDeleteGig(gig.id);
+                      }
+                    }}
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
+                    {deletingGigs.has(gig.id) ? 'Deleting...' : 'Delete'}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -289,7 +535,14 @@ export default function GigsPage() {
               variant={getBadgeVariant()}
               className={getBadgeClass()}
             >
-              {gig.status ? (gig.status.charAt(0).toUpperCase() + gig.status.slice(1)) : 'Unknown'}
+              {gig.status ? (
+                gig.status === 'offer_made' ? 'Offer Made' :
+                gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                gig.status === 'pending_members' ? 'Pending Members' :
+                gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
+              ) : 'Unknown'}
             </Badge>
 
             <Badge variant="outline" className={getPaymentBadgeClass()}>
@@ -378,8 +631,13 @@ export default function GigsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="enquiry">Enquiry</SelectItem>
+              <SelectItem value="offer_made">Offer Made</SelectItem>
+              <SelectItem value="offer_accepted">Offer Accepted</SelectItem>
+              <SelectItem value="pending_confirmation">Pending Confirmation</SelectItem>
+              <SelectItem value="pending_members">Pending Members</SelectItem>
+              <SelectItem value="awaiting_confirmation">Awaiting Confirmation</SelectItem>
               <SelectItem value="confirmed">Confirmed</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
@@ -414,31 +672,41 @@ export default function GigsPage() {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="space-y-4">
-            {[...Array(3)].map((_, i) => (
-              <Card key={i} className="border-l-4 border-l-gray-200">
-                <CardContent className="p-5">
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <Skeleton className="h-6 w-48" />
-                      <Skeleton className="h-8 w-8 rounded" />
-                    </div>
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-4 w-40" />
-                    <Skeleton className="h-4 w-24" />
-                    <div className="flex gap-2">
-                      <Skeleton className="h-6 w-20 rounded-full" />
-                      <Skeleton className="h-6 w-16 rounded-full" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="bg-white rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Event</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>Fee</TableHead>
+                  <TableHead>Payment</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[...Array(5)].map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-32 mb-1" />
+                      <Skeleton className="h-3 w-24" />
+                    </TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-8 rounded" /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         )}
 
         {/* Upcoming Gigs */}
-        <TabsContent value="upcoming" className="space-y-4">
+        <TabsContent value="upcoming">
           {isError && (
             <Alert variant="destructive" className="mb-6">
               <AlertDescription>
@@ -466,11 +734,30 @@ export default function GigsPage() {
             </div>
           )}
 
-          {!isLoading && !isError && upcomingGigs.map(renderMobileGigCard)}
+          {!isLoading && !isError && upcomingGigs.length > 0 && (
+            <div className="bg-white rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Fee</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {upcomingGigs.map(renderGigTableRow)}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </TabsContent>
 
         {/* Past Gigs */}
-        <TabsContent value="past" className="space-y-4">
+        <TabsContent value="past">
           {isError && (
             <Alert variant="destructive" className="mb-6">
               <AlertDescription>
@@ -491,7 +778,26 @@ export default function GigsPage() {
             </div>
           )}
 
-          {!isLoading && !isError && pastGigs.map(renderMobileGigCard)}
+          {!isLoading && !isError && pastGigs.length > 0 && (
+            <div className="bg-white rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Location</TableHead>
+                    <TableHead>Fee</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pastGigs.map(renderGigTableRow)}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 

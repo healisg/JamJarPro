@@ -65,8 +65,6 @@ export const getQueryFn: <T>(options: {
       url = `${url}/${queryKey[1]}`;
     }
     
-    console.log(`Fetching from: ${url}`);
-    
     const res = await fetch(url, {
       credentials: "include",
     });
@@ -84,13 +82,15 @@ export const queryClient = new QueryClient({
     queries: {
       queryFn: getQueryFn({ on401: "throw" }),
       refetchInterval: false,
-      refetchOnWindowFocus: true,
-      staleTime: 30000, // 30 seconds
+      refetchOnWindowFocus: false,
+      staleTime: 30000, // 30 seconds - shorter for responsiveness
       retry: 1,
-      retryDelay: 1000,
+      retryDelay: 500, // Faster retry
+      networkMode: 'online', // Skip offline checks for speed
     },
     mutations: {
       retry: 0,
+      networkMode: 'online', // Skip offline checks for speed
     },
   },
 });

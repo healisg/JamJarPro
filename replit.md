@@ -1,88 +1,118 @@
-# JamJar Pro - Freelancer Dashboard
+# JamJar Pro - Musician Management Platform
 
 ## Overview
-A comprehensive gig management platform for musicians, providing end-to-end support for financial tracking, booking management, and career insights.
 
-**Stack:**
-- React frontend with TypeScript
-- Supabase authentication
-- Express.js backend
-- PostgreSQL database
-- Stripe integration for subscriptions
-- File upload support for invoices and receipts
-- Advanced user activity tracking
-- Monthly calendar dashboard integration
-- Sophisticated gig scheduling conflict prevention
-- Proximity-based gig booking warnings
-- Dynamic gig status tracking with date-based categorization
-
-## Project Architecture
-
-### Core Features
-- **Dashboard**: Real-time statistics showing gig counts, income, expenses, and pending payments
-- **Gig Management**: Complete CRUD operations with conflict detection and Google Calendar integration
-- **Expense Tracking**: Categorized expense management with receipt uploads
-- **Invoice System**: Professional invoice generation and management with client tracking
-- **Calendar Integration**: Export/import functionality with Google Calendar sync
-- **User Authentication**: Secure authentication with Supabase
-- **Subscription Management**: Stripe-powered subscription system
-
-### Database Schema
-- **Users**: Core user profiles with subscription status
-- **Gigs**: Performance bookings with venue details and payment tracking
-- **Expenses**: Categorized expense tracking linked to gigs
-- **Activities**: User action logging system
-- **Invoices**: Professional billing system with client management
-
-### API Endpoints
-- `/api/gigs` - Gig management
-- `/api/expenses` - Expense tracking
-- `/api/invoices` - Invoice management
-- `/api/activities` - User activity logging
-- `/api/stats` - Dashboard statistics
-- `/api/calendar/*` - Calendar integration
-
-## Recent Changes
-
-### January 6, 2025
-- **Manager Tier Subscription Implementation**: Added premium Manager tier for artist-manager collaboration
-  - Pricing: £15.99/month (£153.50/yearly) positioned above Pro tier
-  - Database Schema: Extended with manager-artist relationships, tasks, messages, documents, and notifications tables
-  - Manager Dashboard: Comprehensive collaboration interface with multi-artist overview
-  - Features: Up to 10 managed artists, collaborative calendar, financial oversight, task management, communication hub
-  - Enhanced Pricing Page: Updated with Manager tier features and professional styling
-  - Professional Invoice PDF: Redesigned with Airbnb-style clean typography and organized sections
-
-### December 15, 2024
-- **Invoice System Implementation**: Complete invoice management system added
-  - Database schema: Created invoices table with comprehensive client and billing fields
-  - Backend API: Full CRUD operations with automatic invoice numbering
-  - Frontend Interface: Professional invoice creation/management with form validation
-  - Navigation: Added invoices section to sidebar and routing
-  - Features: Client management, payment terms, tax calculations, status tracking
-
-- **Dashboard Statistics Fix**: Corrected cache invalidation endpoints
-  - Fixed gig counting logic to use date-based categorization
-  - Ensured real-time updates when adding gigs/expenses
-  - Improved "Upcoming" vs "Completed" gig classification
-
-### Previous Features
-- Gig conflict detection system with time-based warnings
-- Google Calendar integration for import/export
-- File upload system for receipts and invoices
-- Real-time dashboard with financial metrics
-- Stripe subscription management
-- User activity tracking
+JamJar Pro is a comprehensive gig and financial management platform for freelance musicians. It helps with irregular income tracking, expense management, booking conflicts, and professional invoicing. The platform aims to be an end-to-end "digital back office" for over 1 million potential gigging musicians in English-speaking markets, combining gig management, financial tracking, calendar integration, and premium subscription features. The project is currently at an Alpha/MVP stage, ready for customer waitlist and testing.
 
 ## User Preferences
-- Focus on professional-grade invoice functionality
-- Prioritize real-time data accuracy in dashboard
-- Maintain clean, intuitive UI for musicians
-- Ensure robust conflict detection for gig scheduling
 
-## Technical Decisions
-- Using PostgreSQL for production database
-- Drizzle ORM for type-safe database operations
-- TanStack Query for client-side state management
-- Shadcn/ui for consistent component library
-- Date-based gig categorization over status-based for better UX
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework**: React with TypeScript, using Vite for building.
+**Routing**: Wouter (lightweight client-side router).
+**State Management**: TanStack Query for server state.
+**UI Framework**: shadcn/ui components built on Radix UI primitives.
+**Styling**: Tailwind CSS with CSS variables for theming.
+**Form Handling**: React Hook Form with Zod validation.
+
+**Key Design Decisions**:
+- Shadcn/ui for consistent, accessible, and customizable components.
+- TanStack Query for efficient server data caching, reducing global state complexity.
+- Wouter for a small bundle size and simple routing API.
+- Zod for runtime type safety and form validation.
+
+### Backend Architecture
+
+**Framework**: Express.js with TypeScript.
+**Database ORM**: Drizzle ORM with PostgreSQL (Neon serverless).
+**Authentication**: Passport.js with Local Strategy and session-based authentication, backed by PostgreSQL session store.
+**File Storage**: Supabase for receipt/document uploads.
+**API Design**: RESTful endpoints with type-safe request/response handling.
+
+**Key Design Decisions**:
+- Express for its maturity and middleware ecosystem.
+- Drizzle ORM for type-safe database queries.
+- Session-based authentication for enhanced security on server-rendered pages.
+- Neon PostgreSQL for a serverless database with connection pooling.
+- Separate development and production databases for safe testing.
+
+### Database Schema
+
+**Core Tables**: `users`, `gigs`, `expenses`, `invoices`, `services`, `gig_services`, `activities`, `waitlist`.
+**Extended Gig Features**: `gig_members`, `gig_gear`, `gig_playlist`, `gig_messages`.
+**Design Patterns**: Enum types for status fields, foreign keys for referential integrity, and timestamps for tracking. Hard deletes are used for simplicity.
+
+### Authentication & Authorization
+
+**Strategy**: Session-based authentication using Passport.js with scrypt for password hashing. Sessions are stored in PostgreSQL. Dual authentication support includes traditional sessions and Supabase token verification. Protected routes are managed with middleware.
+
+**User Roles**: `individual`, `band`, `manager` (via `account_type` enum).
+**Subscription Tiers**: `free`, `pro`, `manager` (via `subscription_tier` enum).
+
+### Booking Conflict Detection
+
+**Rules**: Hard conflicts (same date and exact time) prevent booking. Soft conflicts (gigs within 2 hours) show a warning but allow booking. Server-side validation handles these checks.
+
+### Calendar Integration
+
+**Google Calendar OAuth2**: Provides full read/write access for two-way sync (export JamJar gigs to Google, import Google events). Encrypted token storage and automatic token refresh are implemented.
+**iCal Support**: Generation of iCal (.ics) files from gigs and import of external iCal files.
+
+## External Dependencies
+
+### Payment Processing
+- **Stripe**: For subscription billing and payment collection, including webhook handling and a customer portal.
+
+**Implementation Details** (Added: November 18, 2025):
+- **Checkout Flow**: Stripe Checkout (redirect-based) for subscription upgrades
+- **Pricing Tiers**:
+  - Free: £0/month - 5 gig limit, basic features
+  - JamJar Pro: £9.99/month - Unlimited gigs, advanced features
+  - Manager: £15.99/month - Multi-artist support (up to 10 artists)
+- **Endpoints**:
+  - `POST /api/stripe/create-checkout-session` - Creates Stripe checkout session
+  - `POST /api/stripe/create-portal-session` - Opens Stripe customer portal for subscription management
+  - `POST /api/stripe-webhook` - Handles subscription lifecycle webhooks
+- **Webhook Events**: Handles subscription created, updated, deleted, invoice payment succeeded/failed
+- **Feature Enforcement**: Gig creation limit enforced at API level based on subscription tier
+- **Environment Variables Required**:
+  - `STRIPE_SECRET_KEY` - Stripe secret API key
+  - `VITE_STRIPE_PUBLIC_KEY` - Stripe publishable key (frontend)
+  - `STRIPE_WEBHOOK_SECRET` - Webhook signing secret
+  - `VITE_STRIPE_PRO_PRICE_ID` - Price ID for Pro tier monthly billing (create in Stripe Dashboard)
+  - `VITE_STRIPE_PRO_PRICE_ID_ANNUAL` - Price ID for Pro tier annual billing (create in Stripe Dashboard)
+  - `VITE_STRIPE_MANAGER_PRICE_ID` - Price ID for Manager tier monthly billing (create in Stripe Dashboard)
+  - `VITE_STRIPE_MANAGER_PRICE_ID_ANNUAL` - Price ID for Manager tier annual billing (create in Stripe Dashboard)
+
+### Email Services
+- **Resend**: For transactional emails, including welcome emails for waitlist signups and support acknowledgments.
+
+### File Storage
+- **Supabase**: For storing receipts and documents.
+
+### Database
+- **Neon PostgreSQL**: Serverless PostgreSQL database.
+
+### Analytics
+- **Google Analytics 4**: For user behavior tracking and conversion events.
+
+### Third-Party APIs
+- **Google Calendar API**: For OAuth2 integration and calendar synchronization.
+- **Google People API**: For retrieving user profile information.
+
+### UI Component Libraries
+- **Radix UI**: Accessible component primitives.
+- **shadcn/ui**: Pre-built component patterns.
+- **Lucide React**: Icon library.
+- **Chart.js**: For data visualization.
+- **Number Flow**: For animated number transitions.
+- **date-fns**: For date formatting and manipulation.
+
+### Form & Validation
+- **React Hook Form**: For form state management.
+- **Zod**: For schema validation.
+- **@hookform/resolvers**: Integration with React Hook Form and Zod.

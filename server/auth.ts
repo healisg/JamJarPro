@@ -51,7 +51,14 @@ export function setupAuth(app: Express) {
     cookie: {
       secure: process.env.NODE_ENV === "production",
       maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
-    }
+      httpOnly: true,
+      sameSite: 'lax'
+    },
+    // Optimize session handling for maximum performance
+    rolling: true, // Reset expiry on activity
+    name: 'jamjar.sid', // Custom session name
+    // Fast session cleanup
+    unset: 'destroy'
   };
 
   app.set("trust proxy", 1);
@@ -63,13 +70,8 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        // Try to find user by username or email
-        let user = await storage.getUserByUsername(username);
-        
-        if (!user) {
-          // Check if the provided username is an email
-          user = await storage.getUserByEmail(username);
-        }
+        // Optimized user lookup - single call for username or email
+        let user = await storage.getUserByUsernameOrEmail(username);
         
         if (!user || !(await comparePasswords(password, user.password))) {
           return done(null, false, { message: "Invalid username or password" });
@@ -82,12 +84,23 @@ export function setupAuth(app: Express) {
     }),
   );
 
-  // Serialize and deserialize user
-  passport.serializeUser((user, done) => done(null, user.id));
-  passport.deserializeUser(async (id: number, done) => {
+  // Optimized serialization - store minimal user data in session
+  passport.serializeUser((user, done) => {
+    // Store user data directly in session to avoid database lookups
+    const sessionUser = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      fullName: user.fullName,
+      subscriptionStatus: user.subscriptionStatus
+    };
+    done(null, sessionUser);
+  });
+  
+  passport.deserializeUser(async (sessionUser: any, done) => {
     try {
-      const user = await storage.getUser(id);
-      done(null, user);
+      // Return cached user data without database lookup
+      done(null, sessionUser);
     } catch (error) {
       done(error);
     }
@@ -166,13 +179,15 @@ export function setupAuth(app: Express) {
           
           console.log('User logged in after registration');
           
-          // Create welcome activity
-          storage.createActivity({
-            userId: user.id,
-            action: "registered",
-            entityType: "user",
-            entityId: user.id,
-            details: "Welcome to JamJar!"
+          // Create welcome activity asynchronously without blocking
+          setImmediate(() => {
+            storage.createActivity({
+              userId: user.id,
+              action: "registered",
+              entityType: "user",
+              entityId: user.id,
+              details: "Welcome to JamJar!"
+            }).catch(console.error);
           });
           
           // Return user without password
@@ -223,16 +238,18 @@ export function setupAuth(app: Express) {
         
         console.log('User logged in successfully:', user.id);
         
-        // Log login activity
-        storage.createActivity({
-          userId: user.id,
-          action: "logged_in",
-          entityType: "user",
-          entityId: user.id,
-          details: "Logged in successfully"
+        // Log login activity asynchronously without blocking response
+        setImmediate(() => {
+          storage.createActivity({
+            userId: user.id,
+            action: "logged_in",
+            entityType: "user",
+            entityId: user.id,
+            details: "Logged in successfully"
+          }).catch(console.error);
         });
         
-        // Return user without password
+        // Return user without password immediately
         const { password, ...userWithoutPassword } = user;
         return res.json(userWithoutPassword);
       });
@@ -243,19 +260,29 @@ export function setupAuth(app: Express) {
     if (req.isAuthenticated()) {
       const userId = req.user.id;
       
-      // Log logout activity
-      storage.createActivity({
-        userId,
-        action: "logged_out",
-        entityType: "user",
-        entityId: userId,
-        details: "Logged out successfully"
+      // Log logout activity asynchronously without blocking response
+      setImmediate(() => {
+        storage.createActivity({
+          userId,
+          action: "logged_out",
+          entityType: "user",
+          entityId: userId,
+          details: "Logged out successfully"
+        }).catch(console.error);
       });
     }
     
-    req.logout((err) => {
-      if (err) return next(err);
-      res.sendStatus(200);
+    // Ultra-fast logout - respond immediately, cleanup asynchronously
+    res.sendStatus(200);
+    
+    // Cleanup session asynchronously without blocking response
+    setImmediate(() => {
+      req.logout((err) => {
+        if (err) console.error('Logout error:', err);
+        req.session.destroy(() => {
+          // Session cleanup complete
+        });
+      });
     });
   });
 

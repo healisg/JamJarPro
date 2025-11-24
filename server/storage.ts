@@ -1,18 +1,12 @@
-import { users, expenses, gigs, activities, invoices } from "@shared/schema";
 import { 
-  User, 
-  InsertUser,
-  Gig,
-  InsertGig,
-  Expense,
-  InsertExpense,
-  Activity,
-  InsertActivity,
-  Invoice,
-  InsertInvoice
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist,
+  type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
+  type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
+  type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
+  type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist
 } from "@shared/schema";
-import * as session from "express-session";
-import { db } from "./db";
+import session from "express-session";
+import { db, withDatabaseRetry } from "./db";
 import { eq, and, desc, asc, sql } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -27,6 +21,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByUsernameOrEmail(identifier: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, data: Partial<InsertUser>): Promise<User>;
   updateStripeCustomerId(id: number, customerId: string): Promise<User>;
@@ -72,8 +67,48 @@ export interface IStorage {
   // Financial methods
   getTotalIncome(userId: number): Promise<number>;
 
-  // Session store
-  sessionStore: session.SessionStore;
+  // Service methods
+  getServiceById(id: number): Promise<Service | undefined>;
+  getServicesByUserId(userId: number): Promise<Service[]>;
+  createService(service: InsertService & { userId: number }): Promise<Service>;
+  updateService(id: number, data: Partial<InsertService>): Promise<Service>;
+  deleteService(id: number): Promise<void>;
+
+  // Gig Service methods
+  getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]>;
+  addServiceToGig(gigService: InsertGigService & { gigId: number }): Promise<GigService>;
+  updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService>;
+  removeServiceFromGig(id: number): Promise<void>;
+
+  // Location methods
+  getLocationsByUserId(userId: number): Promise<Location[]>;
+  getLocationById(id: number): Promise<Location | undefined>;
+  createLocation(location: InsertLocation & { userId: number }): Promise<Location>;
+  updateLocation(id: number, data: Partial<InsertLocation>): Promise<Location>;
+  deleteLocation(id: number): Promise<void>;
+
+  // Gig Member methods
+  getGigMembers(gigId: number): Promise<GigMember[]>;
+  addGigMember(gigId: number, member: InsertGigMember): Promise<GigMember>;
+  updateGigMember(id: number, data: Partial<InsertGigMember>): Promise<GigMember>;
+  deleteGigMember(id: number): Promise<void>;
+
+  // Gig Gear methods
+  getGigGear(gigId: number): Promise<GigGear[]>;
+  addGigGear(gigId: number, gear: InsertGigGear): Promise<GigGear>;
+  updateGigGear(id: number, data: Partial<InsertGigGear>): Promise<GigGear>;
+  deleteGigGear(id: number): Promise<void>;
+
+  // Gig Playlist methods
+  getGigPlaylist(gigId: number): Promise<GigPlaylist[]>;
+  addGigPlaylistItem(gigId: number, item: InsertGigPlaylist): Promise<GigPlaylist>;
+  updateGigPlaylistItem(id: number, data: Partial<InsertGigPlaylist>): Promise<GigPlaylist>;
+  deleteGigPlaylistItem(id: number): Promise<void>;
+
+  // Gig Message methods
+  getGigMessages(gigId: number): Promise<GigMessage[]>;
+  addGigMessage(gigId: number, message: InsertGigMessage): Promise<GigMessage>;
+  deleteGigMessage(id: number): Promise<void>;
 }
 
 // Memory Storage Implementation
@@ -83,12 +118,18 @@ export class MemStorage implements IStorage {
   private expenses: Map<number, Expense>;
   private activities: Map<number, Activity>;
   private invoices: Map<number, Invoice>;
+  private services: Map<number, Service>;
+  private gigServices: Map<number, GigService>;
+  private locations: Map<number, Location>;
   private userIdCounter: number;
   private gigIdCounter: number;
   private expenseIdCounter: number;
   private activityIdCounter: number;
   private invoiceIdCounter: number;
-  sessionStore: session.SessionStore;
+  private serviceIdCounter: number;
+  private gigServiceIdCounter: number;
+  private locationIdCounter: number;
+  sessionStore: session.Store;
 
   constructor() {
     this.users = new Map();
@@ -96,11 +137,17 @@ export class MemStorage implements IStorage {
     this.expenses = new Map();
     this.activities = new Map();
     this.invoices = new Map();
+    this.services = new Map();
+    this.gigServices = new Map();
+    this.locations = new Map();
     this.userIdCounter = 1;
     this.gigIdCounter = 1;
     this.expenseIdCounter = 1;
     this.activityIdCounter = 1;
     this.invoiceIdCounter = 1;
+    this.serviceIdCounter = 1;
+    this.gigServiceIdCounter = 1;
+    this.locationIdCounter = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // 24 hours
     });
@@ -123,6 +170,12 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getUserByUsernameOrEmail(identifier: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      user => user.username === identifier || user.email === identifier
+    );
+  }
+
   async createUser(userData: InsertUser): Promise<User> {
     const id = this.userIdCounter++;
     const createdAt = new Date();
@@ -131,10 +184,26 @@ export class MemStorage implements IStorage {
       id,
       ...userData,
       profileImage: null,
+      phone: null,
+      bio: null,
+      genre: null,
+      website: null,
+      accountType: 'individual',
       stripeCustomerId: null,
       stripeSubscriptionId: null,
+      googleCalendarConnected: false,
+      googleCalendarTokens: null,
+      googleCalendarSyncEnabled: false,
       subscriptionStatus: 'free_trial',
       subscriptionEndDate: null,
+      taxId: null,
+      paymentEmail: null,
+      address: null,
+      city: null,
+      state: null,
+      zip: null,
+      country: null,
+      notificationPreferences: null,
       createdAt
     };
 
@@ -165,8 +234,8 @@ export class MemStorage implements IStorage {
   async updateUserStripeInfo(id: number, data: {
     stripeCustomerId?: string,
     stripeSubscriptionId?: string,
-    subscriptionStatus?: string,
-    subscriptionEndDate?: Date
+    subscriptionStatus?: User['subscriptionStatus'],
+    subscriptionEndDate?: Date | null
   }): Promise<User> {
     const user = await this.getUser(id);
     if (!user) throw new Error('User not found');
@@ -269,6 +338,8 @@ export class MemStorage implements IStorage {
     const expense: Expense = {
       id,
       ...expenseData,
+      taxDeductible: expenseData.taxDeductible ?? true,
+      confidenceScore: expenseData.confidenceScore ?? null,
       createdAt
     };
 
@@ -415,54 +486,251 @@ export class MemStorage implements IStorage {
       return total + Number(gig.amount || 0);
     }, 0);
   }
+
+  // Service Methods
+  async getServiceById(id: number): Promise<Service | undefined> {
+    return this.services.get(id);
+  }
+
+  async getServicesByUserId(userId: number): Promise<Service[]> {
+    return Array.from(this.services.values())
+      .filter(service => service.userId === userId && service.isActive)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async createService(serviceData: InsertService & { userId: number }): Promise<Service> {
+    const id = this.serviceIdCounter++;
+    const createdAt = new Date();
+    const updatedAt = new Date();
+
+    const service: Service = {
+      id,
+      userId: serviceData.userId,
+      name: serviceData.name,
+      description: serviceData.description || null,
+      defaultRate: serviceData.defaultRate?.toString() || null,
+      rateType: serviceData.rateType || 'per_hour',
+      category: serviceData.category || 'performance',
+      isActive: true,
+      createdAt,
+      updatedAt,
+    };
+
+    this.services.set(id, service);
+    return service;
+  }
+
+  async updateService(id: number, data: Partial<InsertService>): Promise<Service> {
+    const existingService = this.services.get(id);
+    if (!existingService) {
+      throw new Error("Service not found");
+    }
+
+    const updatedAt = new Date();
+    const updatedService: Service = {
+      ...existingService,
+      ...data,
+      defaultRate: data.defaultRate?.toString() || existingService.defaultRate,
+      updatedAt,
+    };
+
+    this.services.set(id, updatedService);
+    return updatedService;
+  }
+
+  async deleteService(id: number): Promise<void> {
+    this.services.delete(id);
+  }
+
+  // Gig Service Methods
+  async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
+    const gigServices = Array.from(this.gigServices.values())
+      .filter(gs => gs.gigId === gigId);
+
+    return gigServices.map(gs => {
+      const service = this.services.get(gs.serviceId);
+      if (!service) {
+        throw new Error(`Service with id ${gs.serviceId} not found`);
+      }
+      return { ...gs, service };
+    });
+  }
+
+  async addServiceToGig(gigServiceData: InsertGigService & { gigId: number }): Promise<GigService> {
+    const id = this.gigServiceIdCounter++;
+    const createdAt = new Date();
+
+    const gigService: GigService = {
+      id,
+      gigId: gigServiceData.gigId,
+      serviceId: gigServiceData.serviceId,
+      customRate: gigServiceData.customRate?.toString() || null,
+      quantity: gigServiceData.quantity?.toString() || '1',
+      notes: gigServiceData.notes || null,
+      includeInInvoice: gigServiceData.includeInInvoice ?? true,
+      createdAt,
+    };
+
+    this.gigServices.set(id, gigService);
+    return gigService;
+  }
+
+  async updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService> {
+    const existingGigService = this.gigServices.get(id);
+    if (!existingGigService) {
+      throw new Error("Gig service not found");
+    }
+
+    const updatedGigService: GigService = {
+      ...existingGigService,
+      ...data,
+      customRate: data.customRate?.toString() || existingGigService.customRate,
+      quantity: data.quantity?.toString() || existingGigService.quantity,
+    };
+
+    this.gigServices.set(id, updatedGigService);
+    return updatedGigService;
+  }
+
+  async removeServiceFromGig(id: number): Promise<void> {
+    this.gigServices.delete(id);
+  }
+
+  // Location Methods
+  async getLocationsByUserId(userId: number): Promise<Location[]> {
+    return Array.from(this.locations.values())
+      .filter(location => location.userId === userId)
+      .sort((a, b) => a.venueName.localeCompare(b.venueName));
+  }
+
+  async getLocationById(id: number): Promise<Location | undefined> {
+    return this.locations.get(id);
+  }
+
+  async createLocation(locationData: InsertLocation & { userId: number }): Promise<Location> {
+    const id = this.locationIdCounter++;
+    const createdAt = new Date();
+    const updatedAt = new Date();
+
+    const location: Location = {
+      id,
+      userId: locationData.userId,
+      venueName: locationData.venueName,
+      venueAddress: locationData.venueAddress || null,
+      city: locationData.city || null,
+      country: locationData.country || null,
+      what3words: locationData.what3words || null,
+      parking: locationData.parking || null,
+      loadIn: locationData.loadIn || null,
+      notes: locationData.notes || null,
+      venueContact: locationData.venueContact || null,
+      venuePhone: locationData.venuePhone || null,
+      venueEmail: locationData.venueEmail || null,
+      latitude: locationData.latitude?.toString() || null,
+      longitude: locationData.longitude?.toString() || null,
+      createdAt,
+      updatedAt,
+    };
+
+    this.locations.set(id, location);
+    return location;
+  }
+
+  async updateLocation(id: number, data: Partial<InsertLocation>): Promise<Location> {
+    const existingLocation = this.locations.get(id);
+    if (!existingLocation) {
+      throw new Error("Location not found");
+    }
+
+    const updatedAt = new Date();
+    const updatedLocation: Location = {
+      ...existingLocation,
+      ...data,
+      latitude: data.latitude?.toString() || existingLocation.latitude,
+      longitude: data.longitude?.toString() || existingLocation.longitude,
+      updatedAt,
+    };
+
+    this.locations.set(id, updatedLocation);
+    return updatedLocation;
+  }
+
+  async deleteLocation(id: number): Promise<void> {
+    this.locations.delete(id);
+  }
 }
 
 // Database Storage Implementation
 export class DatabaseStorage implements IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: session.Store;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({
       pool,
-      createTableIfMissing: true
+      createTableIfMissing: true,
+      // Optimize for faster session operations
+      tableName: 'session',
+      ttl: 60 * 60 * 24 * 7, // 7 days
+      // Use connection pooling for better performance
+      conString: undefined // Use existing pool
     });
   }
 
   // User Methods
   async getUser(id: number): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select().from(users).where(eq(users.id, id));
+      return user;
+    });
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user;
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select().from(users).where(eq(users.username, username));
+      return user;
+    });
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user;
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select().from(users).where(eq(users.email, email));
+      return user;
+    });
+  }
+
+  async getUserByUsernameOrEmail(identifier: string): Promise<User | undefined> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select().from(users)
+        .where(sql`${users.username} = ${identifier} OR ${users.email} = ${identifier}`);
+      return user;
+    });
   }
 
   async createUser(userData: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values({
-      ...userData,
-      subscriptionStatus: 'free_trial'
-    }).returning();
-    return user;
+    return withDatabaseRetry(async () => {
+      const [user] = await db.insert(users).values({
+        ...userData,
+        subscriptionStatus: 'free_trial'
+      }).returning();
+      return user;
+    });
   }
 
   async updateUser(id: number, data: Partial<InsertUser>): Promise<User> {
-    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
-    return user;
+    return withDatabaseRetry(async () => {
+      const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+      return user;
+    });
   }
 
   async updateStripeCustomerId(id: number, customerId: string): Promise<User> {
-    const [user] = await db.update(users)
-      .set({ stripeCustomerId: customerId })
-      .where(eq(users.id, id))
-      .returning();
-    return user;
+    return withDatabaseRetry(async () => {
+      const [user] = await db.update(users)
+        .set({ stripeCustomerId: customerId })
+        .where(eq(users.id, id))
+        .returning();
+      return user;
+    });
   }
 
   async updateUserStripeInfo(id: number, data: {
@@ -471,97 +739,141 @@ export class DatabaseStorage implements IStorage {
     subscriptionStatus?: 'free_trial' | 'active' | 'past_due' | 'cancelled',
     subscriptionEndDate?: Date
   }): Promise<User> {
-    const [user] = await db.update(users)
-      .set(data)
-      .where(eq(users.id, id))
-      .returning();
-    return user;
+    return withDatabaseRetry(async () => {
+      const [user] = await db.update(users)
+        .set(data)
+        .where(eq(users.id, id))
+        .returning();
+      return user;
+    });
   }
 
   // Gig Methods
   async getGigById(id: number): Promise<Gig | undefined> {
-    const [gig] = await db.select().from(gigs).where(eq(gigs.id, id));
-    return gig;
+    return withDatabaseRetry(async () => {
+      const [gig] = await db.select().from(gigs).where(eq(gigs.id, id));
+      return gig;
+    });
   }
 
   async getGigsByUserId(userId: number): Promise<Gig[]> {
-    return db.select().from(gigs).where(eq(gigs.userId, userId));
+    return withDatabaseRetry(async () => {
+      return db.select().from(gigs).where(eq(gigs.userId, userId));
+    });
   }
 
   async createGig(gigData: InsertGig & { userId: number }): Promise<Gig> {
-    const [gig] = await db.insert(gigs).values(gigData).returning();
-    return gig;
+    return withDatabaseRetry(async () => {
+      const [gig] = await db.insert(gigs).values(gigData).returning();
+      return gig;
+    });
   }
 
   async updateGig(id: number, data: Partial<InsertGig>): Promise<Gig> {
-    const [gig] = await db.update(gigs).set(data).where(eq(gigs.id, id)).returning();
-    return gig;
+    return withDatabaseRetry(async () => {
+      const [gig] = await db.update(gigs).set(data).where(eq(gigs.id, id)).returning();
+      return gig;
+    });
   }
 
   async deleteGig(id: number): Promise<void> {
-    // Delete associated expenses first
-    await db.delete(expenses).where(eq(expenses.gigId, id));
-    // Delete the gig
-    await db.delete(gigs).where(eq(gigs.id, id));
+    return withDatabaseRetry(async () => {
+      await db.transaction(async (tx) => {
+        // Delete associated expenses first
+        await tx.delete(expenses).where(eq(expenses.gigId, id));
+        // Delete associated gig services
+        await tx.delete(gigServices).where(eq(gigServices.gigId, id));
+        // Delete associated gig members
+        await tx.delete(gigMembers).where(eq(gigMembers.gigId, id));
+        // Delete associated gig gear
+        await tx.delete(gigGear).where(eq(gigGear.gigId, id));
+        // Delete associated gig playlist
+        await tx.delete(gigPlaylist).where(eq(gigPlaylist.gigId, id));
+        // Delete associated gig messages
+        await tx.delete(gigMessages).where(eq(gigMessages.gigId, id));
+        // Delete associated invoices
+        await tx.delete(invoices).where(eq(invoices.gigId, id));
+        // Finally delete the gig
+        await tx.delete(gigs).where(eq(gigs.id, id));
+      });
+    });
   }
 
   async getPendingGigCount(userId: number): Promise<number> {
-    const userGigs = await db.select()
-      .from(gigs)
-      .where(eq(gigs.userId, userId));
+    return withDatabaseRetry(async () => {
+      const userGigs = await db.select()
+        .from(gigs)
+        .where(eq(gigs.userId, userId));
 
-    const now = new Date();
-    return userGigs.filter(gig => new Date(gig.date) > now).length;
+      const now = new Date();
+      return userGigs.filter(gig => new Date(gig.date) > now).length;
+    });
   }
 
   async getGigCount(userId: number): Promise<number> {
-    const userGigs = await db.select()
-      .from(gigs)
-      .where(eq(gigs.userId, userId));
+    return withDatabaseRetry(async () => {
+      const userGigs = await db.select()
+        .from(gigs)
+        .where(eq(gigs.userId, userId));
 
-    const now = new Date();
-    return userGigs.filter(gig => new Date(gig.date) <= now).length;
+      const now = new Date();
+      return userGigs.filter(gig => new Date(gig.date) <= now).length;
+    });
   }
 
   async getPendingPayments(userId: number): Promise<number> {
-    const pendingGigs = await db.select()
-      .from(gigs)
-      .where(and(
-        eq(gigs.userId, userId),
-        eq(gigs.paymentStatus, 'not_paid')
-      ));
+    return withDatabaseRetry(async () => {
+      const pendingGigs = await db.select()
+        .from(gigs)
+        .where(and(
+          eq(gigs.userId, userId),
+          eq(gigs.paymentStatus, 'not_paid')
+        ));
 
-    return pendingGigs.reduce((total, gig) => {
-      return total + Number(gig.amount || 0);
-    }, 0);
+      return pendingGigs.reduce((total, gig) => {
+        return total + Number(gig.amount || 0);
+      }, 0);
+    });
   }
 
   // Expense Methods
   async getExpenseById(id: number): Promise<Expense | undefined> {
-    const [expense] = await db.select().from(expenses).where(eq(expenses.id, id));
-    return expense;
+    return withDatabaseRetry(async () => {
+      const [expense] = await db.select().from(expenses).where(eq(expenses.id, id));
+      return expense;
+    });
   }
 
   async getExpensesByUserId(userId: number): Promise<Expense[]> {
-    return db.select().from(expenses).where(eq(expenses.userId, userId));
+    return withDatabaseRetry(async () => {
+      return db.select().from(expenses).where(eq(expenses.userId, userId));
+    });
   }
 
   async getExpensesByGigId(gigId: number): Promise<Expense[]> {
-    return db.select().from(expenses).where(eq(expenses.gigId, gigId));
+    return withDatabaseRetry(async () => {
+      return db.select().from(expenses).where(eq(expenses.gigId, gigId));
+    });
   }
 
   async createExpense(expenseData: InsertExpense & { userId: number }): Promise<Expense> {
-    const [expense] = await db.insert(expenses).values(expenseData).returning();
-    return expense;
+    return withDatabaseRetry(async () => {
+      const [expense] = await db.insert(expenses).values(expenseData).returning();
+      return expense;
+    });
   }
 
   async updateExpense(id: number, data: Partial<InsertExpense>): Promise<Expense> {
-    const [expense] = await db.update(expenses).set(data).where(eq(expenses.id, id)).returning();
-    return expense;
+    return withDatabaseRetry(async () => {
+      const [expense] = await db.update(expenses).set(data).where(eq(expenses.id, id)).returning();
+      return expense;
+    });
   }
 
   async deleteExpense(id: number): Promise<void> {
-    await db.delete(expenses).where(eq(expenses.id, id));
+    return withDatabaseRetry(async () => {
+      await db.delete(expenses).where(eq(expenses.id, id));
+    });
   }
 
   async getTotalExpenses(userId: number): Promise<number> {
@@ -573,67 +885,83 @@ export class DatabaseStorage implements IStorage {
 
   // Activity Methods
   async createActivity(activityData: InsertActivity & { userId: number }): Promise<Activity> {
-    const [activity] = await db.insert(activities).values(activityData).returning();
-    return activity;
+    return withDatabaseRetry(async () => {
+      const [activity] = await db.insert(activities).values(activityData).returning();
+      return activity;
+    });
   }
 
   async getActivitiesByUserId(userId: number): Promise<Activity[]> {
-    return db.select()
-      .from(activities)
-      .where(eq(activities.userId, userId))
-      .orderBy(desc(activities.createdAt));
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(activities)
+        .where(eq(activities.userId, userId))
+        .orderBy(desc(activities.createdAt));
+    });
   }
 
   // Invoice Methods
   async getInvoiceById(id: number): Promise<Invoice | undefined> {
-    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
-    return invoice;
+    return withDatabaseRetry(async () => {
+      const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
+      return invoice;
+    });
   }
 
   async getInvoicesByUserId(userId: number): Promise<Invoice[]> {
-    return db.select()
-      .from(invoices)
-      .where(eq(invoices.userId, userId))
-      .orderBy(desc(invoices.createdAt));
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(invoices)
+        .where(eq(invoices.userId, userId))
+        .orderBy(desc(invoices.createdAt));
+    });
   }
 
   async getInvoicesByGigId(gigId: number): Promise<Invoice[]> {
-    return db.select()
-      .from(invoices)
-      .where(eq(invoices.gigId, gigId));
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(invoices)
+        .where(eq(invoices.gigId, gigId));
+    });
   }
 
   async createInvoice(invoiceData: InsertInvoice & { userId: number }): Promise<Invoice> {
-    // Generate invoice number if not provided
-    const invoiceNumber = await this.generateInvoiceNumber(invoiceData.userId);
+    return withDatabaseRetry(async () => {
+      // Generate invoice number if not provided
+      const invoiceNumber = await this.generateInvoiceNumber(invoiceData.userId);
 
-    // Calculate total amount
-    const amount = Number(invoiceData.amount || 0);
-    const taxAmount = Number(invoiceData.taxAmount || 0);
-    const totalAmount = amount + taxAmount;
+      // Calculate total amount
+      const amount = Number(invoiceData.amount || 0);
+      const taxAmount = Number(invoiceData.taxAmount || 0);
+      const totalAmount = amount + taxAmount;
 
-    const [invoice] = await db.insert(invoices).values({
-      ...invoiceData,
-      invoiceNumber,
-      amount: amount.toString(),
-      taxAmount: taxAmount.toString(),
-      totalAmount: totalAmount.toString(),
-    }).returning();
+      const [invoice] = await db.insert(invoices).values({
+        ...invoiceData,
+        invoiceNumber,
+        amount: amount.toString(),
+        taxAmount: taxAmount.toString(),
+        totalAmount: totalAmount.toString(),
+      }).returning();
 
-    return invoice;
+      return invoice;
+    });
   }
 
   async updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice> {
-    const [invoice] = await db.update(invoices)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(invoices.id, id))
-      .returning();
+    return withDatabaseRetry(async () => {
+      const [invoice] = await db.update(invoices)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(invoices.id, id))
+        .returning();
 
-    return invoice;
+      return invoice;
+    });
   }
 
   async deleteInvoice(id: number): Promise<void> {
-    await db.delete(invoices).where(eq(invoices.id, id));
+    return withDatabaseRetry(async () => {
+      await db.delete(invoices).where(eq(invoices.id, id));
+    });
   }
 
   async generateInvoiceNumber(userId: number): Promise<string> {
@@ -645,18 +973,20 @@ export class DatabaseStorage implements IStorage {
 
   // Financial Methods
   async getTotalIncome(userId: number): Promise<number> {
-    const confirmedGigs = await db.select()
-      .from(gigs)
-      .where(and(
-        eq(gigs.userId, userId),
-        eq(gigs.status, 'confirmed')
-      ));
+    return withDatabaseRetry(async () => {
+      const confirmedGigs = await db.select()
+        .from(gigs)
+        .where(and(
+          eq(gigs.userId, userId),
+          eq(gigs.status, 'confirmed')
+        ));
 
-    return confirmedGigs.reduce((total, gig) => {
-      return total + Number(gig.amount || 0);
-    }, 0);
+      return confirmedGigs.reduce((total, gig) => {
+        return total + Number(gig.amount || 0);
+      }, 0);
+    });
   }
-  
+
   // Dashboard-specific methods
   async getGigCount(userId: number): Promise<number> {
     const result = await db.select({ count: sql<number>`COUNT(*)` })
@@ -679,8 +1009,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTotalExpensesByUserId(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${expenses.amount}), 0)`
     })
     .from(expenses)
     .where(eq(expenses.userId, userId));
@@ -689,8 +1019,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTotalIncome(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
     })
     .from(gigs)
     .where(and(
@@ -706,8 +1036,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPendingPayments(userId: number): Promise<number> {
-    const result = await db.select({ 
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)` 
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
     })
     .from(gigs)
     .where(and(
@@ -718,6 +1048,322 @@ export class DatabaseStorage implements IStorage {
     ));
 
     return result[0]?.total || 0;
+  }
+
+  // Service Methods
+  async getServiceById(id: number): Promise<Service | undefined> {
+    return withDatabaseRetry(async () => {
+      const [service] = await db.select().from(services).where(eq(services.id, id));
+      return service;
+    });
+  }
+
+  async getServicesByUserId(userId: number): Promise<Service[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(services)
+        .where(and(eq(services.userId, userId), eq(services.isActive, true)))
+        .orderBy(asc(services.name));
+    });
+  }
+
+  async createService(serviceData: InsertService & { userId: number }): Promise<Service> {
+    return withDatabaseRetry(async () => {
+      const [service] = await db.insert(services).values(serviceData).returning();
+      return service;
+    });
+  }
+
+  async updateService(id: number, data: Partial<InsertService>): Promise<Service> {
+    return withDatabaseRetry(async () => {
+      const [service] = await db.update(services)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(services.id, id))
+        .returning();
+      return service;
+    });
+  }
+
+  async deleteService(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.update(services)
+        .set({ isActive: false, updatedAt: new Date() })
+        .where(eq(services.id, id));
+    });
+  }
+
+  // Gig Service Methods
+  async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
+    return withDatabaseRetry(async () => {
+      const result = await db.select({
+        id: gigServices.id,
+        gigId: gigServices.gigId,
+        serviceId: gigServices.serviceId,
+        customRate: gigServices.customRate,
+        quantity: gigServices.quantity,
+        notes: gigServices.notes,
+        includeInInvoice: gigServices.includeInInvoice,
+        createdAt: gigServices.createdAt,
+        service: {
+          id: services.id,
+          userId: services.userId,
+          name: services.name,
+          description: services.description,
+          defaultRate: services.defaultRate,
+          rateType: services.rateType,
+          category: services.category,
+          isActive: services.isActive,
+          createdAt: services.createdAt,
+          updatedAt: services.updatedAt,
+        }
+      })
+      .from(gigServices)
+      .innerJoin(services, eq(gigServices.serviceId, services.id))
+      .where(eq(gigServices.gigId, gigId));
+
+      return result.map(row => ({
+        id: row.id,
+        gigId: row.gigId,
+        serviceId: row.serviceId,
+        customRate: row.customRate,
+        quantity: row.quantity,
+        notes: row.notes,
+        includeInInvoice: row.includeInInvoice,
+        createdAt: row.createdAt,
+        service: row.service
+      }));
+    });
+  }
+
+  async addServiceToGig(gigServiceData: InsertGigService & { gigId: number }): Promise<GigService> {
+    return withDatabaseRetry(async () => {
+      const [gigService] = await db.insert(gigServices).values(gigServiceData).returning();
+      return gigService;
+    });
+  }
+
+  async updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService> {
+    return withDatabaseRetry(async () => {
+      const [gigService] = await db.update(gigServices)
+        .set(data)
+        .where(eq(gigServices.id, id))
+        .returning();
+      return gigService;
+    });
+  }
+
+  async removeServiceFromGig(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(gigServices).where(eq(gigServices.id, id));
+    });
+  }
+
+  // Location Methods
+  async getLocationsByUserId(userId: number): Promise<Location[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(locations)
+        .where(eq(locations.userId, userId))
+        .orderBy(asc(locations.venueName));
+    });
+  }
+
+  async getLocationById(id: number): Promise<Location | undefined> {
+    return withDatabaseRetry(async () => {
+      const [location] = await db.select().from(locations).where(eq(locations.id, id));
+      return location;
+    });
+  }
+
+  async createLocation(locationData: InsertLocation & { userId: number }): Promise<Location> {
+    return withDatabaseRetry(async () => {
+      const [location] = await db.insert(locations).values({
+        ...locationData,
+        updatedAt: new Date()
+      }).returning();
+      return location;
+    });
+  }
+
+  async updateLocation(id: number, data: Partial<InsertLocation>): Promise<Location> {
+    return withDatabaseRetry(async () => {
+      const [location] = await db.update(locations)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(locations.id, id))
+        .returning();
+      return location;
+    });
+  }
+
+  async deleteLocation(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(locations).where(eq(locations.id, id));
+    });
+  }
+
+  // Gig Member Methods
+  async getGigMembers(gigId: number): Promise<GigMember[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(gigMembers)
+        .where(eq(gigMembers.gigId, gigId))
+        .orderBy(asc(gigMembers.name));
+    });
+  }
+
+  async addGigMember(gigId: number, memberData: InsertGigMember): Promise<GigMember> {
+    return withDatabaseRetry(async () => {
+      const [member] = await db.insert(gigMembers).values({
+        ...memberData,
+        gigId,
+        createdAt: new Date()
+      }).returning();
+      return member;
+    });
+  }
+
+  async updateGigMember(id: number, data: Partial<InsertGigMember>): Promise<GigMember> {
+    return withDatabaseRetry(async () => {
+      const [member] = await db.update(gigMembers)
+        .set(data)
+        .where(eq(gigMembers.id, id))
+        .returning();
+      return member;
+    });
+  }
+
+  async deleteGigMember(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(gigMembers).where(eq(gigMembers.id, id));
+    });
+  }
+
+  // Gig Gear Methods
+  async getGigGear(gigId: number): Promise<GigGear[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(gigGear)
+        .where(eq(gigGear.gigId, gigId))
+        .orderBy(asc(gigGear.category), asc(gigGear.item));
+    });
+  }
+
+  async addGigGear(gigId: number, gearData: InsertGigGear): Promise<GigGear> {
+    return withDatabaseRetry(async () => {
+      const [gear] = await db.insert(gigGear).values({
+        ...gearData,
+        gigId,
+        createdAt: new Date()
+      }).returning();
+      return gear;
+    });
+  }
+
+  async updateGigGear(id: number, data: Partial<InsertGigGear>): Promise<GigGear> {
+    return withDatabaseRetry(async () => {
+      const [gear] = await db.update(gigGear)
+        .set(data)
+        .where(eq(gigGear.id, id))
+        .returning();
+      return gear;
+    });
+  }
+
+  async deleteGigGear(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(gigGear).where(eq(gigGear.id, id));
+    });
+  }
+
+  // Gig Playlist Methods
+  async getGigPlaylist(gigId: number): Promise<GigPlaylist[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(gigPlaylist)
+        .where(eq(gigPlaylist.gigId, gigId))
+        .orderBy(asc(gigPlaylist.orderIndex));
+    });
+  }
+
+  async addGigPlaylistItem(gigId: number, itemData: InsertGigPlaylist): Promise<GigPlaylist> {
+    return withDatabaseRetry(async () => {
+      const [item] = await db.insert(gigPlaylist).values({
+        ...itemData,
+        gigId,
+        createdAt: new Date()
+      }).returning();
+      return item;
+    });
+  }
+
+  async updateGigPlaylistItem(id: number, data: Partial<InsertGigPlaylist>): Promise<GigPlaylist> {
+    return withDatabaseRetry(async () => {
+      const [item] = await db.update(gigPlaylist)
+        .set(data)
+        .where(eq(gigPlaylist.id, id))
+        .returning();
+      return item;
+    });
+  }
+
+  async deleteGigPlaylistItem(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(gigPlaylist).where(eq(gigPlaylist.id, id));
+    });
+  }
+
+  // Gig Message Methods
+  async getGigMessages(gigId: number): Promise<GigMessage[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(gigMessages)
+        .where(eq(gigMessages.gigId, gigId))
+        .orderBy(desc(gigMessages.createdAt));
+    });
+  }
+
+  async addGigMessage(gigId: number, messageData: InsertGigMessage): Promise<GigMessage> {
+    return withDatabaseRetry(async () => {
+      const [message] = await db.insert(gigMessages).values({
+        ...messageData,
+        gigId,
+        createdAt: new Date()
+      }).returning();
+      return message;
+    });
+  }
+
+  async deleteGigMessage(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(gigMessages).where(eq(gigMessages.id, id));
+    });
+  }
+
+  // Waitlist Methods
+  async createWaitlistEntry(waitlistData: InsertWaitlist): Promise<Waitlist> {
+    return withDatabaseRetry(async () => {
+      const [entry] = await db.insert(waitlist).values(waitlistData).returning();
+      return entry;
+    });
+  }
+
+  async getWaitlistEntries(): Promise<Waitlist[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(waitlist).orderBy(desc(waitlist.createdAt));
+    });
+  }
+
+  async getWaitlistByEmail(email: string): Promise<Waitlist | null> {
+    return withDatabaseRetry(async () => {
+      const [entry] = await db.select().from(waitlist).where(eq(waitlist.email, email));
+      return entry || null;
+    });
+  }
+
+  async deleteWaitlistEntry(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(waitlist).where(eq(waitlist.id, id));
+    });
   }
 }
 

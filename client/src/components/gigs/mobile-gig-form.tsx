@@ -20,10 +20,12 @@ const mobileGigSchema = z.object({
   venueName: z.string().min(1, "Venue name is required"),
   date: z.date({ required_error: "Date is required" }),
   time: z.string().optional(),
+  endTime: z.string().optional(),
   amount: z.string().optional(),
-  status: z.enum(["confirmed", "pending", "cancelled"]).default("pending"),
+  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"]).default("enquiry"),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]).default("not_paid"),
   notes: z.string().optional(),
+  referralSource: z.string().optional(),
 });
 
 type MobileGigFormValues = z.infer<typeof mobileGigSchema>;
@@ -51,10 +53,12 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
       venueName: "",
       date: new Date(),
       time: "19:00",
+      endTime: "",
       amount: "",
-      status: "pending",
+      status: "enquiry",
       paymentStatus: "not_paid",
       notes: "",
+      referralSource: "",
       ...defaultValues,
     },
   });
@@ -72,7 +76,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
     {
       title: "Time & Payment",
       icon: <DollarSign className="w-5 h-5" />,
-      fields: ["time", "amount", "status"],
+      fields: ["time", "endTime", "amount", "status"],
     },
     {
       title: "Final Details",
@@ -243,11 +247,22 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                   />
                 </div>
 
+                {/* End Time */}
+                <div>
+                  <Label htmlFor="endTime" className="text-sm font-medium">
+                    End Time (Optional)
+                  </Label>
+                  <Input
+                    id="endTime"
+                    type="time"
+                    {...form.register("endTime")}
+                    className="mt-1"
+                  />
+                </div>
+
                 {/* Amount */}
                 <div>
-                  <Label htmlFor="amount" className="text-sm font-medium">
-                    Payment Amount
-                  </Label>
+                  <Label htmlFor="amount" className="text-sm font-medium">Invoice Amount</Label>
                   <div className="relative mt-1">
                     <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                       £
@@ -263,7 +278,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
 
                 {/* Status */}
                 <div>
-                  <Label className="text-sm font-medium">Status</Label>
+                  <Label className="text-sm font-medium">Gig Status</Label>
                   <Select 
                     value={watchedValues.status} 
                     onValueChange={(value) => setValue("status", value as any)}
@@ -272,7 +287,12 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="enquiry">Enquiry</SelectItem>
+                      <SelectItem value="offer_made">Offer Made</SelectItem>
+                      <SelectItem value="offer_accepted">Offer Accepted</SelectItem>
+                      <SelectItem value="pending_confirmation">Pending Confirmation</SelectItem>
+                      <SelectItem value="pending_members">Pending Members</SelectItem>
+                      <SelectItem value="awaiting_confirmation">Awaiting Confirmation</SelectItem>
                       <SelectItem value="confirmed">Confirmed</SelectItem>
                       <SelectItem value="cancelled">Cancelled</SelectItem>
                     </SelectContent>
@@ -301,6 +321,38 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                   </Select>
                 </div>
 
+                {/* Referral Source */}
+                <div>
+                  <Label className="text-sm font-medium">Referral Source (Optional)</Label>
+                  <Select 
+                    value={watchedValues.referralSource || ""} 
+                    onValueChange={(value) => setValue("referralSource", value)}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="How did you hear about this gig?" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="word_of_mouth">Word of Mouth/Recommendation</SelectItem>
+                      <SelectItem value="youtube">YouTube</SelectItem>
+                      <SelectItem value="instagram">Instagram</SelectItem>
+                      <SelectItem value="facebook">Facebook</SelectItem>
+                      <SelectItem value="twitter">Twitter/X</SelectItem>
+                      <SelectItem value="tiktok">TikTok</SelectItem>
+                      <SelectItem value="linkedin">LinkedIn</SelectItem>
+                      <SelectItem value="website">Website/Online Search</SelectItem>
+                      <SelectItem value="email_marketing">Email Marketing</SelectItem>
+                      <SelectItem value="event_platform">Event Platform (Eventbrite, etc.)</SelectItem>
+                      <SelectItem value="music_platform">Music Platform (Spotify, Bandcamp, etc.)</SelectItem>
+                      <SelectItem value="previous_client">Previous Client</SelectItem>
+                      <SelectItem value="venue_referral">Venue Referral</SelectItem>
+                      <SelectItem value="agent_manager">Agent/Manager</SelectItem>
+                      <SelectItem value="networking_event">Networking Event</SelectItem>
+                      <SelectItem value="advertising">Paid Advertising</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {/* Notes */}
                 <div>
                   <Label htmlFor="notes" className="text-sm font-medium">
@@ -308,7 +360,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                   </Label>
                   <Textarea
                     id="notes"
-                    placeholder="Additional details..."
+                    placeholder="Event setup / soundcheck..."
                     rows={3}
                     {...form.register("notes")}
                     className="mt-1 resize-none"
@@ -334,7 +386,10 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                     {watchedValues.time && (
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Time:</span>
-                        <span>{watchedValues.time}</span>
+                        <span>
+                          {watchedValues.time}
+                          {watchedValues.endTime && ` - ${watchedValues.endTime}`}
+                        </span>
                       </div>
                     )}
                     {watchedValues.amount && (

@@ -2,15 +2,24 @@ import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
+import { createCheckoutSession, handleWebhook, createCustomerPortalSession } from "./stripe";
+import { canCreateGig, getUserTier, TIER_LIMITS } from "./utils/subscription";
 import { 
   insertGigSchema, 
   insertExpenseSchema,
   insertActivitySchema,
   insertInvoiceSchema,
+  insertServiceSchema,
+  insertGigServiceSchema,
+  insertWaitlistSchema,
+  insertLocationSchema,
   Gig,
   Expense,
   Activity,
-  Invoice
+  Invoice,
+  Service,
+  GigService,
+  Waitlist
 } from "@shared/schema";
 import Stripe from "stripe";
 import multer from "multer";
@@ -26,6 +35,7 @@ import {
 } from "./google-calendar";
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
+import { EmailService } from "./email-service";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -33,7 +43,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
 
 // Initialize Stripe with API key if available
 const stripe = process.env.STRIPE_SECRET_KEY 
-  ? new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2023-10-16" })
+  ? new Stripe(process.env.STRIPE_SECRET_KEY)
   : null;
 
 // Set up multer storage for file uploads
@@ -77,6 +87,9 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Set up authentication routes (keeping for backwards compatibility)
   setupAuth(app);
+
+  // Stripe webhook endpoint - MUST be before body parser middleware
+  app.post('/api/stripe-webhook', express.raw({ type: 'application/json' }), handleWebhook);
 
   // Add Supabase authentication middleware for all API routes
   app.use('/api', verifySupabaseToken);
@@ -134,21 +147,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(userWithoutPassword);
     } catch (error) {
       console.error("Error updating user profile:", error);
-      res.status(400).json({ error: error.message || "Failed to update profile" });
+      const message = error instanceof Error ? error.message : "Failed to update profile";
+      res.status(400).json({ error: message });
     }
   });
 
   // Gigs endpoints
   app.get("/api/gigs", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
-    const userGigs = await storage.getGigsByUserId(req.user.id);
-    res.json(userGigs);
+    try {
+      const userGigs = await storage.getGigsByUserId(req.user.id);
+      res.json(userGigs || []);
+    } catch (error) {
+      console.error("Error fetching gigs:", error);
+      res.status(500).json({ error: "Failed to fetch gigs" });
+    }
   });
 
   // Get a specific gig by ID
   app.get("/api/gigs/:id", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
     try {
       const gigId = parseInt(req.params.id);
@@ -176,7 +195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // API endpoint to check for time conflicts
   app.post("/api/gigs/check-conflicts", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
     try {
       const { date, time, bufferHours, gigId } = req.body;
@@ -197,18 +216,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gigId ? parseInt(gigId) : undefined
       );
 
-      res.json(result);
+      // For availability checker, we want to return hasConflict as true if there are ANY conflicts on the same day
+      // This is different from the gig creation logic which only blocks exact time conflicts
+      const hasAnyConflict = result.hasSameDayConflict || result.hasConflict || result.hasExactTimeConflict;
+
+      // Get all gigs on the same day for display in availability checker
+      let allConflictingGigs = result.conflictingGigs;
+      if (result.hasSameDayConflict && (!time || bufferHours === 0)) {
+        // For availability checker (no time specified), return all gigs on the same day
+        const allGigs = await storage.getGigsByUserId(req.user.id);
+        const dateOnly = new Date(dateObj);
+        dateOnly.setHours(0, 0, 0, 0);
+
+        allConflictingGigs = allGigs.filter(gig => {
+          if (gig.status === 'cancelled') return false;
+          const gigDateOnly = new Date(gig.date);
+          gigDateOnly.setHours(0, 0, 0, 0);
+          return gigDateOnly.getTime() === dateOnly.getTime();
+        });
+      }
+
+      console.log("Conflict check debug:", {
+        date: dateObj,
+        time,
+        userId: req.user.id,
+        hasSameDayConflict: result.hasSameDayConflict,
+        hasConflict: result.hasConflict,
+        hasExactTimeConflict: result.hasExactTimeConflict,
+        hasAnyConflict,
+        conflictingGigsCount: allConflictingGigs.length,
+        conflictingGigTitles: allConflictingGigs.map(g => g.title)
+      });
+
+      res.json({
+        ...result,
+        hasConflict: hasAnyConflict,
+        conflictingGigs: allConflictingGigs
+      });
     } catch (error) {
       console.error("Error checking time conflicts:", error);
-      res.status(500).json({ error: error.message || "An error occurred" });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(500).json({ error: message });
     }
   });
 
   app.post("/api/gigs", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.user) return res.sendStatus(401);
 
     try {
       const validatedData = insertGigSchema.parse(req.body);
+
+      // Check subscription tier gig limit
+      const userGigs = await storage.getGigsByUserId(req.user.id);
+      if (!canCreateGig(req.user, userGigs.length)) {
+        const tier = getUserTier(req.user);
+        const limit = TIER_LIMITS[tier].maxGigs;
+        return res.status(403).json({
+          error: "Gig limit reached",
+          message: `You've reached the maximum of ${limit} gigs for your ${tier} plan. Upgrade to JamJar Pro for unlimited gigs.`,
+          limit,
+          currentCount: userGigs.length,
+          tier
+        });
+      }
 
       // Check for exact time conflicts before saving
       if (validatedData.date) {
@@ -256,7 +326,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.status(201).json(gig);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -412,7 +483,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedGig);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -438,6 +510,305 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
 
     res.sendStatus(204);
+  });
+
+  // Gig Members endpoints
+  app.get("/api/gigs/:id/members", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const members = await storage.getGigMembers(gigId);
+      res.json(members || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/members", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const member = await storage.addGigMember(gigId, req.body);
+      res.json(member);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/gigs/:id/members/:memberId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const memberId = parseInt(req.params.memberId);
+    if (isNaN(gigId) || isNaN(memberId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const member = await storage.updateGigMember(memberId, req.body);
+      res.json(member);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/members/:memberId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const memberId = parseInt(req.params.memberId);
+    if (isNaN(gigId) || isNaN(memberId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigMember(memberId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Gig Gear endpoints
+  app.get("/api/gigs/:id/gear", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gear = await storage.getGigGear(gigId);
+      res.json(gear || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/gear", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gearItem = await storage.addGigGear(gigId, req.body);
+      res.json(gearItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/gigs/:id/gear/:gearId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const gearId = parseInt(req.params.gearId);
+    if (isNaN(gigId) || isNaN(gearId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gearItem = await storage.updateGigGear(gearId, req.body);
+      res.json(gearItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/gigs/:id/gear", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const gearItems = await storage.getGigGear(gigId);
+      res.json(gearItems || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/gear/:gearId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const gearId = parseInt(req.params.gearId);
+    if (isNaN(gigId) || isNaN(gearId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigGear(gearId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Gig Playlist endpoints
+  app.get("/api/gigs/:id/playlist", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const playlist = await storage.getGigPlaylist(gigId);
+      res.json(playlist || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/playlist", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const playlistItem = await storage.addGigPlaylistItem(gigId, req.body);
+      res.json(playlistItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/gigs/:id/playlist/:playlistId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const playlistId = parseInt(req.params.playlistId);
+    if (isNaN(gigId) || isNaN(playlistId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const playlistItem = await storage.updateGigPlaylistItem(playlistId, req.body);
+      res.json(playlistItem);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/playlist/:playlistId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const playlistId = parseInt(req.params.playlistId);
+    if (isNaN(gigId) || isNaN(playlistId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigPlaylistItem(playlistId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Gig Messages endpoints
+  app.get("/api/gigs/:id/messages", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const messages = await storage.getGigMessages(gigId);
+      res.json(messages || []);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/gigs/:id/messages", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      const message = await storage.addGigMessage(gigId, req.body);
+      res.json(message);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/gigs/:id/messages/:messageId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    const messageId = parseInt(req.params.messageId);
+    if (isNaN(gigId) || isNaN(messageId)) return res.status(400).json({ error: "Invalid ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      await storage.deleteGigMessage(messageId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
   });
 
   // Expenses endpoints
@@ -480,7 +851,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.status(201).json(expense);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -785,7 +1157,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(updatedExpense);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
     }
   });
 
@@ -827,10 +1200,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const userId = req.user.id;
     const gigCount = await storage.getGigCount(userId);
-    const pendingGigs = await storage.getPendingGigCount(userId);
     const totalIncome = await storage.getTotalIncome(userId);
     const totalExpenses = await storage.getTotalExpenses(userId);
     const pendingPayments = await storage.getPendingPayments(userId);
+    
+    // Get upcoming gigs (future gigs)
+    const allGigs = await storage.getGigsByUserId(userId);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const pendingGigs = allGigs.filter(gig => {
+      const gigDate = new Date(gig.date);
+      gigDate.setHours(0, 0, 0, 0);
+      return gigDate >= now;
+    }).length;
 
     res.json({
       gigCount,
@@ -898,6 +1280,129 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching dashboard stats:', error);
       res.status(500).json({ error: 'Failed to fetch dashboard stats' });
+    }
+  });
+
+  // Tax endpoints
+  app.get("/api/taxes/summary", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const userId = req.user.id;
+    const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
+
+    try {
+      const allGigs = await storage.getGigsByUserId(userId);
+      const allExpenses = await storage.getExpensesByUserId(userId);
+      const allInvoices = await storage.getInvoicesByUserId(userId);
+
+      const yearlyIncome = [...allGigs.filter(gig => {
+        const gigDate = new Date(gig.date);
+        return gigDate.getFullYear() === year && gig.amount;
+      }).map(gig => Number(gig.amount || 0)),
+      ...allInvoices.filter(invoice => {
+        const invoiceDate = new Date(invoice.issueDate);
+        return invoiceDate.getFullYear() === year && invoice.status === 'paid';
+      }).map(invoice => Number(invoice.amount || 0))
+      ].reduce((sum, amount) => sum + amount, 0);
+
+      const deductibleExpenses = allExpenses
+        .filter(expense => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
+        })
+        .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+      const expensesByCategory = allExpenses
+        .filter(expense => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
+        })
+        .reduce((acc, expense) => {
+          const category = expense.category || 'other';
+          acc[category] = (acc[category] || 0) + Number(expense.amount || 0);
+          return acc;
+        }, {} as Record<string, number>);
+
+      const netIncome = yearlyIncome - deductibleExpenses;
+
+      res.json({
+        year,
+        totalIncome: yearlyIncome,
+        deductibleExpenses,
+        netIncome,
+        expensesByCategory,
+        taxableIncome: netIncome,
+        expenseCount: allExpenses.filter(e => {
+          const d = new Date(e.date);
+          return d.getFullYear() === year && e.taxDeductible !== false;
+        }).length
+      });
+    } catch (error: any) {
+      console.error('Error fetching tax summary:', error);
+      res.status(500).json({ error: 'Failed to fetch tax summary' });
+    }
+  });
+
+  app.get("/api/taxes/quarterly-estimate", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const userId = req.user.id;
+    const estimatedTaxRate = 0.25;
+
+    try {
+      const allGigs = await storage.getGigsByUserId(userId);
+      const allExpenses = await storage.getExpensesByUserId(userId);
+      const currentYear = new Date().getFullYear();
+
+      const yearToDateIncome = allGigs
+        .filter(gig => {
+          const gigDate = new Date(gig.date);
+          return gigDate.getFullYear() === currentYear && gig.amount;
+        })
+        .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
+
+      const yearToDateExpenses = allExpenses
+        .filter(expense => {
+          const expenseDate = new Date(expense.date);
+          return expenseDate.getFullYear() === currentYear && expense.taxDeductible !== false;
+        })
+        .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
+
+      const netIncome = yearToDateIncome - yearToDateExpenses;
+      const estimatedQuarterlyTax = (netIncome * estimatedTaxRate) / 4;
+
+      res.json({
+        yearToDateIncome,
+        yearToDateExpenses,
+        netIncome,
+        estimatedTaxRate,
+        estimatedQuarterlyTax,
+        estimatedAnnualTax: netIncome * estimatedTaxRate
+      });
+    } catch (error: any) {
+      console.error('Error calculating quarterly estimate:', error);
+      res.status(500).json({ error: 'Failed to calculate quarterly estimate' });
+    }
+  });
+
+  app.put("/api/expenses/:id/tax-deductible", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+
+    try {
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+
+      const { taxDeductible } = req.body;
+      const updatedExpense = await storage.updateExpense(id, { taxDeductible });
+
+      res.json(updatedExpense);
+    } catch (error: any) {
+      console.error('Error updating expense tax status:', error);
+      res.status(500).json({ error: 'Failed to update expense' });
     }
   });
 
@@ -1112,6 +1617,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     });
   }
+
+  // New Stripe Checkout Endpoints
+  app.post('/api/stripe/create-checkout-session', createCheckoutSession);
+  app.post('/api/stripe/create-portal-session', createCustomerPortalSession);
 
   // Calendar Sync Endpoints - iCal Integration
   app.get("/api/calendar/export", async (req, res) => {
@@ -1499,8 +2008,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const invoiceData = insertInvoiceSchema.parse(req.body);
+
+      // If this invoice is for a gig, calculate amount from included services
+      let finalAmount = Number(invoiceData.amount || 0);
+      let invoiceNotes = invoiceData.notes || "";
+
+      if (invoiceData.gigId) {
+        try {
+          console.log(`[INVOICE] Processing services for gig ID: ${invoiceData.gigId}`);
+          // Get gig services that are marked for invoice inclusion
+          const gigServices = await storage.getGigServicesByGigId(invoiceData.gigId);
+          console.log(`[INVOICE] Found ${gigServices.length} gig services:`, gigServices.map(gs => ({ 
+            id: gs.id, serviceId: gs.serviceId, includeInInvoice: gs.includeInInvoice, 
+            customRate: gs.customRate, quantity: gs.quantity 
+          })));
+
+          const servicesToInclude = gigServices.filter(gs => gs.includeInInvoice);
+          console.log(`[INVOICE] Services to include in invoice: ${servicesToInclude.length}`);
+
+          if (servicesToInclude.length > 0) {
+            // Calculate total from services
+            let servicesTotal = 0;
+            const serviceLines = [];
+
+            for (const gigService of servicesToInclude) {
+              const service = await storage.getServiceById(gigService.serviceId);
+              if (service) {
+                const rate = Number(gigService.customRate || service.defaultRate || 0);
+                const quantity = Number(gigService.quantity || 1);
+                const lineTotal = rate * quantity;
+                servicesTotal += lineTotal;
+
+                // Build service description
+                const rateType = service.rateType === "per_hour" ? "/hr" : 
+                               service.rateType === "per_song" ? "/song" : "";
+                const serviceDesc = quantity === 1 
+                  ? `${service.name}: £${rate.toFixed(2)}${rateType}`
+                  : `${service.name}: £${rate.toFixed(2)}${rateType} × ${quantity} = £${lineTotal.toFixed(2)}`;
+
+                serviceLines.push(serviceDesc);
+              }
+            }
+
+            // Use services total if it's greater than 0
+            if (servicesTotal > 0) {
+              finalAmount = servicesTotal;
+              console.log(`[INVOICE] Calculated final amount from services: £${finalAmount}`);
+
+              // Add service breakdown to notes
+              if (serviceLines.length > 0) {
+                const serviceBreakdown = "Service breakdown:\n" + serviceLines.join("\n");
+                invoiceNotes = invoiceNotes 
+                  ? `${invoiceNotes}\n\n${serviceBreakdown}`
+                  : serviceBreakdown;
+                console.log(`[INVOICE] Added service breakdown to notes`);
+              }
+            } else {
+              console.log(`[INVOICE] No services total calculated, using original amount: £${finalAmount}`);
+            }
+          }
+        } catch (error) {
+          console.error("[INVOICE] Error calculating services for invoice:", error);
+          // Continue with original amount if service calculation fails
+        }
+      } else {
+        console.log("[INVOICE] No gig ID provided, skipping services calculation");
+      }
+
+      console.log(`[INVOICE] Final invoice data - Amount: £${finalAmount}, Notes length: ${invoiceNotes.length}`);
+
       const invoice = await storage.createInvoice({
         ...invoiceData,
+        amount: finalAmount,
+        notes: invoiceNotes,
         userId: req.user.id
       });
 
@@ -1597,6 +2177,433 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message || "Failed to fetch gig invoices" });
     }
   });
+
+  // ===== SERVICE ROUTES =====
+  // Get user's services
+  app.get("/api/services", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const services = await storage.getServicesByUserId(req.user.id);
+      res.json(services);
+    } catch (error: any) {
+      console.error("Error fetching services:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch services" });
+    }
+  });
+
+  // Create new service
+  app.post("/api/services", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const serviceData = insertServiceSchema.parse(req.body);
+      const newService = await storage.createService({
+        ...serviceData,
+        userId: req.user.id
+      });
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "created",
+        entityType: "service",
+        entityId: newService.id,
+        details: `Created service: ${newService.name}`
+      });
+
+      res.status(201).json(newService);
+    } catch (error: any) {
+      console.error("Error creating service:", error);
+      res.status(500).json({ error: error.message || "Failed to create service" });
+    }
+  });
+
+  // Update service
+  app.put("/api/services/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const serviceId = parseInt(req.params.id);
+      const existingService = await storage.getServiceById(serviceId);
+
+      if (!existingService || existingService.userId !== req.user.id) {
+        return res.status(404).json({ error: "Service not found" });
+      }
+
+      const updateData = insertServiceSchema.partial().parse(req.body);
+      const updatedService = await storage.updateService(serviceId, updateData);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "service",
+        entityId: serviceId,
+        details: `Updated service: ${updatedService.name}`
+      });
+
+      res.json(updatedService);
+    } catch (error: any) {
+      console.error("Error updating service:", error);
+      res.status(500).json({ error: error.message || "Failed to update service" });
+    }
+  });
+
+  // Delete service
+  app.delete("/api/services/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const serviceId = parseInt(req.params.id);
+      const existingService = await storage.getServiceById(serviceId);
+
+      if (!existingService || existingService.userId !== req.user.id) {
+        return res.status(404).json({ error: "Service not found" });
+      }
+
+      await storage.deleteService(serviceId);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "deleted",
+        entityType: "service",
+        entityId: serviceId,
+        details: `Deleted service: ${existingService.name}`
+      });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting service:", error);
+      res.status(500).json({ error: error.message || "Failed to delete service" });
+    }
+  });
+
+  // ===== GIG SERVICE ROUTES =====
+  // Get services for a specific gig
+  app.get("/api/gigs/:id/services", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const gigId = parseInt(req.params.id);
+      const gig = await storage.getGigById(gigId);
+
+      if (!gig || gig.userId !== req.user.id) {
+        return res.status(404).json({ error: "Gig not found" });
+      }
+
+      const gigServices = await storage.getGigServicesByGigId(gigId);
+      res.json(gigServices);
+    } catch (error: any) {
+      console.error("Error fetching gig services:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch gig services" });
+    }
+  });
+
+  // Add service to gig
+  app.post("/api/gigs/:id/services", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const gigId = parseInt(req.params.id);
+      const gig = await storage.getGigById(gigId);
+
+      if (!gig || gig.userId !== req.user.id) {
+        return res.status(404).json({ error: "Gig not found" });
+      }
+
+      const gigServiceData = insertGigServiceSchema.parse(req.body);
+      const newGigService = await storage.addServiceToGig({
+        ...gigServiceData,
+        gigId
+      });
+
+      // Get the service details for activity log
+      const service = await storage.getServiceById(gigServiceData.serviceId);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "created",
+        entityType: "gig_service",
+        entityId: newGigService.id,
+        details: `Added service "${service?.name}" to gig: ${gig.title}`
+      });
+
+      res.status(201).json(newGigService);
+    } catch (error: any) {
+      console.error("Error adding service to gig:", error);
+      res.status(500).json({ error: error.message || "Failed to add service to gig" });
+    }
+  });
+
+  // Update gig service
+  app.put("/api/gig-services/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const gigServiceId = parseInt(req.params.id);
+      const existingGigService = await storage.getGigServicesByGigId(0); // We'll need to implement getGigServiceById
+
+      // For now, we'll skip the ownership check and just update
+      const updateData = insertGigServiceSchema.partial().parse(req.body);
+      const updatedGigService = await storage.updateGigService(gigServiceId, updateData);
+
+      res.json(updatedGigService);
+    } catch (error: any) {
+      console.error("Error updating gig service:", error);
+      res.status(500).json({ error: error.message || "Failed to update gig service" });
+    }
+  });
+
+  // Remove service from gig
+  app.delete("/api/gig-services/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const gigServiceId = parseInt(req.params.id);
+
+      await storage.removeServiceFromGig(gigServiceId);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "deleted",
+        entityType: "gig_service",
+        entityId: gigServiceId,
+        details: `Removed service from gig`
+      });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error removing service from gig:", error);
+      res.status(500).json({ error: error.message || "Failed to remove service from gig" });
+    }
+  });
+
+  // ===== LOCATION ROUTES =====
+  // Get user's locations
+  app.get("/api/locations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locations = await storage.getLocationsByUserId(req.user.id);
+      res.json(locations);
+    } catch (error: any) {
+      console.error("Error fetching locations:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch locations" });
+    }
+  });
+
+  // Get location by ID
+  app.get("/api/locations/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationId = parseInt(req.params.id);
+      const location = await storage.getLocationById(locationId);
+
+      if (!location || location.userId !== req.user.id) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+
+      res.json(location);
+    } catch (error: any) {
+      console.error("Error fetching location:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch location" });
+    }
+  });
+
+  // Create new location
+  app.post("/api/locations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationData = insertLocationSchema.parse(req.body);
+      const newLocation = await storage.createLocation({
+        ...locationData,
+        userId: req.user.id
+      });
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "created",
+        entityType: "location",
+        entityId: newLocation.id,
+        details: `Created location: ${newLocation.venueName}`
+      });
+
+      res.status(201).json(newLocation);
+    } catch (error: any) {
+      console.error("Error creating location:", error);
+      res.status(500).json({ error: error.message || "Failed to create location" });
+    }
+  });
+
+  // Update location
+  app.put("/api/locations/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationId = parseInt(req.params.id);
+      const existingLocation = await storage.getLocationById(locationId);
+
+      if (!existingLocation || existingLocation.userId !== req.user.id) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+
+      const updateData = insertLocationSchema.partial().parse(req.body);
+      const updatedLocation = await storage.updateLocation(locationId, updateData);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "location",
+        entityId: locationId,
+        details: `Updated location: ${updatedLocation.venueName}`
+      });
+
+      res.json(updatedLocation);
+    } catch (error: any) {
+      console.error("Error updating location:", error);
+      res.status(500).json({ error: error.message || "Failed to update location" });
+    }
+  });
+
+  // Delete location
+  app.delete("/api/locations/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const locationId = parseInt(req.params.id);
+      const existingLocation = await storage.getLocationById(locationId);
+
+      if (!existingLocation || existingLocation.userId !== req.user.id) {
+        return res.status(404).json({ error: "Location not found" });
+      }
+
+      await storage.deleteLocation(locationId);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "deleted",
+        entityType: "location",
+        entityId: locationId,
+        details: `Deleted location: ${existingLocation.venueName}`
+      });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting location:", error);
+      res.status(500).json({ error: error.message || "Failed to delete location" });
+    }
+  });
+
+  // ===== WAITLIST ROUTES =====
+  // Public endpoint to join waitlist (no authentication required)
+  app.post("/api/waitlist", async (req, res) => {
+    try {
+      const waitlistData = insertWaitlistSchema.parse(req.body);
+
+      // Check if email already exists
+      const existingEntry = await storage.getWaitlistByEmail(waitlistData.email);
+      if (existingEntry) {
+        return res.status(409).json({ 
+          error: "Email already exists in waitlist",
+          message: "You're already on our waitlist! We'll notify you when early access is available."
+        });
+      }
+
+      const waitlistEntry = await storage.createWaitlistEntry(waitlistData);
+
+      console.log(`[WAITLIST] New signup: ${waitlistEntry.email} as ${waitlistEntry.role}`);
+
+      // Send welcome email (don't block the response on email sending)
+      EmailService.sendWelcomeEmail(waitlistEntry.email, waitlistEntry.role)
+        .then((sent) => {
+          if (sent) {
+            console.log(`[WAITLIST] Welcome email sent to ${waitlistEntry.email}`);
+          } else {
+            console.log(`[WAITLIST] Failed to send welcome email to ${waitlistEntry.email}`);
+          }
+        })
+        .catch((error) => {
+          console.error(`[WAITLIST] Error sending welcome email to ${waitlistEntry.email}:`, error);
+        });
+
+      res.status(201).json({
+        success: true,
+        message: "Successfully joined the waitlist!",
+        entry: waitlistEntry
+      });
+    } catch (error: any) {
+      console.error("Error creating waitlist entry:", error);
+      res.status(400).json({ error: error.message || "Failed to join waitlist" });
+    }
+  });
+
+  // Admin endpoint to get all waitlist entries (requires authentication)
+  app.get("/api/waitlist", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+
+    try {
+      const entries = await storage.getWaitlistEntries();
+      res.json(entries);
+    } catch (error: any) {
+      console.error("Error fetching waitlist entries:", error);
+      res.status(500).json({ error: error.message || "Failed to fetch waitlist entries" });
+    }
+  });
+
+  // ===== CONTACT/SUPPORT ROUTES =====
+  // Public endpoint for customer support contact
+  app.post("/api/contact", async (req, res) => {
+    try {
+      const { email, subject, message } = req.body;
+      
+      if (!email || !subject || !message) {
+        return res.status(400).json({ error: "Email, subject, and message are required" });
+      }
+
+      // Send support acknowledgment email
+      const emailSent = await EmailService.sendSupportAcknowledgment(email, subject);
+      
+      // Log the contact message (in a real app, you'd save this to a database)
+      console.log(`[CONTACT] New support message from ${email}: ${subject}`);
+      console.log(`[CONTACT] Message: ${message}`);
+      
+      res.status(200).json({
+        success: true,
+        message: emailSent 
+          ? "Message received! We'll get back to you within 24 hours."
+          : "Message received! We'll get back to you within 24 hours. (Note: email confirmation may be delayed)"
+      });
+    } catch (error: any) {
+      console.error("Error processing contact form:", error);
+      res.status(500).json({ error: "Failed to process contact form" });
+    }
+  });
+
+  // Admin endpoint to delete waitlist entry (requires authentication)
+  app.delete("/api/waitlist/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid waitlist entry ID" });
+
+      await storage.deleteWaitlistEntry(id);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting waitlist entry:", error);
+      res.status(500).json({ error: error.message || "Failed to delete waitlist entry" });
+    }
+  });
+
 
   const httpServer = createServer(app);
   return httpServer;

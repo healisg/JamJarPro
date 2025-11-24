@@ -1,0 +1,267 @@
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'wouter';
+import { getQueryFn } from '@/lib/queryClient';
+import { Gig } from '@shared/schema';
+import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatCurrency, getPaymentStatusColor } from '@/lib/utils';
+import { 
+  CalendarIcon, 
+  ClockIcon, 
+  MapPinIcon, 
+  DollarSignIcon,
+  UsersIcon,
+  WrenchIcon,
+  MusicIcon,
+  UserIcon,
+  MessageSquareIcon,
+  ArrowLeftIcon,
+  EditIcon
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useLocation } from 'wouter';
+import { useState } from 'react';
+import { GigForm } from '@/components/gigs/gig-form';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
+
+// Import tab components
+import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
+import { BandMembersTab } from '@/components/gigs/tabs/band-members-tab';
+import { BudgetPaymentsTab } from '@/components/gigs/tabs/budget-payments-tab';
+import { GearSetupTab } from '@/components/gigs/tabs/gear-setup-tab';
+import { PlaylistTab } from '@/components/gigs/tabs/playlist-tab';
+import { ClientDetailsTab } from '@/components/gigs/tabs/client-details-tab';
+import { MessagesTab } from '@/components/gigs/tabs/messages-tab';
+
+export default function GigDetailNew() {
+  const params = useParams();
+  const [, navigate] = useLocation();
+  const gigId = parseInt(params.id || '0');
+  const [isEditGigOpen, setIsEditGigOpen] = useState(false);
+
+  const { data: gig, isLoading, error } = useQuery<Gig>({
+    queryKey: ['/api/gigs', gigId],
+    queryFn: getQueryFn({ on401: 'throw' }),
+    enabled: !!gigId && !isNaN(gigId),
+  });
+
+  if (isLoading) {
+    return (
+      <DashboardLayout title="Gig Details">
+        <div className="container mx-auto px-4 py-8">
+          <div className="mb-6">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-32 mt-2" />
+          </div>
+          <Skeleton className="h-96 w-full" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error || !gig) {
+    return (
+      <DashboardLayout title="Gig Not Found">
+        <div className="container mx-auto px-4 py-8">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Gig Not Found</h1>
+            <p className="text-gray-600 mb-4">
+              The gig you're looking for doesn't exist or you don't have access to it.
+            </p>
+            <Button onClick={() => navigate('/gigs')}>
+              <ArrowLeftIcon className="h-4 w-4 mr-2" />
+              Back to Gigs
+            </Button>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const formattedDate = new Date(gig.date).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+
+  return (
+    <DashboardLayout title={gig.title || "Gig Details"}>
+      <div className="container mx-auto px-4 py-8">
+      {/* Header with Back Button */}
+      <div className="mb-6">
+        <Button 
+          variant="ghost" 
+          onClick={() => navigate('/gigs')}
+          className="mb-4 -ml-2 hover:bg-gray-100 rounded-full"
+          data-testid="button-back"
+        >
+          <ArrowLeftIcon className="h-4 w-4 mr-2" />
+          Back to Gigs
+        </Button>
+        
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-gig-title">{gig.title}</h1>
+            <p className="text-lg text-gray-600" data-testid="text-gig-date">{formattedDate}</p>
+          </div>
+          <Button 
+            onClick={() => setIsEditGigOpen(true)}
+            className="rounded-full shadow-lg"
+            data-testid="button-edit-gig"
+          >
+            <EditIcon className="h-4 w-4 mr-2" />
+            Edit Gig
+          </Button>
+        </div>
+      </div>
+
+      {/* Vibrant Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <Card className="bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm opacity-90 mb-1">Status</p>
+                <p className="text-2xl font-bold capitalize">
+                  {gig.status === 'offer_made' ? 'Offer Made' :
+                   gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                   gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                   gig.status === 'pending_members' ? 'Pending Members' :
+                   gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                   (gig.status || 'Unknown')}
+                </p>
+              </div>
+              <CalendarIcon className="h-10 w-10 opacity-80" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-r from-green-500 to-emerald-600 text-white border-0 shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm opacity-90 mb-1">Gig Fee</p>
+                <p className="text-2xl font-bold">
+                  {gig.amount ? formatCurrency(Number(gig.amount)) : '-'}
+                </p>
+              </div>
+              <DollarSignIcon className="h-10 w-10 opacity-80" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-r from-orange-500 to-pink-600 text-white border-0 shadow-lg">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm opacity-90 mb-1">Payment Status</p>
+                <p className="text-2xl font-bold">
+                  {gig.paymentStatus === 'not_paid' ? 'Not Paid' : 
+                   gig.paymentStatus === 'deposit_paid' ? 'Deposit Paid' : 
+                   gig.paymentStatus === 'fully_paid' ? 'Fully Paid' : 'Unknown'}
+                </p>
+              </div>
+              <DollarSignIcon className="h-10 w-10 opacity-80" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabbed Interface with Rounded Styling */}
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-7 h-12 bg-gray-100 rounded-full p-1">
+          <TabsTrigger value="overview" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-overview">
+            <CalendarIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Overview</span>
+          </TabsTrigger>
+          <TabsTrigger value="members" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-members">
+            <UsersIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Members</span>
+          </TabsTrigger>
+          <TabsTrigger value="budget" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-budget">
+            <DollarSignIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Budget</span>
+          </TabsTrigger>
+          <TabsTrigger value="gear" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-gear">
+            <WrenchIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Gear</span>
+          </TabsTrigger>
+          <TabsTrigger value="playlist" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-playlist">
+            <MusicIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Playlist</span>
+          </TabsTrigger>
+          <TabsTrigger value="client" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-client">
+            <UserIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Client</span>
+          </TabsTrigger>
+          <TabsTrigger value="messages" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-messages">
+            <MessageSquareIcon className="h-4 w-4" />
+            <span className="hidden sm:inline">Messages</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="mt-6">
+          <TabsContent value="overview">
+            <GigOverviewTab gig={gig} gigId={gigId} onEditGig={() => setIsEditGigOpen(true)} />
+          </TabsContent>
+
+          <TabsContent value="members">
+            <BandMembersTab gigId={gigId} />
+          </TabsContent>
+
+          <TabsContent value="budget">
+            <BudgetPaymentsTab gig={gig} gigId={gigId} />
+          </TabsContent>
+
+          <TabsContent value="gear">
+            <GearSetupTab gigId={gigId} />
+          </TabsContent>
+
+          <TabsContent value="playlist">
+            <PlaylistTab gigId={gigId} />
+          </TabsContent>
+
+          <TabsContent value="client">
+            <ClientDetailsTab gig={gig} gigId={gigId} />
+          </TabsContent>
+
+          <TabsContent value="messages">
+            <MessagesTab gigId={gigId} />
+          </TabsContent>
+        </div>
+      </Tabs>
+
+      {/* Edit Gig Form Dialog */}
+      {isEditGigOpen && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold">Edit Gig</h2>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  onClick={() => setIsEditGigOpen(false)}
+                >
+                  <ArrowLeftIcon className="h-4 w-4" />
+                </Button>
+              </div>
+              <GigForm
+                gig={gig}
+                onSuccess={() => {
+                  setIsEditGigOpen(false);
+                  // Refresh the gig data
+                  window.location.reload();
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      </div>
+    </DashboardLayout>
+  );
+}

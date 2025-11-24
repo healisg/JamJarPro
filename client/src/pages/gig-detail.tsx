@@ -1,28 +1,50 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRoute, useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
-import { formatCurrency, formatDate, formatDateShort, getStatusColor, getPaymentStatusColor } from '@/lib/utils';
+import { formatCurrency, formatDate, getStatusColor, getPaymentStatusColor } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import Layout from '@/components/layout';
 import GigForm from '@/components/gig-form';
-import { MapPinIcon, CalendarIcon, DollarSignIcon, ClockIcon, Edit2Icon, ArrowLeftIcon, Trash2Icon, FileTextIcon } from 'lucide-react';
-import InvoiceUploader from '@/components/gigs/invoice-uploader';
+import { 
+  InfoIcon, 
+  UsersIcon, 
+  DollarSignIcon, 
+  MusicIcon, 
+  ListMusicIcon, 
+  UserIcon, 
+  MessageSquareIcon,
+  Edit2Icon, 
+  ArrowLeftIcon, 
+  Trash2Icon,
+  CalendarIcon,
+  ClockIcon
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Gig } from '@shared/schema';
 import { Link } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
+// Import tab components
+import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
+import { BandMembersTab } from '@/components/gigs/tabs/band-members-tab';
+import { BudgetPaymentsTab } from '@/components/gigs/tabs/budget-payments-tab';
+import { GearSetupTab } from '@/components/gigs/tabs/gear-setup-tab';
+import { PlaylistTab } from '@/components/gigs/tabs/playlist-tab';
+import { ClientDetailsTab } from '@/components/gigs/tabs/client-details-tab';
+import { MessagesTab } from '@/components/gigs/tabs/messages-tab';
+
 export default function GigDetailPage() {
   const [_, params] = useRoute('/gigs/:id');
   const gigId = params?.id ? parseInt(params.id) : undefined;
   const [isEditGigOpen, setIsEditGigOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
   const [__, navigate] = useLocation();
   const { toast } = useToast();
 
@@ -36,7 +58,7 @@ export default function GigDetailPage() {
     queryFn: getQueryFn({ on401: 'throw' }),
     enabled: !!gigId,
   });
-  
+
   // Delete gig mutation
   const deleteGigMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -45,6 +67,8 @@ export default function GigDetailPage() {
     onSuccess: () => {
       // Invalidate gigs query cache
       queryClient.invalidateQueries({ queryKey: ['/api/gigs'] });
+      // Invalidate stats query cache
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
       // Show success toast
       toast({
         title: "Gig deleted",
@@ -74,7 +98,7 @@ export default function GigDetailPage() {
           </Button>
           <Skeleton className="h-8 w-48" />
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="md:col-span-2 space-y-6">
             <Card>
@@ -88,7 +112,7 @@ export default function GigDetailPage() {
               </CardContent>
             </Card>
           </div>
-          
+
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -128,7 +152,7 @@ export default function GigDetailPage() {
     gig.city,
     gig.country
   ].filter(Boolean).join(', ');
-  
+
   // Safely format the date without time to avoid Invalid time value errors
   const formattedDate = gig.date ? new Date(gig.date).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -153,8 +177,10 @@ export default function GigDetailPage() {
             variant="outline" 
             className="flex items-center"
             onClick={() => {
-              const url = `/invoices?gig=${gigId}`;
-              console.log('Navigating to:', url);
+              // Invalidate gigs cache to ensure fresh data in documents page
+              queryClient.invalidateQueries({ queryKey: ['/api/gigs'] });
+              const url = `/documents?gig=${gigId}&tab=created-invoices`;
+              
               navigate(url);
             }}
           >
@@ -165,7 +191,7 @@ export default function GigDetailPage() {
             <Edit2Icon className="h-4 w-4 mr-2" />
             Edit
           </Button>
-          
+
           <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
             <AlertDialogTrigger asChild>
               <Button variant="destructive" className="flex items-center">
@@ -197,7 +223,7 @@ export default function GigDetailPage() {
           </AlertDialog>
         </div>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 space-y-6">
           <Card>
@@ -207,14 +233,6 @@ export default function GigDetailPage() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex items-start">
-                  <MapPinIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
-                  <div>
-                    <p className="font-medium">{gig.venueName}</p>
-                    <p className="text-sm text-gray-500">{formattedAddress}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start">
                   <CalendarIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
                     <p className="font-medium">{formattedDate}</p>
@@ -223,11 +241,7 @@ export default function GigDetailPage() {
                     </p>
                   </div>
                 </div>
-              </div>
-              
-              <Separator />
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
                 <div className="flex items-start">
                   <DollarSignIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
@@ -241,33 +255,34 @@ export default function GigDetailPage() {
                     </div>
                   </div>
                 </div>
-                
-                <div className="flex items-start">
-                  <ClockIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
-                  <div>
-                    <p className="font-medium">Status</p>
-                    <Badge variant="outline" className={gig.status ? getStatusColor(gig.status) : ''}>
-                      {gig.status === 'pending' ? 'Pending' : 
-                       gig.status === 'confirmed' ? 'Confirmed' : 
-                       gig.status === 'cancelled' ? 'Canceled' : 'Unknown'}
-                    </Badge>
-                  </div>
+              </div>
+
+              <Separator />
+
+              <div className="flex items-start">
+                <ClockIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
+                <div>
+                  <p className="font-medium">Status</p>
+                  <Badge variant="outline" className={gig.status ? getStatusColor(gig.status) : ''}>
+                    {gig.status === 'enquiry' ? 'Enquiry' : 
+                     gig.status === 'offer_made' ? 'Offer Made' :
+                     gig.status === 'offer_accepted' ? 'Offer Accepted' :
+                     gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
+                     gig.status === 'pending_members' ? 'Pending Members' :
+                     gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                     gig.status === 'confirmed' ? 'Confirmed' : 
+                     gig.status === 'cancelled' ? 'Cancelled' : 'Unknown'}
+                  </Badge>
                 </div>
               </div>
-              
-              {gig.notes && (
-                <>
-                  <Separator />
-                  <div>
-                    <p className="font-medium mb-2">Notes</p>
-                    <p className="text-sm text-gray-600">{gig.notes}</p>
-                  </div>
-                </>
-              )}
             </CardContent>
           </Card>
+
+          <GigLocationSection gig={gig} />
+
+          <GigServicesSection gigId={gigId!} />
         </div>
-        
+
         <div className="space-y-6">
           <Tabs defaultValue="invoice" className="w-full">
             <TabsList className="grid w-full grid-cols-1">
@@ -282,7 +297,7 @@ export default function GigDetailPage() {
           </Tabs>
         </div>
       </div>
-      
+
       {isEditGigOpen && (
         <GigForm
           open={isEditGigOpen}
@@ -302,6 +317,30 @@ export default function GigDetailPage() {
           }}
         />
       )}
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this gig. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (gigId) {
+                  deleteGigMutation.mutate(gigId);
+                }
+              }}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Layout>
   );
 }

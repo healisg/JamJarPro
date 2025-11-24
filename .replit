@@ -7,7 +7,7 @@ channel = "stable-24_05"
 
 [deployment]
 deploymentTarget = "autoscale"
-build = ["npm", "run", "build"]
+build = ["sh", "-c", "npm run build && node sync-build.js"]
 run = ["npm", "run", "start"]
 
 [[ports]]
@@ -94,3 +94,6 @@ author = "agent"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[agent]
+integrations = ["javascript_stripe:1.0.0", "resend:1.0.0", "github:1.0.0"]

@@ -21,7 +21,7 @@ interface PricingPlan {
   description: string;
   buttonText: string;
   href?: string;
-  onClick?: () => void;
+  onClick?: (isMonthly: boolean) => void;
   isPopular: boolean;
   disabled?: boolean;
 }
@@ -30,19 +30,37 @@ interface PricingProps {
   plans: PricingPlan[];
   title?: string;
   description?: string;
+  isMonthly?: boolean;
+  onBillingPeriodChange?: (isMonthly: boolean) => void;
 }
 
 export function Pricing({
   plans,
   title = "Simple, Transparent Pricing",
   description = "Choose the plan that works for you\nAll plans include access to our platform, lead generation tools, and dedicated support.",
+  isMonthly: controlledIsMonthly,
+  onBillingPeriodChange,
 }: PricingProps) {
-  const [isMonthly, setIsMonthly] = useState(true);
+  const [internalIsMonthly, setInternalIsMonthly] = useState(true);
   const isMobile = useIsMobile();
   const switchRef = useRef<HTMLButtonElement>(null);
 
+  // Use controlled state if provided, otherwise use internal state
+  const isMonthly = controlledIsMonthly !== undefined ? controlledIsMonthly : internalIsMonthly;
+
   const handleToggle = (checked: boolean) => {
-    setIsMonthly(!checked);
+    const newIsMonthly = !checked;
+    
+    // Update internal state if not controlled
+    if (controlledIsMonthly === undefined) {
+      setInternalIsMonthly(newIsMonthly);
+    }
+    
+    // Notify parent if callback provided
+    if (onBillingPeriodChange) {
+      onBillingPeriodChange(newIsMonthly);
+    }
+    
     if (checked && switchRef.current) {
       const rect = switchRef.current.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
@@ -72,7 +90,7 @@ export function Pricing({
 
   const handlePlanClick = (plan: PricingPlan) => {
     if (plan.onClick) {
-      plan.onClick();
+      plan.onClick(isMonthly);
     } else if (plan.href) {
       window.location.href = plan.href;
     }

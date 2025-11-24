@@ -4,10 +4,12 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/lib/ThemeProvider";
 import { ProtectedRoute } from "@/lib/protected-route";
+import "@/lib/analytics"; // Initialize analytics globally
 
 // Pages
 import LandingPage from "@/pages/landing-page";
 import HomePage from "@/pages/home-page";
+import Dashboard from "@/pages/dashboard";
 import AuthPage from "@/pages/auth-page";
 import GigsPage from "@/pages/gigs-page";
 import ExpensesPage from "@/pages/expenses-page";
@@ -16,14 +18,18 @@ import ProfilePage from "@/pages/profile-page";
 import CalendarPage from "@/pages/calendar-page";
 import IncomePage from "@/pages/income-page";
 import BudgetPage from "@/pages/budget-page";
-import InvoicesPage from "@/pages/invoices-page";
 import DocumentsPage from "@/pages/documents-page";
 import PricingPage from "@/pages/pricing-page";
 import SubscriptionPage from "@/pages/subscription-page";
 import ManagerDashboardPage from "@/pages/manager-dashboard-page";
-import GigDetailPage from "@/pages/gig-detail";
+import GigDetailNew from "@/pages/gig-detail-new";
 import ExpenseDetailPage from "@/pages/expense-detail";
 import NotFoundPage from "@/pages/not-found";
+import PrivacyPage from "@/pages/privacy-page";
+import TaxesPage from "@/pages/taxes-page";
+import TermsPage from "@/pages/terms-page";
+import ContactPage from "@/pages/contact-page";
+import HelpPage from "@/pages/help-page";
 
 const queryClient = new QueryClient();
 
@@ -32,21 +38,91 @@ function Router() {
     <Switch>
       <Route path="/landing" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
-      <ProtectedRoute path="/" component={HomePage} />
-      <ProtectedRoute path="/gigs" component={GigsPage} />
-      <ProtectedRoute path="/gigs/:id" component={GigDetailPage} />
-      <ProtectedRoute path="/expenses" component={ExpensesPage} />
-      <ProtectedRoute path="/expenses/:id" component={ExpenseDetailPage} />
-      <ProtectedRoute path="/reports" component={ReportsPage} />
-      <ProtectedRoute path="/profile" component={ProfilePage} />
-      <ProtectedRoute path="/calendar" component={CalendarPage} />
-      <ProtectedRoute path="/income" component={IncomePage} />
-      <ProtectedRoute path="/budget" component={BudgetPage} />
-      <ProtectedRoute path="/invoices" component={InvoicesPage} />
-      <ProtectedRoute path="/documents" component={DocumentsPage} />
-      <ProtectedRoute path="/pricing" component={PricingPage} />
-      <ProtectedRoute path="/subscription" component={SubscriptionPage} />
-      <ProtectedRoute path="/manager-dashboard" component={ManagerDashboardPage} />
+      <Route path="/app">
+        <ProtectedRoute>
+          <HomePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/" component={LandingPage} />
+      <Route path="/gigs">
+        <ProtectedRoute>
+          <GigsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/gigs/:id">
+        <ProtectedRoute>
+          <GigDetailNew />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/expenses">
+        <ProtectedRoute>
+          <ExpensesPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/expenses/:id">
+        <ProtectedRoute>
+          <ExpenseDetailPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/reports">
+        <ProtectedRoute>
+          <ReportsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/taxes">
+        <ProtectedRoute>
+          <TaxesPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/profile">
+        <ProtectedRoute>
+          <ProfilePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/calendar">
+        <ProtectedRoute>
+          <CalendarPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/income">
+        <ProtectedRoute>
+          <IncomePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/budget">
+        <ProtectedRoute>
+          <BudgetPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/documents">
+        <ProtectedRoute>
+          <DocumentsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/pricing">
+        <ProtectedRoute>
+          <PricingPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/subscription">
+        <ProtectedRoute>
+          <SubscriptionPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/manager-dashboard">
+        <ProtectedRoute>
+          <ManagerDashboardPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/manager">
+        <ProtectedRoute>
+          <ManagerDashboardPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/privacy" component={PrivacyPage} />
+      <Route path="/terms" component={TermsPage} />
+      <Route path="/contact" component={ContactPage} />
+      <Route path="/help" component={HelpPage} />
       <Route component={NotFoundPage} />
     </Switch>
   );
@@ -55,7 +131,7 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider attribute="class" defaultTheme="light">
+      <ThemeProvider defaultTheme="light">
         <AuthProvider>
           <Toaster />
           <Router />

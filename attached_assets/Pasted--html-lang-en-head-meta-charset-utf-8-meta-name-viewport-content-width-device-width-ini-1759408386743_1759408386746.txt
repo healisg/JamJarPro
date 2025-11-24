@@ -1,0 +1,685 @@
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script>
+<script src="https://unpkg.com/lucide@latest"></script></head>
+  <body class="min-h-screen bg-gradient-to-b from-[#0b1020] via-[#0b0f25] to-[#101225] text-white/90" style="font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial">
+    <div class="relative" id="aura-emecfk0p6">
+      <!-- Subtle background glow -->
+      <div class="pointer-events-none absolute inset-0 opacity-60">
+        <div class="absolute -top-40 -left-32 h-96 w-96 rounded-full bg-fuchsia-600/20 blur-[120px]"></div>
+        <div class="absolute -bottom-40 -right-32 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]"></div>
+      </div>
+
+      <!-- Topbar -->
+      <header id="aura-emecfjzjt" class="sticky top-0 inset-x-0 z-50 supports-[backdrop-filter]:bg-white/5 bg-white/10 border-white/5 border-b backdrop-blur-lg"><div class="max-w-7xl lg:px-8 mr-auto ml-auto pr-5 pl-5" id="aura-emecfjyy8">
+          <div class="flex h-16 items-center justify-between" id="aura-emecfjwzn">
+            <div class="flex items-center gap-3">
+              <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 grid place-items-center shadow-lg shadow-fuchsia-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-[16px] h-[16px]" style="width: 16px; height: 16px; color: rgb(255, 255, 255);"><path d="M12 8v8"></path><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41L13.7 2.71a2.41 .41 0 0 0-3.41 0z" class=""></path><path d="M812h8"></path></svg>
+              </div>
+              <span class="text-[17px] font-semibold tracking-tight text-white">Pulse</span>
+              <span class="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/60 sm:flex">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-[14px] h-[14px]" data-lucide="sparkles" style="width: 14px; height: 14px; color: rgb(255, 255, 255);"><line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8" class=""></circle></svg>
+                Realtime
+              </span>
+            </div>
+
+            <div class="hidden md:flex items-center gap-2 text-white/70">
+              <div class="relative">
+                <input class="w-64 rounded-lg border border-white/10 bg-white/5 px-9 py-2 text-[13px] outline-none placeholder:text-white/40 focus:ring-2 focus:ring-violet-500/40" placeholder="Search...">
+                <i data-lucide="search" class="absolute left-3 top-2.5 h-4 w-4 text-white/40"></i>
+              </div>
+              
+              
+              <img class="ml-2 h-8 w-8 rounded-full ring-2 ring-white/10 object-cover" src="https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/a7755e23-9ea2-4faf-9c0f-afe3b66519d8_320w.jpg" alt="avatar" style="">
+            </div>
+          </div>
+        </div></header>
+
+      <!-- Main -->
+      <main class="relative z-10 max-w-7xl lg:px-8 mr-auto ml-auto pt-8 pr-5 pb-8 pl-5" id="aura-emecfjuvl">
+        <!-- Page title -->
+        <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div class="">
+            <h1 class="text-[28px] font-semibold text-white tracking-tight">Dashboard</h1>
+            <p class="text-sm text-white/60">Insights overview · Last 6 months</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button class="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm hover:bg-white/10">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-[16px] h-[16px]" data-lucide="calendar" style="width: 16px; height: 16px; color: rgb(255, 255, 255);"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+              Last 6 months
+            </button>
+            <button class="flex items-center gap-2 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-3 py-2 text-sm font-medium tracking-tight text-white shadow-lg shadow-violet-700/20">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-[16px] h-[16px]" data-lucide="download" style="width: 16px; height: 16px; color: rgb(255, 255, 255);"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+              Export
+            </button>
+          </div>
+        </div>
+
+        <!-- Grid -->
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <!-- New User (Bar) -->
+          <section class="xl:col-span-2 shadow-black/20 bg-[radial-gradient(circle_at_top_left,var(--tw-gradient-stops))] from-slate-200/10 to-slate-800/0 border-white/10 border rounded-2xl pt-5 pr-5 pb-5 pl-5 shadow-xl">
+            <div class="flex items-start justify-between">
+              <div class="">
+                <h2 class="text-[18px] tracking-tight font-semibold text-white">New User</h2>
+                <p class="text-xs text-white/50">Last 6 months</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span class="inline-flex items-center gap-1.5 text-white/70">
+                  <span class="h-2 w-2 rounded-full bg-sky-400"></span>
+                  Overall - 80%
+                </span>
+                
+              </div>
+            </div>
+            <div class="mt-6">
+              <div class="h-64 flex flex-col gap-3">
+                <div class="h-16">
+                  <canvas id="barChart" class="w-full h-full"></canvas>
+                </div>
+                <div class="min-h-0 flex-1">
+                  <canvas id="lineChart" class="w-full h-full" width="1521" height="360" style="display: block; box-sizing: border-box; height: 180px; width: 760px;"></canvas>
+                </div>
+                <script>
+                  (function () {
+                    if (!window.Chart) return;
+                    const lc = document.getElementById('lineChart');
+                    if (!lc) return;
+                    const ctx = lc.getContext('2d');
+                    const h = lc.offsetHeight || 128;
+                    const gradient = ctx.createLinearGradient(0, 0, 0, h);
+                    gradient.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+                    gradient.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+              
+                    new Chart(ctx, {
+                      type: 'line',
+                      data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                        datasets: [{
+                          data: [12, 19, 14, 22, 18, 24],
+                          borderColor: 'rgba(56, 189, 248, 1)',
+                          backgroundColor: gradient,
+                          fill: true,
+                          tension: 0.35,
+                          pointRadius: 0
+                        }]
+                      },
+                      options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                          legend: { display: false },
+                          tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.7)',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1,
+                            padding: 10,
+                            titleColor: '#fff',
+                            bodyColor: 'rgba(255,255,255,0.9)'
+                          }
+                        },
+                        scales: {
+                          x: {
+                            grid: { display: false, drawBorder: false },
+                            ticks: { color: 'rgba(255,255,255,0.55)', font: { family: 'Inter', size: 11 } }
+                          },
+                          y: {
+                            grid: { color: 'rgba(255,255,255,0.08)', drawBorder: false },
+                            ticks: { color: 'rgba(255,255,255,0.55)', font: { family: 'Inter', size: 11 }, beginAtZero: true }
+                          }
+                        }
+                      }
+                    });
+                  })();
+                </script>
+              </div>
+            </div>
+            <div class="mt-4 grid grid-cols-6 text-center text-[11px] text-white/50">
+              <span class="">App Install</span>
+              <span class="">App Open</span>
+              <span class="">Sign Up</span>
+              <span class="">Home page</span>
+              <span class="">Course Start</span>
+              <span class="">Tutorials Start</span>
+            </div>
+          </section>
+
+          <!-- Sales Category (Semi-arc) -->
+          <section class="shadow-black/20 bg-[radial-gradient(circle_at_top_left,var(--tw-gradient-stops))] from-slate-200/10 to-slate-800/0 border-white/10 border rounded-2xl pt-5 pr-5 pb-5 pl-5 shadow-xl">
+  <div class="flex items-start justify-between">
+    <div class="">
+      <h2 class="text-[18px] tracking-tight font-semibold text-white">Sales Category</h2>
+      <p class="mt-1 flex items-center gap-1 text-xs text-emerald-400">
+        <i data-lucide="trending-up" class="h-3.5 w-3.5"></i>
+        8% You sold 897 more items than usual
+      </p>
+    </div>
+    
+  </div>
+  
+  <div class="mt-6">
+    <div class="h-56 md:h-64">
+      <canvas id="salesCategoryPie" class="w-full h-full" width="694" height="512" style="display: block; box-sizing: border-box; height: 256px; width: 347px;"></canvas>
+    </div>
+  </div><div class="mt-6 flex flex-wrap items-center gap-4 text-xs">
+    <div class="flex items-center gap-2">
+      <span class="h-2 w-2 rounded-full bg-fuchsia-500"></span><span class="text-white/70">Ecommerce</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="h-2 w-2 rounded-full bg-indigo-500"></span><span class="text-white/70">Brand Representative</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="h-2 w-2 rounded-full bg-violet-400"></span><span class="text-white/70">Direct Purchase</span>
+    </div>
+  </div>
+
+  
+  
+  <script>
+    (function() {
+      if (!window.Chart) return;
+      const canvas = document.getElementById('salesCategoryChart');
+      if (!canvas) return;
+
+      const existing = Chart.getChart(canvas);
+      if (existing) existing.destroy();
+
+      const ctx = canvas.getContext('2d');
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Ecommerce', 'Brand Representative', 'Direct Purchase'],
+          datasets: [{
+            data: [4500, 3200, 2889],
+            backgroundColor: [
+              '#d946ef', // fuchsia-500
+              '#6366f1', // indigo-500
+              '#a78bfa'  // violet-400
+            ],
+            borderWidth: 0,
+            hoverOffset: 8,
+            spacing: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          rotation: Math.PI,
+          circumference: Math.PI,
+          layout: { padding: 0 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(0,0,0,0.8)',
+              borderColor: 'rgba(255,255,255,0.1)',
+              borderWidth: 1,
+              padding: 12,
+              titleColor: '#fff',
+              bodyColor: 'rgba(255,255,255,0.9)',
+              callbacks: {
+                label: function(context) {
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = Math.round((context.raw / total) * 100);
+                  return `${context.label}: ${context.raw.toLocaleString()} (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    })();
+
+    (function() {
+      if (!window.Chart) return;
+      const canvas = document.getElementById('salesCategoryPie');
+      if (!canvas) return;
+
+      const existing = Chart.getChart(canvas);
+      if (existing) existing.destroy();
+
+      const ctx = canvas.getContext('2d');
+      new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: ['Ecommerce', 'Brand Representative', 'Direct Purchase'],
+          datasets: [{
+            data: [4500, 3200, 2889],
+            backgroundColor: [
+              '#d946ef', // fuchsia-500
+              '#6366f1', // indigo-500
+              '#a78bfa'  // violet-400
+            ],
+            borderWidth: 0,
+            hoverOffset: 6,
+            spacing: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(0,0,0,0.8)',
+              borderColor: 'rgba(255,255,255,0.1)',
+              borderWidth: 1,
+              padding: 12,
+              titleColor: '#fff',
+              bodyColor: 'rgba(255,255,255,0.9)',
+              callbacks: {
+                label: function(context) {
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = Math.round((context.raw / total) * 100);
+                  return `${context.label}: ${context.raw.toLocaleString()} (${percentage}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+    })();
+  </script>
+</section>
+
+          <!-- Earning (Radial dots) -->
+          <section class="shadow-black/20 bg-[radial-gradient(circle_at_top_left,var(--tw-gradient-stops))] from-slate-200/10 to-slate-800/0 border-white/10 border rounded-2xl pt-5 pr-5 pb-5 pl-5 shadow-xl">
+            <div class="flex items-start justify-between">
+              <div class="">
+                <h2 class="text-[18px] tracking-tight font-semibold text-white">How much you’re earning</h2>
+                <p class="text-xs text-white/60">Last 6 months</p>
+              </div>
+              
+            </div>
+            <div class="mt-3">
+              <div class="text-2xl font-semibold tracking-tight text-white">$6,295.29</div>
+            </div>
+
+            <div class="relative mt-6 grid place-items-center">
+              <div class="relative w-full max-w-xs">
+                <!-- Decorative dotted rings -->
+                <svg viewBox="0 0 300 300" class="w-full h-auto">
+                  <defs>
+                    
+                  </defs>
+                  <circle cx="150" cy="150" r="115" fill="none" stroke="url(#glow)" stroke-width="1" opacity="0.3"></circle>
+                  <circle cx="150" cy="150" r="95" fill="none" stroke="url(#glow)" stroke-width="1" opacity="0.2"></circle>
+                  <circle cx="150" cy="150" r="75" fill="none" stroke="url(#glow)" stroke-width="1" opacity="0.15"></circle>
+                  <!-- Dotted rings -->
+                  <g stroke-linecap="round" fill="none" class="">
+                    <circle cx="150" cy="150" r="120" stroke="#8b5cf6" stroke-width="3" stroke-dasharray="1 11" opacity="0.9"></circle>
+                    <circle cx="150" cy="150" r="104" stroke="#22d3ee" stroke-width="3" stroke-dasharray="1 10" opacity="0.9"></circle>
+                    <circle cx="150" cy="150" r="88" stroke="#e879f9" stroke-width="3" stroke-dasharray="1 9" opacity="0.9" class=""></circle>
+                    <circle cx="150" cy="150" r="72" stroke="#a78bfa" stroke-width="3" stroke-dasharray="1 8" opacity="0.9"></circle>
+                    <circle cx="150" cy="150" r="56" stroke="#22d3ee" stroke-width="3" stroke-dasharray="1 7" opacity="0.9"></circle>
+                    <circle cx="150" cy="150" r="40" stroke="#e879f9" stroke-width="3" stroke-dasharray="1 6" opacity="0.9"></circle>
+                  </g>
+                  <!-- Center ring -->
+                  <circle cx="150" cy="150" r="22" fill="#0f1224" stroke="#a78bfa" stroke-width="2" opacity="0.8" class=""></circle>
+                </svg>
+                <div class="pointer-events-none absolute inset-0 grid place-items-center">
+                  <div class="flex items-center gap-1 rounded-full bg-white/5 px-3 py-1.5 text-sm font-medium tracking-tight text-white shadow-inner shadow-black/30 ring-1 ring-white/10">
+                    89%
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 flex items-center gap-4 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-sky-400"></span><span class="text-white/70">Figma</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-fuchsia-400"></span><span class="text-white/70">Sketch</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-violet-400"></span><span class="text-white/70">Framer</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Cashflow (Radar) -->
+          <section class="shadow-black/20 bg-[radial-gradient(circle_at_top_left,var(--tw-gradient-stops))] from-slate-200/10 to-slate-800/0 border-white/10 border rounded-2xl pt-5 pr-5 pb-5 pl-5 shadow-xl">
+  <div class="flex items-start justify-between">
+    <div class="">
+      <h2 class="text-[18px] tracking-tight font-semibold text-white">Cashflow</h2>
+      <p class="text-xs text-white/60">per month</p>
+    </div>
+    
+  </div>
+
+  <div class="mt-3 text-2xl font-semibold tracking-tight text-white">$2,895.89</div>
+
+  <div class="mt-6">
+    <div class="h-56 md:h-64">
+      <canvas id="radarChart" class="w-full h-full" width="694" height="512" style="display: block; box-sizing: border-box; height: 256px; width: 347px;"></canvas>
+    </div>
+  </div>
+
+  <div class="mt-4 flex items-center justify-between text-xs text-white/70">
+    <span class="inline-flex items-center gap-2">
+      <span class="h-1.5 w-8 rounded-full bg-sky-400"></span> Income <span class="text-white/40">6:47 AM</span>
+    </span>
+    <span class="inline-flex items-center gap-2">
+      <span class="h-1.5 w-8 rounded-full bg-fuchsia-400"></span> Outcome <span class="text-white/40">6:51 PM</span>
+    </span>
+  </div>
+
+  <script>
+    (function () {
+      if (!window.Chart) return;
+      const canvas = document.getElementById('radarChart');
+      if (!canvas) return;
+
+      // Destroy existing chart on this canvas if any
+      const existing = Chart.getChart(canvas);
+      if (existing) existing.destroy();
+
+      const ctx = canvas.getContext('2d');
+      const container = canvas.parentElement;
+      const height = (container && container.clientHeight) ? container.clientHeight : 256;
+
+      // Local colors
+      const gridColor = 'rgba(255,255,255,0.08)';
+      const labelColor = 'rgba(255,255,255,0.7)';
+
+      // Gradients that fit container height
+      const gradientIncome = ctx.createLinearGradient(0, 0, 0, height);
+      gradientIncome.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+      gradientIncome.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+
+      const gradientOutcome = ctx.createLinearGradient(0, 0, 0, height);
+      gradientOutcome.addColorStop(0, 'rgba(232, 121, 249, 0.35)');
+      gradientOutcome.addColorStop(1, 'rgba(232, 121, 249, 0.05)');
+
+      new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+          datasets: [
+            {
+              label: 'Income',
+              data: [65, 45, 60, 30, 40, 55],
+              borderColor: 'rgba(56, 189, 248, 1)',
+              backgroundColor: gradientIncome,
+              pointBackgroundColor: 'rgba(56, 189, 248, 1)',
+              pointBorderColor: '#0b1020',
+              pointRadius: 3,
+              tension: 0.3
+            },
+            {
+              label: 'Outcome',
+              data: [50, 55, 70, 20, 35, 65],
+              borderColor: 'rgba(167, 139, 250, 1)',
+              backgroundColor: gradientOutcome,
+              pointBackgroundColor: 'rgba(167, 139, 250, 1)',
+              pointBorderColor: '#0b1020',
+              pointRadius: 3,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(0,0,0,0.8)',
+              borderColor: 'rgba(255,255,255,0.1)',
+              borderWidth: 1,
+              padding: 10,
+              titleColor: '#fff',
+              bodyColor: 'rgba(255,255,255,0.9)',
+              titleFont: { family: 'Inter', size: 12, weight: '600' },
+              bodyFont: { family: 'Inter', size: 12, weight: '500' }
+            }
+          },
+          scales: {
+            r: {
+              angleLines: { color: gridColor },
+              grid: { color: gridColor },
+              pointLabels: { color: labelColor, font: { family: 'Inter', size: 11 } },
+              ticks: { display: false, beginAtZero: true, max: 80 }
+            }
+          }
+        }
+      });
+    })();
+  </script>
+</section>
+
+          <!-- Top Content -->
+          <section class="rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-xl shadow-black/20">
+            <div class="flex items-start justify-between">
+              <div class="">
+                <h2 class="text-[18px] tracking-tight font-semibold text-white">Top Content</h2>
+                <p class="text-xs text-white/60">Last 14 days</p>
+              </div>
+              <button class="flex items-center gap-2 rounded-md border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs hover:bg-white/10">
+                More
+                <i data-lucide="chevron-right" class="h-4 w-4"></i>
+              </button>
+            </div>
+
+            <div class="mt-4">
+              <div class="text-sm text-white/60">Estimated revenue</div>
+              <div class="text-2xl font-semibold tracking-tight text-white">$6,295.29</div>
+            </div>
+
+            <div class="mt-5 space-y-5">
+              <!-- Item -->
+              <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                <div class="flex items-center gap-3">
+                  <img class="h-12 w-12 rounded-lg object-cover" src="https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/b80da09e-06de-4937-adad-b2f084d1e56e_320w.jpg" alt="" style="">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between">
+                      <p class="truncate text-[13px] font-medium tracking-tight text-white">Build an Interactive site with...</p>
+                      <span class="text-xs text-white/60">$227.90</span>
+                    </div>
+                    <div class="mt-2 h-2 w-full rounded-full bg-white/10">
+                      <div class="h-2 w-[72%] rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                <div class="flex items-center gap-3">
+                  <img class="h-12 w-12 rounded-lg object-cover" src="https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/b1724042-77ff-4e36-bb10-5ce0b9d24cf2_320w.jpg" alt="">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between">
+                      <p class="truncate text-[13px] font-medium tracking-tight text-white">Design and prototype</p>
+                      <span class="text-xs text-white/60">$157.89</span>
+                    </div>
+                    <div class="mt-2 h-2 w-full rounded-full bg-white/10">
+                      <div class="h-2 w-[54%] rounded-full bg-gradient-to-r from-sky-400 to-violet-500"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                <div class="flex items-center gap-3">
+                  <img class="h-12 w-12 rounded-lg object-cover" src="https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/60fb3f64-51fc-4b08-883a-ce0554dfbf6b_800w.jpg" alt="">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between">
+                      <p class="truncate text-[13px] font-medium tracking-tight text-white">UI/UX web design</p>
+                      <span class="text-xs text-white/60">$257.49</span>
+                    </div>
+                    <div class="mt-2 h-2 w-full rounded-full bg-white/10">
+                      <div class="h-2 w-[81%] rounded-full bg-gradient-to-r from-fuchsia-500 to-pink-500"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-white/10 bg-white/5 p-3">
+                <div class="flex items-center gap-3">
+                  <img class="h-12 w-12 rounded-lg object-cover" src="https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/7f714d78-f87b-4089-8885-b4f58693923c_800w.jpg" alt="">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between">
+                      <p class="truncate text-[13px] font-medium tracking-tight text-white">Master no‑code web design</p>
+                      <span class="text-xs text-white/60">$190.98</span>
+                    </div>
+                    <div class="mt-2 h-2 w-full rounded-full bg-white/10">
+                      <div class="h-2 w-[64%] rounded-full bg-gradient-to-r from-indigo-500 to-violet-500"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Activate lucide icons
+      lucide.createIcons();
+
+      // Shared chart styling
+      const gridColor = 'rgba(255,255,255,0.08)';
+      const tickColor = 'rgba(255,255,255,0.55)';
+      const labelColor = 'rgba(255,255,255,0.7)';
+
+      // Bar Chart - New User
+      const barCtx = document.getElementById('barChart').getContext('2d');
+      const gradientBar = barCtx.createLinearGradient(0, 0, 0, 240);
+      gradientBar.addColorStop(0, 'rgba(167, 139, 250, 0.9)');
+      gradientBar.addColorStop(1, 'rgba(167, 139, 250, 0.2)');
+
+      new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: ['App Install', 'App Open', 'Sign Up', 'Home page', 'Course Start', 'Tutorials Start'],
+          datasets: [{
+            data: [80, 70, 70, 30, 78, 78],
+            backgroundColor: gradientBar,
+            borderRadius: 10,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(0,0,0,0.7)',
+              borderColor: 'rgba(255,255,255,0.1)',
+              borderWidth: 1,
+              padding: 10,
+              titleColor: '#fff',
+              bodyColor: 'rgba(255,255,255,0.9)'
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false, drawBorder: false },
+              ticks: { color: tickColor, font: { family: 'Inter', size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: gridColor, drawBorder: false },
+              ticks: { color: tickColor, font: { family: 'Inter', size: 11 }, stepSize: 25 }
+            }
+          }
+        }
+      });
+
+      // Semi Arc Chart - Sales Category
+      const semiCtx = document.getElementById('semiArcChart').getContext('2d');
+      const segments = 18;
+      const values = Array.from({ length: segments }, () => 5);
+      const colors = Array.from({ length: segments }, (_, i) => {
+        const t = i / (segments - 1);
+        const hue = 340 - t * 260; // red -> violet
+        return `hsl(${hue}, 90%, ${40 + t * 15}%)`;
+      });
+
+      new Chart(semiCtx, {
+        type: 'doughnut',
+        data: {
+          labels: Array.from({ length: segments }, (_, i) => `S${i + 1}`),
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderWidth: 0,
+            hoverOffset: 2,
+            spacing: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          rotation: Math.PI,
+          circumference: Math.PI,
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          }
+        }
+      });
+
+      // Radar Chart - Cashflow
+      const radarCtx = document.getElementById('radarChart').getContext('2d');
+      const gradientA = radarCtx.createLinearGradient(0, 0, 0, 200);
+      gradientA.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+      gradientA.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+      const gradientB = radarCtx.createLinearGradient(0, , 0, 200);
+      gradientB.addColorStop(0, 'rgba(232, 121, 249, .35)');
+      gradientB.addColorStop(1, 'rgba(232, 121, 249, 0.05)');
+
+      new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+          datasets: [
+            {
+              label: 'Income',
+              data: [65, 45, 60, 30, 40, 55],
+              borderColor: 'rgba(56, 189, 248, 1)',
+              backgroundColor: gradientA,
+              pointBackgroundColor: 'rgba(56, 189, 248, 1)',
+              pointBorderColor: '#0b1020',
+              pointRadius: 3,
+              tension: 0.3
+            },
+            {
+              label: 'Outcome',
+              data: [50, 55, 70, 20, 35, 65],
+              borderColor: 'rgba(167, 139, 250, 1)',
+              backgroundColor: gradientB,
+              pointBackgroundColor: 'rgba(167, 139, 250, 1)',
+              pointBorderColor: '#0b1020',
+              pointRadius: 3,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            r: {
+              angleLines: { color: gridColor },
+              grid: { color: gridColor },
+              pointLabels: { color: labelColor, font: { family: 'Inter', size: 11 } },
+              ticks: { display: false, stepSize: 20, beginAtZero: true, max: 80 }
+            }
+          }
+        }
+      });
+    </script>
+  
+</body></html>
