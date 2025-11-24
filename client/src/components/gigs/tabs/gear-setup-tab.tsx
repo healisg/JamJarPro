@@ -39,12 +39,16 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
 
   // Add gear mutation
   const addGearMutation = useMutation({
-    mutationFn: (data: z.infer<typeof insertGigGearSchema>) => {
-      return apiRequest('POST', `/api/gigs/${gigId}/gear`, data);
+    mutationFn: async (data: z.infer<typeof insertGigGearSchema>) => {
+      const res = await apiRequest('POST', `/api/gigs/${gigId}/gear`, data);
+      if (!res.ok) throw new Error('Failed to add gear');
+      return await res.json();
     },
-    onSuccess: async () => {
-      // Invalidate and wait for refetch to complete before updating UI
-      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: (newGear) => {
+      // Optimistically update the cache with the new gear item
+      queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
+        return old ? [...old, newGear] : [newGear];
+      });
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
@@ -56,12 +60,16 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
 
   // Update gear mutation
   const updateGearMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: z.infer<typeof insertGigGearSchema> }) => {
-      return apiRequest('PUT', `/api/gigs/${gigId}/gear/${id}`, data);
+    mutationFn: async ({ id, data }: { id: number; data: z.infer<typeof insertGigGearSchema> }) => {
+      const res = await apiRequest('PUT', `/api/gigs/${gigId}/gear/${id}`, data);
+      if (!res.ok) throw new Error('Failed to update gear');
+      return await res.json();
     },
-    onSuccess: async () => {
-      // Invalidate and wait for refetch to complete before updating UI
-      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: (updatedGear) => {
+      // Optimistically update the cache with the updated gear item
+      queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
+        return old ? old.map(item => item.id === updatedGear.id ? updatedGear : item) : [updatedGear];
+      });
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
@@ -78,11 +86,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       if (!res.ok) {
         throw new Error('Failed to delete gear item');
       }
-      return { success: true };
+      return id;
     },
-    onSuccess: async () => {
-      // Invalidate and wait for refetch to complete before showing toast
-      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: (deletedId) => {
+      // Optimistically update the cache by removing the deleted item
+      queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
+        return old ? old.filter(item => item.id !== deletedId) : [];
+      });
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {
