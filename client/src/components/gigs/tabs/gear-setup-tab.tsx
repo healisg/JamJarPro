@@ -45,10 +45,17 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return await res.json();
     },
     onSuccess: (newGear) => {
+      console.log('Add gear onSuccess - received:', newGear);
+      console.log('Query key:', ['/api/gigs', gigId, 'gear']);
+      
       // Optimistically update the cache with the new gear item
       queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
-        return old ? [...old, newGear] : [newGear];
+        console.log('setQueryData - old value:', old);
+        const updated = old ? [...old, newGear] : [newGear];
+        console.log('setQueryData - new value:', updated);
+        return updated;
       });
+      
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
