@@ -12,6 +12,7 @@ import {
   insertServiceSchema,
   insertGigServiceSchema,
   insertWaitlistSchema,
+  insertLocationSchema,
   Gig,
   Expense,
   Activity,
