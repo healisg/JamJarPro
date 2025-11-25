@@ -50,9 +50,6 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
         return old ? [...old, newGear] : [newGear];
       });
       
-      // Also invalidate to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
@@ -74,9 +71,6 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
         return old ? old.map(item => item.id === updatedGear.id ? updatedGear : item) : [updatedGear];
       });
-      
-      // Also invalidate to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       
       setEditingGear(null);
       resetForm();
@@ -101,9 +95,6 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
         return old ? old.filter(item => item.id !== deletedId) : [];
       });
-      
-      // Also invalidate to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       
       toast({ title: 'Gear item removed successfully' });
     },
