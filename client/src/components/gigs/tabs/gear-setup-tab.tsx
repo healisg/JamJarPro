@@ -45,8 +45,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return await res.json();
     },
     onSuccess: async () => {
+      console.log('[GEAR] onSuccess called, about to refetch');
+      console.log('[GEAR] Query key:', ['/api/gigs', gigId, 'gear']);
+      
       // Refetch to get the fresh data from server
-      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      const result = await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      console.log('[GEAR] Refetch complete, result:', result);
+      
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
