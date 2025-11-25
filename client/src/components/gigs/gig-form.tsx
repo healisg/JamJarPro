@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDateForInput } from "@/lib/utils/date-utils";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useLocation } from "wouter";
 
 // Convert the insert schema to a form schema
 const gigFormSchema = z.object({
@@ -48,9 +49,11 @@ interface GigFormProps {
 
 export function GigForm({ gig, onSuccess }: GigFormProps) {
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
+  const [showGigLimitDialog, setShowGigLimitDialog] = useState(false);
   const [createdGigData, setCreatedGigData] = useState<any>(null);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
@@ -196,11 +199,16 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     onError: (error) => {
       const isGigLimitError = error.message?.toLowerCase().includes("gig limit") || 
                                error.message?.toLowerCase().includes("reached your");
-      toast({
-        title: isGigLimitError ? "Gig Limit Reached" : "Error",
-        description: error.message || "Failed to create gig. Please try again.",
-        variant: "destructive",
-      });
+      
+      if (isGigLimitError) {
+        setShowGigLimitDialog(true);
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to create gig. Please try again.",
+          variant: "destructive",
+        });
+      }
     },
     onSettled: () => {
       setIsSubmitting(false);
@@ -701,6 +709,36 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               className="w-full"
             >
               No, Thanks
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Gig Limit Error Dialog */}
+      <Dialog open={showGigLimitDialog} onOpenChange={setShowGigLimitDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-red-600">Gig Limit Reached</DialogTitle>
+            <DialogDescription>
+              You've reached the maximum of 5 gigs on your free plan. Upgrade to JamJar Pro to add unlimited gigs and unlock more features.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <Button 
+              onClick={() => {
+                setShowGigLimitDialog(false);
+                navigate('/pricing');
+              }}
+              className="w-full bg-blue-600 hover:bg-blue-700"
+            >
+              Upgrade Now
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowGigLimitDialog(false)}
+              className="w-full"
+            >
+              Maybe Later
             </Button>
           </div>
         </DialogContent>
