@@ -61,9 +61,6 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
         return old ? [...old, newItem] : [newItem];
       });
       
-      // Also invalidate to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
-      
       // Close form and reset
       setIsFormOpen(false);
       resetForm();
@@ -87,9 +84,6 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? old.map(item => item.id === updatedItem.id ? updatedItem : item) : [updatedItem];
       });
-      
-      // Also invalidate to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       setEditingPlaylistItem(null);
       resetForm();
@@ -115,9 +109,6 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? old.filter(item => item.id !== deletedId) : [];
       });
-      
-      // Also invalidate to ensure UI updates
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       toast({ title: 'Song removed from playlist' });
     },
