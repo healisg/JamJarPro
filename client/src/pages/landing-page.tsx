@@ -32,6 +32,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DemoDashboard } from "@/components/demo-dashboard";
+import concertStageImage from "@assets/stock_images/concert_stage_live_m_bf7e4d9c.jpg";
 
 
 export default function LandingPage() {
@@ -564,7 +565,10 @@ export default function LandingPage() {
                     </article>
 
                     <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/505c271d-dcff-4180-9d38-3016188e3a95_800w.jpg')] bg-cover"></div>
+                      <div 
+                        className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-cover"
+                        style={{ backgroundImage: `url(${concertStageImage})` }}
+                      ></div>
                       <div className="absolute top-3 left-3">
                         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
                           <Ticket className="h-3.5 w-3.5" />
