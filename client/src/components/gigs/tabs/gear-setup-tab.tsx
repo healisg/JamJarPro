@@ -44,13 +44,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       if (!res.ok) throw new Error('Failed to add gear');
       return await res.json();
     },
-    onSuccess: async () => {
-      console.log('[GEAR] onSuccess called, about to refetch');
-      console.log('[GEAR] Query key:', ['/api/gigs', gigId, 'gear']);
-      
-      // Refetch to get the fresh data from server
-      const result = await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      console.log('[GEAR] Refetch complete, result:', result);
+    onSuccess: () => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       
       setIsFormOpen(false);
       resetForm();
@@ -68,9 +64,10 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       if (!res.ok) throw new Error('Failed to update gear');
       return await res.json();
     },
-    onSuccess: async () => {
-      // Refetch to get the fresh data from server
-      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: () => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
@@ -89,9 +86,10 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       }
       return id;
     },
-    onSuccess: async () => {
-      // Refetch to get the fresh data from server
-      await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+    onSuccess: () => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {
