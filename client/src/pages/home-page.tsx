@@ -98,6 +98,24 @@ export default function HomePage() {
       };
 
       const res = await apiRequest("POST", "/api/gigs", gigData);
+      
+      // Check if the request was successful
+      if (!res.ok) {
+        const errorData = await res.json();
+        
+        // Handle gig limit error specifically
+        if (res.status === 403 && errorData.error === "Gig limit reached") {
+          toast({
+            title: "Gig Limit Reached",
+            description: errorData.message || "You've reached your gig limit. Please upgrade to add more gigs.",
+            variant: "destructive",
+          });
+          return;
+        }
+        
+        throw new Error(errorData.message || "Failed to create gig");
+      }
+      
       const result = await res.json();
 
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
@@ -115,7 +133,7 @@ export default function HomePage() {
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to create gig. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to create gig. Please try again.",
         variant: "destructive",
       });
     }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
+import { getQueryFn, apiRequest } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,7 +35,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   const { toast } = useToast();
 
   // Fetch gig playlist
-  const { data: playlistItems = [], isLoading, error } = useQuery<GigPlaylist[]>({
+  const { data: playlistItems = [], isLoading, error, refetch } = useQuery<GigPlaylist[]>({
     queryKey: [`/api/gigs/${gigId}/playlist`],
     queryFn: getQueryFn({ on401: 'throw' }),
     staleTime: 0, // Always consider data stale to ensure fresh fetches
@@ -53,16 +53,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       if (!response.ok) {
         throw new Error('Failed to add song to playlist');
       }
-      return response.json();
+      return await response.json();
     },
-    onSuccess: () => {
-      // Invalidate and force refetch
-      queryClient.invalidateQueries({ 
-        queryKey: [`/api/gigs/${gigId}/playlist`],
-        refetchType: 'active'
-      });
-      
-      // Close form and reset
+    onSuccess: async () => {
+      // Refetch to update the list
+      await refetch();
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Song added to playlist' });
@@ -78,15 +73,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     mutationFn: async ({ id, data }: { id: number; data: PlaylistFormData & { orderIndex: number } }) => {
       const res = await apiRequest('PUT', `/api/gigs/${gigId}/playlist/${id}`, data);
       if (!res.ok) throw new Error('Failed to update song');
-      return res.json();
+      return await res.json();
     },
-    onSuccess: () => {
-      // Invalidate and force refetch
-      queryClient.invalidateQueries({ 
-        queryKey: [`/api/gigs/${gigId}/playlist`],
-        refetchType: 'active'
-      });
-      
+    onSuccess: async () => {
+      // Refetch to update the list
+      await refetch();
       setEditingPlaylistItem(null);
       resetForm();
       toast({ title: 'Song updated successfully' });
@@ -106,13 +97,9 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       }
       return id;
     },
-    onSuccess: () => {
-      // Invalidate and force refetch
-      queryClient.invalidateQueries({ 
-        queryKey: [`/api/gigs/${gigId}/playlist`],
-        refetchType: 'active'
-      });
-      
+    onSuccess: async () => {
+      // Refetch to update the list
+      await refetch();
       toast({ title: 'Song removed from playlist' });
     },
     onError: (error) => {

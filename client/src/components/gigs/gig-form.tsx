@@ -164,6 +164,19 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       };
 
       const res = await apiRequest("POST", "/api/gigs", gigData);
+      
+      // Check if the request was successful
+      if (!res.ok) {
+        const errorData = await res.json();
+        
+        // Handle gig limit error specifically
+        if (res.status === 403 && errorData.error === "Gig limit reached") {
+          throw new Error(errorData.message || "You've reached your gig limit. Please upgrade to add more gigs.");
+        }
+        
+        throw new Error(errorData.message || errorData.error || "Failed to create gig");
+      }
+      
       return await res.json();
     },
     onSuccess: (data) => {
@@ -181,9 +194,11 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       // Don't call onSuccess immediately - let the invoice dialog handle it
     },
     onError: (error) => {
+      const isGigLimitError = error.message?.toLowerCase().includes("gig limit") || 
+                               error.message?.toLowerCase().includes("reached your");
       toast({
-        title: "Error",
-        description: `Failed to create gig: ${error.message}`,
+        title: isGigLimitError ? "Gig Limit Reached" : "Error",
+        description: error.message || "Failed to create gig. Please try again.",
         variant: "destructive",
       });
     },
