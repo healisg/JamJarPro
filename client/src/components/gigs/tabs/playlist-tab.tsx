@@ -55,13 +55,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       }
       return response.json();
     },
-    onSuccess: async (newItem) => {
-      // Update the cache with the new playlist item
-      queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
-        return old ? [...old, newItem] : [newItem];
-      });
-      
-      // Force refetch to ensure UI updates immediately
+    onSuccess: async () => {
+      // Refetch to get the fresh data from server
       await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       // Close form and reset
@@ -82,13 +77,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       if (!res.ok) throw new Error('Failed to update song');
       return res.json();
     },
-    onSuccess: async (updatedItem) => {
-      // Update the cache with the updated playlist item
-      queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
-        return old ? old.map(item => item.id === updatedItem.id ? updatedItem : item) : [updatedItem];
-      });
-      
-      // Force refetch to ensure UI updates immediately
+    onSuccess: async () => {
+      // Refetch to get the fresh data from server
       await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       setEditingPlaylistItem(null);
@@ -110,13 +100,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       }
       return id;
     },
-    onSuccess: async (deletedId) => {
-      // Update the cache by removing the deleted item
-      queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
-        return old ? old.filter(item => item.id !== deletedId) : [];
-      });
-      
-      // Force refetch to ensure UI updates immediately
+    onSuccess: async () => {
+      // Refetch to get the fresh data from server
       await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       toast({ title: 'Song removed from playlist' });

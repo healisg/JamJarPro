@@ -44,15 +44,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       if (!res.ok) throw new Error('Failed to add gear');
       return await res.json();
     },
-    onSuccess: async (newGear) => {
-      // Update the cache with the new gear item
-      queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
-        return old ? [...old, newGear] : [newGear];
-      });
-      
-      // Force refetch to ensure UI updates immediately
+    onSuccess: async () => {
+      // Refetch to get the fresh data from server
       await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
@@ -69,15 +63,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       if (!res.ok) throw new Error('Failed to update gear');
       return await res.json();
     },
-    onSuccess: async (updatedGear) => {
-      // Update the cache with the updated gear item
-      queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
-        return old ? old.map(item => item.id === updatedGear.id ? updatedGear : item) : [updatedGear];
-      });
-      
-      // Force refetch to ensure UI updates immediately
+    onSuccess: async () => {
+      // Refetch to get the fresh data from server
       await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
@@ -96,15 +84,9 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       }
       return id;
     },
-    onSuccess: async (deletedId) => {
-      // Update the cache by removing the deleted item
-      queryClient.setQueryData(['/api/gigs', gigId, 'gear'], (old: GigGear[] | undefined) => {
-        return old ? old.filter(item => item.id !== deletedId) : [];
-      });
-      
-      // Force refetch to ensure UI updates immediately
+    onSuccess: async () => {
+      // Refetch to get the fresh data from server
       await queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
-      
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {
