@@ -45,8 +45,11 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return await res.json();
     },
     onSuccess: () => {
-      // Invalidate and refetch
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      // Invalidate and force refetch
+      queryClient.invalidateQueries({ 
+        queryKey: ['/api/gigs', gigId, 'gear'],
+        refetchType: 'active'
+      });
       
       setIsFormOpen(false);
       resetForm();
@@ -65,8 +68,11 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return await res.json();
     },
     onSuccess: () => {
-      // Invalidate and refetch
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      // Invalidate and force refetch
+      queryClient.invalidateQueries({ 
+        queryKey: ['/api/gigs', gigId, 'gear'],
+        refetchType: 'active'
+      });
       
       setEditingGear(null);
       resetForm();
@@ -87,8 +93,11 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
       return id;
     },
     onSuccess: () => {
-      // Invalidate and refetch
-      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      // Invalidate and force refetch
+      queryClient.invalidateQueries({ 
+        queryKey: ['/api/gigs', gigId, 'gear'],
+        refetchType: 'active'
+      });
       
       toast({ title: 'Gear item removed successfully' });
     },
