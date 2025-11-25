@@ -55,11 +55,14 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       }
       return response.json();
     },
-    onSuccess: (newItem) => {
+    onSuccess: async (newItem) => {
       // Update the cache with the new playlist item
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? [...old, newItem] : [newItem];
       });
+      
+      // Force refetch to ensure UI updates immediately
+      await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       // Close form and reset
       setIsFormOpen(false);
@@ -79,11 +82,14 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       if (!res.ok) throw new Error('Failed to update song');
       return res.json();
     },
-    onSuccess: (updatedItem) => {
+    onSuccess: async (updatedItem) => {
       // Update the cache with the updated playlist item
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? old.map(item => item.id === updatedItem.id ? updatedItem : item) : [updatedItem];
       });
+      
+      // Force refetch to ensure UI updates immediately
+      await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       setEditingPlaylistItem(null);
       resetForm();
@@ -104,11 +110,14 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       }
       return id;
     },
-    onSuccess: (deletedId) => {
+    onSuccess: async (deletedId) => {
       // Update the cache by removing the deleted item
       queryClient.setQueryData([`/api/gigs/${gigId}/playlist`], (old: GigPlaylist[] | undefined) => {
         return old ? old.filter(item => item.id !== deletedId) : [];
       });
+      
+      // Force refetch to ensure UI updates immediately
+      await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
       
       toast({ title: 'Song removed from playlist' });
     },
