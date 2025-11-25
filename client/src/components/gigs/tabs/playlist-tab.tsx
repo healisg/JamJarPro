@@ -56,8 +56,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return response.json();
     },
     onSuccess: () => {
-      // Invalidate and refetch
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      // Invalidate and force refetch
+      queryClient.invalidateQueries({ 
+        queryKey: [`/api/gigs/${gigId}/playlist`],
+        refetchType: 'active'
+      });
       
       // Close form and reset
       setIsFormOpen(false);
@@ -78,8 +81,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return res.json();
     },
     onSuccess: () => {
-      // Invalidate and refetch
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      // Invalidate and force refetch
+      queryClient.invalidateQueries({ 
+        queryKey: [`/api/gigs/${gigId}/playlist`],
+        refetchType: 'active'
+      });
       
       setEditingPlaylistItem(null);
       resetForm();
@@ -101,8 +107,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return id;
     },
     onSuccess: () => {
-      // Invalidate and refetch
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/playlist`] });
+      // Invalidate and force refetch
+      queryClient.invalidateQueries({ 
+        queryKey: [`/api/gigs/${gigId}/playlist`],
+        refetchType: 'active'
+      });
       
       toast({ title: 'Song removed from playlist' });
     },
