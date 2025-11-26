@@ -15,7 +15,6 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDateForInput } from "@/lib/utils/date-utils";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useLocation } from "wouter";
 
 // Convert the insert schema to a form schema
 const gigFormSchema = z.object({
@@ -50,7 +49,6 @@ interface GigFormProps {
 
 export function GigForm({ gig, onSuccess }: GigFormProps) {
   const { toast } = useToast();
-  const [, navigate] = useLocation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
@@ -747,7 +745,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
             <Button 
               onClick={() => {
                 setShowGigLimitDialog(false);
-                navigate('/pricing');
+                window.location.href = '/pricing';
               }}
               className="w-full bg-blue-600 hover:bg-blue-700"
             >
