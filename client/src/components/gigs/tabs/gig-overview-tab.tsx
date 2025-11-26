@@ -29,9 +29,10 @@ interface GigOverviewTabProps {
   gig: Gig;
   gigId: number;
   onEditGig?: () => void;
+  onCreateInvoice?: () => void;
 }
 
-export function GigOverviewTab({ gig, gigId, onEditGig }: GigOverviewTabProps) {
+export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOverviewTabProps) {
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const { toast } = useToast();
 
@@ -234,11 +235,11 @@ export function GigOverviewTab({ gig, gigId, onEditGig }: GigOverviewTabProps) {
               className="w-full justify-start" 
               variant="outline"
               onClick={() => {
-                // Invalidate gigs cache to ensure fresh data in documents page
-                queryClient.invalidateQueries({ queryKey: ['/api/gigs'] });
-                const url = `/documents?gig=${gigId}&tab=created-invoices`;
-                navigate(url);
+                if (onCreateInvoice) {
+                  onCreateInvoice();
+                }
               }}
+              data-testid="button-create-invoice-gig"
             >
               <FileTextIcon className="h-4 w-4 mr-2" />
               Create Invoice
