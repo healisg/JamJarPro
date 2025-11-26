@@ -1,9 +1,10 @@
 import { 
-  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist,
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
-  type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist
+  type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
+  type PaymentMethod, type InsertPaymentMethod
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -109,6 +110,15 @@ export interface IStorage {
   getGigMessages(gigId: number): Promise<GigMessage[]>;
   addGigMessage(gigId: number, message: InsertGigMessage): Promise<GigMessage>;
   deleteGigMessage(id: number): Promise<void>;
+
+  // Payment Method methods
+  getPaymentMethodsByUserId(userId: number): Promise<PaymentMethod[]>;
+  getPaymentMethodById(id: number): Promise<PaymentMethod | undefined>;
+  getDefaultPaymentMethod(userId: number): Promise<PaymentMethod | undefined>;
+  createPaymentMethod(paymentMethod: InsertPaymentMethod & { userId: number }): Promise<PaymentMethod>;
+  updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod>;
+  deletePaymentMethod(id: number): Promise<void>;
+  setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void>;
 }
 
 // Memory Storage Implementation
@@ -121,6 +131,7 @@ export class MemStorage implements IStorage {
   private services: Map<number, Service>;
   private gigServices: Map<number, GigService>;
   private locations: Map<number, Location>;
+  private paymentMethods: Map<number, PaymentMethod>;
   private userIdCounter: number;
   private gigIdCounter: number;
   private expenseIdCounter: number;
@@ -129,6 +140,7 @@ export class MemStorage implements IStorage {
   private serviceIdCounter: number;
   private gigServiceIdCounter: number;
   private locationIdCounter: number;
+  private paymentMethodIdCounter: number;
   sessionStore: session.Store;
 
   constructor() {
@@ -140,6 +152,7 @@ export class MemStorage implements IStorage {
     this.services = new Map();
     this.gigServices = new Map();
     this.locations = new Map();
+    this.paymentMethods = new Map();
     this.userIdCounter = 1;
     this.gigIdCounter = 1;
     this.expenseIdCounter = 1;
@@ -148,6 +161,7 @@ export class MemStorage implements IStorage {
     this.serviceIdCounter = 1;
     this.gigServiceIdCounter = 1;
     this.locationIdCounter = 1;
+    this.paymentMethodIdCounter = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // 24 hours
     });
@@ -657,6 +671,75 @@ export class MemStorage implements IStorage {
 
   async deleteLocation(id: number): Promise<void> {
     this.locations.delete(id);
+  }
+
+  // Payment Method methods
+  async getPaymentMethodsByUserId(userId: number): Promise<PaymentMethod[]> {
+    return Array.from(this.paymentMethods.values()).filter(
+      pm => pm.userId === userId
+    );
+  }
+
+  async getPaymentMethodById(id: number): Promise<PaymentMethod | undefined> {
+    return this.paymentMethods.get(id);
+  }
+
+  async getDefaultPaymentMethod(userId: number): Promise<PaymentMethod | undefined> {
+    return Array.from(this.paymentMethods.values()).find(
+      pm => pm.userId === userId && pm.isDefault
+    );
+  }
+
+  async createPaymentMethod(data: InsertPaymentMethod & { userId: number }): Promise<PaymentMethod> {
+    const id = this.paymentMethodIdCounter++;
+    const now = new Date();
+    
+    const paymentMethod: PaymentMethod = {
+      id,
+      userId: data.userId,
+      type: data.type,
+      label: data.label,
+      isDefault: data.isDefault || false,
+      accountName: data.accountName || null,
+      sortCode: data.sortCode || null,
+      accountNumber: data.accountNumber || null,
+      iban: data.iban || null,
+      bic: data.bic || null,
+      paypalEmail: data.paypalEmail || null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.paymentMethods.set(id, paymentMethod);
+    return paymentMethod;
+  }
+
+  async updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod> {
+    const existing = this.paymentMethods.get(id);
+    if (!existing) {
+      throw new Error("Payment method not found");
+    }
+
+    const updated: PaymentMethod = {
+      ...existing,
+      ...data,
+      updatedAt: new Date(),
+    };
+
+    this.paymentMethods.set(id, updated);
+    return updated;
+  }
+
+  async deletePaymentMethod(id: number): Promise<void> {
+    this.paymentMethods.delete(id);
+  }
+
+  async setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void> {
+    for (const [id, pm] of this.paymentMethods) {
+      if (pm.userId === userId) {
+        pm.isDefault = id === paymentMethodId;
+      }
+    }
   }
 }
 
@@ -1363,6 +1446,76 @@ export class DatabaseStorage implements IStorage {
   async deleteWaitlistEntry(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(waitlist).where(eq(waitlist.id, id));
+    });
+  }
+
+  // Payment Method Methods
+  async getPaymentMethodsByUserId(userId: number): Promise<PaymentMethod[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(paymentMethods)
+        .where(eq(paymentMethods.userId, userId))
+        .orderBy(desc(paymentMethods.isDefault), asc(paymentMethods.createdAt));
+    });
+  }
+
+  async getPaymentMethodById(id: number): Promise<PaymentMethod | undefined> {
+    return withDatabaseRetry(async () => {
+      const [paymentMethod] = await db.select()
+        .from(paymentMethods)
+        .where(eq(paymentMethods.id, id));
+      return paymentMethod;
+    });
+  }
+
+  async getDefaultPaymentMethod(userId: number): Promise<PaymentMethod | undefined> {
+    return withDatabaseRetry(async () => {
+      const [paymentMethod] = await db.select()
+        .from(paymentMethods)
+        .where(and(eq(paymentMethods.userId, userId), eq(paymentMethods.isDefault, true)));
+      return paymentMethod;
+    });
+  }
+
+  async createPaymentMethod(data: InsertPaymentMethod & { userId: number }): Promise<PaymentMethod> {
+    return withDatabaseRetry(async () => {
+      const now = new Date();
+      const [paymentMethod] = await db.insert(paymentMethods).values({
+        ...data,
+        createdAt: now,
+        updatedAt: now,
+      }).returning();
+      return paymentMethod;
+    });
+  }
+
+  async updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod> {
+    return withDatabaseRetry(async () => {
+      const [paymentMethod] = await db.update(paymentMethods)
+        .set({
+          ...data,
+          updatedAt: new Date(),
+        })
+        .where(eq(paymentMethods.id, id))
+        .returning();
+      return paymentMethod;
+    });
+  }
+
+  async deletePaymentMethod(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(paymentMethods).where(eq(paymentMethods.id, id));
+    });
+  }
+
+  async setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.update(paymentMethods)
+        .set({ isDefault: false, updatedAt: new Date() })
+        .where(eq(paymentMethods.userId, userId));
+      await db.update(paymentMethods)
+        .set({ isDefault: true, updatedAt: new Date() })
+        .where(eq(paymentMethods.id, paymentMethodId));
     });
   }
 }
