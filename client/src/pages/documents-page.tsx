@@ -515,6 +515,55 @@ export default function DocumentsPage() {
       });
     }
 
+    const linkedPaymentMethod = paymentMethods.find(pm => pm.id === invoice.paymentMethodId);
+    if (linkedPaymentMethod) {
+      yPos += 15;
+      doc.setFontSize(12);
+      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Payment Details:', 20, yPos);
+
+      yPos += 8;
+      doc.setFontSize(10);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
+      doc.setFont('helvetica', 'normal');
+
+      if (linkedPaymentMethod.type === 'uk_bank') {
+        doc.text('UK Bank Transfer', 20, yPos);
+        yPos += 6;
+        doc.text(`Account Name: ${linkedPaymentMethod.accountName || linkedPaymentMethod.label}`, 20, yPos);
+        yPos += 6;
+        if (linkedPaymentMethod.sortCode) {
+          doc.text(`Sort Code: ${linkedPaymentMethod.sortCode}`, 20, yPos);
+          yPos += 6;
+        }
+        if (linkedPaymentMethod.accountNumber) {
+          doc.text(`Account Number: ****${linkedPaymentMethod.accountNumber.slice(-4)}`, 20, yPos);
+          yPos += 6;
+        }
+      } else if (linkedPaymentMethod.type === 'iban') {
+        doc.text('International Bank Transfer (IBAN)', 20, yPos);
+        yPos += 6;
+        doc.text(`Account Name: ${linkedPaymentMethod.accountName || linkedPaymentMethod.label}`, 20, yPos);
+        yPos += 6;
+        if (linkedPaymentMethod.iban) {
+          doc.text(`IBAN: ${linkedPaymentMethod.iban.slice(0, 4)}****${linkedPaymentMethod.iban.slice(-4)}`, 20, yPos);
+          yPos += 6;
+        }
+        if (linkedPaymentMethod.bic) {
+          doc.text(`BIC/SWIFT: ${linkedPaymentMethod.bic}`, 20, yPos);
+          yPos += 6;
+        }
+      } else if (linkedPaymentMethod.type === 'paypal') {
+        doc.text('PayPal', 20, yPos);
+        yPos += 6;
+        if (linkedPaymentMethod.paypalEmail) {
+          doc.text(`PayPal Email: ${linkedPaymentMethod.paypalEmail}`, 20, yPos);
+          yPos += 6;
+        }
+      }
+    }
+
     const footerY = pageHeight - 30;
     doc.setFontSize(8);
     doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
