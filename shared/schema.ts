@@ -388,9 +388,10 @@ export const insertGigSchema = baseGigSchema.extend({
   endTime: z.string().optional(),
 });
 
-// Location insert schema
+// Location insert schema - omit userId since it's added by the backend from the logged-in user
 export const insertLocationSchema = createInsertSchema(locations).omit({
   id: true,
+  userId: true,
   createdAt: true,
   updatedAt: true,
 });

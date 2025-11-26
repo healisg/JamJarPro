@@ -240,6 +240,13 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       };
 
       const res = await apiRequest("PUT", `/api/gigs/${gig.id}`, gigData);
+      
+      // Check if the response was successful
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ error: res.statusText }));
+        throw new Error(errorData.error || errorData.message || `Failed to update gig: ${res.status}`);
+      }
+      
       return await res.json();
     },
     onSuccess: (data) => {
