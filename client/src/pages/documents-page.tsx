@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema, type Gig, type User } from "@shared/schema";
+import { insertInvoiceSchema, type Gig, type User, type PaymentMethod } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck } from "lucide-react";
 import { format } from "date-fns";
@@ -78,6 +78,12 @@ export default function DocumentsPage() {
   const { data: user } = useQuery<User>({
     queryKey: ["/api/user"],
   });
+
+  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
+    queryKey: ["/api/payment-methods"],
+  });
+
+  const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);
 
   const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
 
@@ -187,6 +193,7 @@ export default function DocumentsPage() {
       notes: selectedGig ? `Invoice for performance: ${selectedGig.title}` : "",
       status: "draft",
       gigId: selectedGig?.id || null,
+      paymentMethodId: defaultPaymentMethod?.id || null,
     },
   });
 
@@ -211,6 +218,7 @@ export default function DocumentsPage() {
       }
 
       setTimeout(() => {
+        const defaultPm = paymentMethods.find(pm => pm.isDefault);
         const formData = {
           gigId: selectedGig.id,
           clientName: selectedGig.venueName || "",
@@ -224,13 +232,14 @@ export default function DocumentsPage() {
           paymentTerms: "Net 30",
           notes: `Invoice for performance: ${selectedGig.title}`,
           status: "draft" as const,
+          paymentMethodId: defaultPm?.id || null,
         };
 
         console.log('Pre-filling invoice form with gig data:', formData);
         form.reset(formData);
       }, 100);
     }
-  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading]);
+  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading, paymentMethods]);
 
   const quickInvoiceTemplates = [
     {
@@ -264,6 +273,7 @@ export default function DocumentsPage() {
   ];
 
   const handleQuickInvoice = (template: typeof quickInvoiceTemplates[0]) => {
+    const defaultPm = paymentMethods.find(pm => pm.isDefault);
     form.reset({
       clientName: "",
       clientEmail: "",
@@ -277,6 +287,7 @@ export default function DocumentsPage() {
       notes: `Invoice for ${template.name.toLowerCase()}`,
       status: "draft",
       gigId: null,
+      paymentMethodId: defaultPm?.id || null,
     });
     setIsQuickAddOpen(true);
   };
@@ -307,6 +318,7 @@ export default function DocumentsPage() {
       paymentTerms: invoice.paymentTerms,
       notes: invoice.notes || "",
       status: invoice.status,
+      paymentMethodId: invoice.paymentMethodId || null,
     });
     if (isMobile) {
       setIsQuickAddOpen(true);
@@ -323,6 +335,7 @@ export default function DocumentsPage() {
 
   const resetForm = () => {
     setEditingInvoice(null);
+    const defaultPm = paymentMethods.find(pm => pm.isDefault);
     form.reset({
       clientName: "",
       clientEmail: "",
@@ -336,6 +349,7 @@ export default function DocumentsPage() {
       notes: "",
       status: "draft",
       gigId: null,
+      paymentMethodId: defaultPm?.id || null,
     });
   };
 
@@ -1393,6 +1407,43 @@ export default function DocumentsPage() {
                         <Textarea placeholder="e.g., Net 30" {...field} value={field.value || ""} />
                       </FormControl>
                       <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="paymentMethodId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Payment Method</FormLabel>
+                      <Select 
+                        onValueChange={(value) => field.onChange(value ? parseInt(value) : null)} 
+                        value={field.value?.toString() || ""}
+                      >
+                        <FormControl>
+                          <SelectTrigger data-testid="select-payment-method">
+                            <SelectValue placeholder="Select payment method (optional)" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {paymentMethods.length === 0 ? (
+                            <SelectItem value="none" disabled>No payment methods added yet</SelectItem>
+                          ) : (
+                            paymentMethods.map((pm) => (
+                              <SelectItem key={pm.id} value={pm.id.toString()}>
+                                {pm.label} {pm.isDefault && "(Default)"}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                      {paymentMethods.length === 0 && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Add payment methods in Profile Settings to display on invoices.
+                        </p>
+                      )}
                     </FormItem>
                   )}
                 />

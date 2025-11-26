@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useParams } from 'wouter';
 import { getQueryFn, queryClient, apiRequest } from '@/lib/queryClient';
-import { Gig, insertInvoiceSchema } from '@shared/schema';
+import { Gig, insertInvoiceSchema, PaymentMethod } from '@shared/schema';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -62,6 +62,12 @@ export default function GigDetailNew() {
     enabled: !!gigId && !isNaN(gigId),
   });
 
+  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
+    queryKey: ['/api/payment-methods'],
+  });
+
+  const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);
+
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
     defaultValues: {
@@ -77,6 +83,7 @@ export default function GigDetailNew() {
       notes: gig ? `Invoice for performance: ${gig.title}` : "",
       status: "draft",
       gigId: gigId || null,
+      paymentMethodId: defaultPaymentMethod?.id || null,
     },
   });
 
@@ -102,6 +109,7 @@ export default function GigDetailNew() {
 
   const handleCreateInvoice = () => {
     if (gig) {
+      const defaultPm = paymentMethods.find(pm => pm.isDefault);
       form.reset({
         clientName: gig.venueName || "",
         clientEmail: "",
@@ -115,6 +123,7 @@ export default function GigDetailNew() {
         notes: `Invoice for performance: ${gig.title}`,
         status: "draft",
         gigId: gigId,
+        paymentMethodId: defaultPm?.id || null,
       });
       setIsInvoiceDialogOpen(true);
     }
@@ -491,6 +500,43 @@ export default function GigDetailNew() {
                       <Input placeholder="e.g., Net 30" {...field} value={field.value || ""} data-testid="input-payment-terms" />
                     </FormControl>
                     <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="paymentMethodId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Payment Method</FormLabel>
+                    <Select 
+                      onValueChange={(value) => field.onChange(value ? parseInt(value) : null)} 
+                      value={field.value?.toString() || ""}
+                    >
+                      <FormControl>
+                        <SelectTrigger data-testid="select-payment-method">
+                          <SelectValue placeholder="Select payment method (optional)" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {paymentMethods.length === 0 ? (
+                          <SelectItem value="none" disabled>No payment methods added yet</SelectItem>
+                        ) : (
+                          paymentMethods.map((pm) => (
+                            <SelectItem key={pm.id} value={pm.id.toString()}>
+                              {pm.label} {pm.isDefault && "(Default)"}
+                            </SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    {paymentMethods.length === 0 && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Add payment methods in Profile Settings to display on invoices.
+                      </p>
+                    )}
                   </FormItem>
                 )}
               />
