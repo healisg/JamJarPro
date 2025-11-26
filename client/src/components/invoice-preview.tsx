@@ -1,8 +1,9 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, X } from "lucide-react";
-import type { Invoice } from "@shared/schema";
+import { Download, X, Building2, CreditCard, Mail } from "lucide-react";
+import type { Invoice, PaymentMethod } from "@shared/schema";
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
 
 interface InvoicePreviewProps {
   invoice: Invoice | null;
@@ -19,7 +20,49 @@ interface InvoicePreviewProps {
   };
 }
 
+function formatPaymentDetails(method: PaymentMethod): { label: string; details: string[] } {
+  switch (method.type) {
+    case 'uk_bank':
+      return {
+        label: 'UK Bank Transfer',
+        details: [
+          `Account Name: ${method.accountName || method.label}`,
+          `Sort Code: ${method.sortCode || 'N/A'}`,
+          `Account Number: ${method.accountNumber ? '****' + method.accountNumber.slice(-4) : 'N/A'}`
+        ]
+      };
+    case 'iban':
+      return {
+        label: 'International Bank Transfer (IBAN)',
+        details: [
+          `Account Name: ${method.accountName || method.label}`,
+          `IBAN: ${method.iban ? method.iban.slice(0, 4) + '****' + method.iban.slice(-4) : 'N/A'}`,
+          method.bic ? `BIC/SWIFT: ${method.bic}` : ''
+        ].filter(Boolean)
+      };
+    case 'paypal':
+      return {
+        label: 'PayPal',
+        details: [
+          `PayPal Email: ${method.paypalEmail || 'N/A'}`
+        ]
+      };
+    default:
+      return {
+        label: method.label,
+        details: []
+      };
+  }
+}
+
 export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePreviewProps) {
+  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
+    queryKey: ['/api/payment-methods'],
+    enabled: isOpen && !!invoice?.paymentMethodId,
+  });
+
+  const linkedPaymentMethod = paymentMethods.find(pm => pm.id === invoice?.paymentMethodId);
+
   if (!invoice) return null;
 
   const handleDownload = () => {
@@ -192,6 +235,27 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                     Notes
                   </h3>
                   <p className="text-sm text-gray-600 whitespace-pre-wrap">{invoice.notes}</p>
+                </div>
+              )}
+
+              {linkedPaymentMethod && (
+                <div className="border-t border-gray-200 pt-8 mt-8" data-testid="payment-details-section">
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3 flex items-center gap-2">
+                    {linkedPaymentMethod.type === 'uk_bank' && <Building2 className="h-4 w-4" />}
+                    {linkedPaymentMethod.type === 'iban' && <CreditCard className="h-4 w-4" />}
+                    {linkedPaymentMethod.type === 'paypal' && <Mail className="h-4 w-4" />}
+                    Payment Details
+                  </h3>
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <p className="text-sm font-medium text-gray-900 mb-2">
+                      {formatPaymentDetails(linkedPaymentMethod).label}
+                    </p>
+                    <div className="text-sm text-gray-600 space-y-1">
+                      {formatPaymentDetails(linkedPaymentMethod).details.map((detail, index) => (
+                        <p key={index}>{detail}</p>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
 
