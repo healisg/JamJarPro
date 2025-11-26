@@ -97,6 +97,7 @@ export const gigs = pgTable("gigs", {
   latitude: numeric("latitude"),
   longitude: numeric("longitude"),
   date: date("date").notNull(),
+  endDate: date("end_date"),
   time: text("time"),
   endTime: text("end_time"),
   amount: numeric("amount"),

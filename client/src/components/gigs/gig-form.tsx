@@ -27,6 +27,7 @@ const gigFormSchema = z.object({
   date: z.string().refine(val => !isNaN(Date.parse(val)), {
     message: "Valid date is required",
   }),
+  endDate: z.string().optional(),
   time: z.string().optional(),
   endTime: z.string().optional(), // Added endTime field
   amount: z.string().optional(),
@@ -73,6 +74,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     city: gig?.city || "",
     country: gig?.country || "",
     date: gig ? formatDateForInput(new Date(gig.date)) : formatDateForInput(new Date()),
+    endDate: gig?.endDate ? formatDateForInput(new Date(gig.endDate)) : "",
     time: gig?.time || "",
     endTime: gig?.endTime || "", // Added endTime default value
     amount: defaultAmount,
@@ -161,6 +163,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         venueAddress: data.venueAddress || null,
         city: data.city || null,
         country: data.country || null,
+        endDate: data.endDate || null,
         time: data.time || null,
         endTime: data.endTime || null, // Added endTime
         notes: data.notes || null,
@@ -228,6 +231,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         city: data.city || null,
         country: data.country || null,
         date: data.date,
+        endDate: data.endDate || null,
         time: data.time || null,
         endTime: data.endTime || null,
         amount: data.amount,
@@ -320,7 +324,23 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               name="date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date</FormLabel>
+                  <FormLabel>Start Date</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div>
+            <FormField
+              control={form.control}
+              name="endDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>End Date (Optional)</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} />
                   </FormControl>
