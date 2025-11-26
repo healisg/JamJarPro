@@ -18,6 +18,7 @@ export const messageStatusEnum = pgEnum('message_status', ['sent', 'delivered', 
 export const devLogCategoryEnum = pgEnum('dev_log_category', ['feature', 'bugfix', 'improvement', 'performance', 'ui', 'api', 'database', 'security', 'other']);
 export const devLogStatusEnum = pgEnum('dev_log_status', ['draft', 'published', 'archived']);
 export const filingStatusEnum = pgEnum('filing_status', ['single', 'married_joint', 'married_separate', 'head_of_household']);
+export const paymentMethodTypeEnum = pgEnum('payment_method_type', ['uk_bank', 'iban', 'paypal']);
 
 // Users table
 export const users = pgTable("users", {
@@ -154,6 +155,7 @@ export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   gigId: integer("gig_id").references(() => gigs.id),
+  paymentMethodId: integer("payment_method_id"),
   invoiceNumber: text("invoice_number").notNull().unique(),
 
   // Client information
@@ -330,6 +332,23 @@ export const waitlist = pgTable("waitlist", {
   source: varchar("source", { length: 50 }).default("landing_page"),
 });
 
+// Payment Methods table - for storing bank details, IBAN, PayPal for invoices
+export const paymentMethods = pgTable("payment_methods", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  type: paymentMethodTypeEnum("type").notNull(),
+  label: text("label").notNull(),
+  isDefault: boolean("is_default").default(false),
+  accountName: text("account_name"),
+  sortCode: text("sort_code"),
+  accountNumber: text("account_number"),
+  iban: text("iban"),
+  bic: text("bic"),
+  paypalEmail: text("paypal_email"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Schemas for API validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -430,6 +449,7 @@ export const insertActivitySchema = createInsertSchema(activities).pick({
 // Invoice schema for validation
 const baseInvoiceSchema = createInsertSchema(invoices).pick({
   gigId: true,
+  paymentMethodId: true,
   clientName: true,
   clientEmail: true,
   clientAddress: true,
@@ -456,6 +476,14 @@ export const insertInvoiceSchema = baseInvoiceSchema.extend({
       return isNaN(parsed) ? 0 : parsed;
     })
   ]).optional().default(0),
+});
+
+// Payment Method schema for validation
+export const insertPaymentMethodSchema = createInsertSchema(paymentMethods).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
 });
 
 // Types for usage in the application
@@ -518,6 +546,10 @@ export type InsertGigMessage = typeof gigMessages.$inferInsert;
 // Waitlist types
 export type Waitlist = typeof waitlist.$inferSelect;
 export type InsertWaitlist = typeof waitlist.$inferInsert;
+
+// Payment Method types
+export type PaymentMethod = typeof paymentMethods.$inferSelect;
+export type InsertPaymentMethod = z.infer<typeof insertPaymentMethodSchema>;
 
 // Manager tier schemas for validation
 export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
