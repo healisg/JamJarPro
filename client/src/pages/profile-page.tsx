@@ -32,6 +32,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { PaymentMethodsManager } from "@/components/payment-methods-manager";
 
 // Profile schema
 const profileSchema = z.object({
@@ -606,6 +607,9 @@ export default function ProfilePage() {
                 </Form>
               </CardContent>
             </Card>
+            
+            {/* Payment Methods Section */}
+            <PaymentMethodsManager />
           </TabsContent>
           
           {/* Notifications Tab */}
