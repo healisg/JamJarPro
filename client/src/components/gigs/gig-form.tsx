@@ -245,16 +245,15 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     onSuccess: (data) => {
       console.log("Gig update successful, calling onSuccess callback");
 
-      // Store the gig data and show centered dialog FIRST
-      setCreatedGigData({ ...data, id: gig?.id });
-      setShowInvoiceDialog(true);
-
       toast({
         title: "Gig updated successfully!",
         description: "Your gig has been saved.",
       });
 
-      // Don't call onSuccess immediately - let the invoice dialog handle it
+      // For edits, immediately call onSuccess to close form and refresh data
+      if (onSuccess) {
+        onSuccess();
+      }
     },
     onError: (error) => {
       toast({
