@@ -2559,6 +2559,170 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== PAYMENT METHOD ROUTES =====
+  // Get all payment methods for the authenticated user
+  app.get("/api/payment-methods", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const paymentMethods = await storage.getPaymentMethodsByUserId(req.user.id);
+      res.json(paymentMethods);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get a single payment method by ID
+  app.get("/api/payment-methods/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const paymentMethod = await storage.getPaymentMethodById(id);
+      if (!paymentMethod) return res.status(404).json({ error: "Payment method not found" });
+      if (paymentMethod.userId !== req.user.id) return res.sendStatus(403);
+      
+      res.json(paymentMethod);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get the default payment method
+  app.get("/api/payment-methods/default", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const paymentMethod = await storage.getDefaultPaymentMethod(req.user.id);
+      res.json(paymentMethod || null);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create a new payment method
+  app.post("/api/payment-methods", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const { type, label, isDefault, accountName, sortCode, accountNumber, iban, bic, paypalEmail } = req.body;
+      
+      if (!type || !label) {
+        return res.status(400).json({ error: "Type and label are required" });
+      }
+      
+      // Validate based on payment type
+      if (type === 'uk_bank' && (!sortCode || !accountNumber)) {
+        return res.status(400).json({ error: "UK bank transfer requires sort code and account number" });
+      }
+      if (type === 'iban' && !iban) {
+        return res.status(400).json({ error: "IBAN payment method requires IBAN" });
+      }
+      if (type === 'paypal' && !paypalEmail) {
+        return res.status(400).json({ error: "PayPal requires email address" });
+      }
+      
+      // If this is set as default, unset other defaults first
+      if (isDefault) {
+        const existingMethods = await storage.getPaymentMethodsByUserId(req.user.id);
+        for (const method of existingMethods) {
+          if (method.isDefault) {
+            await storage.updatePaymentMethod(method.id, { isDefault: false });
+          }
+        }
+      }
+      
+      const paymentMethod = await storage.createPaymentMethod({
+        userId: req.user.id,
+        type,
+        label,
+        isDefault: isDefault || false,
+        accountName: accountName || null,
+        sortCode: sortCode || null,
+        accountNumber: accountNumber || null,
+        iban: iban || null,
+        bic: bic || null,
+        paypalEmail: paypalEmail || null,
+      });
+      
+      res.status(201).json(paymentMethod);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update a payment method
+  app.patch("/api/payment-methods/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const existing = await storage.getPaymentMethodById(id);
+      if (!existing) return res.status(404).json({ error: "Payment method not found" });
+      if (existing.userId !== req.user.id) return res.sendStatus(403);
+      
+      const { isDefault, ...otherData } = req.body;
+      
+      // If setting as default, unset other defaults first
+      if (isDefault) {
+        await storage.setDefaultPaymentMethod(req.user.id, id);
+      }
+      
+      const paymentMethod = await storage.updatePaymentMethod(id, {
+        ...otherData,
+        isDefault: isDefault !== undefined ? isDefault : existing.isDefault,
+      });
+      
+      res.json(paymentMethod);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete a payment method
+  app.delete("/api/payment-methods/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const existing = await storage.getPaymentMethodById(id);
+      if (!existing) return res.status(404).json({ error: "Payment method not found" });
+      if (existing.userId !== req.user.id) return res.sendStatus(403);
+      
+      await storage.deletePaymentMethod(id);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Set a payment method as default
+  app.post("/api/payment-methods/:id/default", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const existing = await storage.getPaymentMethodById(id);
+      if (!existing) return res.status(404).json({ error: "Payment method not found" });
+      if (existing.userId !== req.user.id) return res.sendStatus(403);
+      
+      await storage.setDefaultPaymentMethod(req.user.id, id);
+      
+      const updated = await storage.getPaymentMethodById(id);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // ===== CONTACT/SUPPORT ROUTES =====
   // Public endpoint for customer support contact
   app.post("/api/contact", async (req, res) => {
