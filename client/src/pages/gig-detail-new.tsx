@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'wouter';
-import { getQueryFn } from '@/lib/queryClient';
+import { getQueryFn, queryClient } from '@/lib/queryClient';
 import { Gig } from '@shared/schema';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -38,6 +38,7 @@ import { MessagesTab } from '@/components/gigs/tabs/messages-tab';
 export default function GigDetailNew() {
   const params = useParams();
   const [, navigate] = useLocation();
+  const qc = useQueryClient();
   const gigId = parseInt(params.id || '0');
   const [isEditGigOpen, setIsEditGigOpen] = useState(false);
 
@@ -264,8 +265,9 @@ export default function GigDetailNew() {
                 gig={gig}
                 onSuccess={() => {
                   setIsEditGigOpen(false);
-                  // Refresh the gig data
-                  window.location.reload();
+                  // Invalidate the gig query to refetch updated data
+                  qc.invalidateQueries({ queryKey: ['/api/gigs', gigId] });
+                  qc.invalidateQueries({ queryKey: ['/api/gigs'] });
                 }}
               />
             </div>
