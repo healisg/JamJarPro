@@ -87,6 +87,17 @@ export default function GigDetailNew() {
     day: 'numeric'
   });
 
+  const formattedEndDate = gig.endDate ? new Date(gig.endDate).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  }) : null;
+
+  const dateRangeText = formattedEndDate && formattedDate !== formattedEndDate 
+    ? `${formattedDate} - ${formattedEndDate}`
+    : formattedDate;
+
   return (
     <DashboardLayout title={gig.title || "Gig Details"}>
       <div className="container mx-auto px-4 py-8">
@@ -105,7 +116,7 @@ export default function GigDetailNew() {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-gig-title">{gig.title}</h1>
-            <p className="text-lg text-gray-600" data-testid="text-gig-date">{formattedDate}</p>
+            <p className="text-lg text-gray-600" data-testid="text-gig-date">{dateRangeText}</p>
           </div>
           <Button 
             onClick={() => setIsEditGigOpen(true)}
