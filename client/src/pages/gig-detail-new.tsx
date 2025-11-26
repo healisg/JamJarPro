@@ -1,7 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { useParams } from 'wouter';
-import { getQueryFn, queryClient } from '@/lib/queryClient';
-import { Gig } from '@shared/schema';
+import { getQueryFn, queryClient, apiRequest } from '@/lib/queryClient';
+import { Gig, insertInvoiceSchema } from '@shared/schema';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +25,16 @@ import { useLocation } from 'wouter';
 import { useState } from 'react';
 import { GigForm } from '@/components/gigs/gig-form';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useToast } from '@/hooks/use-toast';
+import { format } from 'date-fns';
+import type { z } from 'zod';
 
 // Import tab components
 import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
@@ -35,18 +45,84 @@ import { PlaylistTab } from '@/components/gigs/tabs/playlist-tab';
 import { ClientDetailsTab } from '@/components/gigs/tabs/client-details-tab';
 import { MessagesTab } from '@/components/gigs/tabs/messages-tab';
 
+type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
+
 export default function GigDetailNew() {
   const params = useParams();
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const gigId = parseInt(params.id || '0');
   const [isEditGigOpen, setIsEditGigOpen] = useState(false);
+  const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
+  const { toast } = useToast();
 
   const { data: gig, isLoading, error } = useQuery<Gig>({
     queryKey: ['/api/gigs', gigId],
     queryFn: getQueryFn({ on401: 'throw' }),
     enabled: !!gigId && !isNaN(gigId),
   });
+
+  const form = useForm<InvoiceFormData>({
+    resolver: zodResolver(insertInvoiceSchema),
+    defaultValues: {
+      clientName: gig?.venueName || "",
+      clientEmail: "",
+      clientAddress: gig?.venueAddress || "",
+      clientPhone: "",
+      issueDate: format(new Date(), "yyyy-MM-dd"),
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+      amount: gig?.amount ? Number(gig.amount) : 0,
+      taxAmount: 0,
+      paymentTerms: "Net 30",
+      notes: gig ? `Invoice for performance: ${gig.title}` : "",
+      status: "draft",
+      gigId: gigId || null,
+    },
+  });
+
+  const createInvoiceMutation = useMutation({
+    mutationFn: (data: InvoiceFormData) => apiRequest("POST", "/api/invoices", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      setIsInvoiceDialogOpen(false);
+      form.reset();
+      toast({
+        title: "Success",
+        description: "Invoice created successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to create invoice",
+      });
+    },
+  });
+
+  const handleCreateInvoice = () => {
+    if (gig) {
+      form.reset({
+        clientName: gig.venueName || "",
+        clientEmail: "",
+        clientAddress: gig.venueAddress || "",
+        clientPhone: "",
+        issueDate: format(new Date(), "yyyy-MM-dd"),
+        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+        amount: gig.amount ? Number(gig.amount) : 0,
+        taxAmount: 0,
+        paymentTerms: "Net 30",
+        notes: `Invoice for performance: ${gig.title}`,
+        status: "draft",
+        gigId: gigId,
+      });
+      setIsInvoiceDialogOpen(true);
+    }
+  };
+
+  const onInvoiceSubmit = (data: InvoiceFormData) => {
+    createInvoiceMutation.mutate(data);
+  };
 
   if (isLoading) {
     return (
