@@ -237,26 +237,30 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                 {/* Time */}
                 <div>
                   <Label htmlFor="time" className="text-sm font-medium">
-                    Start Time
+                    Start Time (24h)
                   </Label>
                   <Input
                     id="time"
                     type="time"
+                    inputMode="time"
                     {...form.register("time")}
                     className="mt-1"
+                    placeholder="14:30"
                   />
                 </div>
 
                 {/* End Time */}
                 <div>
                   <Label htmlFor="endTime" className="text-sm font-medium">
-                    End Time (Optional)
+                    End Time (Optional, 24h)
                   </Label>
                   <Input
                     id="endTime"
                     type="time"
+                    inputMode="time"
                     {...form.register("endTime")}
                     className="mt-1"
+                    placeholder="16:00"
                   />
                 </div>
 
