@@ -52,21 +52,21 @@ const paymentMethodSchema = z.object({
   type: z.enum(["uk_bank", "iban", "paypal"]),
   label: z.string().min(1, "Please enter a label for this payment method"),
   isDefault: z.boolean().default(false),
-  accountName: z.string().optional(),
-  sortCode: z.string().optional(),
-  accountNumber: z.string().optional(),
-  iban: z.string().optional(),
-  bic: z.string().optional(),
-  paypalEmail: z.string().email("Please enter a valid email").optional(),
+  accountName: z.string().optional().or(z.literal("")),
+  sortCode: z.string().optional().or(z.literal("")),
+  accountNumber: z.string().optional().or(z.literal("")),
+  iban: z.string().optional().or(z.literal("")),
+  bic: z.string().optional().or(z.literal("")),
+  paypalEmail: z.string().email("Please enter a valid email").optional().or(z.literal("")),
 }).refine((data) => {
   if (data.type === "uk_bank") {
-    return data.sortCode && data.accountNumber;
+    return data.sortCode && data.sortCode.length > 0 && data.accountNumber && data.accountNumber.length > 0;
   }
   if (data.type === "iban") {
-    return data.iban;
+    return data.iban && data.iban.length > 0;
   }
   if (data.type === "paypal") {
-    return data.paypalEmail;
+    return data.paypalEmail && data.paypalEmail.length > 0;
   }
   return true;
 }, {
@@ -82,8 +82,19 @@ export function PaymentMethodsManager() {
   const [editingMethod, setEditingMethod] = useState<PaymentMethod | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
 
-  const { data: paymentMethods = [], isLoading } = useQuery<PaymentMethod[]>({
+  const { data: paymentMethods = [], isLoading, refetch } = useQuery<PaymentMethod[]>({
     queryKey: ["/api/payment-methods"],
+    staleTime: 0,
+    refetchOnMount: "always",
+    queryFn: async () => {
+      const res = await fetch("/api/payment-methods", {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to fetch payment methods: ${res.status}`);
+      }
+      return await res.json();
+    },
   });
 
   const form = useForm<PaymentMethodFormData>({
@@ -108,8 +119,9 @@ export function PaymentMethodsManager() {
       const res = await apiRequest("POST", "/api/payment-methods", data);
       return await res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
+      await refetch();
       toast({
         title: "Payment method added",
         description: "Your payment method has been saved successfully.",
