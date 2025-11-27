@@ -64,6 +64,8 @@ export default function GigDetailNew() {
 
   const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
     queryKey: ['/api/payment-methods'],
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);

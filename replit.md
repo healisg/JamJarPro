@@ -42,9 +42,20 @@ Preferred communication style: Simple, everyday language.
 
 ### Database Schema
 
-**Core Tables**: `users`, `gigs`, `expenses`, `invoices`, `services`, `gig_services`, `activities`, `waitlist`.
+**Core Tables**: `users`, `gigs`, `expenses`, `invoices`, `services`, `gig_services`, `activities`, `waitlist`, `payment_methods`.
 **Extended Gig Features**: `gig_members`, `gig_gear`, `gig_playlist`, `gig_messages`.
 **Design Patterns**: Enum types for status fields, foreign keys for referential integrity, and timestamps for tracking. Hard deletes are used for simplicity.
+
+### Payment Methods
+
+**Added: November 27, 2025**
+
+Users can store multiple payment methods (bank accounts) that appear on generated invoices:
+- **Payment Types**: UK Bank Transfer (sort code + account number), IBAN (international), PayPal (email)
+- **Features**: Multiple methods per user, default selection, masked display for security
+- **Database**: `payment_methods` table with `paymentMethodId` foreign key in `invoices` table
+- **UI Location**: Profile Settings > Payment Details tab
+- **Invoice Integration**: Payment method selector in invoice forms, payment details displayed in preview and PDF
 
 ### Authentication & Authorization
 
