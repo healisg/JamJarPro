@@ -18,7 +18,7 @@ export const messageStatusEnum = pgEnum('message_status', ['sent', 'delivered', 
 export const devLogCategoryEnum = pgEnum('dev_log_category', ['feature', 'bugfix', 'improvement', 'performance', 'ui', 'api', 'database', 'security', 'other']);
 export const devLogStatusEnum = pgEnum('dev_log_status', ['draft', 'published', 'archived']);
 export const filingStatusEnum = pgEnum('filing_status', ['single', 'married_joint', 'married_separate', 'head_of_household']);
-export const paymentMethodTypeEnum = pgEnum('payment_method_type', ['uk_bank', 'iban', 'paypal', 'stripe']);
+export const paymentMethodTypeEnum = pgEnum('payment_method_type', ['uk_bank', 'iban', 'paypal']);
 
 // Users table
 export const users = pgTable("users", {
@@ -338,7 +338,7 @@ export const waitlist = pgTable("waitlist", {
   source: varchar("source", { length: 50 }).default("landing_page"),
 });
 
-// Payment Methods table - for storing bank details, IBAN, PayPal, Stripe for invoices
+// Payment Methods table - for storing bank details, IBAN, PayPal for invoices
 export const paymentMethods = pgTable("payment_methods", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
@@ -351,7 +351,6 @@ export const paymentMethods = pgTable("payment_methods", {
   iban: text("iban"),
   bic: text("bic"),
   paypalEmail: text("paypal_email"),
-  stripeAccountId: text("stripe_account_id"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
