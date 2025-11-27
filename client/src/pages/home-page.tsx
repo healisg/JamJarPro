@@ -143,7 +143,7 @@ export default function HomePage() {
     <DashboardLayout title="Dashboard">
       {/* Hero Section with Gradient Background */}
       <motion.div 
-        className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-8 mb-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden"
+        className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl pt-16 pb-8 px-8 mb-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
