@@ -395,3 +395,44 @@ export async function getInvoiceByToken(req: Request, res: Response) {
     res.status(500).json({ error: error.message });
   }
 }
+
+export async function verifyInvoicePayment(req: Request, res: Response) {
+  const { token } = req.params;
+  
+  try {
+    const invoice = await storage.getInvoiceByPaymentToken(token);
+    
+    if (!invoice) {
+      return res.status(404).json({ error: 'Invoice not found' });
+    }
+    
+    if (invoice.status === 'paid') {
+      return res.json({ status: 'paid', alreadyPaid: true });
+    }
+    
+    if (!invoice.stripeCheckoutSessionId) {
+      return res.json({ status: invoice.status, noSession: true });
+    }
+    
+    const session = await stripe.checkout.sessions.retrieve(invoice.stripeCheckoutSessionId);
+    
+    if (session.payment_status === 'paid') {
+      const today = new Date().toISOString().split('T')[0];
+      await storage.updateInvoice(invoice.id, {
+        status: 'paid',
+        paidDate: today,
+        paidViaStripe: true,
+        stripePaymentIntentId: session.payment_intent as string,
+      });
+      
+      console.log(`Invoice ${invoice.invoiceNumber} marked as paid via verification (fallback for webhook)`);
+      
+      return res.json({ status: 'paid', verified: true });
+    }
+    
+    return res.json({ status: invoice.status, paymentStatus: session.payment_status });
+  } catch (error: any) {
+    console.error('Error verifying invoice payment:', error);
+    res.status(500).json({ error: error.message });
+  }
+}

@@ -2,7 +2,7 @@ import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
-import { createCheckoutSession, handleWebhook, createCustomerPortalSession, createInvoicePaymentSession, getInvoiceByToken } from "./stripe";
+import { createCheckoutSession, handleWebhook, createCustomerPortalSession, createInvoicePaymentSession, getInvoiceByToken, verifyInvoicePayment } from "./stripe";
 import { canCreateGig, getUserTier, TIER_LIMITS } from "./utils/subscription";
 import { 
   insertGigSchema, 
@@ -1737,6 +1737,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Public Invoice Payment Endpoints (no auth required)
   app.get('/api/public/invoice/:token', getInvoiceByToken);
   app.post('/api/public/invoice/:token/checkout', createInvoicePaymentSession);
+  app.post('/api/public/invoice/:token/verify', verifyInvoicePayment);
   
   // Generate payment link for an invoice (requires auth)
   app.post('/api/invoices/:id/generate-payment-link', async (req, res) => {
