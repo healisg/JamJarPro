@@ -4,6 +4,9 @@ import { Download, X, Building2, CreditCard, Mail } from "lucide-react";
 import type { Invoice, PaymentMethod } from "@shared/schema";
 import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 
 interface InvoicePreviewProps {
   invoice: Invoice | null;
@@ -56,6 +59,9 @@ function formatPaymentDetails(method: PaymentMethod): { label: string; details: 
 }
 
 export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePreviewProps) {
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  
   const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
     queryKey: ['/api/payment-methods'],
     enabled: isOpen && !!invoice?.paymentMethodId,
@@ -65,8 +71,60 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
 
   if (!invoice) return null;
 
-  const handleDownload = () => {
-    window.open(`/api/invoices/${invoice.id}/download`, '_blank');
+  const handleDownload = async () => {
+    if (!previewRef.current) return;
+    
+    try {
+      setIsDownloading(true);
+      
+      // Capture the invoice content as canvas
+      const canvas = await html2canvas(previewRef.current, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff'
+      });
+      
+      // Get image data
+      const imgData = canvas.toDataURL('image/png');
+      
+      // Calculate dimensions to fit A4 page
+      const pageWidth = 210; // A4 width in mm
+      const pageHeight = 297; // A4 height in mm
+      
+      // Get image dimensions
+      const imgWidth = pageWidth;
+      const imgHeight = (canvas.height * pageWidth) / canvas.width;
+      
+      // Create PDF
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+      
+      let heightLeft = imgHeight;
+      let position = 0;
+      
+      // Add image to PDF, creating new pages if necessary
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+      
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+      
+      // Download the PDF
+      const filename = `invoice-${invoice.invoiceNumber}.pdf`;
+      pdf.save(filename);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+    } finally {
+      setIsDownloading(false);
+    }
   };
 
   return (
@@ -81,9 +139,10 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                 variant="outline" 
                 size="sm"
                 data-testid="button-download-invoice-preview"
+                disabled={isDownloading}
               >
                 <Download className="h-4 w-4 mr-2" />
-                Download PDF
+                {isDownloading ? 'Generating...' : 'Download PDF'}
               </Button>
               <Button 
                 onClick={onClose} 
@@ -97,7 +156,7 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
           </div>
         </DialogHeader>
 
-        <div className="p-8 bg-white" data-testid="invoice-preview-content">
+        <div className="p-8 bg-white" data-testid="invoice-preview-content" ref={previewRef}>
           <div className="max-w-3xl mx-auto bg-white border border-gray-200 shadow-sm">
             <div className="p-12">
               <div className="flex justify-between items-start mb-12">
