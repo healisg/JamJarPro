@@ -127,3 +127,44 @@ Users can store multiple payment methods (bank accounts) that appear on generate
 - **React Hook Form**: For form state management.
 - **Zod**: For schema validation.
 - **@hookform/resolvers**: Integration with React Hook Form and Zod.
+
+## UK Tax Calculations
+
+**Added: November 27, 2025**
+
+The platform includes comprehensive UK self-employment tax calculations following HMRC guidelines.
+
+### Tax Year Format
+- Uses UK tax year format: April 6 - April 5 (e.g., "2024-25" covers April 6, 2024 to April 5, 2025)
+- Tax year selector allows viewing current and previous years
+- Supports years from 2020-21 through 2024-25
+
+### Income Tax Bands (2024-25)
+- **Personal Allowance**: £12,570 (tax-free)
+- **Basic Rate**: 20% on income £12,571 - £50,270
+- **Higher Rate**: 40% on income £50,271 - £125,140
+- **Additional Rate**: 45% on income over £125,140
+
+### National Insurance Contributions
+- **Class 2 NI**: £3.45/week (£179.40/year) if profits > £12,570
+- **Class 4 NI**: 6% on profits £12,570 - £50,270
+- **Class 4 NI (upper)**: 2% on profits above £50,270
+
+### API Endpoints
+- `GET /api/taxes/years` - Returns available tax years for selector
+- `GET /api/taxes/summary?taxYear=2024-25` - Full tax breakdown for selected year
+- `GET /api/taxes/quarterly-estimate?taxYear=2024-25` - Projected annual tax based on YTD data
+
+### Tax Dashboard Features
+- Income tax breakdown by band with amounts
+- National Insurance contributions (Class 2 and 4)
+- Effective tax rate calculation
+- Take-home pay after all taxes
+- Quarterly payment estimates
+- Tax year progress indicator
+- Expense deductions by category chart
+
+### Implementation Files
+- `server/utils/uk-tax.ts` - Tax calculation utility with all rates and logic
+- `client/src/pages/taxes-page.tsx` - Tax dashboard UI
+- `server/routes.ts` - Tax API endpoints
