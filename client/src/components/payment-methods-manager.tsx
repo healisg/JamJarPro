@@ -45,11 +45,12 @@ import {
   Globe, 
   Loader2,
   Star,
-  StarOff 
+  StarOff,
+  Zap
 } from "lucide-react";
 
 const paymentMethodSchema = z.object({
-  type: z.enum(["uk_bank", "iban", "paypal"]),
+  type: z.enum(["uk_bank", "iban", "paypal", "stripe"]),
   label: z.string().min(1, "Please enter a label for this payment method"),
   isDefault: z.boolean().default(false),
   accountName: z.string().optional().or(z.literal("")),
@@ -58,6 +59,7 @@ const paymentMethodSchema = z.object({
   iban: z.string().optional().or(z.literal("")),
   bic: z.string().optional().or(z.literal("")),
   paypalEmail: z.string().email("Please enter a valid email").optional().or(z.literal("")),
+  stripeAccountId: z.string().optional().or(z.literal("")),
 }).refine((data) => {
   if (data.type === "uk_bank") {
     return data.sortCode && data.sortCode.length > 0 && data.accountNumber && data.accountNumber.length > 0;
@@ -67,6 +69,9 @@ const paymentMethodSchema = z.object({
   }
   if (data.type === "paypal") {
     return data.paypalEmail && data.paypalEmail.length > 0;
+  }
+  if (data.type === "stripe") {
+    return data.stripeAccountId && data.stripeAccountId.length > 0;
   }
   return true;
 }, {
@@ -109,6 +114,7 @@ export function PaymentMethodsManager() {
       iban: "",
       bic: "",
       paypalEmail: "",
+      stripeAccountId: "",
     },
   });
 
@@ -217,6 +223,7 @@ export function PaymentMethodsManager() {
       iban: method.iban || "",
       bic: method.bic || "",
       paypalEmail: method.paypalEmail || "",
+      stripeAccountId: method.stripeAccountId || "",
     });
     setIsDialogOpen(true);
   };
@@ -245,6 +252,8 @@ export function PaymentMethodsManager() {
         return <Globe className="h-5 w-5" />;
       case "paypal":
         return <CreditCard className="h-5 w-5" />;
+      case "stripe":
+        return <Zap className="h-5 w-5" />;
       default:
         return <CreditCard className="h-5 w-5" />;
     }
@@ -258,6 +267,8 @@ export function PaymentMethodsManager() {
         return "IBAN Transfer";
       case "paypal":
         return "PayPal";
+      case "stripe":
+        return "Stripe";
       default:
         return type;
     }
@@ -271,6 +282,8 @@ export function PaymentMethodsManager() {
         return `IBAN: ****${method.iban?.slice(-4)}`;
       case "paypal":
         return method.paypalEmail;
+      case "stripe":
+        return `Account ID: ****${method.stripeAccountId?.slice(-8)}`;
       default:
         return "";
     }
@@ -418,6 +431,7 @@ export function PaymentMethodsManager() {
                           <SelectItem value="uk_bank">UK Bank Transfer</SelectItem>
                           <SelectItem value="iban">IBAN Transfer</SelectItem>
                           <SelectItem value="paypal">PayPal</SelectItem>
+                          <SelectItem value="stripe">Stripe</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -575,6 +589,29 @@ export function PaymentMethodsManager() {
                             data-testid="input-paypal-email"
                           />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+
+                {watchType === "stripe" && (
+                  <FormField
+                    control={form.control}
+                    name="stripeAccountId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Stripe Account ID</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="acct_xxxxxxxxxxxxxxxx" 
+                            {...field}
+                            data-testid="input-stripe-account-id"
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          Your Stripe connected account ID
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
