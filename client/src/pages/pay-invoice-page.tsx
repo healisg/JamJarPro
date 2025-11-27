@@ -1,5 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, useSearch } from "wouter";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -7,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, CheckCircle, CreditCard, FileText, Calendar, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { loadStripe } from "@stripe/stripe-js";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
 
@@ -33,8 +34,10 @@ export default function PayInvoicePage() {
   const token = params.token;
   const success = searchParams.get('success');
   const cancelled = searchParams.get('cancelled');
+  const [verificationComplete, setVerificationComplete] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   
-  const { data: invoice, isLoading, error } = useQuery<PublicInvoice>({
+  const { data: invoice, isLoading, error, refetch } = useQuery<PublicInvoice>({
     queryKey: ['/api/public/invoice', token],
     enabled: !!token,
     queryFn: async () => {
@@ -46,6 +49,34 @@ export default function PayInvoicePage() {
       return response.json();
     },
   });
+  
+  useEffect(() => {
+    const verifyPayment = async () => {
+      if (success === 'true' && token && !verificationComplete && !isVerifying) {
+        setIsVerifying(true);
+        try {
+          const response = await fetch(`/api/public/invoice/${token}/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+          });
+          if (response.ok) {
+            const result = await response.json();
+            console.log('Payment verification result:', result);
+            if (result.status === 'paid') {
+              await refetch();
+            }
+          }
+        } catch (error) {
+          console.error('Payment verification error:', error);
+        } finally {
+          setVerificationComplete(true);
+          setIsVerifying(false);
+        }
+      }
+    };
+    
+    verifyPayment();
+  }, [success, token, verificationComplete, isVerifying, refetch]);
   
   const checkoutMutation = useMutation({
     mutationFn: async () => {
@@ -81,10 +112,15 @@ export default function PayInvoicePage() {
     }
   };
   
-  if (isLoading) {
+  if (isLoading || (success === 'true' && isVerifying)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
+          {success === 'true' && isVerifying && (
+            <p className="text-muted-foreground">Verifying your payment...</p>
+          )}
+        </div>
       </div>
     );
   }
