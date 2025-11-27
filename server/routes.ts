@@ -36,6 +36,15 @@ import {
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
 import { EmailService } from "./email-service";
+import { 
+  calculateUKTax, 
+  projectAnnualTax, 
+  getCurrentTaxYear, 
+  getAllTaxYears, 
+  getTaxYearDateRange,
+  isDateInTaxYear,
+  getTaxYearConfig
+} from "./utils/uk-tax";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -1284,58 +1293,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Tax endpoints
+  
+  // Get available tax years for the user
+  app.get("/api/taxes/years", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const currentTaxYear = getCurrentTaxYear();
+      const allTaxYears = getAllTaxYears();
+      
+      res.json({
+        currentTaxYear,
+        availableTaxYears: allTaxYears
+      });
+    } catch (error: any) {
+      console.error('Error fetching tax years:', error);
+      res.status(500).json({ error: 'Failed to fetch tax years' });
+    }
+  });
+  
   app.get("/api/taxes/summary", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const userId = req.user.id;
-    const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
+    // Accept UK tax year format (e.g., "2024-25") or fall back to current tax year
+    const taxYear = (req.query.taxYear as string) || getCurrentTaxYear();
+    const dateRange = getTaxYearDateRange(taxYear);
+    
+    if (!dateRange) {
+      return res.status(400).json({ error: 'Invalid tax year format. Use format like "2024-25"' });
+    }
 
     try {
       const allGigs = await storage.getGigsByUserId(userId);
       const allExpenses = await storage.getExpensesByUserId(userId);
       const allInvoices = await storage.getInvoicesByUserId(userId);
 
-      const yearlyIncome = [...allGigs.filter(gig => {
-        const gigDate = new Date(gig.date);
-        return gigDate.getFullYear() === year && gig.amount;
-      }).map(gig => Number(gig.amount || 0)),
-      ...allInvoices.filter(invoice => {
-        const invoiceDate = new Date(invoice.issueDate);
-        return invoiceDate.getFullYear() === year && invoice.status === 'paid';
-      }).map(invoice => Number(invoice.amount || 0))
+      // Filter by UK tax year date range (April 6 - April 5)
+      const yearlyIncome = [
+        ...allGigs.filter(gig => {
+          const gigDate = new Date(gig.date);
+          return gigDate >= dateRange.start && gigDate <= dateRange.end && gig.amount;
+        }).map(gig => Number(gig.amount || 0)),
+        ...allInvoices.filter(invoice => {
+          const invoiceDate = new Date(invoice.issueDate);
+          return invoiceDate >= dateRange.start && invoiceDate <= dateRange.end && invoice.status === 'paid';
+        }).map(invoice => Number(invoice.amount || 0))
       ].reduce((sum, amount) => sum + amount, 0);
 
-      const deductibleExpenses = allExpenses
-        .filter(expense => {
-          const expenseDate = new Date(expense.date);
-          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
-        })
+      const taxYearExpenses = allExpenses.filter(expense => {
+        const expenseDate = new Date(expense.date);
+        return expenseDate >= dateRange.start && expenseDate <= dateRange.end && expense.taxDeductible !== false;
+      });
+
+      const deductibleExpenses = taxYearExpenses
         .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
 
-      const expensesByCategory = allExpenses
-        .filter(expense => {
-          const expenseDate = new Date(expense.date);
-          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
-        })
+      const expensesByCategory = taxYearExpenses
         .reduce((acc, expense) => {
           const category = expense.category || 'other';
           acc[category] = (acc[category] || 0) + Number(expense.amount || 0);
           return acc;
         }, {} as Record<string, number>);
 
-      const netIncome = yearlyIncome - deductibleExpenses;
+      // Calculate proper UK tax using tax bands
+      const taxBreakdown = calculateUKTax(yearlyIncome, deductibleExpenses, taxYear);
+      const taxConfig = getTaxYearConfig(taxYear);
 
       res.json({
-        year,
+        taxYear,
+        taxYearStart: dateRange.start.toISOString().split('T')[0],
+        taxYearEnd: dateRange.end.toISOString().split('T')[0],
         totalIncome: yearlyIncome,
         deductibleExpenses,
-        netIncome,
+        netIncome: taxBreakdown.netIncome,
         expensesByCategory,
-        taxableIncome: netIncome,
-        expenseCount: allExpenses.filter(e => {
-          const d = new Date(e.date);
-          return d.getFullYear() === year && e.taxDeductible !== false;
-        }).length
+        expenseCount: taxYearExpenses.length,
+        
+        // UK Tax breakdown
+        personalAllowance: taxBreakdown.personalAllowance,
+        personalAllowanceUsed: taxBreakdown.personalAllowanceUsed,
+        taxableIncome: taxBreakdown.taxableIncome,
+        
+        // Income tax by band
+        basicRateAmount: taxBreakdown.basicRateAmount,
+        basicRateTax: taxBreakdown.basicRateTax,
+        higherRateAmount: taxBreakdown.higherRateAmount,
+        higherRateTax: taxBreakdown.higherRateTax,
+        additionalRateAmount: taxBreakdown.additionalRateAmount,
+        additionalRateTax: taxBreakdown.additionalRateTax,
+        totalIncomeTax: taxBreakdown.totalIncomeTax,
+        
+        // National Insurance
+        class2NI: taxBreakdown.class2NI,
+        class4NI: taxBreakdown.class4NI,
+        totalNI: taxBreakdown.totalNI,
+        
+        // Totals
+        totalTaxLiability: taxBreakdown.totalTaxLiability,
+        effectiveTaxRate: taxBreakdown.effectiveTaxRate,
+        takeHomePay: taxBreakdown.takeHomePay,
+        quarterlyPayment: taxBreakdown.quarterlyPayment,
+        
+        // Tax rates for display
+        taxRates: taxConfig ? {
+          basicRate: taxConfig.basicRate * 100,
+          higherRate: taxConfig.higherRate * 100,
+          additionalRate: taxConfig.additionalRate * 100,
+          niMainRate: taxConfig.niMainRate * 100,
+          niAdditionalRate: taxConfig.niAdditionalRate * 100
+        } : null
       });
     } catch (error: any) {
       console.error('Error fetching tax summary:', error);
@@ -1347,37 +1414,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const userId = req.user.id;
-    const estimatedTaxRate = 0.25;
+    const taxYear = (req.query.taxYear as string) || getCurrentTaxYear();
+    const dateRange = getTaxYearDateRange(taxYear);
+    
+    if (!dateRange) {
+      return res.status(400).json({ error: 'Invalid tax year format' });
+    }
 
     try {
       const allGigs = await storage.getGigsByUserId(userId);
       const allExpenses = await storage.getExpensesByUserId(userId);
-      const currentYear = new Date().getFullYear();
+      const now = new Date();
 
+      // Calculate year-to-date figures within the tax year
+      const effectiveEndDate = now < dateRange.end ? now : dateRange.end;
+      
       const yearToDateIncome = allGigs
         .filter(gig => {
           const gigDate = new Date(gig.date);
-          return gigDate.getFullYear() === currentYear && gig.amount;
+          return gigDate >= dateRange.start && gigDate <= effectiveEndDate && gig.amount;
         })
         .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
 
       const yearToDateExpenses = allExpenses
         .filter(expense => {
           const expenseDate = new Date(expense.date);
-          return expenseDate.getFullYear() === currentYear && expense.taxDeductible !== false;
+          return expenseDate >= dateRange.start && expenseDate <= effectiveEndDate && expense.taxDeductible !== false;
         })
         .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
 
-      const netIncome = yearToDateIncome - yearToDateExpenses;
-      const estimatedQuarterlyTax = (netIncome * estimatedTaxRate) / 4;
+      // Project annual tax using UK tax bands
+      const projection = projectAnnualTax(yearToDateIncome, yearToDateExpenses, taxYear, now);
+      const taxConfig = getTaxYearConfig(taxYear);
 
       res.json({
+        taxYear,
         yearToDateIncome,
         yearToDateExpenses,
-        netIncome,
-        estimatedTaxRate,
-        estimatedQuarterlyTax,
-        estimatedAnnualTax: netIncome * estimatedTaxRate
+        netIncome: yearToDateIncome - yearToDateExpenses,
+        
+        // Projected annual figures
+        projectedAnnualIncome: projection.projectedAnnualIncome,
+        projectedAnnualExpenses: projection.projectedAnnualExpenses,
+        projectedNetIncome: projection.netIncome,
+        
+        // Tax breakdown (projected)
+        personalAllowance: projection.personalAllowance,
+        taxableIncome: projection.taxableIncome,
+        
+        // Income tax breakdown
+        basicRateTax: projection.basicRateTax,
+        higherRateTax: projection.higherRateTax,
+        additionalRateTax: projection.additionalRateTax,
+        totalIncomeTax: projection.totalIncomeTax,
+        
+        // National Insurance
+        class2NI: projection.class2NI,
+        class4NI: projection.class4NI,
+        totalNI: projection.totalNI,
+        
+        // Totals
+        estimatedAnnualTax: projection.totalTaxLiability,
+        estimatedQuarterlyTax: projection.quarterlyPayment,
+        effectiveTaxRate: projection.effectiveTaxRate,
+        takeHomePay: projection.takeHomePay,
+        
+        // Progress through tax year
+        daysElapsed: projection.daysElapsed,
+        daysInYear: projection.daysInYear,
+        yearProgress: Math.round((projection.daysElapsed / projection.daysInYear) * 100),
+        
+        // Tax rates for display
+        taxRates: taxConfig ? {
+          basicRate: taxConfig.basicRate * 100,
+          higherRate: taxConfig.higherRate * 100,
+          niMainRate: taxConfig.niMainRate * 100
+        } : null
       });
     } catch (error: any) {
       console.error('Error calculating quarterly estimate:', error);
