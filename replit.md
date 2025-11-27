@@ -63,15 +63,23 @@ Users can store multiple payment methods (bank accounts) that appear on generate
 
 Clients can pay invoices directly online via Stripe Checkout:
 - **Payment Flow**: Generate payment link → Client visits public payment page → Stripe Checkout → Auto-update invoice status
-- **Database Fields**: `payment_token` (unique UUID for secure public access), `stripe_payment_intent_id`, `stripe_session_id`, `paid_via_stripe`
+- **Database Fields**: `payment_token` (unique UUID for secure public access), `stripe_payment_intent_id`, `stripe_checkout_session_id`, `paid_via_stripe`
 - **Public Page**: `/pay/:token` - Shows invoice details and "Pay Now" button (no authentication required)
 - **API Endpoints**:
   - `POST /api/invoices/:id/generate-payment-link` - Generates unique payment link and copies to clipboard
   - `GET /api/public/invoice/:token` - Fetches invoice details for public payment page
   - `POST /api/public/invoice/:token/checkout` - Creates Stripe Checkout session for one-time payment
+  - `POST /api/public/invoice/:token/verify` - Verifies payment status with Stripe and updates invoice (fallback for webhooks)
 - **Webhook Handling**: `checkout.session.completed` event with `type: invoice_payment` metadata marks invoice as paid
+- **Payment Verification**: On success page load, the frontend calls the verify endpoint to confirm payment with Stripe directly. This provides a reliable fallback when webhooks are not configured or fail to fire.
 - **UI**: Credit card button in invoice list (Documents page) generates and copies payment link
 - **Currency**: British Pounds (GBP)
+
+**Stripe Webhook Setup** (for production):
+1. Go to Stripe Dashboard → Developers → Webhooks
+2. Add endpoint: `https://your-domain.com/api/stripe-webhook`
+3. Select event: `checkout.session.completed`
+4. Copy signing secret to `STRIPE_WEBHOOK_SECRET` environment variable
 
 ### Authentication & Authorization
 
