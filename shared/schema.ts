@@ -180,6 +180,12 @@ export const invoices = pgTable("invoices", {
   sentDate: timestamp("sent_date"),
   paidDate: timestamp("paid_date"),
 
+  // Online payment fields
+  paymentToken: text("payment_token").unique(),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+  paidViaStripe: boolean("paid_via_stripe").default(false),
+
   // File storage
   pdfPath: text("pdf_path"), // Path to generated PDF
 

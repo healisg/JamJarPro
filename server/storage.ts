@@ -58,12 +58,14 @@ export interface IStorage {
 
   // Invoice methods
   getInvoiceById(id: number): Promise<Invoice | undefined>;
+  getInvoiceByPaymentToken(token: string): Promise<Invoice | undefined>;
   getInvoicesByUserId(userId: number): Promise<Invoice[]>;
   getInvoicesByGigId(gigId: number): Promise<Invoice[]>;
   createInvoice(invoice: InsertInvoice & { userId: number }): Promise<Invoice>;
   updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice>;
   deleteInvoice(id: number): Promise<void>;
   generateInvoiceNumber(userId: number): Promise<string>;
+  generatePaymentToken(invoiceId: number): Promise<string>;
 
   // Financial methods
   getTotalIncome(userId: number): Promise<number>;
@@ -408,6 +410,12 @@ export class MemStorage implements IStorage {
     return this.invoices.get(id);
   }
 
+  async getInvoiceByPaymentToken(token: string): Promise<Invoice | undefined> {
+    return Array.from(this.invoices.values()).find(
+      invoice => invoice.paymentToken === token
+    );
+  }
+
   async getInvoicesByUserId(userId: number): Promise<Invoice[]> {
     return Array.from(this.invoices.values()).filter(
       invoice => invoice.userId === userId
@@ -487,6 +495,16 @@ export class MemStorage implements IStorage {
     const invoiceCount = userInvoices.length + 1;
     const year = new Date().getFullYear();
     return `INV-${year}-${invoiceCount.toString().padStart(4, '0')}`;
+  }
+
+  async generatePaymentToken(invoiceId: number): Promise<string> {
+    const invoice = this.invoices.get(invoiceId);
+    if (!invoice) throw new Error("Invoice not found");
+    
+    const token = crypto.randomUUID();
+    (invoice as any).paymentToken = token;
+    this.invoices.set(invoiceId, invoice);
+    return token;
   }
 
   // Financial Methods
@@ -991,6 +1009,13 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
+  async getInvoiceByPaymentToken(token: string): Promise<Invoice | undefined> {
+    return withDatabaseRetry(async () => {
+      const [invoice] = await db.select().from(invoices).where(eq(invoices.paymentToken, token));
+      return invoice;
+    });
+  }
+
   async getInvoicesByUserId(userId: number): Promise<Invoice[]> {
     return withDatabaseRetry(async () => {
       return db.select()
@@ -1052,6 +1077,19 @@ export class DatabaseStorage implements IStorage {
     const invoiceCount = userInvoices.length + 1;
     const year = new Date().getFullYear();
     return `INV-${year}-${invoiceCount.toString().padStart(4, '0')}`;
+  }
+
+  async generatePaymentToken(invoiceId: number): Promise<string> {
+    return withDatabaseRetry(async () => {
+      const token = crypto.randomUUID();
+      const [invoice] = await db.update(invoices)
+        .set({ paymentToken: token, updatedAt: new Date() })
+        .where(eq(invoices.id, invoiceId))
+        .returning();
+      
+      if (!invoice) throw new Error("Invoice not found");
+      return token;
+    });
   }
 
   // Financial Methods
