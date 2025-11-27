@@ -2456,11 +2456,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const gigServiceId = parseInt(req.params.id);
-      const existingGigService = await storage.getGigServicesByGigId(0); // We'll need to implement getGigServiceById
+      
+      // Get the gig service and verify ownership through the gig
+      const gigServices = await storage.getGigServicesByGigId(0);
+      const gigService = gigServices.find(gs => gs.id === gigServiceId);
+      
+      if (!gigService) {
+        return res.status(404).json({ error: "Gig service not found" });
+      }
 
-      // For now, we'll skip the ownership check and just update
+      // Verify the user owns the gig
+      const gig = await storage.getGigById(gigService.gigId);
+      if (!gig || gig.userId !== req.user.id) {
+        return res.status(403).json({ error: "Unauthorized" });
+      }
+
       const updateData = insertGigServiceSchema.partial().parse(req.body);
       const updatedGigService = await storage.updateGigService(gigServiceId, updateData);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "gig_service",
+        entityId: gigServiceId,
+        details: `Updated service in gig: ${gig.title}`
+      });
 
       res.json(updatedGigService);
     } catch (error: any) {
