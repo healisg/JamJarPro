@@ -1254,9 +1254,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const gigDate = new Date(gig.date);
           return gigDate.getMonth() === currentMonth && 
                  gigDate.getFullYear() === currentYear &&
-                 gig.status === 'completed';
+                 gig.status === 'confirmed';
         })
-        .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+        .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
 
       const monthlyExpenses = allExpenses
         .filter(expense => {
@@ -1274,16 +1274,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pendingPayments = allGigs
         .filter(gig => 
           gig.status === 'confirmed' && 
-          (!gig.paymentStatus || gig.paymentStatus === 'pending')
+          (!gig.paymentStatus || gig.paymentStatus === 'not_paid')
         )
-        .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+        .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
 
       res.json({
         monthlyIncome,
         monthlyExpenses,
         upcomingGigsCount: upcomingGigs.length,
         pendingPayments,
-        totalIncome: allGigs.reduce((sum, gig) => sum + Number(gig.payment || 0), 0),
+        totalIncome: allGigs.reduce((sum, gig) => sum + Number(gig.amount || 0), 0),
         totalExpenses: allExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0)
       });
     } catch (error) {
@@ -1583,7 +1583,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                      gigDate.getMonth() === p.month;
             }
           })
-          .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+          .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
       });
 
       const expenses = periods.map(p => {
@@ -1654,12 +1654,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
 
-          res.send({
+          const invoice = subscription.latest_invoice as any;
+        res.send({
             subscriptionId: subscription.id,
-            clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+            clientSecret: invoice?.payment_intent?.client_secret,
           });
-        } catch (error) {
-          return res.status(400).json({ error: { message: error.message } });
+        } catch (error: any) {
+          return res.status(400).json({ error: { message: error?.message || "Error retrieving subscription" } });
         }
         return;
       }
@@ -1692,15 +1693,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           stripeCustomerId: customer.id,
           stripeSubscriptionId: subscription.id,
           subscriptionStatus: 'free_trial',
-          subscriptionEndDate: new Date(subscription.trial_end * 1000)
+          subscriptionEndDate: subscription.trial_end ? new Date(subscription.trial_end * 1000) : new Date()
         });
 
+        const invoice = subscription.latest_invoice as any;
         res.send({
           subscriptionId: subscription.id,
-          clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+          clientSecret: invoice?.payment_intent?.client_secret,
         });
-      } catch (error) {
-        return res.status(400).json({ error: { message: error.message } });
+      } catch (error: any) {
+        return res.status(400).json({ error: { message: error?.message || "Error creating subscription" } });
       }
     });
 
@@ -1716,7 +1718,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       try {
-        const subscription = await stripe.subscriptions.del(user.stripeSubscriptionId);
+        const subscription = await (stripe.subscriptions.cancel as any)(user.stripeSubscriptionId);
 
         await storage.updateUserStripeInfo(user.id, {
           subscriptionStatus: 'cancelled',
@@ -1724,8 +1726,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
 
         res.json({ success: true, message: 'Subscription cancelled' });
-      } catch (error) {
-        return res.status(400).json({ error: { message: error.message } });
+      } catch (error: any) {
+        return res.status(400).json({ error: { message: error?.message || "Error cancelling subscription" } });
       }
     });
   }
@@ -1944,7 +1946,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateUser(req.user.id, {
         googleCalendarTokens: JSON.stringify(tokens),
         googleCalendarConnected: true
-      });
+      } as any);
 
       // Create activity
       await storage.createActivity({
@@ -1957,19 +1959,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Redirect to the calendar page
       res.redirect('/calendar?connected=true');
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error in Google callback:", error);
 
       // Better error handling with specific error types
       let errorCode = 'auth_failed';
 
-      if (error.message && error.message.includes('invalid_client')) {
+      if (error?.message && error.message.includes('invalid_client')) {
         errorCode = 'invalid_client';
         console.error("OAuth client credentials mismatch. Please check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET");
-      } else if (error.message && error.message.includes('invalid_grant')) {
+      } else if (error?.message && error.message.includes('invalid_grant')) {
         errorCode = 'invalid_grant';
         console.error("Invalid authorization code or it was already used");
-      } else if (error.message && error.message.includes('redirect_uri_mismatch')) {
+      } else if (error?.message && error.message.includes('redirect_uri_mismatch')) {
         errorCode = 'redirect_uri_mismatch';
         console.error("Redirect URI doesn't match what's configured in Google Cloud Console");
       }
@@ -1987,7 +1989,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         googleCalendarTokens: null,
         googleCalendarConnected: false,
         googleCalendarSyncEnabled: false
-      });
+      } as any);
 
       // Create activity
       await storage.createActivity({
@@ -2029,7 +2031,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (refreshedTokens && refreshedTokens !== tokens) {
         await storage.updateUser(user.id, {
           googleCalendarTokens: JSON.stringify(refreshedTokens)
-        });
+        } as any);
       }
 
       // Export gigs to Google Calendar
@@ -2075,7 +2077,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (refreshedTokens && refreshedTokens !== tokens) {
         await storage.updateUser(user.id, {
           googleCalendarTokens: JSON.stringify(refreshedTokens)
-        });
+        } as any);
       }
 
       // Import events from Google Calendar
@@ -2108,7 +2110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update user settings
       const user = await storage.updateUser(req.user.id, {
         googleCalendarSyncEnabled: enabled
-      });
+      } as any);
 
       // Create activity
       await storage.createActivity({
