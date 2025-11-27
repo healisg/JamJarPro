@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
+import { format } from "date-fns";
 import { 
   AlertCircle, 
   TrendingUp, 
@@ -240,9 +241,12 @@ export default function TaxesPage() {
           </div>
         </div>
         {taxSummary && (
-          <p className="text-sm text-violet-200 mt-3">
-            Tax year: {taxSummary.taxYearStart} to {taxSummary.taxYearEnd}
-          </p>
+          <div className="mt-4 flex items-center gap-2 text-white/90">
+            <Calendar className="h-4 w-4" />
+            <p className="text-sm font-medium">
+              Tax year: {format(new Date(taxSummary.taxYearStart), 'd MMMM yyyy')} to {format(new Date(taxSummary.taxYearEnd), 'd MMMM yyyy')}
+            </p>
+          </div>
         )}
       </div>
 
