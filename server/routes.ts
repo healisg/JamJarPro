@@ -2,7 +2,7 @@ import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
-import { createCheckoutSession, handleWebhook, createCustomerPortalSession } from "./stripe";
+import { createCheckoutSession, handleWebhook, createCustomerPortalSession, createInvoicePaymentSession, getInvoiceByToken } from "./stripe";
 import { canCreateGig, getUserTier, TIER_LIMITS } from "./utils/subscription";
 import { 
   insertGigSchema, 
@@ -1733,6 +1733,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // New Stripe Checkout Endpoints
   app.post('/api/stripe/create-checkout-session', createCheckoutSession);
   app.post('/api/stripe/create-portal-session', createCustomerPortalSession);
+  
+  // Public Invoice Payment Endpoints (no auth required)
+  app.get('/api/public/invoice/:token', getInvoiceByToken);
+  app.post('/api/public/invoice/:token/checkout', createInvoicePaymentSession);
+  
+  // Generate payment link for an invoice (requires auth)
+  app.post('/api/invoices/:id/generate-payment-link', async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const invoiceId = parseInt(req.params.id);
+    
+    try {
+      const invoice = await storage.getInvoiceById(invoiceId);
+      
+      if (!invoice) {
+        return res.status(404).json({ error: 'Invoice not found' });
+      }
+      
+      if (invoice.userId !== req.user.id) {
+        return res.status(403).json({ error: 'Not authorized to access this invoice' });
+      }
+      
+      if (invoice.status === 'paid') {
+        return res.status(400).json({ error: 'Invoice has already been paid' });
+      }
+      
+      const token = await storage.generatePaymentToken(invoiceId);
+      
+      const baseUrl = process.env.REPL_SLUG 
+        ? `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}` 
+        : 'http://localhost:5000';
+      
+      const paymentLink = `${baseUrl}/pay/${token}`;
+      
+      res.json({ paymentLink, token });
+    } catch (error: any) {
+      console.error('Error generating payment link:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   // Calendar Sync Endpoints - iCal Integration
   app.get("/api/calendar/export", async (req, res) => {
