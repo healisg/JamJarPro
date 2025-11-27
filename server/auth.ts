@@ -92,7 +92,8 @@ export function setupAuth(app: Express) {
       username: user.username,
       email: user.email,
       fullName: user.fullName,
-      subscriptionStatus: user.subscriptionStatus
+      subscriptionStatus: user.subscriptionStatus,
+      subscriptionTier: user.subscriptionTier
     };
     done(null, sessionUser);
   });
