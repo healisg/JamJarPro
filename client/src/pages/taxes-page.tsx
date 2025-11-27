@@ -221,13 +221,21 @@ export default function TaxesPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${healthBg} bg-opacity-20 backdrop-blur-sm`}>
-            <div className={`${healthColor}`}>
-              {healthScore >= 80 ? <CheckCircle className="h-8 w-8" /> : <AlertCircle className="h-8 w-8" />}
+          <div className="flex items-center gap-4 px-6 py-4 rounded-2xl bg-white/95 shadow-xl border border-white/50 backdrop-blur-sm">
+            <div className={`flex items-center justify-center h-20 w-20 rounded-full ${healthScore >= 80 ? 'bg-emerald-100' : healthScore >= 50 ? 'bg-amber-100' : 'bg-red-100'} ring-4 ${healthScore >= 80 ? 'ring-emerald-300' : healthScore >= 50 ? 'ring-amber-300' : 'ring-red-300'}`}>
+              <div className="flex flex-col items-center">
+                <span className={`text-2xl font-bold ${healthColor}`}>{healthScore}</span>
+                <span className="text-xs font-semibold text-gray-600">/ 100</span>
+              </div>
             </div>
-            <div>
-              <p className="text-sm text-violet-100">Tax Health</p>
-              <p className={`text-2xl font-bold ${healthColor}`}>{healthScore}%</p>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">Tax Health Score</p>
+              <p className={`text-lg font-semibold ${healthColor} mt-1`}>
+                {healthScore >= 80 ? '✓ Excellent' : healthScore >= 50 ? '⚠ Good' : '✗ Needs Attention'}
+              </p>
+              <p className="text-xs text-gray-500 mt-2">
+                {healthScore >= 80 ? 'Great record-keeping and expense tracking!' : healthScore >= 50 ? 'Track more expenses to improve your score' : 'Start tracking expenses to optimize your tax position'}
+              </p>
             </div>
           </div>
         </div>
