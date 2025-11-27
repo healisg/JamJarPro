@@ -17,7 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertInvoiceSchema, type Gig, type User, type PaymentMethod } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck } from "lucide-react";
+import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
@@ -179,6 +179,33 @@ export default function DocumentsPage() {
       });
     },
   });
+
+  const [generatingPaymentLink, setGeneratingPaymentLink] = useState<number | null>(null);
+  
+  const generatePaymentLink = async (invoiceId: number) => {
+    setGeneratingPaymentLink(invoiceId);
+    try {
+      const response = await apiRequest("POST", `/api/invoices/${invoiceId}/generate-payment-link`);
+      const data = await response.json();
+      
+      await navigator.clipboard.writeText(data.paymentLink);
+      
+      toast({
+        title: "Payment link copied!",
+        description: "The payment link has been copied to your clipboard. Share it with your client.",
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to generate payment link",
+      });
+    } finally {
+      setGeneratingPaymentLink(null);
+    }
+  };
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
@@ -891,6 +918,22 @@ export default function DocumentsPage() {
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
+                            {invoice.status !== 'paid' && (
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => generatePaymentLink(invoice.id)}
+                                className="flex-1 text-violet-600 border-violet-200 hover:bg-violet-50"
+                                disabled={generatingPaymentLink === invoice.id}
+                                data-testid={`button-payment-link-${invoice.id}`}
+                              >
+                                {generatingPaymentLink === invoice.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <CreditCard className="h-4 w-4" />
+                                )}
+                              </Button>
+                            )}
                           </div>
                         </Card>
                       ))}
@@ -954,6 +997,23 @@ export default function DocumentsPage() {
                                 >
                                   <Edit className="h-4 w-4" />
                                 </Button>
+                                {invoice.status !== 'paid' && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    onClick={() => generatePaymentLink(invoice.id)}
+                                    title="Generate Payment Link"
+                                    className="text-violet-600 hover:text-violet-800 hover:bg-violet-50"
+                                    disabled={generatingPaymentLink === invoice.id}
+                                    data-testid={`button-payment-link-${invoice.id}`}
+                                  >
+                                    {generatingPaymentLink === invoice.id ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <CreditCard className="h-4 w-4" />
+                                    )}
+                                  </Button>
+                                )}
                                 <Button 
                                   variant="ghost" 
                                   size="sm" 
