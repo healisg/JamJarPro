@@ -240,6 +240,31 @@ export default function ProfilePage() {
   return (
     <DashboardLayout title="Profile">
       <div className="max-w-5xl mx-auto">
+        {/* Subscription Tier Card */}
+        <Card className="mb-8 border-2 border-purple-200 bg-gradient-to-r from-purple-50 to-indigo-50">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Current Plan</p>
+                <h2 className="text-2xl font-bold text-gray-900 capitalize">
+                  {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
+                </h2>
+                {user?.subscriptionTier === 'pro' ? (
+                  <p className="text-sm text-gray-600 mt-1">✓ Unlimited gigs • ✓ Advanced features</p>
+                ) : (
+                  <p className="text-sm text-gray-600 mt-1">Limited to 5 gigs • Upgrade for unlimited</p>
+                )}
+              </div>
+              <Button 
+                variant={user?.subscriptionTier === 'pro' ? "outline" : "default"}
+                onClick={() => window.location.href = '/subscription'}
+              >
+                {user?.subscriptionTier === 'pro' ? 'Manage Plan' : 'Upgrade Now'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="mb-8">
           <h1 className="text-2xl font-bold">Profile Settings</h1>
           <p className="text-muted-foreground">

@@ -126,7 +126,9 @@ export default function HomePage() {
 
       toast({
         title: "Success!",
-        description: "Gig created successfully.",
+        description: user?.subscriptionTier === 'pro' 
+          ? "Gig created successfully! ✓ Unlimited gigs with Pro." 
+          : "Gig created successfully.",
       });
 
       setIsAddGigModalOpen(false);

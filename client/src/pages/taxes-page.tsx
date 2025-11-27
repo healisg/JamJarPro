@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/use-auth";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
@@ -131,6 +133,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function TaxesPage() {
+  const { user } = useAuth();
   const [selectedTaxYear, setSelectedTaxYear] = useState<string>("");
 
   useEffect(() => {
@@ -201,11 +204,22 @@ export default function TaxesPage() {
 
   return (
     <DashboardLayout title="Tax Dashboard">
+      {user?.subscriptionTier !== 'pro' && (
+        <Alert className="mb-6 bg-blue-50 border-blue-200">
+          <AlertCircle className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-blue-900">
+            💡 <strong>Pro Feature:</strong> Advanced tax calculations and multi-year tracking are available with JamJar Pro. <a href="/subscription" className="underline font-semibold">Upgrade now</a> to unlock all features.
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="mb-6 bg-gradient-to-r from-violet-600 to-fuchsia-600 rounded-2xl p-6 text-white shadow-lg">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-4">
             <div>
-              <h1 className="text-2xl font-bold mb-1">UK Tax Dashboard</h1>
+              <div className="flex items-center gap-2 mb-1">
+                <h1 className="text-2xl font-bold">UK Tax Dashboard</h1>
+                <Badge className="bg-white/20 text-white border-0">Pro Feature</Badge>
+              </div>
               <p className="text-violet-100">Self-employment tax calculations</p>
             </div>
             <Select value={selectedTaxYear} onValueChange={setSelectedTaxYear}>
