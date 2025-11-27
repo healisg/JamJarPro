@@ -154,7 +154,7 @@ export default function HomePage() {
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2"></div>
         </div>
         
-        <div className="relative z-10">
+        <div className="relative">
           {/* Date and Greeting */}
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-5 w-5" />
