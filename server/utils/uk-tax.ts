@@ -25,6 +25,25 @@ export interface TaxYearConfig {
 
 // Tax year configurations - UK tax years run April 6 to April 5
 const TAX_YEARS: Record<string, TaxYearConfig> = {
+  "2025-26": {
+    year: "2025-26",
+    startDate: new Date("2025-04-06"),
+    endDate: new Date("2026-04-05"),
+    personalAllowance: 12570,
+    personalAllowanceTaperThreshold: 100000,
+    basicRateThreshold: 37700,
+    higherRateThreshold: 125140,
+    additionalRateThreshold: 125140,
+    basicRate: 0.20,
+    higherRate: 0.40,
+    additionalRate: 0.45,
+    niLowerProfitsLimit: 12570,
+    niUpperProfitsLimit: 50270,
+    niMainRate: 0.06,
+    niAdditionalRate: 0.02,
+    class2WeeklyRate: 3.45,
+    class2Threshold: 12570,
+  },
   "2024-25": {
     year: "2024-25",
     startDate: new Date("2024-04-06"),
