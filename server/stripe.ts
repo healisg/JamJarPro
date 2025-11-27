@@ -417,10 +417,9 @@ export async function verifyInvoicePayment(req: Request, res: Response) {
     const session = await stripe.checkout.sessions.retrieve(invoice.stripeCheckoutSessionId);
     
     if (session.payment_status === 'paid') {
-      const today = new Date().toISOString().split('T')[0];
       await storage.updateInvoice(invoice.id, {
         status: 'paid',
-        paidDate: today,
+        paidDate: new Date(),
         paidViaStripe: true,
         stripePaymentIntentId: session.payment_intent as string,
       });
