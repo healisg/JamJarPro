@@ -158,7 +158,7 @@ export default function HomePage() {
           {/* Date and Greeting */}
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-5 w-5" />
-            <span className="text-sm font-medium opacity-90">
+            <span className="text-sm font-medium text-white drop-shadow-lg">
               {formatCurrentDate()}
             </span>
           </div>
