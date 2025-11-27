@@ -353,7 +353,7 @@ export async function createInvoicePaymentSession(req: Request, res: Response) {
     });
     
     await storage.updateInvoice(invoice.id, {
-      stripeSessionId: session.id,
+      stripeCheckoutSessionId: session.id,
     } as any);
     
     res.json({ sessionId: session.id, url: session.url });
