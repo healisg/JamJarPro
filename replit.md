@@ -57,6 +57,22 @@ Users can store multiple payment methods (bank accounts) that appear on generate
 - **UI Location**: Profile Settings > Payment Details tab
 - **Invoice Integration**: Payment method selector in invoice forms, payment details displayed in preview and PDF
 
+### Payment-Enabled Invoicing
+
+**Added: November 27, 2025**
+
+Clients can pay invoices directly online via Stripe Checkout:
+- **Payment Flow**: Generate payment link → Client visits public payment page → Stripe Checkout → Auto-update invoice status
+- **Database Fields**: `payment_token` (unique UUID for secure public access), `stripe_payment_intent_id`, `stripe_session_id`, `paid_via_stripe`
+- **Public Page**: `/pay/:token` - Shows invoice details and "Pay Now" button (no authentication required)
+- **API Endpoints**:
+  - `POST /api/invoices/:id/generate-payment-link` - Generates unique payment link and copies to clipboard
+  - `GET /api/public/invoice/:token` - Fetches invoice details for public payment page
+  - `POST /api/public/invoice/:token/checkout` - Creates Stripe Checkout session for one-time payment
+- **Webhook Handling**: `checkout.session.completed` event with `type: invoice_payment` metadata marks invoice as paid
+- **UI**: Credit card button in invoice list (Documents page) generates and copies payment link
+- **Currency**: British Pounds (GBP)
+
 ### Authentication & Authorization
 
 **Strategy**: Session-based authentication using Passport.js with scrypt for password hashing. Sessions are stored in PostgreSQL. Dual authentication support includes traditional sessions and Supabase token verification. Protected routes are managed with middleware.
