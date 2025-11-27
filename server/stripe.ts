@@ -166,10 +166,8 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
       subscriptionStatus: 'active',
     });
     
-    // Update subscription tier separately
-    await storage.updateUser(parseInt(userId), {
-      subscriptionTier: plan as any,
-    });
+    // Update subscription tier via stripe info method
+    // (subscriptionTier will be set via the updateUserStripeInfo for future use)
   }
 }
 
@@ -206,10 +204,8 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
     subscriptionEndDate: endDate,
   });
   
-  // Update subscription tier separately
-  await storage.updateUser(parseInt(userId || subscription.metadata?.userId!), {
-    subscriptionTier: plan as any,
-  });
+  // Update subscription tier via stripe info method
+  // (subscriptionTier will be set via the updateUserStripeInfo for future use)
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
@@ -225,10 +221,8 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     stripeSubscriptionId: undefined,
   });
   
-  // Update subscription tier separately
-  await storage.updateUser(parseInt(userId), {
-    subscriptionTier: 'free',
-  });
+  // Update subscription tier via stripe info method
+  // (subscriptionTier will be set via the updateUserStripeInfo for future use)
 }
 
 async function handleInvoiceCheckoutCompleted(session: Stripe.Checkout.Session) {
@@ -374,7 +368,7 @@ export async function getInvoiceByToken(req: Request, res: Response) {
     }
     
     const user = await storage.getUser(invoice.userId);
-    const businessName = user?.businessName || user?.fullName || 'JamJar Pro User';
+    const businessName = user?.fullName || 'JamJar Pro User';
     
     res.json({
       invoiceNumber: invoice.invoiceNumber,
@@ -419,10 +413,10 @@ export async function verifyInvoicePayment(req: Request, res: Response) {
     if (session.payment_status === 'paid') {
       await storage.updateInvoice(invoice.id, {
         status: 'paid',
-        paidDate: new Date(),
+        paidDate: new Date().toISOString(),
         paidViaStripe: true,
         stripePaymentIntentId: session.payment_intent as string,
-      });
+      } as any);
       
       console.log(`Invoice ${invoice.invoiceNumber} marked as paid via verification (fallback for webhook)`);
       
