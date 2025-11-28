@@ -465,6 +465,12 @@ const baseInvoiceSchema = createInsertSchema(invoices).pick({
   paymentTerms: true,
   notes: true,
   status: true,
+  paidDate: true,
+  paidViaStripe: true,
+  stripePaymentIntentId: true,
+  stripeCheckoutSessionId: true,
+  paymentToken: true,
+  sentDate: true,
 });
 
 export const insertInvoiceSchema = baseInvoiceSchema.extend({

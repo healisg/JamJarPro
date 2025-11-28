@@ -237,10 +237,10 @@ async function handleInvoiceCheckoutCompleted(session: Stripe.Checkout.Session) 
   
   await storage.updateInvoice(parseInt(invoiceId), {
     status: 'paid',
-    paidDate: new Date().toISOString().split('T')[0],
+    paidDate: new Date(),
     stripePaymentIntentId: paymentIntent,
     paidViaStripe: true,
-  } as any);
+  });
   
   console.log(`Invoice ${invoiceId} marked as paid via Stripe`);
 }
@@ -348,7 +348,7 @@ export async function createInvoicePaymentSession(req: Request, res: Response) {
     
     await storage.updateInvoice(invoice.id, {
       stripeCheckoutSessionId: session.id,
-    } as any);
+    });
     
     res.json({ sessionId: session.id, url: session.url });
   } catch (error: any) {
@@ -413,10 +413,10 @@ export async function verifyInvoicePayment(req: Request, res: Response) {
     if (session.payment_status === 'paid') {
       await storage.updateInvoice(invoice.id, {
         status: 'paid',
-        paidDate: new Date().toISOString(),
+        paidDate: new Date(),
         paidViaStripe: true,
         stripePaymentIntentId: session.payment_intent as string,
-      } as any);
+      });
       
       console.log(`Invoice ${invoice.invoiceNumber} marked as paid via verification (fallback for webhook)`);
       
