@@ -75,7 +75,7 @@ export function LineChartComponent({
               tickLine={false}
               axisLine={false}
               tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-              tickFormatter={(value) => `$${value}`}
+              tickFormatter={(value) => `£${value}`}
             />
             <Tooltip
               contentStyle={{
@@ -154,7 +154,7 @@ export function BarChartComponent({
               tickLine={false}
               axisLine={false}
               tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-              tickFormatter={(value) => `$${value}`}
+              tickFormatter={(value) => `£${value}`}
             />
             <Tooltip
               contentStyle={{
@@ -225,7 +225,7 @@ export function AreaChartComponent({
               tickLine={false}
               axisLine={false}
               tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-              tickFormatter={(value) => `$${value}`}
+              tickFormatter={(value) => `£${value}`}
             />
             <Tooltip
               contentStyle={{
@@ -310,7 +310,7 @@ export function PieChartComponent({
               ))}
             </Pie>
             <Tooltip
-              formatter={(value: number) => [`$${value.toFixed(2)}`, ""]}
+              formatter={(value: number) => [`£${value.toFixed(2)}`, ""]}
               contentStyle={{
                 backgroundColor: "hsl(var(--card))",
                 borderColor: "hsl(var(--border))",

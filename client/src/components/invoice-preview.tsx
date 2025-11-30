@@ -256,7 +256,7 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                         Professional Services
                       </td>
                       <td className="text-right py-4 text-gray-900 font-medium">
-                        ${parseFloat(invoice.amount).toFixed(2)}
+                        £{parseFloat(invoice.amount).toFixed(2)}
                       </td>
                     </tr>
                   </tbody>
@@ -268,21 +268,21 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Subtotal:</span>
                     <span className="font-medium text-gray-900">
-                      ${parseFloat(invoice.amount).toFixed(2)}
+                      £{parseFloat(invoice.amount).toFixed(2)}
                     </span>
                   </div>
                   {parseFloat(invoice.taxAmount || '0') > 0 && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Tax:</span>
                       <span className="font-medium text-gray-900">
-                        ${parseFloat(invoice.taxAmount || '0').toFixed(2)}
+                        £{parseFloat(invoice.taxAmount || '0').toFixed(2)}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between pt-3 border-t-2 border-gray-900">
                     <span className="text-lg font-bold text-gray-900">Total:</span>
                     <span className="text-lg font-bold text-gray-900">
-                      ${parseFloat(invoice.totalAmount).toFixed(2)}
+                      £{parseFloat(invoice.totalAmount).toFixed(2)}
                     </span>
                   </div>
                 </div>

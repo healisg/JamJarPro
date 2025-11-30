@@ -477,7 +477,7 @@ export default function DocumentsPage() {
     const serviceAmount = Number(invoice.amount || 0);
 
     doc.text(description, 25, yPos);
-    doc.text(`$${serviceAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+    doc.text(`£${serviceAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
 
     yPos += 20;
     const subtotal = serviceAmount;
@@ -491,12 +491,12 @@ export default function DocumentsPage() {
     doc.setFontSize(11);
     doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
     doc.text('Subtotal:', pageWidth - 80, yPos);
-    doc.text(`$${subtotal.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+    doc.text(`£${subtotal.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
 
     if (taxAmount > 0) {
       yPos += 8;
       doc.text('Tax:', pageWidth - 80, yPos);
-      doc.text(`$${taxAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+      doc.text(`£${taxAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
     }
 
     yPos += 12;
@@ -504,7 +504,7 @@ export default function DocumentsPage() {
     doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
     doc.text('Total:', pageWidth - 80, yPos);
-    doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
+    doc.text(`£${totalAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
 
     if (invoice.paymentTerms) {
       yPos += 25;
@@ -877,7 +877,7 @@ export default function DocumentsPage() {
                             </div>
                             <div className="text-right">
                               <p className="text-sm font-semibold text-gray-900">
-                                ${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
+                                £{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
                               </p>
                               <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium mt-1 ${
                                 invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
@@ -956,7 +956,7 @@ export default function DocumentsPage() {
                           <TableRow key={invoice.id}>
                             <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
                             <TableCell>{invoice.clientName}</TableCell>
-                            <TableCell>${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
+                            <TableCell>£{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
                             <TableCell>
                               <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                                 invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
