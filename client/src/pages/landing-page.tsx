@@ -524,34 +524,14 @@ export default function LandingPage() {
                   </div>
 
                   <div className="mt-12 relative">
-                    {/* SVG Background - Guitar neck with connecting curve */}
-                    <svg viewBox="0 0 600 280" className="w-full h-auto absolute inset-0 pointer-events-none">
-                      {/* Guitar neck - 6 strings */}
-                      <line x1="40" y1="60" x2="560" y2="60" stroke="hsl(var(--muted-foreground))" strokeWidth="1" opacity="0.4" />
-                      <line x1="40" y1="100" x2="560" y2="100" stroke="hsl(var(--muted-foreground))" strokeWidth="1" opacity="0.4" />
-                      <line x1="40" y1="140" x2="560" y2="140" stroke="hsl(var(--muted-foreground))" strokeWidth="2" opacity="0.5" />
-                      <line x1="40" y1="180" x2="560" y2="180" stroke="hsl(var(--muted-foreground))" strokeWidth="2" opacity="0.5" />
-                      <line x1="40" y1="220" x2="560" y2="220" stroke="hsl(var(--muted-foreground))" strokeWidth="1" opacity="0.4" />
-                      <line x1="40" y1="260" x2="560" y2="260" stroke="hsl(var(--muted-foreground))" strokeWidth="1" opacity="0.4" />
-
-                      {/* Frets */}
-                      <line x1="70" y1="50" x2="70" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="130" y1="50" x2="130" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="190" y1="50" x2="190" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="250" y1="50" x2="250" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="310" y1="50" x2="310" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="370" y1="50" x2="370" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="430" y1="50" x2="430" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="490" y1="50" x2="490" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-                      <line x1="550" y1="50" x2="550" y2="270" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.3" />
-
-                      {/* Connecting curve path */}
-                      <path d="M 100 60 Q 300 20, 520 220" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="none" opacity="0.4" strokeDasharray="4,4" />
-
-                      {/* Glow effects for dots */}
+                    <svg viewBox="0 0 700 300" className="w-full h-auto" style={{ filter: 'drop-shadow(0 0 20px rgba(59, 130, 246, 0.1))' }}>
                       <defs>
-                        <filter id="glow">
-                          <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                        <linearGradient id="lineGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.3" />
+                          <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0.6" />
+                        </linearGradient>
+                        <filter id="badgeGlow">
+                          <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
                           <feMerge>
                             <feMergeNode in="coloredBlur"/>
                             <feMergeNode in="SourceGraphic"/>
@@ -559,68 +539,71 @@ export default function LandingPage() {
                         </filter>
                       </defs>
 
-                      {/* Step dots */}
-                      <circle cx="100" cy="60" r="10" fill="hsl(var(--primary))" opacity="0.3" filter="url(#glow)" />
-                      <circle cx="100" cy="60" r="8" fill="hsl(var(--primary))" />
-                      <circle cx="100" cy="60" r="4" fill="hsl(var(--background))" />
+                      {/* Connecting line - diagonal path */}
+                      <path d="M 60 40 Q 350 80, 640 240" stroke="url(#lineGradient)" strokeWidth="2.5" fill="none" />
 
-                      <circle cx="170" cy="100" r="10" fill="hsl(var(--primary))" opacity="0.3" filter="url(#glow)" />
-                      <circle cx="170" cy="100" r="8" fill="hsl(var(--primary))" />
-                      <circle cx="170" cy="100" r="4" fill="hsl(var(--background))" />
+                      {/* Step 1 - Log your gig */}
+                      <g>
+                        <circle cx="60" cy="40" r="18" fill="hsl(var(--primary))" opacity="0.2" filter="url(#badgeGlow)" />
+                        <circle cx="60" cy="40" r="14" fill="hsl(var(--primary))" />
+                        <circle cx="60" cy="40" r="8" fill="white" opacity="0.9" />
+                        <text x="60" y="46" textAnchor="middle" fontSize="12" fontWeight="bold" fill="hsl(var(--primary))">1</text>
+                      </g>
 
-                      <circle cx="280" cy="140" r="11" fill="hsl(var(--primary))" opacity="0.4" filter="url(#glow)" />
-                      <circle cx="280" cy="140" r="9" fill="hsl(var(--primary))" />
-                      <circle cx="280" cy="140" r="4" fill="hsl(var(--background))" />
+                      {/* Step 2 - Track expenses */}
+                      <g>
+                        <circle cx="200" cy="95" r="18" fill="hsl(var(--primary))" opacity="0.2" filter="url(#badgeGlow)" />
+                        <circle cx="200" cy="95" r="14" fill="hsl(var(--primary))" />
+                        <circle cx="200" cy="95" r="8" fill="white" opacity="0.9" />
+                        <text x="200" y="101" textAnchor="middle" fontSize="12" fontWeight="bold" fill="hsl(var(--primary))">2</text>
+                      </g>
 
-                      <circle cx="380" cy="180" r="10" fill="hsl(var(--primary))" opacity="0.3" filter="url(#glow)" />
-                      <circle cx="380" cy="180" r="8" fill="hsl(var(--primary))" />
-                      <circle cx="380" cy="180" r="4" fill="hsl(var(--background))" />
+                      {/* Step 3 - Send invoice (center, largest) */}
+                      <g>
+                        <circle cx="350" cy="150" r="22" fill="hsl(var(--primary))" opacity="0.25" filter="url(#badgeGlow)" />
+                        <circle cx="350" cy="150" r="18" fill="hsl(var(--primary))" />
+                        <circle cx="350" cy="150" r="10" fill="white" opacity="0.95" />
+                        <text x="350" y="157" textAnchor="middle" fontSize="14" fontWeight="bold" fill="hsl(var(--primary))">3</text>
+                      </g>
 
-                      <circle cx="520" cy="220" r="10" fill="hsl(var(--primary))" opacity="0.3" filter="url(#glow)" />
-                      <circle cx="520" cy="220" r="8" fill="hsl(var(--primary))" />
-                      <circle cx="520" cy="220" r="4" fill="hsl(var(--background))" />
+                      {/* Step 4 - Get paid online */}
+                      <g>
+                        <circle cx="520" cy="205" r="18" fill="hsl(var(--primary))" opacity="0.2" filter="url(#badgeGlow)" />
+                        <circle cx="520" cy="205" r="14" fill="hsl(var(--primary))" />
+                        <circle cx="520" cy="205" r="8" fill="white" opacity="0.9" />
+                        <text x="520" y="211" textAnchor="middle" fontSize="12" fontWeight="bold" fill="hsl(var(--primary))">4</text>
+                      </g>
+
+                      {/* Step 5 - View insights */}
+                      <g>
+                        <circle cx="640" cy="240" r="18" fill="hsl(var(--primary))" opacity="0.2" filter="url(#badgeGlow)" />
+                        <circle cx="640" cy="240" r="14" fill="hsl(var(--primary))" />
+                        <circle cx="640" cy="240" r="8" fill="white" opacity="0.9" />
+                        <text x="640" y="246" textAnchor="middle" fontSize="12" fontWeight="bold" fill="hsl(var(--primary))">5</text>
+                      </g>
                     </svg>
 
-                    {/* HTML Labels - Positioned absolutely with better visibility */}
-                    <div className="relative h-80 w-full">
-                      {/* Step 1 */}
-                      <div className="absolute top-0 left-12">
-                        <div className="bg-zinc-800/80 backdrop-blur border border-zinc-700 rounded-lg px-3 py-2 max-w-32">
-                          <p className="text-xs font-semibold text-zinc-100">Log your gig</p>
-                          <p className="text-[10px] text-zinc-400 mt-0.5">Venue, date, rate</p>
-                        </div>
+                    {/* Labels positioned with grid layout */}
+                    <div className="mt-6 grid grid-cols-5 gap-2">
+                      <div className="text-center">
+                        <p className="text-sm font-semibold text-zinc-100">Log your gig</p>
+                        <p className="text-xs text-zinc-400 mt-1">Venue, date, rate</p>
                       </div>
-
-                      {/* Step 2 */}
-                      <div className="absolute top-12 left-32">
-                        <div className="bg-zinc-800/80 backdrop-blur border border-zinc-700 rounded-lg px-3 py-2 max-w-32">
-                          <p className="text-xs font-semibold text-zinc-100">Track expenses</p>
-                          <p className="text-[10px] text-zinc-400 mt-0.5">Snap, categorize</p>
-                        </div>
+                      <div className="text-center">
+                        <p className="text-sm font-semibold text-zinc-100">Track expenses</p>
+                        <p className="text-xs text-zinc-400 mt-1">Snap, categorize</p>
                       </div>
-
-                      {/* Step 3 - Center */}
-                      <div className="absolute top-8 left-1/2 transform -translate-x-1/2">
-                        <div className="bg-zinc-800/80 backdrop-blur border border-zinc-700 rounded-lg px-3 py-2 max-w-32 text-center">
-                          <p className="text-xs font-semibold text-zinc-100">Send invoice</p>
-                          <p className="text-[10px] text-zinc-400 mt-0.5">One-click send</p>
-                        </div>
+                      <div className="text-center">
+                        <p className="text-sm font-semibold text-zinc-100">Send invoice</p>
+                        <p className="text-xs text-zinc-400 mt-1">One-click send</p>
                       </div>
-
-                      {/* Step 4 */}
-                      <div className="absolute top-32 right-32">
-                        <div className="bg-zinc-800/80 backdrop-blur border border-zinc-700 rounded-lg px-3 py-2 max-w-32">
-                          <p className="text-xs font-semibold text-zinc-100">Get paid online</p>
-                          <p className="text-[10px] text-zinc-400 mt-0.5">Stripe payment</p>
-                        </div>
+                      <div className="text-center">
+                        <p className="text-sm font-semibold text-zinc-100">Get paid online</p>
+                        <p className="text-xs text-zinc-400 mt-1">Stripe payment</p>
                       </div>
-
-                      {/* Step 5 */}
-                      <div className="absolute bottom-0 right-12">
-                        <div className="bg-zinc-800/80 backdrop-blur border border-zinc-700 rounded-lg px-3 py-2 max-w-32">
-                          <p className="text-xs font-semibold text-zinc-100">View insights</p>
-                          <p className="text-[10px] text-zinc-400 mt-0.5">Income & taxes</p>
-                        </div>
+                      <div className="text-center">
+                        <p className="text-sm font-semibold text-zinc-100">View insights</p>
+                        <p className="text-xs text-zinc-400 mt-1">Income & taxes</p>
                       </div>
                     </div>
 
