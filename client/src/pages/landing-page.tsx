@@ -523,25 +523,70 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
-                    <div>
-                      <p className="text-sm text-zinc-100 font-medium tracking-tight">Experience the clarity</p>
-                      <p className="mt-1 text-sm text-zinc-400">Income, expenses, and profit update as you log gigs and receipts — no spreadsheets required.</p>
-                      <Button 
-                        onClick={handleTryDashboard}
-                        data-testid="preview-live-demo-button"
-                        className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 text-zinc-900 text-sm font-normal hover:bg-zinc-200 transition"
-                      >
-                        Live demo
-                        <span className="inline-flex h-2 w-2 rounded-full bg-zinc-900"></span>
-                      </Button>
+                  <div className="mt-12 space-y-6">
+                    <div className="flex items-start gap-4">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">1</div>
+                      <div className="pt-0.5">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Calendar className="w-4 h-4 text-gray-400" />
+                          <p className="text-sm font-medium text-zinc-100">Log your gig</p>
+                        </div>
+                        <p className="text-xs text-zinc-400">Add venue, date, rate, and notes</p>
+                      </div>
                     </div>
-                    <div className="relative">
-                      <div className="absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-zinc-700 to-transparent sm:block hidden"></div>
-                      <p className="leading-relaxed sm:text-right sm:pl-8 text-sm text-zinc-300">
-                        JamJar Pro is designed with touring life in mind — quick actions, offline-friendly notes, and permissions for your whole team.
-                      </p>
+
+                    <div className="flex items-start gap-4">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">2</div>
+                      <div className="pt-0.5">
+                        <div className="flex items-center gap-2 mb-1">
+                          <Receipt className="w-4 h-4 text-gray-400" />
+                          <p className="text-sm font-medium text-zinc-100">Track expenses</p>
+                        </div>
+                        <p className="text-xs text-zinc-400">Snap receipts, auto-categorize</p>
+                      </div>
                     </div>
+
+                    <div className="flex items-start gap-4">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">3</div>
+                      <div className="pt-0.5">
+                        <div className="flex items-center gap-2 mb-1">
+                          <FileText className="w-4 h-4 text-gray-400" />
+                          <p className="text-sm font-medium text-zinc-100">Send invoice</p>
+                        </div>
+                        <p className="text-xs text-zinc-400">One-click professional invoices</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">4</div>
+                      <div className="pt-0.5">
+                        <div className="flex items-center gap-2 mb-1">
+                          <DollarSign className="w-4 h-4 text-gray-400" />
+                          <p className="text-sm font-medium text-zinc-100">Get paid online</p>
+                        </div>
+                        <p className="text-xs text-zinc-400">Clients pay via Stripe instantly</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">5</div>
+                      <div className="pt-0.5">
+                        <div className="flex items-center gap-2 mb-1">
+                          <LineChart className="w-4 h-4 text-gray-400" />
+                          <p className="text-sm font-medium text-zinc-100">View insights</p>
+                        </div>
+                        <p className="text-xs text-zinc-400">Understand income and tax liability</p>
+                      </div>
+                    </div>
+
+                    <Button 
+                      onClick={handleTryDashboard}
+                      data-testid="preview-live-demo-button"
+                      className="mt-6 inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 text-zinc-900 text-sm font-normal hover:bg-zinc-200 transition"
+                    >
+                      Live demo
+                      <span className="inline-flex h-2 w-2 rounded-full bg-zinc-900"></span>
+                    </Button>
                   </div>
                 </div>
 
