@@ -509,7 +509,7 @@ export default function LandingPage() {
                       <div className="hidden sm:grid grid-cols-3 gap-6 text-zinc-600 bg-zinc-900 px-4 relative">
                         <div className="flex items-center gap-2">
                           <Wallet className="w-[16px] h-[16px] text-gray-400" />
-                          <span className="text-sm font-normal text-gray-400">Multi-currency</span>
+                          <span className="text-sm font-normal text-gray-400">Online payments</span>
                         </div>
                         <div className="flex gap-2 items-center">
                           <Percent className="w-[16px] h-[16px] text-gray-400" />
