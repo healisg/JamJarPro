@@ -524,99 +524,76 @@ export default function LandingPage() {
                   </div>
 
                   <div className="mt-12 relative">
-                    <svg viewBox="0 0 600 260" className="w-full h-auto">
+                    <svg viewBox="0 0 700 320" className="w-full h-auto">
                       <defs>
-                        <filter id="fretGlow">
-                          <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                        <filter id="dotGlow">
+                          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
                           <feMerge>
                             <feMergeNode in="coloredBlur"/>
                             <feMergeNode in="SourceGraphic"/>
                           </feMerge>
                         </filter>
-                        <linearGradient id="stringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                          <stop offset="0%" stopColor="#a1a1aa" stopOpacity="0.3" />
-                          <stop offset="50%" stopColor="#a1a1aa" stopOpacity="0.6" />
-                          <stop offset="100%" stopColor="#a1a1aa" stopOpacity="0.3" />
-                        </linearGradient>
                       </defs>
 
-                      {/* Guitar neck background */}
-                      <rect x="30" y="30" width="540" height="200" rx="8" fill="#1c1917" stroke="#27272a" strokeWidth="1" />
+                      {/* Guitar strings - horizontal lines */}
+                      <line x1="0" y1="80" x2="700" y2="80" stroke="#52525b" strokeWidth="1" />
+                      <line x1="0" y1="120" x2="700" y2="120" stroke="#52525b" strokeWidth="1" />
+                      <line x1="0" y1="160" x2="700" y2="160" stroke="#71717a" strokeWidth="1.5" />
+                      <line x1="0" y1="200" x2="700" y2="200" stroke="#71717a" strokeWidth="1.5" />
+                      <line x1="0" y1="240" x2="700" y2="240" stroke="#52525b" strokeWidth="1" />
 
-                      {/* Fret markers (the decorative dots on frets 3, 5, 7, 9, 12) */}
-                      <circle cx="150" cy="130" r="6" fill="#3f3f46" opacity="0.5" />
-                      <circle cx="270" cy="130" r="6" fill="#3f3f46" opacity="0.5" />
-                      <circle cx="390" cy="130" r="6" fill="#3f3f46" opacity="0.5" />
-                      <circle cx="480" cy="115" r="4" fill="#3f3f46" opacity="0.5" />
-                      <circle cx="480" cy="145" r="4" fill="#3f3f46" opacity="0.5" />
+                      {/* Frets - vertical lines */}
+                      <line x1="80" y1="60" x2="80" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="200" y1="60" x2="200" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="320" y1="60" x2="320" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="440" y1="60" x2="440" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="560" y1="60" x2="560" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="680" y1="60" x2="680" y2="260" stroke="#3f3f46" strokeWidth="1" />
 
-                      {/* Frets (vertical lines) */}
-                      <line x1="90" y1="40" x2="90" y2="220" stroke="#52525b" strokeWidth="2" />
-                      <line x1="150" y1="40" x2="150" y2="220" stroke="#52525b" strokeWidth="2" />
-                      <line x1="210" y1="40" x2="210" y2="220" stroke="#52525b" strokeWidth="2" />
-                      <line x1="270" y1="40" x2="270" y2="220" stroke="#52525b" strokeWidth="2" />
-                      <line x1="330" y1="40" x2="330" y2="220" stroke="#52525b" strokeWidth="2" />
-                      <line x1="390" y1="40" x2="390" y2="220" stroke="#52525b" strokeWidth="2" />
-                      <line x1="450" y1="40" x2="450" y2="220" stroke="#52525b" strokeWidth="2" />
-                      <line x1="510" y1="40" x2="510" y2="220" stroke="#52525b" strokeWidth="2" />
-
-                      {/* Guitar strings (6 horizontal lines) */}
-                      <line x1="40" y1="55" x2="560" y2="55" stroke="url(#stringGradient)" strokeWidth="1" />
-                      <line x1="40" y1="88" x2="560" y2="88" stroke="url(#stringGradient)" strokeWidth="1.5" />
-                      <line x1="40" y1="121" x2="560" y2="121" stroke="url(#stringGradient)" strokeWidth="2" />
-                      <line x1="40" y1="154" x2="560" y2="154" stroke="url(#stringGradient)" strokeWidth="2" />
-                      <line x1="40" y1="187" x2="560" y2="187" stroke="url(#stringGradient)" strokeWidth="1.5" />
-                      <line x1="40" y1="220" x2="560" y2="220" stroke="url(#stringGradient)" strokeWidth="1" />
-
-                      {/* Step 1 - Log your gig (String 1, Fret 2) */}
-                      <g filter="url(#fretGlow)">
-                        <circle cx="120" cy="55" r="12" fill="hsl(var(--primary))" />
-                        <circle cx="120" cy="55" r="6" fill="white" opacity="0.9" />
-                      </g>
-                      <text x="135" y="52" fontSize="13" fontWeight="600" fill="#fafafa">Log your gig</text>
-                      <text x="135" y="67" fontSize="10" fill="#a1a1aa">Venue, date, rate</text>
-
-                      {/* Step 2 - Track expenses (String 2, Fret 3) */}
-                      <g filter="url(#fretGlow)">
-                        <circle cx="180" cy="88" r="12" fill="hsl(var(--primary))" />
-                        <circle cx="180" cy="88" r="6" fill="white" opacity="0.9" />
-                      </g>
-                      <text x="195" y="85" fontSize="13" fontWeight="600" fill="#fafafa">Track expenses</text>
-                      <text x="195" y="100" fontSize="10" fill="#a1a1aa">Snap, categorize</text>
-
-                      {/* Step 3 - Send invoice (String 3, Fret 5 - center) */}
-                      <g filter="url(#fretGlow)">
-                        <circle cx="300" cy="121" r="14" fill="hsl(var(--primary))" />
-                        <circle cx="300" cy="121" r="7" fill="white" opacity="0.95" />
-                      </g>
-                      <text x="320" y="118" fontSize="13" fontWeight="600" fill="#fafafa">Send invoice</text>
-                      <text x="320" y="133" fontSize="10" fill="#a1a1aa">One-click send</text>
-
-                      {/* Step 4 - Get paid online (String 4, Fret 6) */}
-                      <g filter="url(#fretGlow)">
-                        <circle cx="360" cy="154" r="12" fill="hsl(var(--primary))" />
-                        <circle cx="360" cy="154" r="6" fill="white" opacity="0.9" />
-                      </g>
-                      <text x="375" y="151" fontSize="13" fontWeight="600" fill="#fafafa">Get paid online</text>
-                      <text x="375" y="166" fontSize="10" fill="#a1a1aa">Stripe payment</text>
-
-                      {/* Step 5 - View insights (String 5, Fret 8) */}
-                      <g filter="url(#fretGlow)">
-                        <circle cx="480" cy="187" r="12" fill="hsl(var(--primary))" />
-                        <circle cx="480" cy="187" r="6" fill="white" opacity="0.9" />
-                      </g>
-                      <text x="495" y="184" fontSize="13" fontWeight="600" fill="#fafafa">View insights</text>
-                      <text x="495" y="199" fontSize="10" fill="#a1a1aa">Income & taxes</text>
-
-                      {/* Connecting path through the frets (like playing a chord progression) */}
+                      {/* Flowing connection path - curves up and down between strings */}
                       <path 
-                        d="M 120 55 L 180 88 L 300 121 L 360 154 L 480 187" 
-                        stroke="hsl(var(--primary))" 
-                        strokeWidth="2" 
-                        strokeOpacity="0.4"
-                        strokeDasharray="6,4"
-                        fill="none" 
+                        d="M 80 240 
+                           C 120 240, 140 200, 200 200 
+                           C 260 200, 280 120, 320 120 
+                           C 360 120, 380 160, 440 160 
+                           C 500 160, 520 80, 560 80"
+                        stroke="#fafafa" 
+                        strokeWidth="2.5" 
+                        fill="none"
+                        strokeLinecap="round"
                       />
+
+                      {/* Step 1 - Log your gig (bottom string) */}
+                      <circle cx="80" cy="240" r="6" fill="#3f3f46" stroke="#52525b" strokeWidth="1" />
+                      <circle cx="80" cy="240" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 2 - Track expenses */}
+                      <circle cx="200" cy="200" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 3 - Send invoice (center emphasis) */}
+                      <circle cx="320" cy="120" r="12" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 4 - Get paid online */}
+                      <circle cx="440" cy="160" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 5 - View insights (top string) */}
+                      <circle cx="560" cy="80" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Labels - positioned above or below dots */}
+                      <text x="80" y="275" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Log your gig</text>
+                      <text x="80" y="290" textAnchor="middle" fontSize="10" fill="#a1a1aa">Venue, date, rate</text>
+
+                      <text x="200" y="230" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Track expenses</text>
+                      <text x="200" y="245" textAnchor="middle" fontSize="10" fill="#a1a1aa">Snap, categorize</text>
+
+                      <text x="320" y="90" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Send invoice</text>
+                      <text x="320" y="105" textAnchor="middle" fontSize="10" fill="#a1a1aa">One-click send</text>
+
+                      <text x="440" y="190" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Get paid online</text>
+                      <text x="440" y="205" textAnchor="middle" fontSize="10" fill="#a1a1aa">Stripe payment</text>
+
+                      <text x="560" y="55" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">View insights</text>
+                      <text x="560" y="70" textAnchor="middle" fontSize="10" fill="#a1a1aa">Income & taxes</text>
                     </svg>
 
                     <Button 
