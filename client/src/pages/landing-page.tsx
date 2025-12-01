@@ -546,32 +546,32 @@ export default function LandingPage() {
                       {/* Step 1 - Log your gig (String 1, Fret 3) */}
                       <circle cx="110" cy="80" r="8" fill="hsl(var(--primary))" />
                       <circle cx="110" cy="80" r="4" fill="hsl(var(--background))" />
-                      <text x="110" y="45" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Log your gig</text>
-                      <text x="110" y="58" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Venue, date, rate</text>
+                      <text x="128" y="75" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Log your gig</text>
+                      <text x="128" y="88" fontSize="9" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Venue, date, rate</text>
 
                       {/* Step 2 - Track expenses (String 2, Fret 4) */}
                       <circle cx="170" cy="115" r="8" fill="hsl(var(--primary))" />
                       <circle cx="170" cy="115" r="4" fill="hsl(var(--background))" />
-                      <text x="170" y="35" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Track expenses</text>
-                      <text x="170" y="48" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Snap, categorize</text>
+                      <text x="188" y="110" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Track expenses</text>
+                      <text x="188" y="123" fontSize="9" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Snap, categorize</text>
 
-                      {/* Step 3 - Send invoice (String 3, Fret 5) */}
+                      {/* Step 3 - Send invoice (String 3, Fret 5) - Center highlight */}
                       <circle cx="230" cy="150" r="9" fill="hsl(var(--primary))" stroke="hsl(var(--primary))" strokeWidth="2" />
                       <circle cx="230" cy="150" r="4" fill="hsl(var(--background))" />
-                      <text x="230" y="25" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Send invoice</text>
-                      <text x="230" y="38" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">One-click send</text>
+                      <text x="248" y="145" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Send invoice</text>
+                      <text x="248" y="158" fontSize="9" fill="hsl(var(--muted-foreground))" className="pointer-events-none">One-click send</text>
 
                       {/* Step 4 - Get paid online (String 4, Fret 6) */}
                       <circle cx="350" cy="185" r="8" fill="hsl(var(--primary))" />
                       <circle cx="350" cy="185" r="4" fill="hsl(var(--background))" />
-                      <text x="350" y="275" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Get paid online</text>
-                      <text x="350" y="288" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Stripe payment</text>
+                      <text x="368" y="180" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Get paid online</text>
+                      <text x="368" y="193" fontSize="9" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Stripe payment</text>
 
                       {/* Step 5 - View insights (String 5, Fret 7) */}
                       <circle cx="480" cy="220" r="8" fill="hsl(var(--primary))" />
                       <circle cx="480" cy="220" r="4" fill="hsl(var(--background))" />
-                      <text x="480" y="295" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">View insights</text>
-                      <text x="480" y="308" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Income & taxes</text>
+                      <text x="498" y="215" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">View insights</text>
+                      <text x="498" y="228" fontSize="9" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Income & taxes</text>
                     </svg>
 
                     <Button 
