@@ -523,59 +523,68 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  <div className="mt-12 space-y-6">
-                    <div className="flex items-start gap-4">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">1</div>
-                      <div className="pt-0.5">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Calendar className="w-4 h-4 text-gray-400" />
-                          <p className="text-sm font-medium text-zinc-100">Log your gig</p>
-                        </div>
-                        <p className="text-xs text-zinc-400">Add venue, date, rate, and notes</p>
-                      </div>
-                    </div>
+                  <div className="mt-12">
+                    <svg viewBox="0 0 600 240" className="w-full h-auto">
+                      {/* Guitar neck - 6 strings */}
+                      <line x1="40" y1="30" x2="560" y2="30" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+                      <line x1="40" y1="60" x2="560" y2="60" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+                      <line x1="40" y1="90" x2="560" y2="90" stroke="hsl(var(--muted-foreground))" strokeWidth="2" />
+                      <line x1="40" y1="120" x2="560" y2="120" stroke="hsl(var(--muted-foreground))" strokeWidth="2" />
+                      <line x1="40" y1="150" x2="560" y2="150" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+                      <line x1="40" y1="180" x2="560" y2="180" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
 
-                    <div className="flex items-start gap-4">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">2</div>
-                      <div className="pt-0.5">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Receipt className="w-4 h-4 text-gray-400" />
-                          <p className="text-sm font-medium text-zinc-100">Track expenses</p>
-                        </div>
-                        <p className="text-xs text-zinc-400">Snap receipts, auto-categorize</p>
-                      </div>
-                    </div>
+                      {/* Frets */}
+                      <line x1="80" y1="20" x2="80" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="140" y1="20" x2="140" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="200" y1="20" x2="200" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="260" y1="20" x2="260" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="320" y1="20" x2="320" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="380" y1="20" x2="380" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="440" y1="20" x2="440" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="500" y1="20" x2="500" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
 
-                    <div className="flex items-start gap-4">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">3</div>
-                      <div className="pt-0.5">
-                        <div className="flex items-center gap-2 mb-1">
-                          <FileText className="w-4 h-4 text-gray-400" />
-                          <p className="text-sm font-medium text-zinc-100">Send invoice</p>
-                        </div>
-                        <p className="text-xs text-zinc-400">One-click professional invoices</p>
-                      </div>
-                    </div>
+                      {/* Step 1 - Log your gig (String 1, Fret 3) */}
+                      <circle cx="110" cy="30" r="6" fill="hsl(var(--primary))" />
+                      <circle cx="110" cy="30" r="3" fill="hsl(var(--background))" />
 
-                    <div className="flex items-start gap-4">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">4</div>
-                      <div className="pt-0.5">
-                        <div className="flex items-center gap-2 mb-1">
-                          <DollarSign className="w-4 h-4 text-gray-400" />
-                          <p className="text-sm font-medium text-zinc-100">Get paid online</p>
-                        </div>
-                        <p className="text-xs text-zinc-400">Clients pay via Stripe instantly</p>
-                      </div>
-                    </div>
+                      {/* Step 2 - Track expenses (String 2, Fret 4) */}
+                      <circle cx="170" cy="60" r="6" fill="hsl(var(--primary))" />
+                      <circle cx="170" cy="60" r="3" fill="hsl(var(--background))" />
 
-                    <div className="flex items-start gap-4">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-zinc-100 text-zinc-900 font-semibold text-sm flex-shrink-0">5</div>
-                      <div className="pt-0.5">
-                        <div className="flex items-center gap-2 mb-1">
-                          <LineChart className="w-4 h-4 text-gray-400" />
-                          <p className="text-sm font-medium text-zinc-100">View insights</p>
-                        </div>
-                        <p className="text-xs text-zinc-400">Understand income and tax liability</p>
+                      {/* Step 3 - Send invoice (String 3, Fret 5) */}
+                      <circle cx="230" cy="90" r="7" fill="hsl(var(--primary))" stroke="hsl(var(--primary))" strokeWidth="2" />
+                      <circle cx="230" cy="90" r="3" fill="hsl(var(--background))" />
+
+                      {/* Step 4 - Get paid online (String 4, Fret 6) */}
+                      <circle cx="350" cy="120" r="6" fill="hsl(var(--primary))" />
+                      <circle cx="350" cy="120" r="3" fill="hsl(var(--background))" />
+
+                      {/* Step 5 - View insights (String 5, Fret 7) */}
+                      <circle cx="480" cy="150" r="6" fill="hsl(var(--primary))" />
+                      <circle cx="480" cy="150" r="3" fill="hsl(var(--background))" />
+                    </svg>
+
+                    {/* Step labels below the neck */}
+                    <div className="mt-8 grid grid-cols-5 gap-2 text-center">
+                      <div>
+                        <p className="text-xs font-medium text-zinc-100">Log your gig</p>
+                        <p className="text-[10px] text-zinc-500 mt-0.5">Venue, date, rate</p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-zinc-100">Track expenses</p>
+                        <p className="text-[10px] text-zinc-500 mt-0.5">Snap, categorize</p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-zinc-100">Send invoice</p>
+                        <p className="text-[10px] text-zinc-500 mt-0.5">One-click send</p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-zinc-100">Get paid online</p>
+                        <p className="text-[10px] text-zinc-500 mt-0.5">Stripe payment</p>
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium text-zinc-100">View insights</p>
+                        <p className="text-[10px] text-zinc-500 mt-0.5">Income & taxes</p>
                       </div>
                     </div>
 
