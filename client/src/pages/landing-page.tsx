@@ -524,69 +524,55 @@ export default function LandingPage() {
                   </div>
 
                   <div className="mt-12">
-                    <svg viewBox="0 0 600 240" className="w-full h-auto">
+                    <svg viewBox="0 0 600 320" className="w-full h-auto">
                       {/* Guitar neck - 6 strings */}
-                      <line x1="40" y1="30" x2="560" y2="30" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
-                      <line x1="40" y1="60" x2="560" y2="60" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
-                      <line x1="40" y1="90" x2="560" y2="90" stroke="hsl(var(--muted-foreground))" strokeWidth="2" />
-                      <line x1="40" y1="120" x2="560" y2="120" stroke="hsl(var(--muted-foreground))" strokeWidth="2" />
-                      <line x1="40" y1="150" x2="560" y2="150" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
-                      <line x1="40" y1="180" x2="560" y2="180" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+                      <line x1="40" y1="80" x2="560" y2="80" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+                      <line x1="40" y1="115" x2="560" y2="115" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+                      <line x1="40" y1="150" x2="560" y2="150" stroke="hsl(var(--muted-foreground))" strokeWidth="2" />
+                      <line x1="40" y1="185" x2="560" y2="185" stroke="hsl(var(--muted-foreground))" strokeWidth="2" />
+                      <line x1="40" y1="220" x2="560" y2="220" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+                      <line x1="40" y1="255" x2="560" y2="255" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
 
                       {/* Frets */}
-                      <line x1="80" y1="20" x2="80" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
-                      <line x1="140" y1="20" x2="140" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
-                      <line x1="200" y1="20" x2="200" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
-                      <line x1="260" y1="20" x2="260" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
-                      <line x1="320" y1="20" x2="320" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
-                      <line x1="380" y1="20" x2="380" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
-                      <line x1="440" y1="20" x2="440" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
-                      <line x1="500" y1="20" x2="500" y2="190" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="80" y1="70" x2="80" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="140" y1="70" x2="140" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="200" y1="70" x2="200" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="260" y1="70" x2="260" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="320" y1="70" x2="320" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="380" y1="70" x2="380" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="440" y1="70" x2="440" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
+                      <line x1="500" y1="70" x2="500" y2="265" stroke="hsl(var(--muted-foreground))" strokeWidth="0.5" opacity="0.5" />
 
                       {/* Step 1 - Log your gig (String 1, Fret 3) */}
-                      <circle cx="110" cy="30" r="6" fill="hsl(var(--primary))" />
-                      <circle cx="110" cy="30" r="3" fill="hsl(var(--background))" />
+                      <circle cx="110" cy="80" r="8" fill="hsl(var(--primary))" />
+                      <circle cx="110" cy="80" r="4" fill="hsl(var(--background))" />
+                      <text x="110" y="45" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Log your gig</text>
+                      <text x="110" y="58" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Venue, date, rate</text>
 
                       {/* Step 2 - Track expenses (String 2, Fret 4) */}
-                      <circle cx="170" cy="60" r="6" fill="hsl(var(--primary))" />
-                      <circle cx="170" cy="60" r="3" fill="hsl(var(--background))" />
+                      <circle cx="170" cy="115" r="8" fill="hsl(var(--primary))" />
+                      <circle cx="170" cy="115" r="4" fill="hsl(var(--background))" />
+                      <text x="170" y="35" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Track expenses</text>
+                      <text x="170" y="48" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Snap, categorize</text>
 
                       {/* Step 3 - Send invoice (String 3, Fret 5) */}
-                      <circle cx="230" cy="90" r="7" fill="hsl(var(--primary))" stroke="hsl(var(--primary))" strokeWidth="2" />
-                      <circle cx="230" cy="90" r="3" fill="hsl(var(--background))" />
+                      <circle cx="230" cy="150" r="9" fill="hsl(var(--primary))" stroke="hsl(var(--primary))" strokeWidth="2" />
+                      <circle cx="230" cy="150" r="4" fill="hsl(var(--background))" />
+                      <text x="230" y="25" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Send invoice</text>
+                      <text x="230" y="38" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">One-click send</text>
 
                       {/* Step 4 - Get paid online (String 4, Fret 6) */}
-                      <circle cx="350" cy="120" r="6" fill="hsl(var(--primary))" />
-                      <circle cx="350" cy="120" r="3" fill="hsl(var(--background))" />
+                      <circle cx="350" cy="185" r="8" fill="hsl(var(--primary))" />
+                      <circle cx="350" cy="185" r="4" fill="hsl(var(--background))" />
+                      <text x="350" y="275" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">Get paid online</text>
+                      <text x="350" y="288" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Stripe payment</text>
 
                       {/* Step 5 - View insights (String 5, Fret 7) */}
-                      <circle cx="480" cy="150" r="6" fill="hsl(var(--primary))" />
-                      <circle cx="480" cy="150" r="3" fill="hsl(var(--background))" />
+                      <circle cx="480" cy="220" r="8" fill="hsl(var(--primary))" />
+                      <circle cx="480" cy="220" r="4" fill="hsl(var(--background))" />
+                      <text x="480" y="295" textAnchor="middle" fontSize="11" fontWeight="600" fill="hsl(var(--foreground))" className="pointer-events-none">View insights</text>
+                      <text x="480" y="308" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))" className="pointer-events-none">Income & taxes</text>
                     </svg>
-
-                    {/* Step labels below the neck */}
-                    <div className="mt-8 grid grid-cols-5 gap-2 text-center">
-                      <div>
-                        <p className="text-xs font-medium text-zinc-100">Log your gig</p>
-                        <p className="text-[10px] text-zinc-500 mt-0.5">Venue, date, rate</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium text-zinc-100">Track expenses</p>
-                        <p className="text-[10px] text-zinc-500 mt-0.5">Snap, categorize</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium text-zinc-100">Send invoice</p>
-                        <p className="text-[10px] text-zinc-500 mt-0.5">One-click send</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium text-zinc-100">Get paid online</p>
-                        <p className="text-[10px] text-zinc-500 mt-0.5">Stripe payment</p>
-                      </div>
-                      <div>
-                        <p className="text-xs font-medium text-zinc-100">View insights</p>
-                        <p className="text-[10px] text-zinc-500 mt-0.5">Income & taxes</p>
-                      </div>
-                    </div>
 
                     <Button 
                       onClick={handleTryDashboard}
