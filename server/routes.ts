@@ -2314,6 +2314,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Merge multiple invoices into one
+  app.post("/api/invoices/merge", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const { invoiceIds } = req.body;
+
+      if (!Array.isArray(invoiceIds) || invoiceIds.length < 2) {
+        return res.status(400).json({ error: "At least 2 invoice IDs are required to merge" });
+      }
+
+      // Fetch all invoices to merge
+      const invoicesToMerge = await Promise.all(
+        invoiceIds.map(id => storage.getInvoiceById(id))
+      );
+
+      // Validate all invoices exist and belong to user
+      for (const invoice of invoicesToMerge) {
+        if (!invoice || invoice.userId !== req.user.id) {
+          return res.status(404).json({ error: "One or more invoices not found" });
+        }
+        if (invoice.status === 'merged' || invoice.status === 'paid') {
+          return res.status(400).json({ error: "Cannot merge invoices that are already merged or paid" });
+        }
+      }
+
+      // Validate all invoices are for the same client
+      const clientNames = new Set(invoicesToMerge.map(inv => inv!.clientName));
+      if (clientNames.size > 1) {
+        return res.status(400).json({ error: "All invoices must be for the same client" });
+      }
+
+      // Calculate combined totals
+      const firstInvoice = invoicesToMerge[0]!;
+      const combinedAmount = invoicesToMerge.reduce((sum, inv) => sum + Number(inv!.amount || 0), 0);
+      const combinedTaxAmount = invoicesToMerge.reduce((sum, inv) => sum + Number(inv!.taxAmount || 0), 0);
+      const combinedTotalAmount = invoicesToMerge.reduce((sum, inv) => sum + Number(inv!.totalAmount || inv!.amount || 0), 0);
+
+      // Build combined notes with reference to original invoices
+      const invoiceRefs = invoicesToMerge.map(inv => `#${inv!.invoiceNumber}`).join(', ');
+      const combinedNotes = `Combined invoice (includes: ${invoiceRefs})\n\n${invoicesToMerge.map(inv => {
+        return `${inv!.invoiceNumber}: £${Number(inv!.totalAmount || inv!.amount).toFixed(2)}${inv!.notes ? ` - ${inv!.notes}` : ''}`;
+      }).join('\n')}`;
+
+      // Create new combined invoice
+      const newInvoice = await storage.createInvoice({
+        userId: req.user.id,
+        clientName: firstInvoice.clientName,
+        clientEmail: firstInvoice.clientEmail,
+        clientAddress: firstInvoice.clientAddress,
+        clientPhone: firstInvoice.clientPhone,
+        issueDate: new Date().toISOString().split('T')[0],
+        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        amount: combinedAmount,
+        taxAmount: combinedTaxAmount,
+        paymentTerms: firstInvoice.paymentTerms,
+        notes: combinedNotes,
+        status: 'draft',
+        paymentMethodId: firstInvoice.paymentMethodId,
+        mergedFromInvoiceIds: invoiceIds.join(','),
+      });
+
+      // Mark original invoices as merged
+      for (const invoice of invoicesToMerge) {
+        await storage.updateInvoice(invoice!.id, {
+          status: 'merged',
+          mergedIntoInvoiceId: newInvoice.id,
+        });
+      }
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "merged",
+        entityType: "invoice",
+        entityId: newInvoice.id,
+        details: `Combined ${invoicesToMerge.length} invoices (${invoiceRefs}) into ${newInvoice.invoiceNumber}`
+      });
+
+      res.json(newInvoice);
+    } catch (error: any) {
+      console.error("Error merging invoices:", error);
+      res.status(500).json({ error: error.message || "Failed to merge invoices" });
+    }
+  });
+
   app.get("/api/gigs/:id/invoices", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 

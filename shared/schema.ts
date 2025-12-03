@@ -11,7 +11,7 @@ export const paymentStatusEnum = pgEnum('payment_status', ['not_paid', 'deposit_
 export const subscriptionStatusEnum = pgEnum('subscription_status', ['free_trial', 'active', 'past_due', 'cancelled']);
 export const subscriptionTierEnum = pgEnum('subscription_tier', ['free', 'pro', 'manager']);
 export const accountTypeEnum = pgEnum('account_type', ['individual', 'band', 'manager']);
-export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled']);
+export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled', 'merged']);
 export const permissionLevelEnum = pgEnum('permission_level', ['view', 'edit', 'admin']);
 export const taskStatusEnum = pgEnum('task_status', ['pending', 'in_progress', 'completed', 'cancelled']);
 export const messageStatusEnum = pgEnum('message_status', ['sent', 'delivered', 'read']);
@@ -185,6 +185,10 @@ export const invoices = pgTable("invoices", {
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   stripeCheckoutSessionId: text("stripe_checkout_session_id"),
   paidViaStripe: boolean("paid_via_stripe").default(false),
+
+  // Merged invoice tracking
+  mergedIntoInvoiceId: integer("merged_into_invoice_id"),
+  mergedFromInvoiceIds: text("merged_from_invoice_ids"),
 
   // File storage
   pdfPath: text("pdf_path"), // Path to generated PDF
