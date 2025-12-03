@@ -17,7 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertInvoiceSchema, type Gig, type User, type PaymentMethod } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2 } from "lucide-react";
+import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
@@ -38,6 +38,8 @@ export default function DocumentsPage() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState("created-invoices");
+  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<number[]>([]);
+  const [isMergeDialogOpen, setIsMergeDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -206,6 +208,54 @@ export default function DocumentsPage() {
       setGeneratingPaymentLink(null);
     }
   };
+
+  const mergeMutation = useMutation({
+    mutationFn: (invoiceIds: number[]) => apiRequest("POST", "/api/invoices/merge", { invoiceIds }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
+      setSelectedInvoiceIds([]);
+      setIsMergeDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Invoices combined successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to combine invoices",
+      });
+    },
+  });
+
+  const handleToggleSelectInvoice = (invoiceId: number) => {
+    setSelectedInvoiceIds(prev => 
+      prev.includes(invoiceId) 
+        ? prev.filter(id => id !== invoiceId)
+        : [...prev, invoiceId]
+    );
+  };
+
+  const handleSelectAllInvoices = (invoiceList: Invoice[]) => {
+    const selectableInvoices = invoiceList.filter(inv => inv.status !== 'merged' && inv.status !== 'paid');
+    if (selectedInvoiceIds.length === selectableInvoices.length) {
+      setSelectedInvoiceIds([]);
+    } else {
+      setSelectedInvoiceIds(selectableInvoices.map(inv => inv.id));
+    }
+  };
+
+  const selectedInvoices = Array.isArray(invoices) 
+    ? invoices.filter((inv: Invoice) => selectedInvoiceIds.includes(inv.id))
+    : [];
+
+  const canMergeInvoices = selectedInvoices.length >= 2 && 
+    new Set(selectedInvoices.map((inv: Invoice) => inv.clientName)).size === 1;
+
+  const selectedClientName = selectedInvoices.length > 0 ? selectedInvoices[0].clientName : '';
+  const selectedTotalAmount = selectedInvoices.reduce((sum: number, inv: Invoice) => sum + Number(inv.totalAmount || inv.amount), 0);
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
@@ -834,7 +884,39 @@ export default function DocumentsPage() {
                         Invoices you've created in JamJar Pro
                       </CardDescription>
                     </div>
+                    {selectedInvoiceIds.length > 0 && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-600">
+                          {selectedInvoiceIds.length} selected
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedInvoiceIds([])}
+                          data-testid="button-clear-selection"
+                        >
+                          Clear
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => setIsMergeDialogOpen(true)}
+                          disabled={!canMergeInvoices}
+                          className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+                          data-testid="button-combine-invoices"
+                        >
+                          <Merge className="h-4 w-4 mr-2" />
+                          Combine Invoices
+                        </Button>
+                      </div>
+                    )}
                   </div>
+                  {selectedInvoiceIds.length >= 2 && !canMergeInvoices && (
+                    <Alert className="mt-2 bg-amber-50 border-amber-200">
+                      <AlertDescription className="text-amber-800 text-sm">
+                        Selected invoices must be for the same client to combine them.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </CardHeader>
                 <CardContent className="pt-4">
                   {invoicesLoading ? (
@@ -940,9 +1022,22 @@ export default function DocumentsPage() {
                     </div>
                   ) : (
                     <Table>
-                      <TableCaption>A list of all your created invoices.</TableCaption>
+                      <TableCaption>A list of all your created invoices. Select multiple invoices for the same client to combine them.</TableCaption>
                       <TableHeader>
                         <TableRow>
+                          <TableHead className="w-12">
+                            <button
+                              onClick={() => handleSelectAllInvoices(invoices)}
+                              className="p-1 hover:bg-gray-100 rounded"
+                              data-testid="checkbox-select-all"
+                            >
+                              {selectedInvoiceIds.length > 0 && selectedInvoiceIds.length === invoices.filter((inv: Invoice) => inv.status !== 'merged' && inv.status !== 'paid').length ? (
+                                <CheckSquare className="h-4 w-4 text-violet-600" />
+                              ) : (
+                                <Square className="h-4 w-4 text-gray-400" />
+                              )}
+                            </button>
+                          </TableHead>
                           <TableHead>Invoice #</TableHead>
                           <TableHead>Client</TableHead>
                           <TableHead>Amount</TableHead>
@@ -953,8 +1048,32 @@ export default function DocumentsPage() {
                       </TableHeader>
                       <TableBody>
                         {invoices.map((invoice: Invoice) => (
-                          <TableRow key={invoice.id}>
-                            <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
+                          <TableRow key={invoice.id} className={invoice.status === 'merged' ? 'opacity-50' : ''}>
+                            <TableCell>
+                              {invoice.status !== 'merged' && invoice.status !== 'paid' ? (
+                                <button
+                                  onClick={() => handleToggleSelectInvoice(invoice.id)}
+                                  className="p-1 hover:bg-gray-100 rounded"
+                                  data-testid={`checkbox-invoice-${invoice.id}`}
+                                >
+                                  {selectedInvoiceIds.includes(invoice.id) ? (
+                                    <CheckSquare className="h-4 w-4 text-violet-600" />
+                                  ) : (
+                                    <Square className="h-4 w-4 text-gray-400" />
+                                  )}
+                                </button>
+                              ) : (
+                                <span className="p-1 block">
+                                  <Square className="h-4 w-4 text-gray-200" />
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {invoice.invoiceNumber}
+                              {invoice.mergedFromInvoiceIds && (
+                                <Badge variant="secondary" className="ml-2 text-xs">Combined</Badge>
+                              )}
+                            </TableCell>
                             <TableCell>{invoice.clientName}</TableCell>
                             <TableCell>£{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
                             <TableCell>
@@ -962,6 +1081,7 @@ export default function DocumentsPage() {
                                 invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
                                 invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
                                 invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
+                                invoice.status === 'merged' ? 'bg-purple-100 text-purple-800' :
                                 invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
                                 'bg-gray-100 text-gray-800'
                               }`}>
@@ -1593,6 +1713,83 @@ export default function DocumentsPage() {
         onClose={handleClosePreview}
         userInfo={user}
       />
+
+      {/* Merge Invoices Dialog */}
+      <Dialog open={isMergeDialogOpen} onOpenChange={setIsMergeDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Merge className="h-5 w-5 text-violet-600" />
+              Combine Invoices
+            </DialogTitle>
+            <DialogDescription>
+              Create a new combined invoice from the selected invoices. The original invoices will be marked as merged.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="bg-gray-50 p-4 rounded-lg space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Client:</span>
+                <span className="font-medium">{selectedClientName}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Invoices to combine:</span>
+                <span className="font-medium">{selectedInvoiceIds.length}</span>
+              </div>
+              <div className="border-t pt-3">
+                <div className="space-y-2">
+                  {selectedInvoices.map((inv: Invoice) => (
+                    <div key={inv.id} className="flex justify-between text-sm">
+                      <span className="text-gray-600">#{inv.invoiceNumber}</span>
+                      <span>£{Number(inv.totalAmount || inv.amount).toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="border-t pt-3 flex justify-between">
+                <span className="font-semibold">Combined Total:</span>
+                <span className="font-bold text-lg text-violet-600">£{selectedTotalAmount.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <Alert className="bg-blue-50 border-blue-200">
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-blue-800 text-sm ml-2">
+                A new invoice will be created with the combined total. Original invoices will be marked as "Merged" and can no longer be sent for payment.
+              </AlertDescription>
+            </Alert>
+          </div>
+
+          <div className="flex gap-3 justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setIsMergeDialogOpen(false)}
+              data-testid="button-cancel-merge"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => mergeMutation.mutate(selectedInvoiceIds)}
+              disabled={mergeMutation.isPending}
+              className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+              data-testid="button-confirm-merge"
+            >
+              {mergeMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Combining...
+                </>
+              ) : (
+                <>
+                  <Merge className="h-4 w-4 mr-2" />
+                  Combine Invoices
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
