@@ -2824,12 +2824,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===== PAYMENT METHOD ROUTES =====
   // Get all payment methods for the authenticated user
   app.get("/api/payment-methods", async (req, res) => {
+    console.log("[Payment Methods API] Request received, authenticated:", req.isAuthenticated());
     if (!req.isAuthenticated()) return res.sendStatus(401);
     
     try {
       const paymentMethods = await storage.getPaymentMethodsByUserId(req.user.id);
+      console.log("[Payment Methods API] Found", paymentMethods.length, "payment methods for user", req.user.id);
       res.json(paymentMethods);
     } catch (error: any) {
+      console.error("[Payment Methods API] Error:", error.message);
       res.status(500).json({ error: error.message });
     }
   });

@@ -85,20 +85,42 @@ export default function DocumentsPage() {
     queryKey: ["/api/user"],
   });
 
-  const { data: paymentMethods = [], refetch: refetchPaymentMethods } = useQuery<PaymentMethod[]>({
+  const { data: paymentMethods = [], refetch: refetchPaymentMethods, isLoading: pmLoading, error: pmError, isSuccess: pmSuccess } = useQuery<PaymentMethod[]>({
     queryKey: ["/api/payment-methods"],
+    queryFn: async () => {
+      console.log('[Payment Methods Query] Fetching payment methods...');
+      const response = await fetch("/api/payment-methods", { credentials: "include" });
+      console.log('[Payment Methods Query] Response status:', response.status);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('[Payment Methods Query] Error:', response.status, errorText);
+        throw new Error(`Failed to fetch payment methods: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log('[Payment Methods Query] Success, got', data.length, 'methods:', data);
+      return data;
+    },
     staleTime: 0,
     refetchOnMount: "always",
     gcTime: 0,
     enabled: !!user,
-    retry: (failureCount, error) => {
-      if (error?.message?.includes('401')) return false;
-      return failureCount < 2;
-    },
+    retry: false,
   });
 
   useEffect(() => {
+    console.log('[Payment Methods Debug]', { 
+      user: !!user, 
+      paymentMethods, 
+      pmLoading, 
+      pmError, 
+      pmSuccess,
+      count: paymentMethods.length 
+    });
+  }, [user, paymentMethods, pmLoading, pmError, pmSuccess]);
+
+  useEffect(() => {
     if (user && refetchPaymentMethods) {
+      console.log('[Payment Methods] User loaded, triggering refetch...');
       refetchPaymentMethods();
     }
   }, [user, refetchPaymentMethods]);
@@ -368,6 +390,7 @@ export default function DocumentsPage() {
   ];
 
   const handleQuickInvoice = (template: typeof quickInvoiceTemplates[0]) => {
+    refetchPaymentMethods();
     const defaultPm = paymentMethods.find(pm => pm.isDefault);
     form.reset({
       clientName: "",
@@ -400,6 +423,7 @@ export default function DocumentsPage() {
 
   const handleEdit = (invoice: Invoice) => {
     setEditingInvoice(invoice);
+    refetchPaymentMethods();
     form.reset({
       gigId: invoice.gigId,
       clientName: invoice.clientName,
@@ -855,6 +879,7 @@ export default function DocumentsPage() {
               <Button 
                 onClick={() => {
                   resetForm();
+                  refetchPaymentMethods();
                   if (isMobile) {
                     setIsQuickAddOpen(true);
                   } else {
@@ -950,6 +975,7 @@ export default function DocumentsPage() {
                       <Button 
                         onClick={() => {
                           resetForm();
+                          refetchPaymentMethods();
                           if (isMobile) {
                             setIsQuickAddOpen(true);
                           } else {
