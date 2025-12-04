@@ -81,10 +81,12 @@ export default function DocumentsPage() {
     queryKey: ["/api/user"],
   });
 
-  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
+  const { data: paymentMethods = [], refetch: refetchPaymentMethods } = useQuery<PaymentMethod[]>({
     queryKey: ["/api/payment-methods"],
     staleTime: 0,
     refetchOnMount: "always",
+    gcTime: 0,
+    enabled: !!user,
   });
 
   const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);
