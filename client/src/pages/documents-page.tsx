@@ -627,7 +627,7 @@ export default function DocumentsPage() {
           const match = line.match(/^(INV-[\d-]+): £([\d.]+) - (.+)$/);
           if (match) {
             items.push({
-              title: match[3].split('\n')[0].substring(0, 50),
+              title: match[3].split('\n')[0],
               description: `Reference: ${match[1]}`,
               price: parseFloat(match[2]),
               qty: 1,
@@ -666,7 +666,7 @@ export default function DocumentsPage() {
       }
       
       items.push({
-        title: title.substring(0, 60),
+        title: title,
         description: desc,
         price: serviceAmount,
         qty: 1,
