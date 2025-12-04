@@ -53,6 +53,10 @@ export default function DocumentsPage() {
     }
   }, [tabFromUrl]);
 
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
+  }, [queryClient]);
+
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
     queryFn: async () => {
@@ -87,7 +91,17 @@ export default function DocumentsPage() {
     refetchOnMount: "always",
     gcTime: 0,
     enabled: !!user,
+    retry: (failureCount, error) => {
+      if (error?.message?.includes('401')) return false;
+      return failureCount < 2;
+    },
   });
+
+  useEffect(() => {
+    if (user && refetchPaymentMethods) {
+      refetchPaymentMethods();
+    }
+  }, [user, refetchPaymentMethods]);
 
   const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);
 
