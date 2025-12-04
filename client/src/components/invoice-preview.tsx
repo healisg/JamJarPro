@@ -23,7 +23,7 @@ interface InvoicePreviewProps {
   };
 }
 
-function formatPaymentDetails(method: PaymentMethod): { label: string; details: string[] } {
+function formatPaymentDetailsForDisplay(method: PaymentMethod): { label: string; details: string[] } {
   switch (method.type) {
     case 'uk_bank':
       return {
@@ -58,9 +58,45 @@ function formatPaymentDetails(method: PaymentMethod): { label: string; details: 
   }
 }
 
+function formatPaymentDetailsForPDF(method: PaymentMethod): { label: string; details: string[] } {
+  switch (method.type) {
+    case 'uk_bank':
+      return {
+        label: 'UK Bank Transfer',
+        details: [
+          `Account Name: ${method.accountName || method.label}`,
+          `Sort Code: ${method.sortCode || 'N/A'}`,
+          `Account Number: ${method.accountNumber || 'N/A'}`
+        ]
+      };
+    case 'iban':
+      return {
+        label: 'International Bank Transfer (IBAN)',
+        details: [
+          `Account Name: ${method.accountName || method.label}`,
+          `IBAN: ${method.iban || 'N/A'}`,
+          method.bic ? `BIC/SWIFT: ${method.bic}` : ''
+        ].filter(Boolean)
+      };
+    case 'paypal':
+      return {
+        label: 'PayPal',
+        details: [
+          `PayPal Email: ${method.paypalEmail || 'N/A'}`
+        ]
+      };
+    default:
+      return {
+        label: method.label,
+        details: []
+      };
+  }
+}
+
 export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [showFullDetails, setShowFullDetails] = useState(false);
   
   const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
     queryKey: ['/api/payment-methods'],
@@ -68,6 +104,12 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
   });
 
   const linkedPaymentMethod = paymentMethods.find(pm => pm.id === invoice?.paymentMethodId);
+  
+  const getPaymentDetails = (method: PaymentMethod) => {
+    return showFullDetails 
+      ? formatPaymentDetailsForPDF(method) 
+      : formatPaymentDetailsForDisplay(method);
+  };
 
   if (!invoice) return null;
 
@@ -77,7 +119,9 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
     try {
       setIsDownloading(true);
       
-      // Capture the invoice content as canvas
+      setShowFullDetails(true);
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
       const canvas = await html2canvas(previewRef.current, {
         scale: 2,
         useCORS: true,
@@ -85,18 +129,14 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
         backgroundColor: '#ffffff'
       });
       
-      // Get image data
       const imgData = canvas.toDataURL('image/png');
       
-      // Calculate dimensions to fit A4 page
-      const pageWidth = 210; // A4 width in mm
-      const pageHeight = 297; // A4 height in mm
+      const pageWidth = 210;
+      const pageHeight = 297;
       
-      // Get image dimensions
       const imgWidth = pageWidth;
       const imgHeight = (canvas.height * pageWidth) / canvas.width;
       
-      // Create PDF
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -106,7 +146,6 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
       let heightLeft = imgHeight;
       let position = 0;
       
-      // Add image to PDF, creating new pages if necessary
       pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
       heightLeft -= pageHeight;
       
@@ -117,12 +156,12 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
         heightLeft -= pageHeight;
       }
       
-      // Download the PDF
       const filename = `invoice-${invoice.invoiceNumber}.pdf`;
       pdf.save(filename);
     } catch (error) {
       console.error('Error generating PDF:', error);
     } finally {
+      setShowFullDetails(false);
       setIsDownloading(false);
     }
   };
@@ -307,10 +346,10 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                   </h3>
                   <div className="bg-gray-50 rounded-lg p-4">
                     <p className="text-sm font-medium text-gray-900 mb-2">
-                      {formatPaymentDetails(linkedPaymentMethod).label}
+                      {getPaymentDetails(linkedPaymentMethod).label}
                     </p>
                     <div className="text-sm text-gray-600 space-y-1">
-                      {formatPaymentDetails(linkedPaymentMethod).details.map((detail, index) => (
+                      {getPaymentDetails(linkedPaymentMethod).details.map((detail, index) => (
                         <p key={index}>{detail}</p>
                       ))}
                     </div>
