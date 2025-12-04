@@ -674,6 +674,21 @@ export default function DocumentsPage() {
       });
     }
 
+    // Helper function to truncate text to fit within a max width
+    const truncateText = (text: string, maxWidth: number): string => {
+      let truncated = text;
+      while (doc.getTextWidth(truncated) > maxWidth && truncated.length > 0) {
+        truncated = truncated.substring(0, truncated.length - 1);
+      }
+      if (truncated.length < text.length && truncated.length > 3) {
+        truncated = truncated.substring(0, truncated.length - 3) + '...';
+      }
+      return truncated;
+    };
+
+    // Calculate max width for description column (leave gap before PRICE)
+    const descMaxWidth = colPrice - colDesc - 25;
+
     // Draw items with alternating backgrounds
     items.forEach((item, index) => {
       // Alternating row background
@@ -682,17 +697,19 @@ export default function DocumentsPage() {
         doc.rect(margin, yPos - 5, pageWidth - (margin * 2), 18, 'F');
       }
 
-      // Item title (bold)
+      // Item title (bold) - truncated to fit
       doc.setFontSize(10);
       doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
       doc.setFont('helvetica', 'bold');
-      doc.text(item.title, colDesc + 5, yPos);
+      const truncatedTitle = truncateText(item.title, descMaxWidth);
+      doc.text(truncatedTitle, colDesc + 5, yPos);
 
-      // Item description (italic, smaller)
+      // Item description (italic, smaller) - truncated to fit
       doc.setFontSize(8);
       doc.setFont('helvetica', 'italic');
       doc.setTextColor(grayColor.r, grayColor.g, grayColor.b);
-      doc.text(item.description, colDesc + 5, yPos + 5);
+      const truncatedDesc = truncateText(item.description, descMaxWidth);
+      doc.text(truncatedDesc, colDesc + 5, yPos + 5);
 
       // Values
       doc.setFontSize(10);
