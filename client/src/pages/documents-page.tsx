@@ -674,52 +674,82 @@ export default function DocumentsPage() {
       });
     }
 
-    // Helper function to truncate text to fit within a max width
-    const truncateText = (text: string, maxWidth: number): string => {
-      let truncated = text;
-      while (doc.getTextWidth(truncated) > maxWidth && truncated.length > 0) {
-        truncated = truncated.substring(0, truncated.length - 1);
-      }
-      if (truncated.length < text.length && truncated.length > 3) {
-        truncated = truncated.substring(0, truncated.length - 3) + '...';
-      }
-      return truncated;
+    // Helper function to wrap text into multiple lines that fit within max width
+    const wrapText = (text: string, maxWidth: number): string[] => {
+      const words = text.split(' ');
+      const lines: string[] = [];
+      let currentLine = '';
+      
+      words.forEach(word => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (doc.getTextWidth(testLine) > maxWidth && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      });
+      if (currentLine) lines.push(currentLine);
+      return lines;
     };
 
     // Calculate max width for description column (leave gap before PRICE)
-    const descMaxWidth = colPrice - colDesc - 25;
+    const descMaxWidth = colPrice - colDesc - 30;
 
     // Draw items with alternating backgrounds
     items.forEach((item, index) => {
+      // Wrap the title text
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'bold');
+      const titleLines = wrapText(item.title, descMaxWidth);
+      
+      // Wrap the description text
+      doc.setFontSize(7);
+      doc.setFont('helvetica', 'italic');
+      const descLines = wrapText(item.description, descMaxWidth);
+      
+      // Calculate row height based on content
+      const lineHeight = 4;
+      const titleHeight = titleLines.length * lineHeight;
+      const descHeight = descLines.length * (lineHeight - 0.5);
+      const rowHeight = Math.max(18, titleHeight + descHeight + 8);
+
       // Alternating row background
       if (index % 2 === 1) {
         doc.setFillColor(250, 250, 250);
-        doc.rect(margin, yPos - 5, pageWidth - (margin * 2), 18, 'F');
+        doc.rect(margin, yPos - 5, pageWidth - (margin * 2), rowHeight, 'F');
       }
 
-      // Item title (bold) - truncated to fit
-      doc.setFontSize(10);
+      // Item title (bold) - wrapped
+      doc.setFontSize(9);
       doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
       doc.setFont('helvetica', 'bold');
-      const truncatedTitle = truncateText(item.title, descMaxWidth);
-      doc.text(truncatedTitle, colDesc + 5, yPos);
+      let titleY = yPos;
+      titleLines.forEach((line) => {
+        doc.text(line, colDesc + 5, titleY);
+        titleY += lineHeight;
+      });
 
-      // Item description (italic, smaller) - truncated to fit
-      doc.setFontSize(8);
+      // Item description (italic, smaller) - wrapped
+      doc.setFontSize(7);
       doc.setFont('helvetica', 'italic');
       doc.setTextColor(grayColor.r, grayColor.g, grayColor.b);
-      const truncatedDesc = truncateText(item.description, descMaxWidth);
-      doc.text(truncatedDesc, colDesc + 5, yPos + 5);
+      let descY = titleY + 1;
+      descLines.forEach((line) => {
+        doc.text(line, colDesc + 5, descY);
+        descY += lineHeight - 0.5;
+      });
 
-      // Values
+      // Values - positioned at the vertical center of the row
+      const valuesY = yPos + (rowHeight / 2) - 5;
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
-      doc.text(`£${item.price.toFixed(2)}`, colPrice, yPos, { align: 'right' });
-      doc.text(item.qty.toString(), colQty, yPos, { align: 'right' });
-      doc.text(`£${item.total.toFixed(2)}`, colTotal, yPos, { align: 'right' });
+      doc.text(`£${item.price.toFixed(2)}`, colPrice, valuesY, { align: 'right' });
+      doc.text(item.qty.toString(), colQty, valuesY, { align: 'right' });
+      doc.text(`£${item.total.toFixed(2)}`, colTotal, valuesY, { align: 'right' });
 
-      yPos += 18;
+      yPos += rowHeight;
     });
 
     // Totals section (right aligned)
