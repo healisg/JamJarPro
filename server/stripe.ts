@@ -370,6 +370,23 @@ export async function getInvoiceByToken(req: Request, res: Response) {
     const user = await storage.getUser(invoice.userId);
     const businessName = user?.fullName || 'JamJar Pro User';
     
+    let paymentDetails = null;
+    if (invoice.paymentMethodId) {
+      const paymentMethod = await storage.getPaymentMethodById(invoice.paymentMethodId);
+      if (paymentMethod) {
+        paymentDetails = {
+          type: paymentMethod.type,
+          label: paymentMethod.label,
+          accountName: paymentMethod.accountName,
+          sortCode: paymentMethod.sortCode,
+          accountNumber: paymentMethod.accountNumber,
+          iban: paymentMethod.iban,
+          bic: paymentMethod.bic,
+          paypalEmail: paymentMethod.paypalEmail,
+        };
+      }
+    }
+    
     res.json({
       invoiceNumber: invoice.invoiceNumber,
       clientName: invoice.clientName,
@@ -383,6 +400,7 @@ export async function getInvoiceByToken(req: Request, res: Response) {
       paymentTerms: invoice.paymentTerms,
       businessName,
       paidDate: invoice.paidDate,
+      paymentDetails,
     });
   } catch (error: any) {
     console.error('Error fetching invoice by token:', error);

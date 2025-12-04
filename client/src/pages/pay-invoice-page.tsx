@@ -5,12 +5,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, CheckCircle, CreditCard, FileText, Calendar, AlertCircle } from "lucide-react";
+import { Loader2, CheckCircle, CreditCard, FileText, Calendar, AlertCircle, Building2, Globe, Mail } from "lucide-react";
 import { format } from "date-fns";
 import { loadStripe } from "@stripe/stripe-js";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || '');
+
+interface PaymentDetails {
+  type: 'uk_bank' | 'iban' | 'paypal';
+  label: string;
+  accountName: string | null;
+  sortCode: string | null;
+  accountNumber: string | null;
+  iban: string | null;
+  bic: string | null;
+  paypalEmail: string | null;
+}
 
 interface PublicInvoice {
   invoiceNumber: string;
@@ -25,6 +36,7 @@ interface PublicInvoice {
   paymentTerms: string | null;
   businessName: string;
   paidDate: string | null;
+  paymentDetails: PaymentDetails | null;
 }
 
 export default function PayInvoicePage() {
@@ -109,6 +121,41 @@ export default function PayInvoicePage() {
       return format(new Date(dateString), 'dd MMM yyyy');
     } catch {
       return dateString;
+    }
+  };
+  
+  const formatPaymentDetails = (details: PaymentDetails) => {
+    switch (details.type) {
+      case 'uk_bank':
+        return {
+          icon: <Building2 className="h-4 w-4" />,
+          label: 'UK Bank Transfer',
+          lines: [
+            details.accountName && `Account Name: ${details.accountName}`,
+            details.sortCode && `Sort Code: ${details.sortCode}`,
+            details.accountNumber && `Account Number: ${details.accountNumber}`,
+          ].filter(Boolean) as string[]
+        };
+      case 'iban':
+        return {
+          icon: <Globe className="h-4 w-4" />,
+          label: 'International Bank Transfer (IBAN)',
+          lines: [
+            details.accountName && `Account Name: ${details.accountName}`,
+            details.iban && `IBAN: ${details.iban}`,
+            details.bic && `BIC/SWIFT: ${details.bic}`,
+          ].filter(Boolean) as string[]
+        };
+      case 'paypal':
+        return {
+          icon: <Mail className="h-4 w-4" />,
+          label: 'PayPal',
+          lines: [
+            details.paypalEmail && `PayPal Email: ${details.paypalEmail}`,
+          ].filter(Boolean) as string[]
+        };
+      default:
+        return { icon: null, label: details.label, lines: [] };
     }
   };
   
@@ -282,6 +329,28 @@ export default function PayInvoicePage() {
             <div className="bg-muted/30 p-4 rounded-lg">
               <p className="text-sm text-muted-foreground">{invoice.notes}</p>
             </div>
+          )}
+          
+          {invoice.paymentDetails && (
+            <>
+              <Separator />
+              <div className="bg-blue-50 dark:bg-blue-950/30 p-4 rounded-lg border border-blue-200 dark:border-blue-900" data-testid="payment-details-section">
+                <div className="flex items-center gap-2 mb-3">
+                  {formatPaymentDetails(invoice.paymentDetails).icon}
+                  <span className="font-semibold text-sm">
+                    {formatPaymentDetails(invoice.paymentDetails).label}
+                  </span>
+                </div>
+                <div className="space-y-1 text-sm">
+                  {formatPaymentDetails(invoice.paymentDetails).lines.map((line, index) => (
+                    <p key={index} className="text-muted-foreground">{line}</p>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground mt-3 italic">
+                  You can pay via bank transfer using the details above, or use the card payment button below.
+                </p>
+              </div>
+            </>
           )}
         </CardContent>
         
