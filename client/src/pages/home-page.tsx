@@ -29,7 +29,7 @@ interface StatsData {
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
-  const [hideIncome, setHideIncome] = useState(false);
+  const [hideIncome, setHideIncome] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -197,16 +197,12 @@ export default function HomePage() {
                 <div className="text-5xl font-bold">
                   {hideIncome ? '••••' : formatCurrency(netIncome)}
                 </div>
-                <div className="mt-2 text-sm text-white/70">
-                  {hideIncome ? (
-                    <span>Income hidden for privacy</span>
-                  ) : (
-                    <>
-                      Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
-                      Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
-                    </>
-                  )}
-                </div>
+                {!hideIncome && (
+                  <div className="mt-2 text-sm text-white/70">
+                    Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
+                    Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
+                  </div>
+                )}
               </div>
             </div>
             
