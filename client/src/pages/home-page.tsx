@@ -8,7 +8,7 @@ import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
 import AvailabilityChecker from "@/components/availability-checker";
 import { useState, useEffect } from "react";
-import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown } from "lucide-react";
+import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
@@ -29,6 +29,7 @@ interface StatsData {
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
+  const [hideIncome, setHideIncome] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -180,13 +181,31 @@ export default function HomePage() {
                     <TrendingDown className="h-6 w-6 text-red-300" />
                   )}
                   <span className="text-sm font-medium text-white/80">Your Net Income</span>
+                  <button
+                    onClick={() => setHideIncome(!hideIncome)}
+                    className="ml-auto p-2 rounded-lg hover:bg-white/10 transition-colors duration-200"
+                    data-testid="button-toggle-income-visibility"
+                    title={hideIncome ? "Show income" : "Hide income"}
+                  >
+                    {hideIncome ? (
+                      <EyeOff className="h-5 w-5 text-white/70 hover:text-white/90" />
+                    ) : (
+                      <Eye className="h-5 w-5 text-white/70 hover:text-white/90" />
+                    )}
+                  </button>
                 </div>
                 <div className="text-5xl font-bold">
-                  {formatCurrency(netIncome)}
+                  {hideIncome ? '••••' : formatCurrency(netIncome)}
                 </div>
                 <div className="mt-2 text-sm text-white/70">
-                  Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
-                  Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
+                  {hideIncome ? (
+                    <span>Income hidden for privacy</span>
+                  ) : (
+                    <>
+                      Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
+                      Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
+                    </>
+                  )}
                 </div>
               </div>
             </div>
