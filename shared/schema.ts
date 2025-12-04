@@ -475,6 +475,8 @@ const baseInvoiceSchema = createInsertSchema(invoices).pick({
   stripeCheckoutSessionId: true,
   paymentToken: true,
   sentDate: true,
+  mergedIntoInvoiceId: true,
+  mergedFromInvoiceIds: true,
 });
 
 export const insertInvoiceSchema = baseInvoiceSchema.extend({
