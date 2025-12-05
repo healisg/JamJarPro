@@ -106,6 +106,7 @@ export const gigs = pgTable("gigs", {
   paymentStatus: paymentStatusEnum("payment_status").default('not_paid'),
   invoice: text("invoice"), // Store the file path or URL to the invoice document
   notes: text("notes"),
+  locationNotes: text("location_notes"), // Separate notes for travel/location details
   referralSource: text("referral_source"),
   createdAt: timestamp("created_at").defaultNow(),
 });
