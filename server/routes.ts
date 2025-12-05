@@ -25,7 +25,7 @@ import Stripe from "stripe";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { generateICalFromGigs, processICalFile, saveICalToTempFile } from "./calendar";
+import { generateICalFromGigs, generateICalForSingleGig, processICalFile, saveICalToTempFile } from "./calendar";
 import {
   getAuthUrl,
   setCredentialsFromCode,
@@ -1803,6 +1803,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error exporting calendar:", error);
       res.status(500).json({ error: error.message || "Failed to export calendar" });
+    }
+  });
+
+  // Export a single gig to iCal format
+  app.get("/api/gigs/:id/export-calendar", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const gigId = parseInt(req.params.id);
+      const gig = await storage.getGigById(gigId);
+      
+      if (!gig) {
+        return res.status(404).json({ error: "Gig not found" });
+      }
+      
+      if (gig.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to export this gig" });
+      }
+
+      // Generate iCal content for this single gig
+      const icalContent = generateICalForSingleGig(gig);
+
+      // Set headers for file download
+      const safeTitle = gig.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+      res.setHeader('Content-Type', 'text/calendar');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}.ics"`);
+
+      // Send the calendar data
+      res.send(icalContent);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "exported",
+        entityType: "gig",
+        entityId: gigId,
+        details: `Exported gig "${gig.title}" to calendar`
+      });
+    } catch (error: any) {
+      console.error("Error exporting gig to calendar:", error);
+      res.status(500).json({ error: error.message || "Failed to export gig to calendar" });
     }
   });
 

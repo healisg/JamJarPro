@@ -245,7 +245,24 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOv
               Create Invoice
             </Button>
 
-            <Button className="w-full justify-start" variant="outline">
+            <Button 
+              className="w-full justify-start" 
+              variant="outline"
+              onClick={() => {
+                // Create a temporary link to trigger the download
+                const link = document.createElement('a');
+                link.href = `/api/gigs/${gigId}/export-calendar`;
+                link.download = `${gig.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}.ics`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                toast({
+                  title: "Calendar exported",
+                  description: "The gig has been exported as a calendar file (.ics)",
+                });
+              }}
+              data-testid="button-export-calendar"
+            >
               <CalendarIcon className="h-4 w-4 mr-2" />
               Export to Calendar
             </Button>
