@@ -17,7 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertInvoiceSchema, type Gig, type User, type PaymentMethod } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square } from "lucide-react";
+import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square, Share2, Mail } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
@@ -245,6 +245,64 @@ export default function DocumentsPage() {
     } finally {
       setGeneratingPaymentLink(null);
     }
+  };
+
+  const shareInvoiceViaEmail = async (invoice: Invoice) => {
+    const totalAmount = Number(invoice.totalAmount || invoice.amount || 0);
+    const paymentToken = invoice.paymentToken;
+    
+    let paymentLink = '';
+    if (paymentToken) {
+      paymentLink = `${window.location.origin}/pay/${paymentToken}`;
+    } else {
+      try {
+        const response = await apiRequest("POST", `/api/invoices/${invoice.id}/generate-payment-link`);
+        const data = await response.json();
+        paymentLink = data.paymentLink;
+        queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to generate payment link. Please try again.",
+        });
+        return;
+      }
+    }
+
+    const subject = encodeURIComponent(`Invoice ${invoice.invoiceNumber} from ${user?.fullName || user?.username || 'JamJar Pro'}`);
+    
+    const body = encodeURIComponent(
+`Hi ${invoice.clientName},
+
+Please find attached your invoice for services rendered.
+
+Invoice Details:
+- Invoice Number: ${invoice.invoiceNumber}
+- Amount Due: £${totalAmount.toFixed(2)}
+- Due Date: ${invoice.dueDate ? format(new Date(invoice.dueDate), 'dd MMMM yyyy') : 'Upon receipt'}
+
+You can view and pay this invoice securely online using the link below:
+${paymentLink}
+
+If you have any questions about this invoice, please don't hesitate to get in touch.
+
+Thank you for your business!
+
+Best regards,
+${user?.fullName || user?.username || ''}
+`
+    );
+
+    const clientEmail = invoice.clientEmail || '';
+    const mailtoLink = `mailto:${clientEmail}?subject=${subject}&body=${body}`;
+    
+    window.location.href = mailtoLink;
+    
+    toast({
+      title: "Opening email client",
+      description: "Your email app should open with the invoice details pre-filled.",
+    });
   };
 
   const mergeMutation = useMutation({
@@ -1233,6 +1291,17 @@ export default function DocumentsPage() {
                                 )}
                               </Button>
                             )}
+                            {invoice.status !== 'paid' && invoice.status !== 'merged' && (
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={() => shareInvoiceViaEmail(invoice)}
+                                className="flex-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
+                                data-testid={`button-share-${invoice.id}`}
+                              >
+                                <Mail className="h-4 w-4" />
+                              </Button>
+                            )}
                           </div>
                         </Card>
                       ))}
@@ -1349,6 +1418,18 @@ export default function DocumentsPage() {
                                     ) : (
                                       <CreditCard className="h-4 w-4" />
                                     )}
+                                  </Button>
+                                )}
+                                {invoice.status !== 'paid' && invoice.status !== 'merged' && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    onClick={() => shareInvoiceViaEmail(invoice)}
+                                    title="Share via Email"
+                                    className="text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
+                                    data-testid={`button-share-${invoice.id}`}
+                                  >
+                                    <Mail className="h-4 w-4" />
                                   </Button>
                                 )}
                                 <Button 
