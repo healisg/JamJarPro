@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, getPaymentStatusColor } from '@/lib/utils';
 import { DollarSignIcon, FileTextIcon, CreditCardIcon, TrendingUpIcon, Receipt, Plus, CheckCircle, Clock, XCircle, Eye, Trash2 } from 'lucide-react';
-import { Gig, Expense } from '@shared/schema';
+import { Gig, Expense, Invoice } from '@shared/schema';
 import { useLocation } from 'wouter';
 import { queryClient } from '@/lib/queryClient';
 import GigServicesSection from '@/components/services/gig-services-section';
@@ -24,6 +24,23 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
   const { toast } = useToast();
 
   const gigFee = Number(gig.amount) || 0;
+
+  // Fetch invoices for this gig to check real-time invoice status
+  const { data: gigInvoices } = useQuery<Invoice[]>({
+    queryKey: ['/api/invoices', 'gig', gigId],
+    queryFn: async () => {
+      const response = await fetch(`/api/invoices`, {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const allInvoices = await response.json();
+      return allInvoices.filter((invoice: Invoice) => invoice.gigId === gigId);
+    },
+  });
 
   // Fetch gig-related expenses
   const { data: gigExpenses, isLoading: gigExpensesLoading, refetch: refetchExpenses } = useQuery<Expense[]>({
@@ -59,14 +76,25 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
 
   const totalExpenses = gigExpenses?.reduce((sum, expense) => sum + Number(expense.amount || 0), 0) || 0;
 
-  // Invoice status helper functions
+  // Invoice status helper functions - uses real-time invoice data
   const getInvoiceStatus = () => {
-    if (!gig.invoice) {
+    if (!gigInvoices || gigInvoices.length === 0) {
       return { status: 'not_created', label: 'Invoice Not Created', color: 'text-red-600 bg-red-100', icon: XCircle };
     }
     
-    // For now, we'll assume created invoices are in "created" state
-    // In future, you can add logic to determine if invoice was sent
+    // Check if any invoice is paid
+    const paidInvoice = gigInvoices.find(inv => inv.status === 'paid');
+    if (paidInvoice) {
+      return { status: 'paid', label: 'Invoice Paid', color: 'text-green-600 bg-green-100', icon: CheckCircle };
+    }
+    
+    // Check if any invoice is sent
+    const sentInvoice = gigInvoices.find(inv => inv.status === 'sent');
+    if (sentInvoice) {
+      return { status: 'sent', label: 'Invoice Sent', color: 'text-blue-600 bg-blue-100', icon: Clock };
+    }
+    
+    // Invoice exists but is draft or other status
     return { status: 'created', label: 'Invoice Created', color: 'text-amber-600 bg-amber-100', icon: Clock };
   };
 
