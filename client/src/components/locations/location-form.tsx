@@ -19,7 +19,7 @@ const locationFormSchema = z.object({
   what3words: z.string().optional(),
   parking: z.string().optional(),
   loadIn: z.string().optional(),
-  notes: z.string().optional(),
+  locationNotes: z.string().optional(),
   venueContact: z.string().optional(),
   venuePhone: z.string().optional(),
   venueEmail: z.string().email("Invalid email format").optional().or(z.literal("")),
@@ -48,7 +48,7 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
       what3words: initialData?.what3words || "",
       parking: initialData?.parking || "",
       loadIn: initialData?.loadIn || "",
-      notes: initialData?.notes || "",
+      locationNotes: initialData?.locationNotes || "",
       venueContact: initialData?.venueContact || "",
       venuePhone: initialData?.venuePhone || "",
       venueEmail: initialData?.venueEmail || "",
@@ -205,11 +205,11 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
               </div>
 
               <div>
-                <Label htmlFor="notes">Notes</Label>
+                <Label htmlFor="locationNotes">Location Notes</Label>
                 <Textarea
-                  id="notes"
-                  {...form.register("notes")}
-                  placeholder="Additional notes about the venue"
+                  id="locationNotes"
+                  {...form.register("locationNotes")}
+                  placeholder="Additional notes about the venue location, access, etc."
                   rows={3}
                   className="mt-1"
                 />

@@ -32,7 +32,7 @@ interface GigLocationSectionProps {
     what3words?: string | null;
     parking?: string | null;
     loadIn?: string | null;
-    notes?: string | null;
+    locationNotes?: string | null;
     venueContact?: string | null;
     venuePhone?: string | null;
     venueEmail?: string | null;
@@ -49,7 +49,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
 
   // Check if gig has location details
   const hasLocationDetails = Boolean(
-    gig.what3words || gig.parking || gig.loadIn || gig.notes || 
+    gig.what3words || gig.parking || gig.loadIn || gig.locationNotes || 
     gig.venueContact || gig.venuePhone || gig.venueEmail
   );
 
@@ -123,6 +123,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
         what3words: data.what3words,
         parking: data.parking,
         loadIn: data.loadIn,
+        locationNotes: data.locationNotes,
         venueContact: data.venueContact,
         venuePhone: data.venuePhone,
         venueEmail: data.venueEmail,
@@ -301,14 +302,14 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
               )}
 
               {/* Location notes */}
-              {gig.notes && (
+              {gig.locationNotes && (
                 <>
                   <Separator />
                   <div className="flex items-start gap-2">
                     <StickyNoteIcon className="h-4 w-4 text-muted-foreground mt-0.5" />
                     <div>
-                      <p className="text-sm font-medium">Notes</p>
-                      <p className="text-sm text-muted-foreground">{gig.notes}</p>
+                      <p className="text-sm font-medium">Location Notes</p>
+                      <p className="text-sm text-muted-foreground">{gig.locationNotes}</p>
                     </div>
                   </div>
                 </>
@@ -344,7 +345,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
           what3words: gig.what3words || "",
           parking: gig.parking || "",
           loadIn: gig.loadIn || "",
-          notes: gig.notes || "",
+          locationNotes: gig.locationNotes || "",
           venueContact: gig.venueContact || "",
           venuePhone: gig.venuePhone || "",
           venueEmail: gig.venueEmail || "",
