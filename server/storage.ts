@@ -1109,25 +1109,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Dashboard-specific methods
-  async getGigCount(userId: number): Promise<number> {
-    const result = await db.select({ count: sql<number>`COUNT(*)` })
-      .from(gigs)
-      .where(eq(gigs.userId, userId));
-
-    return result[0]?.count || 0;
-  }
-
-  async getPendingGigCount(userId: number): Promise<number> {
-    const result = await db.select({ count: sql<number>`COUNT(*)` })
-      .from(gigs)
-      .where(and(
-        eq(gigs.userId, userId),
-        eq(gigs.status, 'confirmed'),
-        sql`${gigs.date} >= CURRENT_DATE`
-      ));
-
-    return result[0]?.count || 0;
-  }
+  // Note: getGigCount, getPendingGigCount, getTotalIncome, getPendingPayments 
+  // are defined earlier in the class
 
   async getTotalExpensesByUserId(userId: number): Promise<number> {
     const result = await db.select({
@@ -1139,36 +1122,8 @@ export class DatabaseStorage implements IStorage {
     return result[0]?.total || 0;
   }
 
-  async getTotalIncome(userId: number): Promise<number> {
-    const result = await db.select({
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
-    })
-    .from(gigs)
-    .where(and(
-      eq(gigs.userId, userId),
-      sql`${gigs.amount} IS NOT NULL`
-    ));
-
-    return result[0]?.total || 0;
-  }
-
   async getTotalExpenses(userId: number): Promise<number> {
     return this.getTotalExpensesByUserId(userId);
-  }
-
-  async getPendingPayments(userId: number): Promise<number> {
-    const result = await db.select({
-      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
-    })
-    .from(gigs)
-    .where(and(
-      eq(gigs.userId, userId),
-      eq(gigs.status, 'confirmed'),
-      sql`${gigs.amount} IS NOT NULL`,
-      sql`${gigs.date} >= CURRENT_DATE`
-    ));
-
-    return result[0]?.total || 0;
   }
 
   // Service Methods
