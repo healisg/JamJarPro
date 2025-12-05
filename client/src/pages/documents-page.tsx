@@ -26,6 +26,7 @@ import { generateInvoicePDF } from "@/lib/generate-invoice-pdf";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { InvoicePreview } from "@/components/invoice-preview";
+import { InvoiceDetailModal } from "@/components/invoice-detail-modal";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
 
@@ -36,6 +37,8 @@ export default function DocumentsPage() {
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [detailInvoice, setDetailInvoice] = useState<Invoice | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState("created-invoices");
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<number[]>([]);
@@ -137,6 +140,16 @@ export default function DocumentsPage() {
   const handleClosePreview = () => {
     setIsPreviewOpen(false);
     setPreviewInvoice(null);
+  };
+
+  const handleOpenInvoiceDetail = (invoice: Invoice) => {
+    setDetailInvoice(invoice);
+    setIsDetailModalOpen(true);
+  };
+
+  const handleCloseInvoiceDetail = () => {
+    setIsDetailModalOpen(false);
+    setDetailInvoice(null);
   };
 
   const createMutation = useMutation({
@@ -823,23 +836,33 @@ ${user?.fullName || user?.username || ''}
                       </Button>
                     </div>
                   ) : isMobile ? (
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {invoices.map((invoice: Invoice) => (
-                        <Card key={invoice.id} className="p-4 border-gray-200">
-                          <div className="flex justify-between items-start mb-3">
-                            <div>
-                              <p className="font-medium text-gray-900">#{invoice.invoiceNumber}</p>
-                              <p className="text-sm text-gray-600">{invoice.clientName}</p>
-                              <p className="text-xs text-gray-500 mt-1">{formatDate(invoice.issueDate)}</p>
+                        <Card 
+                          key={invoice.id} 
+                          className={`p-4 border-gray-200 cursor-pointer hover:border-violet-300 hover:shadow-md transition-all ${invoice.status === 'merged' ? 'opacity-50' : ''}`}
+                          onClick={() => handleOpenInvoiceDetail(invoice)}
+                          data-testid={`card-invoice-${invoice.id}`}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <p className="font-semibold text-gray-900 truncate">{invoice.clientName}</p>
+                                {invoice.mergedFromInvoiceIds && (
+                                  <Badge variant="secondary" className="text-xs shrink-0">Combined</Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-gray-500">#{invoice.invoiceNumber} • {formatDate(invoice.issueDate)}</p>
                             </div>
-                            <div className="text-right">
-                              <p className="text-sm font-semibold text-gray-900">
+                            <div className="text-right ml-3">
+                              <p className="text-sm font-bold text-gray-900">
                                 £{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
                               </p>
-                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium mt-1 ${
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mt-1 ${
                                 invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
                                 invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
                                 invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
+                                invoice.status === 'merged' ? 'bg-purple-100 text-purple-800' :
                                 invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
                                 'bg-gray-100 text-gray-800'
                               }`}>
@@ -847,39 +870,29 @@ ${user?.fullName || user?.username || ''}
                               </span>
                             </div>
                           </div>
-                          <div className="flex gap-2">
+                          {/* Quick action buttons - stop propagation to prevent card click */}
+                          <div className="flex gap-2 mt-3 pt-3 border-t">
                             <Button 
                               variant="outline" 
                               size="sm" 
-                              onClick={() => handlePreviewInvoice(invoice)}
-                              className="flex-1"
-                              data-testid={`button-preview-${invoice.id}`}
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => generatePDF(invoice)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                generatePDF(invoice);
+                              }}
                               className="flex-1"
                               data-testid={`button-download-${invoice.id}`}
                             >
-                              <Download className="h-4 w-4" />
+                              <Download className="h-4 w-4 mr-1" />
+                              PDF
                             </Button>
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => handleEdit(invoice)}
-                              className="flex-1"
-                              data-testid={`button-edit-${invoice.id}`}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            {invoice.status !== 'paid' && (
+                            {invoice.status !== 'paid' && invoice.status !== 'merged' && (
                               <Button 
                                 variant="outline" 
                                 size="sm" 
-                                onClick={() => generatePaymentLink(invoice.id)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  generatePaymentLink(invoice.id);
+                                }}
                                 className="flex-1 text-violet-600 border-violet-200 hover:bg-violet-50"
                                 disabled={generatingPaymentLink === invoice.id}
                                 data-testid={`button-payment-link-${invoice.id}`}
@@ -887,19 +900,11 @@ ${user?.fullName || user?.username || ''}
                                 {generatingPaymentLink === invoice.id ? (
                                   <Loader2 className="h-4 w-4 animate-spin" />
                                 ) : (
-                                  <CreditCard className="h-4 w-4" />
+                                  <>
+                                    <CreditCard className="h-4 w-4 mr-1" />
+                                    Pay Link
+                                  </>
                                 )}
-                              </Button>
-                            )}
-                            {invoice.status !== 'paid' && invoice.status !== 'merged' && (
-                              <Button 
-                                variant="outline" 
-                                size="sm" 
-                                onClick={() => shareInvoiceViaEmail(invoice)}
-                                className="flex-1 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
-                                data-testid={`button-share-${invoice.id}`}
-                              >
-                                <Mail className="h-4 w-4" />
                               </Button>
                             )}
                           </div>
@@ -960,7 +965,15 @@ ${user?.fullName || user?.username || ''}
                                 <Badge variant="secondary" className="ml-2 text-xs">Combined</Badge>
                               )}
                             </TableCell>
-                            <TableCell>{invoice.clientName}</TableCell>
+                            <TableCell>
+                              <button
+                                onClick={() => handleOpenInvoiceDetail(invoice)}
+                                className="text-left hover:text-violet-600 transition-colors font-medium cursor-pointer"
+                                data-testid={`link-invoice-${invoice.id}`}
+                              >
+                                {invoice.clientName}
+                              </button>
+                            </TableCell>
                             <TableCell>£{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
                             <TableCell>
                               <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
@@ -976,16 +989,7 @@ ${user?.fullName || user?.username || ''}
                             </TableCell>
                             <TableCell>{formatDate(invoice.issueDate)}</TableCell>
                             <TableCell className="text-right">
-                              <div className="flex justify-end space-x-2">
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  onClick={() => handlePreviewInvoice(invoice)}
-                                  title="Preview Invoice"
-                                  data-testid={`button-preview-${invoice.id}`}
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
+                              <div className="flex justify-end space-x-1">
                                 <Button 
                                   variant="ghost" 
                                   size="sm" 
@@ -995,20 +999,12 @@ ${user?.fullName || user?.username || ''}
                                 >
                                   <Download className="h-4 w-4" />
                                 </Button>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  onClick={() => handleEdit(invoice)}
-                                  data-testid={`button-edit-${invoice.id}`}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                {invoice.status !== 'paid' && (
+                                {invoice.status !== 'paid' && invoice.status !== 'merged' && (
                                   <Button 
                                     variant="ghost" 
                                     size="sm" 
                                     onClick={() => generatePaymentLink(invoice.id)}
-                                    title="Generate Payment Link"
+                                    title="Copy Payment Link"
                                     className="text-violet-600 hover:text-violet-800 hover:bg-violet-50"
                                     disabled={generatingPaymentLink === invoice.id}
                                     data-testid={`button-payment-link-${invoice.id}`}
@@ -1020,27 +1016,6 @@ ${user?.fullName || user?.username || ''}
                                     )}
                                   </Button>
                                 )}
-                                {invoice.status !== 'paid' && invoice.status !== 'merged' && (
-                                  <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    onClick={() => shareInvoiceViaEmail(invoice)}
-                                    title="Share via Email"
-                                    className="text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50"
-                                    data-testid={`button-share-${invoice.id}`}
-                                  >
-                                    <Mail className="h-4 w-4" />
-                                  </Button>
-                                )}
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  onClick={() => handleDelete(invoice.id)}
-                                  className="text-red-600 hover:text-red-800"
-                                  data-testid={`button-delete-${invoice.id}`}
-                                >
-                                  <Trash className="h-4 w-4" />
-                                </Button>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -1688,6 +1663,15 @@ ${user?.fullName || user?.username || ''}
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Invoice Detail Modal */}
+      <InvoiceDetailModal
+        invoice={detailInvoice}
+        isOpen={isDetailModalOpen}
+        onClose={handleCloseInvoiceDetail}
+        gigs={Array.isArray(gigs) ? gigs : []}
+        user={user}
+      />
     </DashboardLayout>
   );
 }
