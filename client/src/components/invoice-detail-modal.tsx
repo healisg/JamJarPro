@@ -109,8 +109,9 @@ export function InvoiceDetailModal({ invoice, isOpen, onClose, gigs = [], user }
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<InvoiceFormData> }) =>
       apiRequest("PATCH", `/api/invoices/${id}`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       toast({
         title: "Success",
         description: "Invoice updated successfully",
@@ -128,13 +129,14 @@ export function InvoiceDetailModal({ invoice, isOpen, onClose, gigs = [], user }
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/invoices/${id}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+    onSuccess: async () => {
+      onClose();
+      await queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
       toast({
         title: "Success",
         description: "Invoice deleted successfully",
       });
-      onClose();
     },
     onError: (error: any) => {
       toast({
