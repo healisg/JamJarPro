@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -90,21 +90,43 @@ export function InvoiceDetailModal({ invoice, isOpen, onClose, gigs = [], user }
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
     defaultValues: {
-      clientName: invoice?.clientName || "",
-      clientEmail: invoice?.clientEmail || "",
-      clientAddress: invoice?.clientAddress || "",
-      clientPhone: invoice?.clientPhone || "",
-      issueDate: invoice?.issueDate || format(new Date(), "yyyy-MM-dd"),
-      dueDate: invoice?.dueDate || format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-      amount: Number(invoice?.amount) || 0,
-      taxAmount: Number(invoice?.taxAmount) || 0,
-      paymentTerms: invoice?.paymentTerms || "Net 30",
-      notes: invoice?.notes || "",
-      status: invoice?.status || "draft",
-      gigId: invoice?.gigId || null,
-      paymentMethodId: invoice?.paymentMethodId || null,
+      clientName: "",
+      clientEmail: "",
+      clientAddress: "",
+      clientPhone: "",
+      issueDate: format(new Date(), "yyyy-MM-dd"),
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+      amount: 0,
+      taxAmount: 0,
+      paymentTerms: "Net 30",
+      notes: "",
+      status: "draft",
+      gigId: null,
+      paymentMethodId: null,
     },
   });
+
+  // Reset form when invoice changes or modal opens
+  useEffect(() => {
+    if (invoice && isOpen) {
+      form.reset({
+        clientName: invoice.clientName || "",
+        clientEmail: invoice.clientEmail || "",
+        clientAddress: invoice.clientAddress || "",
+        clientPhone: invoice.clientPhone || "",
+        issueDate: invoice.issueDate || format(new Date(), "yyyy-MM-dd"),
+        dueDate: invoice.dueDate || format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
+        amount: Number(invoice.amount) || 0,
+        taxAmount: Number(invoice.taxAmount) || 0,
+        paymentTerms: invoice.paymentTerms || "Net 30",
+        notes: invoice.notes || "",
+        status: invoice.status || "draft",
+        gigId: invoice.gigId || null,
+        paymentMethodId: invoice.paymentMethodId || null,
+      });
+      setActiveTab("preview");
+    }
+  }, [invoice?.id, isOpen, form]);
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<InvoiceFormData> }) =>
