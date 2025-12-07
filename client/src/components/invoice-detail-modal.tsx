@@ -34,6 +34,7 @@ interface InvoiceDetailModalProps {
   invoice: Invoice | null;
   isOpen: boolean;
   onClose: () => void;
+  onInvoiceUpdated?: () => void;
   gigs?: Gig[];
   user?: User;
 }
@@ -73,7 +74,7 @@ function formatPaymentDetailsForDisplay(method: PaymentMethod): { label: string;
   }
 }
 
-export function InvoiceDetailModal({ invoice, isOpen, onClose, gigs = [], user }: InvoiceDetailModalProps) {
+export function InvoiceDetailModal({ invoice, isOpen, onClose, onInvoiceUpdated, gigs = [], user }: InvoiceDetailModalProps) {
   const [activeTab, setActiveTab] = useState<"preview" | "edit">("preview");
   const [isDownloading, setIsDownloading] = useState(false);
   const [generatingPaymentLink, setGeneratingPaymentLink] = useState(false);
@@ -131,14 +132,15 @@ export function InvoiceDetailModal({ invoice, isOpen, onClose, gigs = [], user }
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<InvoiceFormData> }) =>
       apiRequest("PATCH", `/api/invoices/${id}`, data),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
-      await queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       toast({
         title: "Success",
         description: "Invoice updated successfully",
       });
       setActiveTab("preview");
+      onClose();
+      onInvoiceUpdated?.();
     },
     onError: (error: any) => {
       toast({
@@ -151,14 +153,14 @@ export function InvoiceDetailModal({ invoice, isOpen, onClose, gigs = [], user }
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => apiRequest("DELETE", `/api/invoices/${id}`),
-    onSuccess: async () => {
-      onClose();
-      await queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
-      await queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       toast({
         title: "Success",
         description: "Invoice deleted successfully",
       });
+      onClose();
+      onInvoiceUpdated?.();
     },
     onError: (error: any) => {
       toast({
