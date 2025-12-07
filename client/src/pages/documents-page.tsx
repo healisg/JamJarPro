@@ -1669,6 +1669,7 @@ ${user?.fullName || user?.username || ''}
         invoice={detailInvoice}
         isOpen={isDetailModalOpen}
         onClose={handleCloseInvoiceDetail}
+        onInvoiceUpdated={() => refetchInvoices()}
         gigs={Array.isArray(gigs) ? gigs : []}
         user={user}
       />
