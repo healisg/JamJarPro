@@ -12,9 +12,16 @@ import {
   Receipt,
   Plus,
   Music,
-  EditIcon
+  EditIcon,
+  Send,
+  Eye,
+  CreditCard,
+  Download,
+  CheckCircle,
+  Clock,
+  AlertCircle
 } from 'lucide-react';
-import { Gig, Expense } from '@shared/schema';
+import { Gig, Expense, Invoice } from '@shared/schema';
 import { useLocation } from 'wouter';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { GigLocationSection } from '@/components/locations/gig-location-section';
@@ -50,6 +57,24 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOv
 
       const allExpenses = await response.json();
       return allExpenses.filter((expense: Expense) => expense.gigId === gigId);
+    },
+  });
+
+  // Fetch invoice linked to this gig
+  const { data: gigInvoice, isLoading: invoiceLoading } = useQuery<Invoice | null>({
+    queryKey: [`/api/gigs/${gigId}/invoice`],
+    queryFn: async () => {
+      const response = await fetch(`/api/invoices`, {
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const allInvoices: Invoice[] = await response.json();
+      // Find the first invoice linked to this gig (not merged)
+      return allInvoices.find((inv: Invoice) => inv.gigId === gigId && inv.status !== 'merged') || null;
     },
   });
 
@@ -266,6 +291,136 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOv
               <CalendarIcon className="h-4 w-4 mr-2" />
               Export to Calendar
             </Button>
+          </CardContent>
+        </Card>
+
+        {/* Invoice Status */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center text-lg">
+              <FileTextIcon className="h-5 w-5 mr-2" />
+              Invoice Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {invoiceLoading ? (
+              <div className="text-sm text-muted-foreground">Loading...</div>
+            ) : gigInvoice ? (
+              <div className="space-y-3">
+                {/* Invoice Info */}
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-sm">#{gigInvoice.invoiceNumber}</span>
+                  <Badge 
+                    variant="outline"
+                    className={
+                      gigInvoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
+                      gigInvoice.status === 'sent' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                      gigInvoice.status === 'overdue' ? 'bg-red-100 text-red-800 border-red-200' :
+                      'bg-gray-100 text-gray-800 border-gray-200'
+                    }
+                  >
+                    {gigInvoice.status === 'paid' && <CheckCircle className="h-3 w-3 mr-1" />}
+                    {gigInvoice.status === 'sent' && <Send className="h-3 w-3 mr-1" />}
+                    {gigInvoice.status === 'overdue' && <AlertCircle className="h-3 w-3 mr-1" />}
+                    {gigInvoice.status === 'draft' && <Clock className="h-3 w-3 mr-1" />}
+                    {gigInvoice.status?.charAt(0).toUpperCase() + (gigInvoice.status?.slice(1) || '')}
+                  </Badge>
+                </div>
+                
+                {/* Amount and Due Date */}
+                <div className="text-sm space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Amount</span>
+                    <span className="font-semibold">
+                      {formatCurrency(Number(gigInvoice.totalAmount || gigInvoice.amount || 0))}
+                    </span>
+                  </div>
+                  {gigInvoice.dueDate && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Due Date</span>
+                      <span>{format(new Date(gigInvoice.dueDate), 'dd MMM yyyy')}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={() => navigate(`/documents`)}
+                    data-testid="button-view-invoice"
+                  >
+                    <Eye className="h-3 w-3 mr-1" />
+                    View
+                  </Button>
+                  {gigInvoice.status === 'draft' && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="flex-1 text-blue-600 border-blue-200 hover:bg-blue-50"
+                      onClick={async () => {
+                        try {
+                          await apiRequest("PATCH", `/api/invoices/${gigInvoice.id}`, { status: 'sent' });
+                          queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/invoice`] });
+                          toast({ title: "Invoice marked as sent" });
+                        } catch (error) {
+                          toast({ variant: "destructive", title: "Failed to update invoice" });
+                        }
+                      }}
+                      data-testid="button-send-invoice"
+                    >
+                      <Send className="h-3 w-3 mr-1" />
+                      Send
+                    </Button>
+                  )}
+                  {gigInvoice.status !== 'paid' && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="flex-1 text-violet-600 border-violet-200 hover:bg-violet-50"
+                      onClick={async () => {
+                        try {
+                          const response = await apiRequest("POST", `/api/invoices/${gigInvoice.id}/generate-payment-link`);
+                          const data = await response.json();
+                          await navigator.clipboard.writeText(data.paymentLink);
+                          toast({ title: "Payment link copied!", description: "Share this with your client" });
+                        } catch (error) {
+                          toast({ variant: "destructive", title: "Failed to generate link" });
+                        }
+                      }}
+                      data-testid="button-payment-link"
+                    >
+                      <CreditCard className="h-3 w-3 mr-1" />
+                      Pay Link
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-3">
+                <div className="flex items-center justify-center mb-2">
+                  <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
+                    <FileTextIcon className="h-5 w-5 text-gray-400" />
+                  </div>
+                </div>
+                <p className="text-sm text-muted-foreground mb-3">No invoice created yet</p>
+                <Button 
+                  size="sm"
+                  className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+                  onClick={() => {
+                    if (onCreateInvoice) {
+                      onCreateInvoice();
+                    }
+                  }}
+                  data-testid="button-create-invoice-status"
+                >
+                  <Plus className="h-4 w-4 mr-1" />
+                  Create Invoice
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
 
