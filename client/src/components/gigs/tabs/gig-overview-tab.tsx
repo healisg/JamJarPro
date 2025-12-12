@@ -362,11 +362,46 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOv
                       className="flex-1 text-blue-600 border-blue-200 hover:bg-blue-50"
                       onClick={async () => {
                         try {
+                          const totalAmount = Number(gigInvoice.totalAmount || gigInvoice.amount || 0);
+                          let paymentLink = '';
+                          
+                          if (gigInvoice.paymentToken) {
+                            paymentLink = `${window.location.origin}/pay/${gigInvoice.paymentToken}`;
+                          } else {
+                            const response = await apiRequest("POST", `/api/invoices/${gigInvoice.id}/generate-payment-link`);
+                            const data = await response.json();
+                            paymentLink = data.paymentLink;
+                            queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/invoice`] });
+                          }
+
+                          const subject = encodeURIComponent(`Invoice ${gigInvoice.invoiceNumber} - ${gig.title}`);
+                          const dueDateFormatted = gigInvoice.dueDate ? format(new Date(gigInvoice.dueDate), 'dd MMMM yyyy') : 'Upon receipt';
+                          
+                          const body = encodeURIComponent(
+`Hi ${gigInvoice.clientName},
+
+Please find details of your invoice below.
+
+Invoice Details:
+- Invoice Number: ${gigInvoice.invoiceNumber}
+- Amount Due: £${totalAmount.toFixed(2)}
+- Due Date: ${dueDateFormatted}
+
+You can view and pay this invoice securely online using the link below:
+${paymentLink}
+
+If you have any questions, please don't hesitate to get in touch.
+
+Thank you for your business!`
+                          );
+
+                          window.location.href = `mailto:${gigInvoice.clientEmail || ''}?subject=${subject}&body=${body}`;
+
                           await apiRequest("PATCH", `/api/invoices/${gigInvoice.id}`, { status: 'sent' });
                           queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/invoice`] });
-                          toast({ title: "Invoice marked as sent" });
+                          toast({ title: "Email opened", description: "Invoice marked as sent" });
                         } catch (error) {
-                          toast({ variant: "destructive", title: "Failed to update invoice" });
+                          toast({ variant: "destructive", title: "Failed to send invoice" });
                         }
                       }}
                       data-testid="button-send-invoice"
