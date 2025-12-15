@@ -78,6 +78,7 @@ export interface IStorage {
   deleteService(id: number): Promise<void>;
 
   // Gig Service methods
+  getGigServiceById(id: number): Promise<GigService | undefined>;
   getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]>;
   addServiceToGig(gigService: InsertGigService & { gigId: number }): Promise<GigService>;
   updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService>;
@@ -575,6 +576,10 @@ export class MemStorage implements IStorage {
   }
 
   // Gig Service Methods
+  async getGigServiceById(id: number): Promise<GigService | undefined> {
+    return this.gigServices.get(id);
+  }
+
   async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
     const gigServices = Array.from(this.gigServices.values())
       .filter(gs => gs.gigId === gigId);
@@ -1169,6 +1174,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Gig Service Methods
+  async getGigServiceById(id: number): Promise<GigService | undefined> {
+    return withDatabaseRetry(async () => {
+      const [gigService] = await db.select().from(gigServices).where(eq(gigServices.id, id));
+      return gigService;
+    });
+  }
+
   async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
     return withDatabaseRetry(async () => {
       const result = await db.select({
