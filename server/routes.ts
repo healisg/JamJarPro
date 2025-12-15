@@ -2627,9 +2627,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const gigServiceId = parseInt(req.params.id);
       
-      // Get the gig service and verify ownership through the gig
-      const gigServices = await storage.getGigServicesByGigId(0);
-      const gigService = gigServices.find(gs => gs.id === gigServiceId);
+      // Get the gig service directly by ID
+      const gigService = await storage.getGigServiceById(gigServiceId);
       
       if (!gigService) {
         return res.status(404).json({ error: "Gig service not found" });
