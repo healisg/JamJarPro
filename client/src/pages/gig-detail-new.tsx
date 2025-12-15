@@ -62,10 +62,11 @@ export default function GigDetailNew() {
     enabled: !!gigId && !isNaN(gigId),
   });
 
-  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
+  const { data: paymentMethods = [], isLoading: pmLoading, refetch: refetchPaymentMethods } = useQuery<PaymentMethod[]>({
     queryKey: ['/api/payment-methods'],
     staleTime: 0,
     refetchOnMount: "always",
+    gcTime: 0,
   });
 
   const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);
@@ -109,9 +110,11 @@ export default function GigDetailNew() {
     },
   });
 
-  const handleCreateInvoice = () => {
+  const handleCreateInvoice = async () => {
     if (gig) {
-      const defaultPm = paymentMethods.find(pm => pm.isDefault);
+      // Refetch payment methods to ensure we have the latest data
+      const { data: freshPaymentMethods } = await refetchPaymentMethods();
+      const defaultPm = freshPaymentMethods?.find(pm => pm.isDefault);
       form.reset({
         clientName: gig.venueName || "",
         clientEmail: "",
@@ -522,7 +525,9 @@ export default function GigDetailNew() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {paymentMethods.length === 0 ? (
+                        {pmLoading ? (
+                          <SelectItem value="loading" disabled>Loading payment methods...</SelectItem>
+                        ) : paymentMethods.length === 0 ? (
                           <SelectItem value="none" disabled>No payment methods added yet</SelectItem>
                         ) : (
                           paymentMethods.map((pm) => (
