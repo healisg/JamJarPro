@@ -7,45 +7,116 @@ export function generateInvoicePDF(invoice: Invoice, paymentMethods: PaymentMeth
   const pageWidth = doc.internal.pageSize.width;
   const pageHeight = doc.internal.pageSize.height;
   const margin = 20;
+  const pageBottomMargin = pageHeight - 45;
 
   const darkColor = { r: 40, g: 40, b: 40 };
   const grayColor = { r: 100, g: 100, b: 100 };
   const lightGray = { r: 245, g: 245, b: 245 };
 
-  doc.setFillColor(240, 240, 242);
-  doc.rect(0, 0, pageWidth, 55, 'F');
+  const colDesc = margin;
+  const colPrice = pageWidth - 100;
+  const colQty = pageWidth - 60;
+  const colTotal = pageWidth - margin;
 
-  doc.setFontSize(28);
-  doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
-  doc.setFont('helvetica', 'bold');
-  const invoiceText = 'I N V O I C E';
-  doc.text(invoiceText, margin, 25);
+  let currentPage = 1;
 
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(grayColor.r, grayColor.g, grayColor.b);
-  doc.text(`# ${invoice.invoiceNumber}`, margin, 35);
-  doc.setDrawColor(grayColor.r, grayColor.g, grayColor.b);
-  doc.line(margin + 35, 33, margin + 80, 33);
+  const drawHeader = () => {
+    doc.setFillColor(240, 240, 242);
+    doc.rect(0, 0, pageWidth, 55, 'F');
 
-  doc.setFontSize(18);
-  doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
-  doc.setFont('helvetica', 'bold');
-  doc.text('JamJar Pro', pageWidth - margin, 22, { align: 'right' });
-  doc.setFontSize(8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(grayColor.r, grayColor.g, grayColor.b);
-  doc.text('Professional Music Services', pageWidth - margin, 30, { align: 'right' });
-  doc.text('www.jamjarpro.com', pageWidth - margin, 36, { align: 'right' });
-
-  if (invoice.status === 'paid') {
-    doc.setFillColor(34, 197, 94);
-    doc.roundedRect(pageWidth - margin - 30, 42, 30, 10, 2, 2, 'F');
-    doc.setFontSize(8);
-    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(28);
+    doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
     doc.setFont('helvetica', 'bold');
-    doc.text('PAID', pageWidth - margin - 15, 48.5, { align: 'center' });
-  }
+    const invoiceText = 'I N V O I C E';
+    doc.text(invoiceText, margin, 25);
+
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(grayColor.r, grayColor.g, grayColor.b);
+    doc.text(`# ${invoice.invoiceNumber}`, margin, 35);
+    doc.setDrawColor(grayColor.r, grayColor.g, grayColor.b);
+    doc.line(margin + 35, 33, margin + 80, 33);
+
+    doc.setFontSize(18);
+    doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
+    doc.setFont('helvetica', 'bold');
+    doc.text('JamJar Pro', pageWidth - margin, 22, { align: 'right' });
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(grayColor.r, grayColor.g, grayColor.b);
+    doc.text('Professional Music Services', pageWidth - margin, 30, { align: 'right' });
+    doc.text('www.jamjarpro.com', pageWidth - margin, 36, { align: 'right' });
+
+    if (invoice.status === 'paid') {
+      doc.setFillColor(34, 197, 94);
+      doc.roundedRect(pageWidth - margin - 30, 42, 30, 10, 2, 2, 'F');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.text('PAID', pageWidth - margin - 15, 48.5, { align: 'center' });
+    }
+  };
+
+  const drawTableHeader = (y: number): number => {
+    doc.setFillColor(lightGray.r, lightGray.g, lightGray.b);
+    doc.rect(margin, y - 5, pageWidth - (margin * 2), 12, 'F');
+
+    doc.setFontSize(9);
+    doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
+    doc.setFont('helvetica', 'bold');
+    doc.text('ITEM DESCRIPTION', colDesc + 5, y + 3);
+    doc.text('PRICE', colPrice, y + 3, { align: 'right' });
+    doc.text('QTY', colQty, y + 3, { align: 'right' });
+    doc.text('TOTAL', colTotal, y + 3, { align: 'right' });
+
+    return y + 15;
+  };
+
+  const drawContinuationHeader = (): number => {
+    doc.setFillColor(240, 240, 242);
+    doc.rect(0, 0, pageWidth, 30, 'F');
+
+    doc.setFontSize(12);
+    doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`INVOICE ${invoice.invoiceNumber} (continued)`, margin, 18);
+
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(grayColor.r, grayColor.g, grayColor.b);
+    doc.text(`Page ${currentPage}`, pageWidth - margin, 18, { align: 'right' });
+
+    return drawTableHeader(40);
+  };
+
+  const checkPageBreak = (yPos: number, requiredSpace: number): number => {
+    if (yPos + requiredSpace > pageBottomMargin) {
+      doc.addPage();
+      currentPage++;
+      return drawContinuationHeader();
+    }
+    return yPos;
+  };
+
+  const wrapText = (text: string, maxWidth: number): string[] => {
+    const words = text.split(' ');
+    const lines: string[] = [];
+    let currentLine = '';
+    
+    words.forEach(word => {
+      const testLine = currentLine ? `${currentLine} ${word}` : word;
+      if (doc.getTextWidth(testLine) > maxWidth && currentLine) {
+        lines.push(currentLine);
+        currentLine = word;
+      } else {
+        currentLine = testLine;
+      }
+    });
+    if (currentLine) lines.push(currentLine);
+    return lines;
+  };
+
+  drawHeader();
 
   let yPos = 70;
   doc.setFontSize(9);
@@ -106,23 +177,7 @@ export function generateInvoicePDF(invoice: Invoice, paymentMethods: PaymentMeth
   doc.text(format(new Date(invoice.dueDate), 'dd/MMM/yyyy'), valueX, rightY, { align: 'right' });
 
   yPos = Math.max(yPos, rightY) + 20;
-  const colDesc = margin;
-  const colPrice = pageWidth - 100;
-  const colQty = pageWidth - 60;
-  const colTotal = pageWidth - margin;
-
-  doc.setFillColor(lightGray.r, lightGray.g, lightGray.b);
-  doc.rect(margin, yPos - 5, pageWidth - (margin * 2), 12, 'F');
-
-  doc.setFontSize(9);
-  doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
-  doc.setFont('helvetica', 'bold');
-  doc.text('ITEM DESCRIPTION', colDesc + 5, yPos + 3);
-  doc.text('PRICE', colPrice, yPos + 3, { align: 'right' });
-  doc.text('QTY', colQty, yPos + 3, { align: 'right' });
-  doc.text('TOTAL', colTotal, yPos + 3, { align: 'right' });
-
-  yPos += 15;
+  yPos = drawTableHeader(yPos);
 
   const serviceAmount = Number(invoice.totalAmount || invoice.amount || 0);
   const taxAmount = Number(invoice.taxAmount || 0);
@@ -190,24 +245,6 @@ export function generateInvoicePDF(invoice: Invoice, paymentMethods: PaymentMeth
     });
   }
 
-  const wrapText = (text: string, maxWidth: number): string[] => {
-    const words = text.split(' ');
-    const lines: string[] = [];
-    let currentLine = '';
-    
-    words.forEach(word => {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      if (doc.getTextWidth(testLine) > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
-    });
-    if (currentLine) lines.push(currentLine);
-    return lines;
-  };
-
   const descMaxWidth = colPrice - colDesc - 30;
 
   items.forEach((item, index) => {
@@ -223,6 +260,8 @@ export function generateInvoicePDF(invoice: Invoice, paymentMethods: PaymentMeth
     const titleHeight = titleLines.length * lineHeight;
     const descHeight = descLines.length * (lineHeight - 0.5);
     const rowHeight = Math.max(18, titleHeight + descHeight + 8);
+
+    yPos = checkPageBreak(yPos, rowHeight);
 
     if (index % 2 === 1) {
       doc.setFillColor(250, 250, 250);
@@ -258,6 +297,8 @@ export function generateInvoicePDF(invoice: Invoice, paymentMethods: PaymentMeth
     yPos += rowHeight;
   });
 
+  yPos = checkPageBreak(yPos, 80);
+
   yPos += 10;
   const totalsLabelX = pageWidth - 80;
   const totalsValueX = pageWidth - margin;
@@ -289,6 +330,8 @@ export function generateInvoicePDF(invoice: Invoice, paymentMethods: PaymentMeth
 
   yPos += 25;
   const linkedPaymentMethod = paymentMethods.find(pm => pm.id === invoice.paymentMethodId);
+
+  yPos = checkPageBreak(yPos, 40);
 
   doc.setFontSize(12);
   doc.setTextColor(darkColor.r, darkColor.g, darkColor.b);
