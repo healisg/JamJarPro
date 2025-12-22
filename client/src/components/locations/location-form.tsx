@@ -112,7 +112,7 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
                 <Label htmlFor="venueAddress">Address</Label>
                 <Textarea
                   id="venueAddress"
-                  {...form.register("venueAddress")}
+                  value={form.watch("venueAddress") || ""}
                   placeholder="Enter full address"
                   rows={2}
                   className="mt-1"
