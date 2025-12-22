@@ -167,6 +167,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
               {/* Map Preview */}
               <div className="mb-4">
                 <GoogleMap 
+                  key={gig.venueAddress || gig.venueName || 'default-map'}
                   address={gig.venueAddress || gig.venueName || [gig.city, gig.country].filter(Boolean).join(", ") || "London, UK"}
                   height="200px"
                 />
@@ -220,6 +221,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
                 <>
                   <div className="mb-4">
                     <GoogleMap 
+                      key={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
                       address={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
                       height="250px"
                     />

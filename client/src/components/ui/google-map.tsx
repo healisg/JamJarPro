@@ -146,7 +146,7 @@ export function GoogleMap({
 
   // Update map when address or coordinates change
   useEffect(() => {
-    if (!mapInstance.current || !window.google) return;
+    if (!mapInstance.current || !window.google || !markerInstance.current) return;
 
     const { google } = window;
 
@@ -165,16 +165,18 @@ export function GoogleMap({
           const newLat = location.lat();
           const newLng = location.lng();
           
-          mapInstance.current.setCenter(location);
-          markerInstance.current.setPosition(location);
-          
-          if (onLocationChange) {
-            onLocationChange(newLat, newLng);
+          if (mapInstance.current && markerInstance.current) {
+            mapInstance.current.setCenter(location);
+            markerInstance.current.setPosition(location);
+            
+            if (onLocationChange) {
+              onLocationChange(newLat, newLng);
+            }
           }
         }
       });
     }
-  }, [address, latitude, longitude, onLocationChange]);
+  }, [address, latitude, longitude]);
 
   if (error) {
     return (
