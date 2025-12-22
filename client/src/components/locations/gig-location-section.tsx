@@ -56,9 +56,10 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
   // Mutation to update gig with location data
   const updateGigMutation = useMutation({
     mutationFn: (data: any) => apiRequest("PATCH", `/api/gigs/${gig.id}`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gig.id}`] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      await queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gig.id}`] });
+      await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gig.id}`] });
       toast({
         title: "Success",
         description: "Gig location updated successfully",
@@ -167,7 +168,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
               {/* Map Preview */}
               <div className="mb-4">
                 <GoogleMap 
-                  key={gig.venueAddress || gig.venueName || 'default-map'}
+                  key={`empty-${gig.id}-${gig.venueAddress || gig.venueName || 'default'}`}
                   address={gig.venueAddress || gig.venueName || [gig.city, gig.country].filter(Boolean).join(", ") || "London, UK"}
                   height="200px"
                 />
@@ -221,7 +222,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
                 <>
                   <div className="mb-4">
                     <GoogleMap 
-                      key={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
+                      key={`full-${gig.id}-${[gig.venueAddress, gig.city, gig.country].filter(Boolean).join("-")}`}
                       address={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
                       height="250px"
                     />
