@@ -163,7 +163,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         country: data.country || null,
         endDate: data.endDate || null,
         time: data.time || null,
-        endTime: data.endTime || null, // Added endTime
+        endTime: data.endTime || undefined,
         notes: data.notes || null,
       };
 
@@ -231,7 +231,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         date: data.date,
         endDate: data.endDate || null,
         time: data.time || null,
-        endTime: data.endTime || null,
+        endTime: data.endTime || undefined,
         amount: data.amount,
         status: data.status,
         paymentStatus: data.paymentStatus,
