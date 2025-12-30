@@ -128,6 +128,8 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
         venueContact: data.venueContact,
         venuePhone: data.venuePhone,
         venueEmail: data.venueEmail,
+        latitude: data.latitude,
+        longitude: data.longitude,
       });
 
       // Save location for future use (don't await this)
@@ -170,6 +172,8 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
                 <GoogleMap 
                   key={`empty-${gig.id}-${gig.venueAddress || gig.venueName || 'default'}`}
                   address={gig.venueAddress || gig.venueName || [gig.city, gig.country].filter(Boolean).join(", ") || "London, UK"}
+                  latitude={(gig as any).latitude}
+                  longitude={(gig as any).longitude}
                   height="200px"
                 />
               </div>
@@ -222,8 +226,10 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
                 <>
                   <div className="mb-4">
                     <GoogleMap 
-                      key={`full-${gig.id}-${[gig.venueAddress, gig.city, gig.country].filter(Boolean).join("-")}`}
+                      key={`full-${gig.id}-${[gig.venueAddress, gig.city, gig.country].filter(Boolean).join("-")}-${(gig as any).latitude}-${(gig as any).longitude}`}
                       address={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
+                      latitude={(gig as any).latitude}
+                      longitude={(gig as any).longitude}
                       height="250px"
                     />
                   </div>
