@@ -397,8 +397,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                     </Alert>
                   )}
 
-                  {/* Proximity Warning - Nearby Gigs */}
-                  {timeConflicts?.hasConflict && !timeConflicts.hasExactTimeConflict && (
+                  {/* Proximity Warning - Nearby Gigs - only show if there are actually nearby gigs */}
+                  {timeConflicts?.hasConflict && !timeConflicts.hasExactTimeConflict && timeConflicts.conflictingGigs?.length > 0 && (
                     <Alert className="mt-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
                       <AlertCircle className="h-4 w-4 text-amber-600" />
                       <AlertTitle className="font-medium">Travel Time Warning</AlertTitle>
