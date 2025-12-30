@@ -497,6 +497,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PATCH endpoint for partial gig updates (like setlistNotes)
+  app.patch("/api/gigs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    const gig = await storage.getGigById(id);
+    if (!gig) return res.status(404).json({ error: "Gig not found" });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+    try {
+      // Allow partial updates without full validation
+      const allowedFields = ['setlistNotes', 'notes', 'status', 'paymentStatus'];
+      const updates: Record<string, any> = {};
+      
+      for (const field of allowedFields) {
+        if (field in req.body) {
+          updates[field] = req.body[field];
+        }
+      }
+
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ error: "No valid fields to update" });
+      }
+
+      const updatedGig = await storage.updateGig(id, updates);
+      res.json(updatedGig);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
+    }
+  });
+
   app.delete("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -763,6 +797,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message });
     }
   });
+
+  // Setlist file upload storage
+  const setlistStorage = multer.diskStorage({
+    destination: function (req, file, cb) {
+      const uploadDir = path.join(process.cwd(), 'uploads/setlist');
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      cb(null, uploadDir);
+    },
+    filename: function (req, file, cb) {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    }
+  });
+
+  const setlistFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    const allowedFileTypes = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.doc', '.docx', '.txt'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (allowedFileTypes.includes(ext)) {
+      return cb(null, true);
+    }
+    cb(new Error(`File type ${ext} is not allowed. Please upload PDF, images, or documents.`));
+  };
+
+  const setlistUpload = multer({ 
+    storage: setlistStorage,
+    fileFilter: setlistFileFilter,
+    limits: { fileSize: 10 * 1024 * 1024 } // 10MB max
+  });
+
+  // Setlist file upload endpoint
+  app.post("/api/gigs/:id/setlist-files", setlistUpload.single('file'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const fileUrl = `/uploads/setlist/${req.file.filename}`;
+      const fileTitle = req.body.title || req.file.originalname;
+      
+      res.json({ 
+        url: fileUrl, 
+        title: fileTitle,
+        originalName: req.file.originalname,
+        size: req.file.size
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Serve setlist uploads
+  app.use('/uploads/setlist', express.static(path.join(process.cwd(), 'uploads/setlist')));
 
   // Gig Messages endpoints
   app.get("/api/gigs/:id/messages", async (req, res) => {
