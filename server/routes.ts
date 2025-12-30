@@ -2310,6 +2310,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updateData = insertInvoiceSchema.partial().parse(req.body);
       const updatedInvoice = await storage.updateInvoice(invoiceId, updateData);
 
+      // Sync payment status with linked gig when invoice status changes
+      if (updateData.status && existingInvoice.gigId) {
+        let gigPaymentStatus: string | null = null;
+        
+        if (updateData.status === 'paid') {
+          gigPaymentStatus = 'paid';
+        } else if (updateData.status === 'partial') {
+          gigPaymentStatus = 'partial';
+        } else if (updateData.status === 'sent' || updateData.status === 'overdue') {
+          gigPaymentStatus = 'invoiced';
+        } else if (updateData.status === 'draft') {
+          gigPaymentStatus = 'pending';
+        }
+
+        if (gigPaymentStatus) {
+          await storage.updateGig(existingInvoice.gigId, { paymentStatus: gigPaymentStatus });
+          console.log(`[INVOICE] Synced gig ${existingInvoice.gigId} payment status to '${gigPaymentStatus}' based on invoice status '${updateData.status}'`);
+        }
+      }
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
