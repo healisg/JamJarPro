@@ -339,6 +339,49 @@ ${user?.fullName || user?.username || ''}
     },
   });
 
+  const bulkUpdateStatusMutation = useMutation({
+    mutationFn: async ({ ids, status }: { ids: number[]; status: string }) => {
+      await Promise.all(ids.map(id => apiRequest("PATCH", `/api/invoices/${id}`, { status })));
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      setSelectedInvoiceIds([]);
+      toast({
+        title: "Success",
+        description: `${variables.ids.length} invoice(s) marked as ${variables.status}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to update invoices",
+      });
+    },
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: number[]) => {
+      await Promise.all(ids.map(id => apiRequest("DELETE", `/api/invoices/${id}`)));
+    },
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      setSelectedInvoiceIds([]);
+      toast({
+        title: "Success",
+        description: `${ids.length} invoice(s) deleted`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to delete invoices",
+      });
+    },
+  });
+
   const handleToggleSelectInvoice = (invoiceId: number) => {
     setSelectedInvoiceIds(prev => 
       prev.includes(invoiceId) 
@@ -772,7 +815,7 @@ ${user?.fullName || user?.username || ''}
                       </CardDescription>
                     </div>
                     {selectedInvoiceIds.length > 0 && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm text-gray-600">
                           {selectedInvoiceIds.length} selected
                         </span>
@@ -786,13 +829,58 @@ ${user?.fullName || user?.username || ''}
                         </Button>
                         <Button
                           size="sm"
+                          variant="outline"
+                          onClick={() => bulkUpdateStatusMutation.mutate({ ids: selectedInvoiceIds, status: 'paid' })}
+                          disabled={bulkUpdateStatusMutation.isPending}
+                          className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                          data-testid="button-bulk-paid"
+                        >
+                          Mark Paid
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => bulkUpdateStatusMutation.mutate({ ids: selectedInvoiceIds, status: 'sent' })}
+                          disabled={bulkUpdateStatusMutation.isPending}
+                          className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                          data-testid="button-bulk-sent"
+                        >
+                          Mark Sent
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => bulkUpdateStatusMutation.mutate({ ids: selectedInvoiceIds, status: 'overdue' })}
+                          disabled={bulkUpdateStatusMutation.isPending}
+                          className="border-amber-300 text-amber-700 hover:bg-amber-50"
+                          data-testid="button-bulk-overdue"
+                        >
+                          Mark Overdue
+                        </Button>
+                        <Button
+                          size="sm"
                           onClick={() => setIsMergeDialogOpen(true)}
                           disabled={!canMergeInvoices}
                           className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
                           data-testid="button-combine-invoices"
                         >
                           <Merge className="h-4 w-4 mr-2" />
-                          Combine Invoices
+                          Combine
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (confirm(`Delete ${selectedInvoiceIds.length} invoice(s)? This cannot be undone.`)) {
+                              bulkDeleteMutation.mutate(selectedInvoiceIds);
+                            }
+                          }}
+                          disabled={bulkDeleteMutation.isPending}
+                          className="border-red-300 text-red-700 hover:bg-red-50"
+                          data-testid="button-bulk-delete"
+                        >
+                          <Trash className="h-4 w-4 mr-1" />
+                          Delete
                         </Button>
                       </div>
                     )}
