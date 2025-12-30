@@ -1,27 +1,52 @@
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { getQueryFn, apiRequest } from '@/lib/queryClient';
+import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Music, Edit2, Trash2, GripVertical } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Music, Edit2, Trash2, GripVertical, Link as LinkIcon, ExternalLink, X, FileText, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { GigPlaylist, insertGigPlaylistSchema } from '@shared/schema';
+import { GigPlaylist, insertGigPlaylistSchema, Gig } from '@shared/schema';
 import { z } from 'zod';
 
 interface PlaylistTabProps {
   gigId: number;
 }
 
+interface ReferenceLink {
+  title: string;
+  url: string;
+}
+
 interface PlaylistFormData {
   song: string;
   artist: string;
   duration: string;
+  key: string;
+  tags: string[];
+  referenceLinks: ReferenceLink[];
   notes: string;
 }
+
+const MUSICAL_KEYS = [
+  'C Major', 'C minor', 'C# Major', 'C# minor',
+  'D Major', 'D minor', 'D# Major', 'D# minor',
+  'E Major', 'E minor',
+  'F Major', 'F minor', 'F# Major', 'F# minor',
+  'G Major', 'G minor', 'G# Major', 'G# minor',
+  'A Major', 'A minor', 'A# Major', 'A# minor',
+  'B Major', 'B minor'
+];
+
+const PRESET_TAGS = [
+  'First Dance', 'Last Dance', 'Encore', 'Request', 'Opener', 'Closer',
+  'Father/Daughter', 'Mother/Son', 'Cake Cutting', 'Bouquet Toss'
+];
 
 export function PlaylistTab({ gigId }: PlaylistTabProps) {
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -30,15 +55,29 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     song: '',
     artist: '',
     duration: '',
+    key: '',
+    tags: [],
+    referenceLinks: [],
     notes: '',
   });
+  const [newTag, setNewTag] = useState('');
+  const [newLinkTitle, setNewLinkTitle] = useState('');
+  const [newLinkUrl, setNewLinkUrl] = useState('');
+  const [isEditingNotes, setIsEditingNotes] = useState(false);
+  const [setlistNotesText, setSetlistNotesText] = useState('');
   const { toast } = useToast();
+
+  // Fetch gig data for setlist notes
+  const { data: gig } = useQuery<Gig>({
+    queryKey: [`/api/gigs/${gigId}`],
+    queryFn: getQueryFn({ on401: 'throw' }),
+  });
 
   // Fetch gig playlist
   const { data: playlistItems = [], isLoading, error, refetch } = useQuery<GigPlaylist[]>({
     queryKey: [`/api/gigs/${gigId}/playlist`],
     queryFn: getQueryFn({ on401: 'throw' }),
-    staleTime: 0, // Always consider data stale to ensure fresh fetches
+    staleTime: 0,
     refetchOnMount: true,
     refetchOnWindowFocus: false,
   });
@@ -46,17 +85,37 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   // Ensure playlistItems is always an array
   const safePlaylistItems = Array.isArray(playlistItems) ? playlistItems : [];
 
+  // Update setlist notes mutation
+  const updateSetlistNotesMutation = useMutation({
+    mutationFn: async (notes: string) => {
+      const response = await apiRequest('PUT', `/api/gigs/${gigId}`, { setlistNotes: notes });
+      if (!response.ok) throw new Error('Failed to update setlist notes');
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}`] });
+      setIsEditingNotes(false);
+      toast({ title: 'Setlist notes saved' });
+    },
+    onError: () => {
+      toast({ title: 'Error saving notes', variant: 'destructive' });
+    },
+  });
+
   // Add playlist item mutation
   const addPlaylistItemMutation = useMutation({
     mutationFn: async (data: PlaylistFormData & { orderIndex: number }) => {
-      const response = await apiRequest('POST', `/api/gigs/${gigId}/playlist`, data);
+      const payload = {
+        ...data,
+        referenceLinks: JSON.stringify(data.referenceLinks),
+      };
+      const response = await apiRequest('POST', `/api/gigs/${gigId}/playlist`, payload);
       if (!response.ok) {
         throw new Error('Failed to add song to playlist');
       }
       return await response.json();
     },
     onSuccess: async () => {
-      // Refetch to update the list
       await refetch();
       setIsFormOpen(false);
       resetForm();
@@ -71,12 +130,15 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   // Update playlist item mutation
   const updatePlaylistItemMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: PlaylistFormData & { orderIndex: number } }) => {
-      const res = await apiRequest('PUT', `/api/gigs/${gigId}/playlist/${id}`, data);
+      const payload = {
+        ...data,
+        referenceLinks: JSON.stringify(data.referenceLinks),
+      };
+      const res = await apiRequest('PUT', `/api/gigs/${gigId}/playlist/${id}`, payload);
       if (!res.ok) throw new Error('Failed to update song');
       return await res.json();
     },
     onSuccess: async () => {
-      // Refetch to update the list
       await refetch();
       setEditingPlaylistItem(null);
       resetForm();
@@ -98,7 +160,6 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       return id;
     },
     onSuccess: async () => {
-      // Refetch to update the list
       await refetch();
       toast({ title: 'Song removed from playlist' });
     },
@@ -113,8 +174,14 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       song: '',
       artist: '',
       duration: '',
+      key: '',
+      tags: [],
+      referenceLinks: [],
       notes: '',
     });
+    setNewTag('');
+    setNewLinkTitle('');
+    setNewLinkUrl('');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -123,9 +190,6 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     try {
       const orderIndex = editingPlaylistItem ? editingPlaylistItem.orderIndex : safePlaylistItems.length;
       const dataToSubmit = { ...formData, orderIndex };
-      
-      // Validate the complete data that will be sent
-      insertGigPlaylistSchema.parse(dataToSubmit);
       
       if (editingPlaylistItem) {
         updatePlaylistItemMutation.mutate({ 
@@ -148,25 +212,69 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
 
   const handleEdit = (item: GigPlaylist) => {
     setEditingPlaylistItem(item);
+    let parsedLinks: ReferenceLink[] = [];
+    try {
+      if (item.referenceLinks) {
+        parsedLinks = JSON.parse(item.referenceLinks);
+      }
+    } catch (e) {
+      parsedLinks = [];
+    }
     setFormData({
       song: item.song,
       artist: item.artist || '',
       duration: item.duration || '',
+      key: item.key || '',
+      tags: item.tags || [],
+      referenceLinks: parsedLinks,
       notes: item.notes || '',
     });
     setIsFormOpen(true);
   };
 
+  const addTag = () => {
+    if (newTag.trim() && !formData.tags.includes(newTag.trim())) {
+      setFormData({ ...formData, tags: [...formData.tags, newTag.trim()] });
+      setNewTag('');
+    }
+  };
+
+  const removeTag = (tag: string) => {
+    setFormData({ ...formData, tags: formData.tags.filter(t => t !== tag) });
+  };
+
+  const addPresetTag = (tag: string) => {
+    if (!formData.tags.includes(tag)) {
+      setFormData({ ...formData, tags: [...formData.tags, tag] });
+    }
+  };
+
+  const addReferenceLink = () => {
+    if (newLinkTitle.trim() && newLinkUrl.trim()) {
+      setFormData({
+        ...formData,
+        referenceLinks: [...formData.referenceLinks, { title: newLinkTitle.trim(), url: newLinkUrl.trim() }]
+      });
+      setNewLinkTitle('');
+      setNewLinkUrl('');
+    }
+  };
+
+  const removeReferenceLink = (index: number) => {
+    setFormData({
+      ...formData,
+      referenceLinks: formData.referenceLinks.filter((_, i) => i !== index)
+    });
+  };
+
   const formatDuration = (duration: string) => {
     if (!duration) return null;
-    // Simple format validation/display
     return duration;
   };
 
   const getTotalDuration = () => {
     const total = safePlaylistItems.reduce((acc, item) => {
       if (item.duration) {
-        // Parse MM:SS format
         const parts = item.duration.split(':');
         if (parts.length === 2) {
           const minutes = parseInt(parts[0]) || 0;
@@ -182,6 +290,15 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
+  const parseReferenceLinks = (linksStr: string | null): ReferenceLink[] => {
+    if (!linksStr) return [];
+    try {
+      return JSON.parse(linksStr);
+    } catch {
+      return [];
+    }
+  };
+
   // Sort playlist by order index
   const sortedPlaylist = [...safePlaylistItems].sort((a, b) => a.orderIndex - b.orderIndex);
 
@@ -189,7 +306,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Playlist</h2>
+          <h2 className="text-2xl font-bold">Setlist</h2>
           <p className="text-muted-foreground">
             Plan your setlist for this gig
           </p>
@@ -201,42 +318,126 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
               Add Song
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
-                {editingPlaylistItem ? 'Edit Song' : 'Add Song to Playlist'}
+                {editingPlaylistItem ? 'Edit Song' : 'Add Song to Setlist'}
               </DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="song">Song Title</Label>
-                <Input
-                  id="song"
-                  value={formData.song}
-                  onChange={(e) => setFormData({ ...formData, song: e.target.value })}
-                  placeholder="Song title"
-                  required
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2">
+                  <Label htmlFor="song">Song Title *</Label>
+                  <Input
+                    id="song"
+                    value={formData.song}
+                    onChange={(e) => setFormData({ ...formData, song: e.target.value })}
+                    placeholder="Song title"
+                    required
+                  />
+                </div>
+                
+                <div className="col-span-2">
+                  <Label htmlFor="artist">Artist</Label>
+                  <Input
+                    id="artist"
+                    value={formData.artist}
+                    onChange={(e) => setFormData({ ...formData, artist: e.target.value })}
+                    placeholder="Original artist"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="key">Key</Label>
+                  <Select value={formData.key} onValueChange={(val) => setFormData({ ...formData, key: val })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select key" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No key</SelectItem>
+                      {MUSICAL_KEYS.map(key => (
+                        <SelectItem key={key} value={key}>{key}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label htmlFor="duration">Duration</Label>
+                  <Input
+                    id="duration"
+                    value={formData.duration}
+                    onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+                    placeholder="e.g., 3:45"
+                  />
+                </div>
               </div>
-              
+
+              {/* Tags Section */}
               <div>
-                <Label htmlFor="artist">Artist</Label>
-                <Input
-                  id="artist"
-                  value={formData.artist}
-                  onChange={(e) => setFormData({ ...formData, artist: e.target.value })}
-                  placeholder="Artist or original performer"
-                />
+                <Label>Tags</Label>
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {formData.tags.map(tag => (
+                    <Badge key={tag} variant="secondary" className="flex items-center gap-1">
+                      {tag}
+                      <X className="h-3 w-3 cursor-pointer" onClick={() => removeTag(tag)} />
+                    </Badge>
+                  ))}
+                </div>
+                <div className="flex gap-2 mb-2">
+                  <Input
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    placeholder="Add custom tag"
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                  />
+                  <Button type="button" variant="outline" size="sm" onClick={addTag}>Add</Button>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {PRESET_TAGS.filter(t => !formData.tags.includes(t)).slice(0, 5).map(tag => (
+                    <Badge 
+                      key={tag} 
+                      variant="outline" 
+                      className="cursor-pointer hover:bg-muted"
+                      onClick={() => addPresetTag(tag)}
+                    >
+                      + {tag}
+                    </Badge>
+                  ))}
+                </div>
               </div>
-              
+
+              {/* Reference Links Section */}
               <div>
-                <Label htmlFor="duration">Duration</Label>
-                <Input
-                  id="duration"
-                  value={formData.duration}
-                  onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                  placeholder="e.g., 3:45"
-                />
+                <Label>Reference Links (Lyrics, Videos, Charts)</Label>
+                {formData.referenceLinks.length > 0 && (
+                  <div className="space-y-2 mb-2">
+                    {formData.referenceLinks.map((link, idx) => (
+                      <div key={idx} className="flex items-center gap-2 p-2 bg-muted rounded text-sm">
+                        <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                        <span className="flex-1 truncate">{link.title}</span>
+                        <X className="h-4 w-4 cursor-pointer text-muted-foreground hover:text-foreground" onClick={() => removeReferenceLink(idx)} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="grid grid-cols-5 gap-2">
+                  <Input
+                    className="col-span-2"
+                    value={newLinkTitle}
+                    onChange={(e) => setNewLinkTitle(e.target.value)}
+                    placeholder="Link title"
+                  />
+                  <Input
+                    className="col-span-2"
+                    value={newLinkUrl}
+                    onChange={(e) => setNewLinkUrl(e.target.value)}
+                    placeholder="URL"
+                  />
+                  <Button type="button" variant="outline" size="sm" onClick={addReferenceLink}>
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
               
               <div>
@@ -290,81 +491,174 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
         </Card>
       )}
 
-      {/* Playlist Items */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Music className="h-5 w-5 mr-2" />
-            Setlist
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {sortedPlaylist.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <Music className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No songs in playlist</h3>
-              <p className="text-muted-foreground text-center mb-4">
-                Add songs to create your setlist for this gig
-              </p>
-              <Button onClick={() => setIsFormOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Your First Song
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {sortedPlaylist.map((item, index) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50"
-                >
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center text-muted-foreground">
-                      <GripVertical className="h-4 w-4 mr-2" />
-                      <span className="text-sm font-medium w-8">
-                        {index + 1}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="font-medium">{item.song}</p>
-                      <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                        {item.artist && <span>{item.artist}</span>}
-                        {item.duration && (
-                          <>
-                            {item.artist && <span>•</span>}
-                            <span>{formatDuration(item.duration)}</span>
-                          </>
-                        )}
+      {/* Two-column layout: Setlist and Notes */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Setlist Items */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Music className="h-5 w-5 mr-2" />
+              Setlist
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {sortedPlaylist.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <Music className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium mb-2">No songs in setlist</h3>
+                <p className="text-muted-foreground text-center mb-4">
+                  Add songs to create your setlist for this gig
+                </p>
+                <Button onClick={() => setIsFormOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Your First Song
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sortedPlaylist.map((item, index) => {
+                  const links = parseReferenceLinks(item.referenceLinks);
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-start space-x-4 flex-1">
+                          <div className="flex items-center text-muted-foreground pt-1">
+                            <GripVertical className="h-4 w-4 mr-2" />
+                            <span className="text-sm font-medium w-6">
+                              {index + 1}
+                            </span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-semibold">{item.song}</p>
+                              {item.artist && (
+                                <span className="text-muted-foreground">({item.artist})</span>
+                              )}
+                              {item.tags && item.tags.length > 0 && item.tags.map(tag => (
+                                <Badge key={tag} variant="default" className="bg-violet-100 text-violet-800 text-xs">
+                                  {tag}
+                                </Badge>
+                              ))}
+                            </div>
+                            <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
+                              {item.key && item.key !== 'none' && (
+                                <span>Key: {item.key}</span>
+                              )}
+                              {item.duration && (
+                                <>
+                                  {item.key && item.key !== 'none' && <span>•</span>}
+                                  <span>Length: {formatDuration(item.duration)}</span>
+                                </>
+                              )}
+                            </div>
+                            {item.notes && (
+                              <p className="text-sm text-muted-foreground mt-2 italic">
+                                Song Notes: {item.notes}
+                              </p>
+                            )}
+                            {links.length > 0 && (
+                              <div className="mt-2">
+                                <p className="text-xs text-muted-foreground mb-1">Song Files:</p>
+                                <ul className="list-disc list-inside text-sm">
+                                  {links.map((link, idx) => (
+                                    <li key={idx}>
+                                      <a 
+                                        href={link.url} 
+                                        target="_blank" 
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:underline inline-flex items-center gap-1"
+                                      >
+                                        {link.title}
+                                        <ExternalLink className="h-3 w-3" />
+                                      </a>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-1 ml-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(item)}
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deletePlaylistItemMutation.mutate(item.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                      {item.notes && (
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {item.notes}
-                        </p>
-                      )}
                     </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Setlist Notes Panel */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="flex items-center text-base">
+              <FileText className="h-5 w-5 mr-2" />
+              Setlist Notes
+            </CardTitle>
+            {!isEditingNotes ? (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  setSetlistNotesText(gig?.setlistNotes || '');
+                  setIsEditingNotes(true);
+                }}
+              >
+                Edit
+              </Button>
+            ) : (
+              <Button 
+                size="sm"
+                onClick={() => updateSetlistNotesMutation.mutate(setlistNotesText)}
+                disabled={updateSetlistNotesMutation.isPending}
+              >
+                <Save className="h-4 w-4 mr-1" />
+                Save
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent>
+            {isEditingNotes ? (
+              <Textarea
+                value={setlistNotesText}
+                onChange={(e) => setSetlistNotesText(e.target.value)}
+                placeholder="Add notes for your setlist...&#10;&#10;Possible Extras:&#10;1. Song Name&#10;2. Another Song&#10;&#10;Client requests, backup songs, etc."
+                className="min-h-[200px] resize-none"
+              />
+            ) : (
+              <div className="min-h-[200px]">
+                {gig?.setlistNotes ? (
+                  <div className="whitespace-pre-wrap text-sm">
+                    {gig.setlistNotes}
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleEdit(item)}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => deletePlaylistItemMutation.mutate(item.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ) : (
+                  <p className="text-muted-foreground text-sm italic">
+                    Click "Edit" to add setlist notes, possible extras, backup songs, or client requests.
+                  </p>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
