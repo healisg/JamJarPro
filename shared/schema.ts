@@ -108,6 +108,7 @@ export const gigs = pgTable("gigs", {
   notes: text("notes"),
   locationNotes: text("location_notes"), // Separate notes for travel/location details
   referralSource: text("referral_source"),
+  setlistNotes: text("setlist_notes"), // General setlist notes, possible extras, backup songs
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -319,6 +320,9 @@ export const gigPlaylist = pgTable("gig_playlist", {
   song: text("song").notNull(),
   artist: text("artist"),
   duration: text("duration"), // e.g., "3:45"
+  key: text("key"), // Musical key, e.g., "A Major", "C minor"
+  tags: text("tags").array(), // Tags like "First Dance", "Encore", "Request"
+  referenceLinks: text("reference_links"), // JSON string: [{title: "Lyrics", url: "..."}, {title: "YouTube", url: "..."}]
   orderIndex: integer("order_index").notNull(),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
@@ -668,6 +672,9 @@ export const insertGigPlaylistSchema = createInsertSchema(gigPlaylist).pick({
   song: true,
   artist: true,
   duration: true,
+  key: true,
+  tags: true,
+  referenceLinks: true,
   orderIndex: true,
   notes: true,
 });
