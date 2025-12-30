@@ -464,7 +464,7 @@ export default function ExpensesPage() {
     }
 
     return matchesSearch && matchesCategory && matchesDate;
-  });
+  })?.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
 
 
