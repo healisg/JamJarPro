@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Music, Edit2, Trash2, GripVertical, Link as LinkIcon, ExternalLink, X, FileText, Save } from 'lucide-react';
+import { Plus, Music, Edit2, Trash2, GripVertical, Link as LinkIcon, ExternalLink, X, FileText, Save, Upload, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { GigPlaylist, insertGigPlaylistSchema, Gig } from '@shared/schema';
@@ -65,6 +65,8 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   const [newLinkUrl, setNewLinkUrl] = useState('');
   const [isEditingNotes, setIsEditingNotes] = useState(false);
   const [setlistNotesText, setSetlistNotesText] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   // Fetch gig data for setlist notes
@@ -88,7 +90,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
   // Update setlist notes mutation
   const updateSetlistNotesMutation = useMutation({
     mutationFn: async (notes: string) => {
-      const response = await apiRequest('PUT', `/api/gigs/${gigId}`, { setlistNotes: notes });
+      const response = await apiRequest('PATCH', `/api/gigs/${gigId}`, { setlistNotes: notes });
       if (!response.ok) throw new Error('Failed to update setlist notes');
       return await response.json();
     },
@@ -267,6 +269,41 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     });
   };
 
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const formDataUpload = new FormData();
+      formDataUpload.append('file', file);
+      formDataUpload.append('title', file.name);
+
+      const response = await fetch(`/api/gigs/${gigId}/setlist-files`, {
+        method: 'POST',
+        body: formDataUpload,
+        credentials: 'include',
+      });
+
+      if (!response.ok) throw new Error('Upload failed');
+
+      const result = await response.json();
+      setFormData({
+        ...formData,
+        referenceLinks: [...formData.referenceLinks, { title: result.title, url: result.url }]
+      });
+      toast({ title: 'File uploaded successfully' });
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({ title: 'Failed to upload file', variant: 'destructive' });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   const formatDuration = (duration: string) => {
     if (!duration) return null;
     return duration;
@@ -407,9 +444,9 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                 </div>
               </div>
 
-              {/* Reference Links Section */}
+              {/* Reference Links & Files Section */}
               <div>
-                <Label>Reference Links (Lyrics, Videos, Charts)</Label>
+                <Label>Reference Links & Files (Lyrics, Videos, Charts, Sheet Music)</Label>
                 {formData.referenceLinks.length > 0 && (
                   <div className="space-y-2 mb-2">
                     {formData.referenceLinks.map((link, idx) => (
@@ -421,7 +458,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                     ))}
                   </div>
                 )}
-                <div className="grid grid-cols-5 gap-2">
+                <div className="grid grid-cols-5 gap-2 mb-2">
                   <Input
                     className="col-span-2"
                     value={newLinkTitle}
@@ -437,6 +474,29 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                   <Button type="button" variant="outline" size="sm" onClick={addReferenceLink}>
                     <Plus className="h-4 w-4" />
                   </Button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileUpload}
+                    accept=".pdf,.jpg,.jpeg,.png,.gif,.doc,.docx,.txt"
+                    className="hidden"
+                  />
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                  >
+                    {isUploading ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Uploading...</>
+                    ) : (
+                      <><Upload className="h-4 w-4 mr-2" />Upload File</>
+                    )}
+                  </Button>
+                  <span className="text-xs text-muted-foreground">PDF, images, or documents (max 10MB)</span>
                 </div>
               </div>
               
