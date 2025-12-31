@@ -1,10 +1,10 @@
 import { 
-  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods,
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
   type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
-  type PaymentMethod, type InsertPaymentMethod
+  type PaymentMethod, type InsertPaymentMethod, type ManagerArtist
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -122,6 +122,18 @@ export interface IStorage {
   updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod>;
   deletePaymentMethod(id: number): Promise<void>;
   setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void>;
+
+  // Manager-Artist methods
+  getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
+  getManagedArtistById(id: number): Promise<ManagerArtist | undefined>;
+  getManagedArtistByToken(token: string): Promise<ManagerArtist | undefined>;
+  getManagersForArtist(artistId: number): Promise<ManagerArtist[]>;
+  getPendingInvitationsForEmail(email: string): Promise<ManagerArtist[]>;
+  inviteArtist(managerId: number, data: { invitedEmail: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist>;
+  acceptInvitation(id: number, artistId: number): Promise<ManagerArtist>;
+  declineInvitation(id: number): Promise<ManagerArtist>;
+  updateManagedArtist(id: number, data: Partial<{ permissions: string; commissionRate: string; isActive: boolean }>): Promise<ManagerArtist>;
+  removeManagedArtist(id: number): Promise<void>;
 }
 
 // Memory Storage Implementation
@@ -1521,6 +1533,121 @@ export class DatabaseStorage implements IStorage {
       await db.update(paymentMethods)
         .set({ isDefault: true, updatedAt: new Date() })
         .where(eq(paymentMethods.id, paymentMethodId));
+    });
+  }
+
+  // Manager-Artist Methods
+  async getManagedArtists(managerId: number): Promise<ManagerArtist[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(managerArtists)
+        .where(eq(managerArtists.managerId, managerId))
+        .orderBy(desc(managerArtists.createdAt));
+    });
+  }
+
+  async getManagedArtistById(id: number): Promise<ManagerArtist | undefined> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.select()
+        .from(managerArtists)
+        .where(eq(managerArtists.id, id));
+      return result;
+    });
+  }
+
+  async getManagedArtistByToken(token: string): Promise<ManagerArtist | undefined> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.select()
+        .from(managerArtists)
+        .where(eq(managerArtists.invitationToken, token));
+      return result;
+    });
+  }
+
+  async getManagersForArtist(artistId: number): Promise<ManagerArtist[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(managerArtists)
+        .where(and(
+          eq(managerArtists.artistId, artistId),
+          eq(managerArtists.invitationStatus, 'accepted'),
+          eq(managerArtists.isActive, true)
+        ));
+    });
+  }
+
+  async getPendingInvitationsForEmail(email: string): Promise<ManagerArtist[]> {
+    return withDatabaseRetry(async () => {
+      return db.select()
+        .from(managerArtists)
+        .where(and(
+          eq(managerArtists.invitedEmail, email),
+          eq(managerArtists.invitationStatus, 'pending')
+        ));
+    });
+  }
+
+  async inviteArtist(managerId: number, data: { invitedEmail: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist> {
+    return withDatabaseRetry(async () => {
+      const token = crypto.randomUUID();
+      const [result] = await db.insert(managerArtists).values({
+        managerId,
+        invitedEmail: data.invitedEmail,
+        permissions: (data.permissions as 'view' | 'edit' | 'admin') || 'edit',
+        commissionRate: data.commissionRate || '15',
+        invitationToken: token,
+        invitationStatus: 'pending',
+        invitedAt: new Date(),
+        createdAt: new Date(),
+      }).returning();
+      return result;
+    });
+  }
+
+  async acceptInvitation(id: number, artistId: number): Promise<ManagerArtist> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.update(managerArtists)
+        .set({
+          artistId,
+          invitationStatus: 'accepted',
+          acceptedAt: new Date(),
+        })
+        .where(eq(managerArtists.id, id))
+        .returning();
+      return result;
+    });
+  }
+
+  async declineInvitation(id: number): Promise<ManagerArtist> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.update(managerArtists)
+        .set({
+          invitationStatus: 'declined',
+        })
+        .where(eq(managerArtists.id, id))
+        .returning();
+      return result;
+    });
+  }
+
+  async updateManagedArtist(id: number, data: Partial<{ permissions: string; commissionRate: string; isActive: boolean }>): Promise<ManagerArtist> {
+    return withDatabaseRetry(async () => {
+      const updateData: any = {};
+      if (data.permissions) updateData.permissions = data.permissions;
+      if (data.commissionRate) updateData.commissionRate = data.commissionRate;
+      if (typeof data.isActive === 'boolean') updateData.isActive = data.isActive;
+
+      const [result] = await db.update(managerArtists)
+        .set(updateData)
+        .where(eq(managerArtists.id, id))
+        .returning();
+      return result;
+    });
+  }
+
+  async removeManagedArtist(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(managerArtists).where(eq(managerArtists.id, id));
     });
   }
 }

@@ -199,13 +199,22 @@ export const invoices = pgTable("invoices", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Manager-Artist invitation status enum
+export const invitationStatusEnum = pgEnum('invitation_status', ['pending', 'accepted', 'declined']);
+
 // Manager-Artist Relationships
 export const managerArtists = pgTable("manager_artists", {
   id: serial("id").primaryKey(),
   managerId: integer("manager_id").references(() => users.id).notNull(),
-  artistId: integer("artist_id").references(() => users.id).notNull(),
+  artistId: integer("artist_id").references(() => users.id), // Null until artist accepts
+  invitedEmail: text("invited_email").notNull(), // Email of the invited artist
+  invitationStatus: invitationStatusEnum("invitation_status").default('pending'),
+  invitationToken: text("invitation_token").unique(), // For email invitation links
   permissions: permissionLevelEnum("permissions").default('edit'),
+  commissionRate: numeric("commission_rate").default('15'), // Manager's commission percentage
   isActive: boolean("is_active").default(true),
+  invitedAt: timestamp("invited_at").defaultNow(),
+  acceptedAt: timestamp("accepted_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -576,8 +585,9 @@ export type InsertPaymentMethod = z.infer<typeof insertPaymentMethodSchema>;
 
 // Manager tier schemas for validation
 export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
-  artistId: true,
+  invitedEmail: true,
   permissions: true,
+  commissionRate: true,
 });
 
 export const insertTaskSchema = createInsertSchema(tasks).pick({
