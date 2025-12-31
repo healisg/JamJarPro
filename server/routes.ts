@@ -3190,6 +3190,316 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== MANAGER-ARTIST ROUTES =====
+  // Get all managed artists for the authenticated manager
+  app.get("/api/manager/artists", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      
+      // Enrich with artist details for accepted invitations
+      const enrichedArtists = await Promise.all(managedArtists.map(async (ma) => {
+        let artistDetails = null;
+        let artistStats = { totalGigs: 0, upcomingGigs: 0, monthlyRevenue: 0 };
+        
+        if (ma.artistId && ma.invitationStatus === 'accepted') {
+          artistDetails = await storage.getUser(ma.artistId);
+          
+          // Get artist stats
+          const gigs = await storage.getGigsByUserId(ma.artistId);
+          const now = new Date();
+          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          
+          artistStats.totalGigs = gigs.length;
+          artistStats.upcomingGigs = gigs.filter(g => new Date(g.date) >= now).length;
+          artistStats.monthlyRevenue = gigs
+            .filter(g => new Date(g.date) >= startOfMonth && g.paymentStatus === 'fully_paid')
+            .reduce((sum, g) => sum + (parseFloat(g.amount as string) || 0), 0);
+        }
+        
+        return {
+          ...ma,
+          artist: artistDetails ? {
+            id: artistDetails.id,
+            fullName: artistDetails.fullName || artistDetails.username,
+            email: artistDetails.email,
+            profileImage: artistDetails.profileImage,
+            genre: artistDetails.genre,
+          } : null,
+          stats: artistStats,
+        };
+      }));
+      
+      res.json(enrichedArtists);
+    } catch (error: any) {
+      console.error("[Manager API] Error fetching managed artists:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Invite an artist
+  app.post("/api/manager/artists/invite", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const { email, permissions, commissionRate } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
+      
+      // Check if already invited
+      const existingArtists = await storage.getManagedArtists(req.user.id);
+      const alreadyInvited = existingArtists.find(ma => ma.invitedEmail === email);
+      if (alreadyInvited) {
+        return res.status(409).json({ error: "This artist has already been invited" });
+      }
+      
+      const invitation = await storage.inviteArtist(req.user.id, {
+        invitedEmail: email,
+        permissions: permissions || 'edit',
+        commissionRate: commissionRate || '15',
+      });
+      
+      // TODO: Send invitation email via Resend
+      console.log(`[Manager API] Invitation sent to ${email} from manager ${req.user.id}`);
+      
+      res.status(201).json(invitation);
+    } catch (error: any) {
+      console.error("[Manager API] Error inviting artist:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update managed artist (permissions, commission rate)
+  app.patch("/api/manager/artists/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const existing = await storage.getManagedArtistById(id);
+      if (!existing) return res.status(404).json({ error: "Not found" });
+      if (existing.managerId !== req.user.id) return res.sendStatus(403);
+      
+      const updated = await storage.updateManagedArtist(id, req.body);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Remove managed artist
+  app.delete("/api/manager/artists/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const existing = await storage.getManagedArtistById(id);
+      if (!existing) return res.status(404).json({ error: "Not found" });
+      if (existing.managerId !== req.user.id) return res.sendStatus(403);
+      
+      await storage.removeManagedArtist(id);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get pending invitations for the logged-in artist
+  app.get("/api/artist/invitations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const invitations = await storage.getPendingInvitationsForEmail(req.user.email);
+      
+      // Enrich with manager details
+      const enrichedInvitations = await Promise.all(invitations.map(async (inv) => {
+        const manager = await storage.getUser(inv.managerId);
+        return {
+          ...inv,
+          manager: manager ? {
+            id: manager.id,
+            fullName: manager.fullName || manager.username,
+            email: manager.email,
+            profileImage: manager.profileImage,
+          } : null,
+        };
+      }));
+      
+      res.json(enrichedInvitations);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Accept invitation
+  app.post("/api/artist/invitations/:id/accept", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const invitation = await storage.getManagedArtistById(id);
+      if (!invitation) return res.status(404).json({ error: "Invitation not found" });
+      if (invitation.invitedEmail !== req.user.email) return res.sendStatus(403);
+      if (invitation.invitationStatus !== 'pending') {
+        return res.status(400).json({ error: "Invitation is no longer pending" });
+      }
+      
+      const updated = await storage.acceptInvitation(id, req.user.id);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Decline invitation
+  app.post("/api/artist/invitations/:id/decline", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const invitation = await storage.getManagedArtistById(id);
+      if (!invitation) return res.status(404).json({ error: "Invitation not found" });
+      if (invitation.invitedEmail !== req.user.email) return res.sendStatus(403);
+      
+      const updated = await storage.declineInvitation(id);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get aggregated gigs for all managed artists (for manager calendar)
+  app.get("/api/manager/gigs", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      const acceptedArtists = managedArtists.filter(ma => ma.invitationStatus === 'accepted' && ma.artistId);
+      
+      const allGigs: any[] = [];
+      
+      for (const ma of acceptedArtists) {
+        if (ma.artistId) {
+          const artistGigs = await storage.getGigsByUserId(ma.artistId);
+          const artist = await storage.getUser(ma.artistId);
+          
+          artistGigs.forEach(gig => {
+            allGigs.push({
+              ...gig,
+              artistId: ma.artistId,
+              artistName: artist?.fullName || artist?.username || 'Unknown',
+              commissionRate: ma.commissionRate,
+            });
+          });
+        }
+      }
+      
+      // Sort by date
+      allGigs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      
+      res.json(allGigs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get aggregated invoices for all managed artists
+  app.get("/api/manager/invoices", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      const acceptedArtists = managedArtists.filter(ma => ma.invitationStatus === 'accepted' && ma.artistId);
+      
+      const allInvoices: any[] = [];
+      
+      for (const ma of acceptedArtists) {
+        if (ma.artistId) {
+          const artistInvoices = await storage.getInvoicesByUserId(ma.artistId);
+          const artist = await storage.getUser(ma.artistId);
+          
+          artistInvoices.forEach(invoice => {
+            allInvoices.push({
+              ...invoice,
+              artistId: ma.artistId,
+              artistName: artist?.fullName || artist?.username || 'Unknown',
+              commissionRate: ma.commissionRate,
+            });
+          });
+        }
+      }
+      
+      // Sort by date (newest first)
+      allInvoices.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      
+      res.json(allInvoices);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Manager dashboard stats
+  app.get("/api/manager/stats", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      const acceptedArtists = managedArtists.filter(ma => ma.invitationStatus === 'accepted' && ma.artistId);
+      
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      
+      let totalGigs = 0;
+      let upcomingGigs = 0;
+      let monthlyRevenue = 0;
+      let totalCommission = 0;
+      let pendingPayouts = 0;
+      
+      for (const ma of acceptedArtists) {
+        if (ma.artistId) {
+          const gigs = await storage.getGigsByUserId(ma.artistId);
+          totalGigs += gigs.length;
+          upcomingGigs += gigs.filter(g => new Date(g.date) >= now).length;
+          
+          const commissionRate = parseFloat(ma.commissionRate as string) / 100;
+          
+          gigs.forEach(gig => {
+            const amount = parseFloat(gig.amount as string) || 0;
+            if (new Date(gig.date) >= startOfMonth && gig.paymentStatus === 'fully_paid') {
+              monthlyRevenue += amount;
+              totalCommission += amount * commissionRate;
+            }
+            if (gig.paymentStatus === 'fully_paid') {
+              // Simplified: assume all paid gigs need payout
+              pendingPayouts += amount * (1 - commissionRate);
+            }
+          });
+        }
+      }
+      
+      res.json({
+        managedArtistsCount: acceptedArtists.length,
+        pendingInvitations: managedArtists.filter(ma => ma.invitationStatus === 'pending').length,
+        totalGigs,
+        upcomingGigs,
+        monthlyRevenue,
+        totalCommission,
+        pendingPayouts,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;
