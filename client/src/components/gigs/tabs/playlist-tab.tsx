@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,6 +74,13 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
     queryKey: [`/api/gigs/${gigId}`],
     queryFn: getQueryFn({ on401: 'throw' }),
   });
+
+  // Sync setlistNotesText with gig data when it loads
+  useEffect(() => {
+    if (gig?.setlistNotes !== undefined && !isEditingNotes) {
+      setSetlistNotesText(gig.setlistNotes || '');
+    }
+  }, [gig?.setlistNotes, isEditingNotes]);
 
   // Fetch gig playlist
   const { data: playlistItems = [], isLoading, error, refetch } = useQuery<GigPlaylist[]>({
@@ -188,11 +195,11 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     try {
       const orderIndex = editingPlaylistItem ? editingPlaylistItem.orderIndex : safePlaylistItems.length;
       const dataToSubmit = { ...formData, orderIndex };
-      
+
       if (editingPlaylistItem) {
         updatePlaylistItemMutation.mutate({ 
           id: editingPlaylistItem.id, 
@@ -373,7 +380,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                     required
                   />
                 </div>
-                
+
                 <div className="col-span-2">
                   <Label htmlFor="artist">Artist</Label>
                   <Input
@@ -398,7 +405,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                     </SelectContent>
                   </Select>
                 </div>
-                
+
                 <div>
                   <Label htmlFor="duration">Duration</Label>
                   <Input
@@ -499,7 +506,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                   <span className="text-xs text-muted-foreground">PDF, images, or documents (max 10MB)</span>
                 </div>
               </div>
-              
+
               <div>
                 <Label htmlFor="notes">Notes</Label>
                 <Textarea
@@ -509,7 +516,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                   placeholder="Special arrangements, key changes, etc."
                 />
               </div>
-              
+
               <div className="flex justify-end space-x-2">
                 <Button 
                   type="button" 
