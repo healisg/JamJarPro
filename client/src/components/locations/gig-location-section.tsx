@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { GoogleMap } from "@/components/ui/google-map";
+import { LeafletMap } from "@/components/ui/leaflet-map";
 import { useToast } from "@/hooks/use-toast";
 import { LocationForm } from "./location-form";
 import { LocationSelector } from "./location-selector";
@@ -169,7 +169,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
             <div className="space-y-4">
               {/* Map Preview */}
               <div className="mb-4">
-                <GoogleMap 
+                <LeafletMap 
                   key={`empty-${gig.id}-${gig.venueAddress || gig.venueName || 'default'}`}
                   address={gig.venueAddress || gig.venueName || [gig.city, gig.country].filter(Boolean).join(", ") || "London, UK"}
                   latitude={(gig as any).latitude}
@@ -225,7 +225,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
               {(gig.venueAddress || (gig.city && gig.country)) && (
                 <>
                   <div className="mb-4">
-                    <GoogleMap 
+                    <LeafletMap 
                       key={`full-${gig.id}-${[gig.venueAddress, gig.city, gig.country].filter(Boolean).join("-")}-${(gig as any).latitude}-${(gig as any).longitude}`}
                       address={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
                       latitude={(gig as any).latitude}

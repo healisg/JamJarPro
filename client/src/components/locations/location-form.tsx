@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { GoogleMap } from "@/components/ui/google-map";
+import { LeafletMap } from "@/components/ui/leaflet-map";
 import { MapPinIcon, SaveIcon, XIcon } from "lucide-react";
 
 const locationFormSchema = z.object({
@@ -152,7 +152,7 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
               <CardTitle className="text-lg">Map Preview</CardTitle>
             </CardHeader>
             <CardContent>
-              <GoogleMap 
+              <LeafletMap 
                 address={form.watch("venueAddress")}
                 height="200px"
                 onLocationChange={(lat, lng) => setCoordinates({ lat, lng })}
