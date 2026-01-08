@@ -139,6 +139,21 @@ Clients can pay invoices directly online via Stripe Checkout:
 - **Google Calendar API**: For OAuth2 integration and calendar synchronization.
 - **Google People API**: For retrieving user profile information.
 
+### Maps & Geolocation
+
+**Updated: January 8, 2026**
+
+Maps now use free OpenStreetMap/Leaflet instead of Google Maps to reduce API costs:
+- **Map Display**: Leaflet with OpenStreetMap tiles (completely free, no API limits)
+- **Geocoding**: Nominatim (free OSM geocoder) for address-to-coordinates conversion
+- **Coordinate Caching**: Coordinates stored in database (`latitude`/`longitude` fields on gigs and locations) to avoid repeated geocoding
+- **Google Maps Link**: "Open in Maps" button on map views for navigation (uses free link, no API costs)
+- **Cost Reduction**: Estimated 80-90% reduction in mapping costs vs Google Maps
+
+**Components**:
+- `client/src/components/ui/leaflet-map.tsx` - OpenStreetMap-based map component
+- `client/src/components/ui/google-map.tsx` - Legacy Google Maps (kept for reference, not actively used)
+
 ### UI Component Libraries
 - **Radix UI**: Accessible component primitives.
 - **shadcn/ui**: Pre-built component patterns.
