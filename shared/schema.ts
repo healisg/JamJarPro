@@ -216,6 +216,11 @@ export const managerArtists = pgTable("manager_artists", {
   invitedAt: timestamp("invited_at").defaultNow(),
   acceptedAt: timestamp("accepted_at"),
   createdAt: timestamp("created_at").defaultNow(),
+  // Manual artist entry fields
+  isManualEntry: boolean("is_manual_entry").default(false),
+  manualArtistName: text("manual_artist_name"),
+  manualArtistGenre: text("manual_artist_genre"),
+  manualArtistNotes: text("manual_artist_notes"),
 });
 
 // Tasks for Manager-Artist collaboration

@@ -130,6 +130,7 @@ export interface IStorage {
   getManagersForArtist(artistId: number): Promise<ManagerArtist[]>;
   getPendingInvitationsForEmail(email: string): Promise<ManagerArtist[]>;
   inviteArtist(managerId: number, data: { invitedEmail: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist>;
+  addManualArtist(managerId: number, data: { artistName: string; email?: string; genre?: string; notes?: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist>;
   acceptInvitation(id: number, artistId: number): Promise<ManagerArtist>;
   declineInvitation(id: number): Promise<ManagerArtist>;
   updateManagedArtist(id: number, data: Partial<{ permissions: string; commissionRate: string; isActive: boolean }>): Promise<ManagerArtist>;
@@ -1598,6 +1599,26 @@ export class DatabaseStorage implements IStorage {
         invitationToken: token,
         invitationStatus: 'pending',
         invitedAt: new Date(),
+        createdAt: new Date(),
+      }).returning();
+      return result;
+    });
+  }
+
+  async addManualArtist(managerId: number, data: { artistName: string; email?: string; genre?: string; notes?: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.insert(managerArtists).values({
+        managerId,
+        invitedEmail: data.email || `manual-${Date.now()}@jamjarpro.local`,
+        permissions: (data.permissions as 'view' | 'edit' | 'admin') || 'view',
+        commissionRate: data.commissionRate || '15',
+        invitationStatus: 'accepted',
+        isManualEntry: true,
+        manualArtistName: data.artistName,
+        manualArtistGenre: data.genre || null,
+        manualArtistNotes: data.notes || null,
+        isActive: true,
+        acceptedAt: new Date(),
         createdAt: new Date(),
       }).returning();
       return result;
