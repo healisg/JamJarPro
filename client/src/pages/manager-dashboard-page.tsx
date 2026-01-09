@@ -64,6 +64,10 @@ interface ManagedArtist {
   invitedAt: string;
   acceptedAt: string | null;
   isActive: boolean;
+  isManualEntry: boolean;
+  manualArtistName: string | null;
+  manualArtistGenre: string | null;
+  manualArtistNotes: string | null;
   artist: {
     id: number;
     fullName: string;
@@ -121,6 +125,14 @@ export default function ManagerDashboardPage() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [invitePermissions, setInvitePermissions] = useState<string>("edit");
   const [inviteCommission, setInviteCommission] = useState("15");
+  
+  // Manual artist entry state
+  const [manualDialogOpen, setManualDialogOpen] = useState(false);
+  const [manualArtistName, setManualArtistName] = useState("");
+  const [manualArtistEmail, setManualArtistEmail] = useState("");
+  const [manualArtistGenre, setManualArtistGenre] = useState("");
+  const [manualArtistNotes, setManualArtistNotes] = useState("");
+  const [manualCommission, setManualCommission] = useState("15");
 
   const { data: managedArtists = [], isLoading: artistsLoading } = useQuery<ManagedArtist[]>({
     queryKey: ['/api/manager/artists'],
@@ -140,10 +152,7 @@ export default function ManagerDashboardPage() {
 
   const inviteMutation = useMutation({
     mutationFn: async (data: { email: string; permissions: string; commissionRate: string }) => {
-      return apiRequest('/api/manager/artists/invite', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
+      return apiRequest('POST', '/api/manager/artists/invite', data);
     },
     onSuccess: () => {
       toast({
@@ -168,9 +177,7 @@ export default function ManagerDashboardPage() {
 
   const removeMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/manager/artists/${id}`, {
-        method: 'DELETE',
-      });
+      return apiRequest('DELETE', `/api/manager/artists/${id}`);
     },
     onSuccess: () => {
       toast({
@@ -188,6 +195,51 @@ export default function ManagerDashboardPage() {
       });
     },
   });
+
+  const manualAddMutation = useMutation({
+    mutationFn: async (data: { artistName: string; email?: string; genre?: string; notes?: string; commissionRate: string }) => {
+      return apiRequest('POST', '/api/manager/artists/manual', data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Artist Added",
+        description: `${manualArtistName} has been added to your roster`,
+      });
+      setManualDialogOpen(false);
+      setManualArtistName("");
+      setManualArtistEmail("");
+      setManualArtistGenre("");
+      setManualArtistNotes("");
+      setManualCommission("15");
+      queryClient.invalidateQueries({ queryKey: ['/api/manager/artists'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/manager/stats'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add artist",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleManualAdd = () => {
+    if (!manualArtistName) {
+      toast({
+        title: "Name Required",
+        description: "Please enter the artist's name",
+        variant: "destructive",
+      });
+      return;
+    }
+    manualAddMutation.mutate({
+      artistName: manualArtistName,
+      email: manualArtistEmail || undefined,
+      genre: manualArtistGenre || undefined,
+      notes: manualArtistNotes || undefined,
+      commissionRate: manualCommission,
+    });
+  };
 
   const handleInvite = () => {
     if (!inviteEmail) {
@@ -288,6 +340,88 @@ export default function ManagerDashboardPage() {
                   <Button onClick={handleInvite} disabled={inviteMutation.isPending} data-testid="button-send-invite">
                     {inviteMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                     Send Invitation
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            
+            <Dialog open={manualDialogOpen} onOpenChange={setManualDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="gap-2" data-testid="button-add-manual">
+                  <Plus className="h-4 w-4" />
+                  Add Manually
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Artist Manually</DialogTitle>
+                  <DialogDescription>
+                    Add an artist to your roster without sending an invitation. Useful for artists not on the platform.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-name">Artist Name *</Label>
+                    <Input
+                      id="manual-name"
+                      placeholder="Artist or band name"
+                      value={manualArtistName}
+                      onChange={(e) => setManualArtistName(e.target.value)}
+                      data-testid="input-manual-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-email">Email (Optional)</Label>
+                    <Input
+                      id="manual-email"
+                      type="email"
+                      placeholder="artist@example.com"
+                      value={manualArtistEmail}
+                      onChange={(e) => setManualArtistEmail(e.target.value)}
+                      data-testid="input-manual-email"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-genre">Genre (Optional)</Label>
+                    <Input
+                      id="manual-genre"
+                      placeholder="e.g. Jazz, Rock, Classical"
+                      value={manualArtistGenre}
+                      onChange={(e) => setManualArtistGenre(e.target.value)}
+                      data-testid="input-manual-genre"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-commission">Commission Rate (%)</Label>
+                    <Input
+                      id="manual-commission"
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="15"
+                      value={manualCommission}
+                      onChange={(e) => setManualCommission(e.target.value)}
+                      data-testid="input-manual-commission"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="manual-notes">Notes (Optional)</Label>
+                    <Input
+                      id="manual-notes"
+                      placeholder="Any additional notes about this artist"
+                      value={manualArtistNotes}
+                      onChange={(e) => setManualArtistNotes(e.target.value)}
+                      data-testid="input-manual-notes"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setManualDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleManualAdd} disabled={manualAddMutation.isPending} data-testid="button-add-artist">
+                    {manualAddMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                    Add Artist
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -466,7 +600,16 @@ export default function ManagerDashboardPage() {
               </Card>
             ) : (
               <div className="grid gap-4">
-                {acceptedArtists.map((artist) => (
+                {acceptedArtists.map((artist) => {
+                  const displayName = artist.isManualEntry 
+                    ? artist.manualArtistName 
+                    : (artist.artist?.fullName || artist.invitedEmail);
+                  const displayGenre = artist.isManualEntry
+                    ? artist.manualArtistGenre
+                    : artist.artist?.genre;
+                  const initials = displayName?.split(' ').map(n => n[0]).join('') || '?';
+                  
+                  return (
                   <Card key={artist.id} className="hover:shadow-md transition-shadow" data-testid={`card-artist-${artist.id}`}>
                     <CardHeader>
                       <div className="flex items-center justify-between">
@@ -474,20 +617,32 @@ export default function ManagerDashboardPage() {
                           <Avatar>
                             <AvatarImage src={artist.artist?.profileImage || undefined} />
                             <AvatarFallback>
-                              {artist.artist?.fullName?.split(' ').map(n => n[0]).join('') || '?'}
+                              {initials}
                             </AvatarFallback>
                           </Avatar>
                           <div>
                             <CardTitle className="text-lg">
-                              {artist.artist?.fullName || artist.invitedEmail}
+                              {displayName}
                             </CardTitle>
                             <CardDescription>
-                              {artist.artist?.email || artist.invitedEmail}
-                              {artist.artist?.genre && ` • ${artist.artist.genre}`}
+                              {artist.isManualEntry ? (
+                                <>
+                                  {artist.manualArtistNotes || 'Manual entry'}
+                                  {displayGenre && ` • ${displayGenre}`}
+                                </>
+                              ) : (
+                                <>
+                                  {artist.artist?.email || artist.invitedEmail}
+                                  {displayGenre && ` • ${displayGenre}`}
+                                </>
+                              )}
                             </CardDescription>
                           </div>
                         </div>
                         <div className="flex items-center space-x-2">
+                          {artist.isManualEntry && (
+                            <Badge variant="secondary">Manual</Badge>
+                          )}
                           <Badge variant={artist.isActive ? 'default' : 'secondary'}>
                             {artist.isActive ? 'Active' : 'Inactive'}
                           </Badge>
@@ -538,7 +693,8 @@ export default function ManagerDashboardPage() {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             )}
           </TabsContent>

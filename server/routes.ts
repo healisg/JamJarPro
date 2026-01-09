@@ -3272,6 +3272,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Add manual artist (no invitation needed)
+  app.post("/api/manager/artists/manual", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const { artistName, email, genre, notes, permissions, commissionRate } = req.body;
+      
+      if (!artistName) {
+        return res.status(400).json({ error: "Artist name is required" });
+      }
+      
+      const manualArtist = await storage.addManualArtist(req.user.id, {
+        artistName,
+        email: email || undefined,
+        genre: genre || undefined,
+        notes: notes || undefined,
+        permissions: permissions || 'view',
+        commissionRate: commissionRate || '15',
+      });
+      
+      console.log(`[Manager API] Manual artist "${artistName}" added by manager ${req.user.id}`);
+      
+      res.status(201).json(manualArtist);
+    } catch (error: any) {
+      console.error("[Manager API] Error adding manual artist:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Update managed artist (permissions, commission rate)
   app.patch("/api/manager/artists/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
