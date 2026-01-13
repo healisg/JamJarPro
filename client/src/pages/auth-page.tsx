@@ -10,7 +10,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Music, DollarSign, Calendar, PieChart } from "lucide-react";
+import { Loader2, Music, DollarSign, Calendar, PieChart, Chrome } from "lucide-react";
+import { FcGoogle } from "react-icons/fc";
+import { Separator } from "@/components/ui/separator";
 import { analytics } from "@/lib/analytics";
 
 // Login form schema
@@ -161,7 +163,30 @@ export default function AuthPage() {
                   Sign in to your JamJar account to continue
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                {/* Google Sign-in Button */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    analytics.track('google_login_click', { category: 'auth' });
+                    window.location.href = '/api/auth/google';
+                  }}
+                >
+                  <FcGoogle className="h-5 w-5 mr-2" />
+                  Continue with Google
+                </Button>
+                
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <Separator className="w-full" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">Or continue with email</span>
+                  </div>
+                </div>
+
                 <Form {...loginForm}>
                   <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
                     <FormField
@@ -215,7 +240,30 @@ export default function AuthPage() {
                   Get started with JamJar today
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                {/* Google Sign-up Button */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    analytics.track('google_signup_click', { category: 'auth' });
+                    window.location.href = '/api/auth/google';
+                  }}
+                >
+                  <FcGoogle className="h-5 w-5 mr-2" />
+                  Sign up with Google
+                </Button>
+                
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <Separator className="w-full" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">Or sign up with email</span>
+                  </div>
+                </div>
+
                 <Form {...registerForm}>
                   <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
                     <FormField
