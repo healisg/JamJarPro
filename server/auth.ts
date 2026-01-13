@@ -1,5 +1,6 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Express } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
@@ -83,6 +84,89 @@ export function setupAuth(app: Express) {
       }
     }),
   );
+
+  // Configure Google OAuth strategy
+  const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+  const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
+  
+  // Get callback URL based on environment
+  const getGoogleCallbackUrl = () => {
+    if (process.env.REPLIT_DOMAINS) {
+      const domains = process.env.REPLIT_DOMAINS.split(',');
+      return `https://${domains[0]}/api/auth/google/callback`;
+    }
+    if (process.env.CUSTOM_DOMAIN) {
+      return `https://${process.env.CUSTOM_DOMAIN}/api/auth/google/callback`;
+    }
+    return 'http://localhost:5000/api/auth/google/callback';
+  };
+
+  if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
+    console.log('[Auth] Configuring Google OAuth strategy');
+    passport.use(
+      new GoogleStrategy(
+        {
+          clientID: GOOGLE_CLIENT_ID,
+          clientSecret: GOOGLE_CLIENT_SECRET,
+          callbackURL: getGoogleCallbackUrl(),
+          scope: ['profile', 'email'],
+        },
+        async (accessToken, refreshToken, profile, done) => {
+          try {
+            const googleId = profile.id;
+            const email = profile.emails?.[0]?.value;
+            const fullName = profile.displayName;
+            const profileImage = profile.photos?.[0]?.value;
+
+            // First, check if user exists with this Google ID
+            let user = await storage.getUserByGoogleId(googleId);
+            
+            if (user) {
+              // User already linked with Google, return them
+              return done(null, user);
+            }
+
+            // Check if user exists with this email
+            if (email) {
+              user = await storage.getUserByEmail(email);
+              if (user) {
+                // Link Google account to existing user
+                user = await storage.linkGoogleAccount(user.id, googleId);
+                // Update profile image if available and not set
+                if (profileImage && !user.profileImage) {
+                  user = await storage.updateUser(user.id, { profileImage });
+                }
+                return done(null, user);
+              }
+            }
+
+            // Create new user with Google info
+            const username = email?.split('@')[0] + '_' + Date.now().toString(36);
+            const randomPassword = randomBytes(32).toString('hex');
+            const hashedPassword = await hashPassword(randomPassword);
+
+            user = await storage.createUser({
+              username,
+              email: email || `${googleId}@google.user`,
+              password: hashedPassword,
+              fullName: fullName || null,
+              profileImage: profileImage || null,
+            });
+
+            // Link Google ID to the new user
+            user = await storage.linkGoogleAccount(user.id, googleId);
+
+            return done(null, user);
+          } catch (error) {
+            console.error('[Auth] Google OAuth error:', error);
+            return done(error as Error);
+          }
+        }
+      )
+    );
+  } else {
+    console.log('[Auth] Google OAuth not configured - missing credentials');
+  }
 
   // Optimized serialization - store minimal user data in session
   passport.serializeUser((user, done) => {
@@ -255,6 +339,42 @@ export function setupAuth(app: Express) {
         return res.json(userWithoutPassword);
       });
     })(req, res, next);
+  });
+
+  // Google OAuth routes
+  app.get("/api/auth/google", (req, res, next) => {
+    console.log('[Auth] Starting Google OAuth flow');
+    passport.authenticate("google", { scope: ["profile", "email"] })(req, res, next);
+  });
+
+  app.get("/api/auth/google/callback", (req, res, next) => {
+    console.log('[Auth] Google OAuth callback received');
+    passport.authenticate("google", { 
+      failureRedirect: "/auth?error=google_auth_failed",
+      session: true 
+    })(req, res, (err: any) => {
+      if (err) {
+        console.error('[Auth] Google OAuth callback error:', err);
+        return res.redirect("/auth?error=google_auth_failed");
+      }
+      
+      console.log('[Auth] Google OAuth successful, redirecting to app');
+      
+      // Log activity asynchronously
+      if (req.user) {
+        setImmediate(() => {
+          storage.createActivity({
+            userId: req.user!.id,
+            action: "logged_in",
+            entityType: "user",
+            entityId: req.user!.id,
+            details: "Logged in via Google"
+          }).catch(console.error);
+        });
+      }
+      
+      res.redirect("/app");
+    });
   });
 
   app.post("/api/logout", (req, res, next) => {
