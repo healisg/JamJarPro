@@ -23,8 +23,10 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByUsernameOrEmail(identifier: string): Promise<User | undefined>;
+  getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, data: Partial<InsertUser>): Promise<User>;
+  linkGoogleAccount(userId: number, googleId: string): Promise<User>;
   updateStripeCustomerId(id: number, customerId: string): Promise<User>;
   updateUserStripeInfo(id: number, data: {
     stripeCustomerId?: string,
@@ -204,6 +206,19 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).find(
       user => user.username === identifier || user.email === identifier
     );
+  }
+
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      user => (user as any).googleId === googleId
+    );
+  }
+
+  async linkGoogleAccount(userId: number, googleId: string): Promise<User> {
+    const user = this.users.get(userId);
+    if (!user) throw new Error("User not found");
+    (user as any).googleId = googleId;
+    return user;
   }
 
   async createUser(userData: InsertUser): Promise<User> {
@@ -821,6 +836,24 @@ export class DatabaseStorage implements IStorage {
     return withDatabaseRetry(async () => {
       const [user] = await db.select().from(users)
         .where(sql`${users.username} = ${identifier} OR ${users.email} = ${identifier}`);
+      return user;
+    });
+  }
+
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select().from(users)
+        .where(eq(users.googleId, googleId));
+      return user;
+    });
+  }
+
+  async linkGoogleAccount(userId: number, googleId: string): Promise<User> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.update(users)
+        .set({ googleId })
+        .where(eq(users.id, userId))
+        .returning();
       return user;
     });
   }

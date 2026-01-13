@@ -28,6 +28,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   fullName: text("full_name"),
   profileImage: text("profile_image"),
+  // Social login IDs
+  googleId: text("google_id").unique(),
   // Profile fields
   phone: text("phone"),
   bio: text("bio"),
