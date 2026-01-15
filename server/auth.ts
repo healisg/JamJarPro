@@ -344,7 +344,10 @@ export function setupAuth(app: Express) {
   // Google OAuth routes
   app.get("/api/auth/google", (req, res, next) => {
     console.log('[Auth] Starting Google OAuth flow');
-    passport.authenticate("google", { scope: ["profile", "email"] })(req, res, next);
+    passport.authenticate("google", { 
+      scope: ["profile", "email"],
+      prompt: "select_account"  // Always show account chooser
+    })(req, res, next);
   });
 
   app.get("/api/auth/google/callback", (req, res, next) => {
