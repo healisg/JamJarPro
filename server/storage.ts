@@ -35,6 +35,8 @@ export interface IStorage {
     subscriptionEndDate?: Date
   }): Promise<User>;
   deleteUser(id: number): Promise<void>;
+  softDeleteUser(id: number): Promise<User>;
+  restoreUser(id: number): Promise<User>;
 
   // Gig methods
   getGigById(id: number): Promise<Gig | undefined>;
@@ -269,6 +271,22 @@ export class MemStorage implements IStorage {
 
   async deleteUser(id: number): Promise<void> {
     this.users.delete(id);
+  }
+
+  async softDeleteUser(id: number): Promise<User> {
+    const user = await this.getUser(id);
+    if (!user) throw new Error('User not found');
+    const updatedUser = { ...user, deletedAt: new Date() };
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+
+  async restoreUser(id: number): Promise<User> {
+    const user = await this.getUser(id);
+    if (!user) throw new Error('User not found');
+    const updatedUser = { ...user, deletedAt: null };
+    this.users.set(id, updatedUser);
+    return updatedUser;
   }
 
   async updateStripeCustomerId(id: number, customerId: string): Promise<User> {
@@ -908,6 +926,26 @@ export class DatabaseStorage implements IStorage {
   async deleteUser(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(users).where(eq(users.id, id));
+    });
+  }
+
+  async softDeleteUser(id: number): Promise<User> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.update(users)
+        .set({ deletedAt: new Date() })
+        .where(eq(users.id, id))
+        .returning();
+      return user;
+    });
+  }
+
+  async restoreUser(id: number): Promise<User> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.update(users)
+        .set({ deletedAt: null })
+        .where(eq(users.id, id))
+        .returning();
+      return user;
     });
   }
 
