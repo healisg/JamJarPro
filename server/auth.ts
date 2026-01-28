@@ -91,11 +91,11 @@ export function setupAuth(app: Express) {
   
   // Get callback URL based on environment
   const getGoogleCallbackUrl = () => {
-    // In production, prefer custom domain for OAuth callbacks
-    if (process.env.NODE_ENV === 'production' && process.env.CUSTOM_DOMAIN) {
+    // Always use custom domain when set (works for both dev and production)
+    if (process.env.CUSTOM_DOMAIN) {
       return `https://${process.env.CUSTOM_DOMAIN}/api/auth/google/callback`;
     }
-    // In development, use Replit domain
+    // Fallback to Replit domain
     if (process.env.REPLIT_DOMAINS) {
       const domains = process.env.REPLIT_DOMAINS.split(',');
       return `https://${domains[0]}/api/auth/google/callback`;
