@@ -34,6 +34,7 @@ export interface IStorage {
     subscriptionStatus?: string,
     subscriptionEndDate?: Date
   }): Promise<User>;
+  deleteUser(id: number): Promise<void>;
 
   // Gig methods
   getGigById(id: number): Promise<Gig | undefined>;
@@ -264,6 +265,10 @@ export class MemStorage implements IStorage {
     this.users.set(id, updatedUser);
 
     return updatedUser;
+  }
+
+  async deleteUser(id: number): Promise<void> {
+    this.users.delete(id);
   }
 
   async updateStripeCustomerId(id: number, customerId: string): Promise<User> {
@@ -897,6 +902,12 @@ export class DatabaseStorage implements IStorage {
         .where(eq(users.id, id))
         .returning();
       return user;
+    });
+  }
+
+  async deleteUser(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(users).where(eq(users.id, id));
     });
   }
 

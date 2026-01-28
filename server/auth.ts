@@ -425,4 +425,37 @@ export function setupAuth(app: Express) {
     const { password, ...userWithoutPassword } = req.user;
     res.json(userWithoutPassword);
   });
+
+  // Delete account endpoint
+  app.delete("/api/user", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.sendStatus(401);
+    }
+
+    try {
+      const userId = req.user.id;
+      
+      // Log the account deletion activity before deleting
+      console.log(`[Auth] User ${userId} requested account deletion`);
+      
+      // Delete the user from database
+      await storage.deleteUser(userId);
+      
+      // Logout and destroy session
+      req.logout((err) => {
+        if (err) {
+          console.error('[Auth] Logout error during account deletion:', err);
+        }
+        req.session.destroy((sessionErr) => {
+          if (sessionErr) {
+            console.error('[Auth] Session destroy error:', sessionErr);
+          }
+          res.json({ message: "Account deleted successfully" });
+        });
+      });
+    } catch (error) {
+      console.error('[Auth] Account deletion error:', error);
+      res.status(500).json({ error: "Failed to delete account" });
+    }
+  });
 }
