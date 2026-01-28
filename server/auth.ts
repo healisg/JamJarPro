@@ -78,6 +78,22 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Invalid username or password" });
         }
         
+        // Check if account is soft-deleted (pending deletion)
+        if (user.deletedAt) {
+          const deletedAt = new Date(user.deletedAt);
+          const thirtyDaysLater = new Date(deletedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+          const daysRemaining = Math.ceil((thirtyDaysLater.getTime() - Date.now()) / (24 * 60 * 60 * 1000));
+          
+          if (daysRemaining > 0) {
+            return done(null, false, { 
+              message: `Account pending deletion. You have ${daysRemaining} days to restore it. Contact support or use the restore option.`
+            });
+          } else {
+            // Grace period expired - account should be permanently deleted
+            return done(null, false, { message: "This account has been permanently deleted" });
+          }
+        }
+        
         return done(null, user);
       } catch (error) {
         return done(error);
@@ -426,7 +442,7 @@ export function setupAuth(app: Express) {
     res.json(userWithoutPassword);
   });
 
-  // Delete account endpoint
+  // Delete account endpoint (soft delete with 30-day grace period)
   app.delete("/api/user", async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.sendStatus(401);
@@ -435,11 +451,11 @@ export function setupAuth(app: Express) {
     try {
       const userId = req.user.id;
       
-      // Log the account deletion activity before deleting
-      console.log(`[Auth] User ${userId} requested account deletion`);
+      // Log the account deletion activity
+      console.log(`[Auth] User ${userId} requested account deletion (30-day grace period)`);
       
-      // Delete the user from database
-      await storage.deleteUser(userId);
+      // Soft delete the user - sets deletedAt timestamp
+      await storage.softDeleteUser(userId);
       
       // Logout and destroy session
       req.logout((err) => {
@@ -450,12 +466,72 @@ export function setupAuth(app: Express) {
           if (sessionErr) {
             console.error('[Auth] Session destroy error:', sessionErr);
           }
-          res.json({ message: "Account deleted successfully" });
+          res.json({ 
+            message: "Account scheduled for deletion",
+            deletionDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+          });
         });
       });
     } catch (error) {
       console.error('[Auth] Account deletion error:', error);
       res.status(500).json({ error: "Failed to delete account" });
+    }
+  });
+
+  // Restore account endpoint (for accounts within 30-day grace period)
+  app.post("/api/user/restore", async (req, res) => {
+    const { email, password } = req.body;
+    
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
+
+    try {
+      // Find user by email (including soft-deleted)
+      const user = await storage.getUserByEmail(email);
+      
+      if (!user) {
+        return res.status(404).json({ error: "Account not found" });
+      }
+      
+      if (!user.deletedAt) {
+        return res.status(400).json({ error: "Account is not pending deletion" });
+      }
+      
+      // Check if within 30-day grace period
+      const deletedAt = new Date(user.deletedAt);
+      const thirtyDaysLater = new Date(deletedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+      
+      if (new Date() > thirtyDaysLater) {
+        return res.status(410).json({ error: "Account recovery period has expired" });
+      }
+      
+      // Verify password
+      const [hashed, salt] = user.password.split(".");
+      const hashedBuf = Buffer.from(hashed, "hex");
+      const suppliedBuf = (await scryptAsync(password, salt, 64)) as Buffer;
+      
+      if (!timingSafeEqual(hashedBuf, suppliedBuf)) {
+        return res.status(401).json({ error: "Invalid password" });
+      }
+      
+      // Restore the account
+      const restoredUser = await storage.restoreUser(user.id);
+      console.log(`[Auth] User ${user.id} restored their account`);
+      
+      // Log them in
+      req.login(restoredUser, (err) => {
+        if (err) {
+          console.error('[Auth] Login error during account restoration:', err);
+          return res.status(500).json({ error: "Account restored but login failed" });
+        }
+        
+        const { password: _, ...userWithoutPassword } = restoredUser;
+        res.json({ message: "Account restored successfully", user: userWithoutPassword });
+      });
+    } catch (error) {
+      console.error('[Auth] Account restoration error:', error);
+      res.status(500).json({ error: "Failed to restore account" });
     }
   });
 }
