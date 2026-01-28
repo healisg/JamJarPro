@@ -88,6 +88,30 @@ Clients can pay invoices directly online via Stripe Checkout:
 **User Roles**: `individual`, `band`, `manager` (via `account_type` enum).
 **Subscription Tiers**: `free`, `pro`, `manager` (via `subscription_tier` enum).
 
+### Google OAuth Login
+
+**Updated: January 28, 2026**
+
+Users can register and log in using their Google account via OAuth 2.0.
+
+**Configuration**:
+- The OAuth callback URL automatically uses `CUSTOM_DOMAIN` when set (prioritized over Replit domain)
+- Callback URL format: `https://{CUSTOM_DOMAIN}/api/auth/google/callback`
+- Current production callback: `https://www.jamjarpro.com/api/auth/google/callback`
+
+**Google Cloud Console Setup**:
+1. Go to Google Cloud Console → APIs & Services → Credentials
+2. Select your OAuth 2.0 Client ID
+3. Add the exact callback URL to "Authorized redirect URIs": `https://www.jamjarpro.com/api/auth/google/callback`
+4. Save changes (may take a few minutes to propagate)
+
+**Environment Variables Required**:
+- `GOOGLE_CLIENT_ID` - OAuth client ID from Google Cloud Console
+- `GOOGLE_CLIENT_SECRET` - OAuth client secret from Google Cloud Console
+- `CUSTOM_DOMAIN` - Your custom domain (e.g., `www.jamjarpro.com`)
+
+**Implementation**: `server/auth.ts` - Google Strategy with passport-google-oauth20
+
 ### Booking Conflict Detection
 
 **Rules**: Hard conflicts (same date and exact time) prevent booking. Soft conflicts (gigs within 2 hours) show a warning but allow booking. Server-side validation handles these checks.
