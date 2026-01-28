@@ -841,10 +841,16 @@ export default function ProfilePage() {
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete your account
-                      and remove all your data including gigs, expenses, invoices, and settings.
+                    <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                    <AlertDialogDescription className="space-y-2">
+                      <p>
+                        Your account will be scheduled for deletion. You'll have <strong>30 days</strong> to 
+                        change your mind and restore your account.
+                      </p>
+                      <p className="text-sm">
+                        After 30 days, your account and all data (gigs, expenses, invoices, settings) 
+                        will be permanently deleted and cannot be recovered.
+                      </p>
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
