@@ -114,7 +114,7 @@ export function QuickStats() {
               <div className="mt-2 flex items-baseline">
                 <p className="text-3xl font-bold text-white">{item.value}</p>
                 <motion.div 
-                  className={`ml-2 text-xs font-medium ${colorVariants[item.color].text} flex items-center`}
+                  className={`ml-2 text-xs font-medium ${colorVariants[item.color].text} flex items-center bg-white/20 px-1.5 py-0.5 rounded-full`}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: item.delay + 0.2 }}
