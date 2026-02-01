@@ -190,7 +190,7 @@ export function LeafletMap({
   }
 
   return (
-    <div className={`relative ${className}`} style={{ height }}>
+    <div className={`relative ${className} z-0`} style={{ height }}>
       {isLoading && (
         <div 
           className="absolute inset-0 bg-muted rounded-lg flex items-center justify-center z-10"
