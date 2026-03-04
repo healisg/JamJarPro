@@ -367,7 +367,7 @@ export default function LandingPage() {
             {/* Nav */}
             <header className="flex gap-4 w-full mb-8 items-center justify-between">
               <div className="flex items-center">
-                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-40 w-auto" />
+                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-10 w-auto" />
               </div>
               <nav className="hidden md:flex items-center gap-6 text-sm text-neutral-700">
                 <a href="#features" className="hover:text-black transition-colors font-medium">Features</a>
