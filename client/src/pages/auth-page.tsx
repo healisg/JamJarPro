@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -76,7 +77,12 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl shadow-slate-200/80 overflow-hidden flex flex-col md:flex-row min-h-[580px]">
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl shadow-slate-200/80 overflow-hidden flex flex-col md:flex-row min-h-[580px]"
+      >
 
         {/* Left panel */}
         <div className="relative md:w-[42%] bg-[#0f1c2e] flex flex-col justify-between p-8 md:p-10">
@@ -369,7 +375,7 @@ export default function AuthPage() {
             <a href="/privacy" className="hover:text-slate-600 underline">Privacy Policy</a>
           </p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
