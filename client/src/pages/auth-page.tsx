@@ -93,14 +93,22 @@ export default function AuthPage() {
 
           <div className="relative z-10">
             {/* Logo */}
-            <img
+            <motion.img
               src="/jamjarpro-logo.png"
               alt="JamJar Pro"
               className="h-9 w-auto brightness-0 invert opacity-90"
+              initial={{ opacity: 0, x: -16 }}
+              animate={{ opacity: 0.9, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
             />
 
             {/* Headline */}
-            <div className="mt-12">
+            <motion.div
+              className="mt-12"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: 0.35, ease: "easeOut" }}
+            >
               <h2 className="text-3xl md:text-4xl font-bold text-white leading-tight tracking-tight">
                 Your music,<br />your money,<br />
                 <span className="text-slate-400">one clear picture.</span>
@@ -108,11 +116,16 @@ export default function AuthPage() {
               <p className="mt-4 text-slate-400 text-sm leading-relaxed">
                 The end-to-end back office for gigging musicians — gig management, expenses, invoicing, and insights in one place.
               </p>
-            </div>
+            </motion.div>
           </div>
 
           {/* Feature pills */}
-          <div className="relative z-10 mt-10">
+          <motion.div
+            className="relative z-10 mt-10"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.5, ease: "easeOut" }}
+          >
             <div className="flex items-stretch gap-0 divide-x divide-slate-700">
               <div className="flex-1 pr-4">
                 <div className="flex items-center gap-1.5 mb-0.5">
@@ -136,7 +149,7 @@ export default function AuthPage() {
                 <span className="text-[11px] text-slate-500">Real-time analytics</span>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Right panel */}
