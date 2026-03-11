@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "agent-tools": {
+      "source": "inf-sh/skills",
+      "sourceType": "github",
+      "computedHash": "4531a7acb44796d0c191affa79eee5bd71bb99eb0d76f9b8c2e966d1354020dc"
+    }
+  }
+}
