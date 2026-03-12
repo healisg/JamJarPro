@@ -20,16 +20,18 @@ export function MonthlyCalendar() {
   const [currentWeekStart, setCurrentWeekStart] = useState<Date | null>(null);
   const isMobile = useIsMobile();
   
-  // Set the current week when the current date changes or when switching to week view
+  // For mobile: Set the current week when the current date changes
   useEffect(() => {
-    if (view === "week" || isMobile) {
+    if (isMobile) {
       // Find the start of the week (Sunday)
       const dayOfWeek = getDay(currentDate);
       const weekStart = new Date(currentDate);
       weekStart.setDate(currentDate.getDate() - dayOfWeek);
       setCurrentWeekStart(weekStart);
+    } else {
+      setCurrentWeekStart(null);
     }
-  }, [currentDate, isMobile, view]);
+  }, [currentDate, isMobile]);
   
   const { data: gigs, isLoading } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
@@ -196,28 +198,7 @@ export function MonthlyCalendar() {
           <div className="mt-4">
             {/* Calendar Navigation */}
             <div className="flex justify-between items-center mb-4">
-              {view === "month" && (
-                <>
-                  <h4 className="font-medium">{monthYearString}</h4>
-                  <div className="flex space-x-2">
-                    <Button 
-                      size="icon" 
-                      variant="ghost" 
-                      onClick={navigateToPreviousMonth}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <Button 
-                      size="icon" 
-                      variant="ghost" 
-                      onClick={navigateToNextMonth}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </>
-              )}
-              {view === "week" && (
+              {isMobile ? (
                 <>
                   <h4 className="font-medium text-sm">
                     {currentWeekStart && `Week of ${format(currentWeekStart, 'MMM d, yyyy')}`}
@@ -241,24 +222,21 @@ export function MonthlyCalendar() {
                     </Button>
                   </div>
                 </>
-              )}
-              {view === "day" && (
+              ) : (
                 <>
-                  <h4 className="font-medium">
-                    {format(currentDate, 'EEEE, MMMM d, yyyy')}
-                  </h4>
+                  <h4 className="font-medium">{monthYearString}</h4>
                   <div className="flex space-x-2">
                     <Button 
                       size="icon" 
                       variant="ghost" 
-                      onClick={() => setCurrentDate(new Date(currentDate.getTime() - 24 * 60 * 60 * 1000))}
+                      onClick={navigateToPreviousMonth}
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </Button>
                     <Button 
                       size="icon" 
                       variant="ghost" 
-                      onClick={() => setCurrentDate(new Date(currentDate.getTime() + 24 * 60 * 60 * 1000))}
+                      onClick={navigateToNextMonth}
                     >
                       <ChevronRight className="h-4 w-4" />
                     </Button>
@@ -267,64 +245,8 @@ export function MonthlyCalendar() {
               )}
             </div>
             
-            {/* MONTH VIEW */}
-            {view === "month" && (
-              <div>
-                {/* Calendar Grid */}
-                <div className="grid grid-cols-7 gap-1">
-                  {/* Days of Week */}
-                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                    <div key={day} className="text-muted-foreground text-sm text-center py-2">
-                      {day}
-                    </div>
-                  ))}
-                  
-                  {/* Calendar Days */}
-                  {calendarDays.map((day, index) => {
-                    const dayGigs = getGigsForDate(day.date);
-                    const hasGigs = dayGigs.length > 0;
-                    
-                    return (
-                      <div 
-                        key={index}
-                        className={cn(
-                          "calendar-day border rounded-md p-2 text-sm min-h-[80px] cursor-pointer hover:bg-muted/50 transition-colors",
-                          !day.currentMonth && "text-muted-foreground/40",
-                          hasGigs && day.currentMonth && "has-event",
-                          hasGigs && day.currentMonth && "border-primary",
-                          isSameDay(day.date, currentDate) && "ring-2 ring-primary"
-                        )}
-                        onClick={() => {
-                          setCurrentDate(day.date);
-                          setView("day");
-                        }}
-                      >
-                        <div className="font-medium">{day.day}</div>
-                        {hasGigs && day.currentMonth && (
-                          <div className="mt-1 space-y-1">
-                            {dayGigs.slice(0, 2).map((gig) => (
-                              <Link key={gig.id} href={`/gigs/${gig.id}`}>
-                                <div className="text-xs bg-primary text-primary-foreground rounded px-1 py-0.5 truncate cursor-pointer">
-                                  {gig.venueName}
-                                </div>
-                              </Link>
-                            ))}
-                            {dayGigs.length > 2 && (
-                              <Badge className="text-[10px] mt-1" variant="outline">
-                                +{dayGigs.length - 2} more
-                              </Badge>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* WEEK VIEW */}
-            {view === "week" && (
+            {isMobile ? (
+              // Mobile weekly view
               <div className="space-y-4">
                 {/* Week day selector */}
                 <div className="grid grid-cols-7 gap-2">
@@ -332,22 +254,16 @@ export function MonthlyCalendar() {
                     const dayName = format(day, 'E');
                     const dayNumber = format(day, 'd');
                     const isCurrentDay = isToday(day);
-                    const isSelected = isSameDay(day, currentDate);
                     const hasEvents = getGigsForDate(day).length > 0;
                     
                     return (
                       <div 
                         key={index}
                         className={cn(
-                          "flex flex-col items-center cursor-pointer p-2 rounded-lg hover:bg-muted/50 transition-colors",
+                          "flex flex-col items-center",
                           isCurrentDay && "text-primary font-bold",
-                          isSelected && "bg-muted",
                           hasEvents && "relative"
                         )}
-                        onClick={() => {
-                          setCurrentDate(day);
-                          setView("day");
-                        }}
                       >
                         <div className="text-xs text-muted-foreground mb-1">{dayName}</div>
                         <div className={cn(
@@ -405,59 +321,53 @@ export function MonthlyCalendar() {
                   )}
                 </div>
               </div>
-            )}
-
-            {/* DAY VIEW */}
-            {view === "day" && (
-              <div className="space-y-4">
-                {/* Today button */}
-                <div className="flex justify-center">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setCurrentDate(new Date())}
-                    className={cn(isToday(currentDate) && "bg-primary text-primary-foreground")}
-                  >
-                    Today
-                  </Button>
-                </div>
-
-                {/* Day's gigs */}
-                <div className="space-y-3">
-                  {getGigsForDate(currentDate).length > 0 ? (
-                    getGigsForDate(currentDate).map((gig) => (
-                      <Link key={gig.id} href={`/gigs/${gig.id}`}>
-                        <div className="border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer">
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-center">
-                              <div className="bg-primary/10 p-2 rounded-lg mr-3">
-                                <Music className="h-5 w-5 text-primary" />
-                              </div>
-                              <div>
-                                <h4 className="font-medium">{gig.title}</h4>
-                                <p className="text-sm text-muted-foreground">{gig.venueName}</p>
-                              </div>
-                            </div>
-                            {gig.time && (
-                              <Badge variant="outline">{gig.time}</Badge>
+            ) : (
+              // Desktop monthly view
+              <div>
+                {/* Calendar Grid */}
+                <div className="grid grid-cols-7 gap-1">
+                  {/* Days of Week */}
+                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+                    <div key={day} className="text-muted-foreground text-sm text-center py-2">
+                      {day}
+                    </div>
+                  ))}
+                  
+                  {/* Calendar Days */}
+                  {calendarDays.map((day, index) => {
+                    const dayGigs = getGigsForDate(day.date);
+                    const hasGigs = dayGigs.length > 0;
+                    
+                    return (
+                      <div 
+                        key={index}
+                        className={cn(
+                          "calendar-day border rounded-md p-2 text-sm min-h-[80px]",
+                          !day.currentMonth && "text-muted-foreground/40",
+                          hasGigs && day.currentMonth && "has-event",
+                          hasGigs && day.currentMonth && "border-primary"
+                        )}
+                      >
+                        <div className="font-medium">{day.day}</div>
+                        {hasGigs && day.currentMonth && (
+                          <div className="mt-1 space-y-1">
+                            {dayGigs.slice(0, 2).map((gig) => (
+                              <Link key={gig.id} href={`/gigs/${gig.id}`}>
+                                <div className="text-xs bg-primary text-primary-foreground rounded px-1 py-0.5 truncate cursor-pointer">
+                                  {gig.venueName}
+                                </div>
+                              </Link>
+                            ))}
+                            {dayGigs.length > 2 && (
+                              <Badge className="text-[10px] mt-1" variant="outline">
+                                +{dayGigs.length - 2} more
+                              </Badge>
                             )}
                           </div>
-                          {gig.venueAddress && (
-                            <p className="text-sm text-muted-foreground mt-2 ml-12">{gig.venueAddress}</p>
-                          )}
-                          {gig.amount && (
-                            <p className="text-sm font-medium text-green-600 mt-2 ml-12">£{gig.amount}</p>
-                          )}
-                        </div>
-                      </Link>
-                    ))
-                  ) : (
-                    <div className="text-center py-16 text-muted-foreground">
-                      <Music className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                      <p className="text-lg">No gigs scheduled</p>
-                      <p className="text-sm mt-1">for {format(currentDate, 'MMMM d, yyyy')}</p>
-                    </div>
-                  )}
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

@@ -125,16 +125,9 @@ export function Header({ title, onMenuClick }: HeaderProps) {
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <div className="hidden md:flex flex-col items-start">
-                  <span className="font-medium text-sm">
-                    {user?.fullName || user?.username}
-                  </span>
-                  {user?.subscriptionTier === 'pro' && (
-                    <Badge variant="secondary" className="text-[10px] h-5 px-1.5 bg-purple-100 text-purple-700 border-0">
-                      👑 Pro
-                    </Badge>
-                  )}
-                </div>
+                <span className="font-medium text-sm hidden md:block">
+                  {user?.fullName || user?.username}
+                </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[180px]">

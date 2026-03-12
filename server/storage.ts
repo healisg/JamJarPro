@@ -1,10 +1,9 @@
 import { 
-  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists,
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
-  type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
-  type PaymentMethod, type InsertPaymentMethod, type ManagerArtist
+  type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -23,10 +22,8 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByUsernameOrEmail(identifier: string): Promise<User | undefined>;
-  getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: number, data: Partial<InsertUser>): Promise<User>;
-  linkGoogleAccount(userId: number, googleId: string): Promise<User>;
   updateStripeCustomerId(id: number, customerId: string): Promise<User>;
   updateUserStripeInfo(id: number, data: {
     stripeCustomerId?: string,
@@ -34,9 +31,6 @@ export interface IStorage {
     subscriptionStatus?: string,
     subscriptionEndDate?: Date
   }): Promise<User>;
-  deleteUser(id: number): Promise<void>;
-  softDeleteUser(id: number): Promise<User>;
-  restoreUser(id: number): Promise<User>;
 
   // Gig methods
   getGigById(id: number): Promise<Gig | undefined>;
@@ -63,14 +57,12 @@ export interface IStorage {
 
   // Invoice methods
   getInvoiceById(id: number): Promise<Invoice | undefined>;
-  getInvoiceByPaymentToken(token: string): Promise<Invoice | undefined>;
   getInvoicesByUserId(userId: number): Promise<Invoice[]>;
   getInvoicesByGigId(gigId: number): Promise<Invoice[]>;
   createInvoice(invoice: InsertInvoice & { userId: number }): Promise<Invoice>;
   updateInvoice(id: number, data: Partial<InsertInvoice>): Promise<Invoice>;
   deleteInvoice(id: number): Promise<void>;
   generateInvoiceNumber(userId: number): Promise<string>;
-  generatePaymentToken(invoiceId: number): Promise<string>;
 
   // Financial methods
   getTotalIncome(userId: number): Promise<number>;
@@ -83,7 +75,6 @@ export interface IStorage {
   deleteService(id: number): Promise<void>;
 
   // Gig Service methods
-  getGigServiceById(id: number): Promise<GigService | undefined>;
   getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]>;
   addServiceToGig(gigService: InsertGigService & { gigId: number }): Promise<GigService>;
   updateGigService(id: number, data: Partial<InsertGigService>): Promise<GigService>;
@@ -118,28 +109,6 @@ export interface IStorage {
   getGigMessages(gigId: number): Promise<GigMessage[]>;
   addGigMessage(gigId: number, message: InsertGigMessage): Promise<GigMessage>;
   deleteGigMessage(id: number): Promise<void>;
-
-  // Payment Method methods
-  getPaymentMethodsByUserId(userId: number): Promise<PaymentMethod[]>;
-  getPaymentMethodById(id: number): Promise<PaymentMethod | undefined>;
-  getDefaultPaymentMethod(userId: number): Promise<PaymentMethod | undefined>;
-  createPaymentMethod(paymentMethod: InsertPaymentMethod & { userId: number }): Promise<PaymentMethod>;
-  updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod>;
-  deletePaymentMethod(id: number): Promise<void>;
-  setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void>;
-
-  // Manager-Artist methods
-  getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
-  getManagedArtistById(id: number): Promise<ManagerArtist | undefined>;
-  getManagedArtistByToken(token: string): Promise<ManagerArtist | undefined>;
-  getManagersForArtist(artistId: number): Promise<ManagerArtist[]>;
-  getPendingInvitationsForEmail(email: string): Promise<ManagerArtist[]>;
-  inviteArtist(managerId: number, data: { invitedEmail: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist>;
-  addManualArtist(managerId: number, data: { artistName: string; email?: string; genre?: string; notes?: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist>;
-  acceptInvitation(id: number, artistId: number): Promise<ManagerArtist>;
-  declineInvitation(id: number): Promise<ManagerArtist>;
-  updateManagedArtist(id: number, data: Partial<{ permissions: string; commissionRate: string; isActive: boolean }>): Promise<ManagerArtist>;
-  removeManagedArtist(id: number): Promise<void>;
 }
 
 // Memory Storage Implementation
@@ -152,7 +121,6 @@ export class MemStorage implements IStorage {
   private services: Map<number, Service>;
   private gigServices: Map<number, GigService>;
   private locations: Map<number, Location>;
-  private paymentMethods: Map<number, PaymentMethod>;
   private userIdCounter: number;
   private gigIdCounter: number;
   private expenseIdCounter: number;
@@ -161,7 +129,6 @@ export class MemStorage implements IStorage {
   private serviceIdCounter: number;
   private gigServiceIdCounter: number;
   private locationIdCounter: number;
-  private paymentMethodIdCounter: number;
   sessionStore: session.Store;
 
   constructor() {
@@ -173,7 +140,6 @@ export class MemStorage implements IStorage {
     this.services = new Map();
     this.gigServices = new Map();
     this.locations = new Map();
-    this.paymentMethods = new Map();
     this.userIdCounter = 1;
     this.gigIdCounter = 1;
     this.expenseIdCounter = 1;
@@ -182,7 +148,6 @@ export class MemStorage implements IStorage {
     this.serviceIdCounter = 1;
     this.gigServiceIdCounter = 1;
     this.locationIdCounter = 1;
-    this.paymentMethodIdCounter = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // 24 hours
     });
@@ -209,19 +174,6 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values()).find(
       user => user.username === identifier || user.email === identifier
     );
-  }
-
-  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      user => (user as any).googleId === googleId
-    );
-  }
-
-  async linkGoogleAccount(userId: number, googleId: string): Promise<User> {
-    const user = this.users.get(userId);
-    if (!user) throw new Error("User not found");
-    (user as any).googleId = googleId;
-    return user;
   }
 
   async createUser(userData: InsertUser): Promise<User> {
@@ -266,26 +218,6 @@ export class MemStorage implements IStorage {
     const updatedUser = { ...user, ...data };
     this.users.set(id, updatedUser);
 
-    return updatedUser;
-  }
-
-  async deleteUser(id: number): Promise<void> {
-    this.users.delete(id);
-  }
-
-  async softDeleteUser(id: number): Promise<User> {
-    const user = await this.getUser(id);
-    if (!user) throw new Error('User not found');
-    const updatedUser = { ...user, deletedAt: new Date() };
-    this.users.set(id, updatedUser);
-    return updatedUser;
-  }
-
-  async restoreUser(id: number): Promise<User> {
-    const user = await this.getUser(id);
-    if (!user) throw new Error('User not found');
-    const updatedUser = { ...user, deletedAt: null };
-    this.users.set(id, updatedUser);
     return updatedUser;
   }
 
@@ -462,12 +394,6 @@ export class MemStorage implements IStorage {
     return this.invoices.get(id);
   }
 
-  async getInvoiceByPaymentToken(token: string): Promise<Invoice | undefined> {
-    return Array.from(this.invoices.values()).find(
-      invoice => invoice.paymentToken === token
-    );
-  }
-
   async getInvoicesByUserId(userId: number): Promise<Invoice[]> {
     return Array.from(this.invoices.values()).filter(
       invoice => invoice.userId === userId
@@ -549,16 +475,6 @@ export class MemStorage implements IStorage {
     return `INV-${year}-${invoiceCount.toString().padStart(4, '0')}`;
   }
 
-  async generatePaymentToken(invoiceId: number): Promise<string> {
-    const invoice = this.invoices.get(invoiceId);
-    if (!invoice) throw new Error("Invoice not found");
-    
-    const token = crypto.randomUUID();
-    (invoice as any).paymentToken = token;
-    this.invoices.set(invoiceId, invoice);
-    return token;
-  }
-
   // Financial Methods
   async getTotalIncome(userId: number): Promise<number> {
     const userGigs = await this.getGigsByUserId(userId);
@@ -627,10 +543,6 @@ export class MemStorage implements IStorage {
   }
 
   // Gig Service Methods
-  async getGigServiceById(id: number): Promise<GigService | undefined> {
-    return this.gigServices.get(id);
-  }
-
   async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
     const gigServices = Array.from(this.gigServices.values())
       .filter(gs => gs.gigId === gigId);
@@ -746,75 +658,6 @@ export class MemStorage implements IStorage {
   async deleteLocation(id: number): Promise<void> {
     this.locations.delete(id);
   }
-
-  // Payment Method methods
-  async getPaymentMethodsByUserId(userId: number): Promise<PaymentMethod[]> {
-    return Array.from(this.paymentMethods.values()).filter(
-      pm => pm.userId === userId
-    );
-  }
-
-  async getPaymentMethodById(id: number): Promise<PaymentMethod | undefined> {
-    return this.paymentMethods.get(id);
-  }
-
-  async getDefaultPaymentMethod(userId: number): Promise<PaymentMethod | undefined> {
-    return Array.from(this.paymentMethods.values()).find(
-      pm => pm.userId === userId && pm.isDefault
-    );
-  }
-
-  async createPaymentMethod(data: InsertPaymentMethod & { userId: number }): Promise<PaymentMethod> {
-    const id = this.paymentMethodIdCounter++;
-    const now = new Date();
-    
-    const paymentMethod: PaymentMethod = {
-      id,
-      userId: data.userId,
-      type: data.type,
-      label: data.label,
-      isDefault: data.isDefault || false,
-      accountName: data.accountName || null,
-      sortCode: data.sortCode || null,
-      accountNumber: data.accountNumber || null,
-      iban: data.iban || null,
-      bic: data.bic || null,
-      paypalEmail: data.paypalEmail || null,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    this.paymentMethods.set(id, paymentMethod);
-    return paymentMethod;
-  }
-
-  async updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod> {
-    const existing = this.paymentMethods.get(id);
-    if (!existing) {
-      throw new Error("Payment method not found");
-    }
-
-    const updated: PaymentMethod = {
-      ...existing,
-      ...data,
-      updatedAt: new Date(),
-    };
-
-    this.paymentMethods.set(id, updated);
-    return updated;
-  }
-
-  async deletePaymentMethod(id: number): Promise<void> {
-    this.paymentMethods.delete(id);
-  }
-
-  async setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void> {
-    for (const [id, pm] of this.paymentMethods) {
-      if (pm.userId === userId) {
-        pm.isDefault = id === paymentMethodId;
-      }
-    }
-  }
 }
 
 // Database Storage Implementation
@@ -863,24 +706,6 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
-    return withDatabaseRetry(async () => {
-      const [user] = await db.select().from(users)
-        .where(eq(users.googleId, googleId));
-      return user;
-    });
-  }
-
-  async linkGoogleAccount(userId: number, googleId: string): Promise<User> {
-    return withDatabaseRetry(async () => {
-      const [user] = await db.update(users)
-        .set({ googleId })
-        .where(eq(users.id, userId))
-        .returning();
-      return user;
-    });
-  }
-
   async createUser(userData: InsertUser): Promise<User> {
     return withDatabaseRetry(async () => {
       const [user] = await db.insert(users).values({
@@ -917,32 +742,6 @@ export class DatabaseStorage implements IStorage {
     return withDatabaseRetry(async () => {
       const [user] = await db.update(users)
         .set(data)
-        .where(eq(users.id, id))
-        .returning();
-      return user;
-    });
-  }
-
-  async deleteUser(id: number): Promise<void> {
-    return withDatabaseRetry(async () => {
-      await db.delete(users).where(eq(users.id, id));
-    });
-  }
-
-  async softDeleteUser(id: number): Promise<User> {
-    return withDatabaseRetry(async () => {
-      const [user] = await db.update(users)
-        .set({ deletedAt: new Date() })
-        .where(eq(users.id, id))
-        .returning();
-      return user;
-    });
-  }
-
-  async restoreUser(id: number): Promise<User> {
-    return withDatabaseRetry(async () => {
-      const [user] = await db.update(users)
-        .set({ deletedAt: null })
         .where(eq(users.id, id))
         .returning();
       return user;
@@ -1109,13 +908,6 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async getInvoiceByPaymentToken(token: string): Promise<Invoice | undefined> {
-    return withDatabaseRetry(async () => {
-      const [invoice] = await db.select().from(invoices).where(eq(invoices.paymentToken, token));
-      return invoice;
-    });
-  }
-
   async getInvoicesByUserId(userId: number): Promise<Invoice[]> {
     return withDatabaseRetry(async () => {
       return db.select()
@@ -1179,19 +971,6 @@ export class DatabaseStorage implements IStorage {
     return `INV-${year}-${invoiceCount.toString().padStart(4, '0')}`;
   }
 
-  async generatePaymentToken(invoiceId: number): Promise<string> {
-    return withDatabaseRetry(async () => {
-      const token = crypto.randomUUID();
-      const [invoice] = await db.update(invoices)
-        .set({ paymentToken: token, updatedAt: new Date() })
-        .where(eq(invoices.id, invoiceId))
-        .returning();
-      
-      if (!invoice) throw new Error("Invoice not found");
-      return token;
-    });
-  }
-
   // Financial Methods
   async getTotalIncome(userId: number): Promise<number> {
     return withDatabaseRetry(async () => {
@@ -1209,8 +988,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Dashboard-specific methods
-  // Note: getGigCount, getPendingGigCount, getTotalIncome, getPendingPayments 
-  // are defined earlier in the class
+  async getGigCount(userId: number): Promise<number> {
+    const result = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(gigs)
+      .where(eq(gigs.userId, userId));
+
+    return result[0]?.count || 0;
+  }
+
+  async getPendingGigCount(userId: number): Promise<number> {
+    const result = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(gigs)
+      .where(and(
+        eq(gigs.userId, userId),
+        eq(gigs.status, 'confirmed'),
+        sql`${gigs.date} >= CURRENT_DATE`
+      ));
+
+    return result[0]?.count || 0;
+  }
 
   async getTotalExpensesByUserId(userId: number): Promise<number> {
     const result = await db.select({
@@ -1222,8 +1018,36 @@ export class DatabaseStorage implements IStorage {
     return result[0]?.total || 0;
   }
 
+  async getTotalIncome(userId: number): Promise<number> {
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
+    })
+    .from(gigs)
+    .where(and(
+      eq(gigs.userId, userId),
+      sql`${gigs.amount} IS NOT NULL`
+    ));
+
+    return result[0]?.total || 0;
+  }
+
   async getTotalExpenses(userId: number): Promise<number> {
     return this.getTotalExpensesByUserId(userId);
+  }
+
+  async getPendingPayments(userId: number): Promise<number> {
+    const result = await db.select({
+      total: sql<number>`COALESCE(SUM(${gigs.amount}), 0)`
+    })
+    .from(gigs)
+    .where(and(
+      eq(gigs.userId, userId),
+      eq(gigs.status, 'confirmed'),
+      sql`${gigs.amount} IS NOT NULL`,
+      sql`${gigs.date} >= CURRENT_DATE`
+    ));
+
+    return result[0]?.total || 0;
   }
 
   // Service Methods
@@ -1269,13 +1093,6 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Gig Service Methods
-  async getGigServiceById(id: number): Promise<GigService | undefined> {
-    return withDatabaseRetry(async () => {
-      const [gigService] = await db.select().from(gigServices).where(eq(gigServices.id, id));
-      return gigService;
-    });
-  }
-
   async getGigServicesByGigId(gigId: number): Promise<(GigService & { service: Service })[]> {
     return withDatabaseRetry(async () => {
       const result = await db.select({
@@ -1546,211 +1363,6 @@ export class DatabaseStorage implements IStorage {
   async deleteWaitlistEntry(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(waitlist).where(eq(waitlist.id, id));
-    });
-  }
-
-  // Payment Method Methods
-  async getPaymentMethodsByUserId(userId: number): Promise<PaymentMethod[]> {
-    return withDatabaseRetry(async () => {
-      return db.select()
-        .from(paymentMethods)
-        .where(eq(paymentMethods.userId, userId))
-        .orderBy(desc(paymentMethods.isDefault), asc(paymentMethods.createdAt));
-    });
-  }
-
-  async getPaymentMethodById(id: number): Promise<PaymentMethod | undefined> {
-    return withDatabaseRetry(async () => {
-      const [paymentMethod] = await db.select()
-        .from(paymentMethods)
-        .where(eq(paymentMethods.id, id));
-      return paymentMethod;
-    });
-  }
-
-  async getDefaultPaymentMethod(userId: number): Promise<PaymentMethod | undefined> {
-    return withDatabaseRetry(async () => {
-      const [paymentMethod] = await db.select()
-        .from(paymentMethods)
-        .where(and(eq(paymentMethods.userId, userId), eq(paymentMethods.isDefault, true)));
-      return paymentMethod;
-    });
-  }
-
-  async createPaymentMethod(data: InsertPaymentMethod & { userId: number }): Promise<PaymentMethod> {
-    return withDatabaseRetry(async () => {
-      const now = new Date();
-      const [paymentMethod] = await db.insert(paymentMethods).values({
-        ...data,
-        createdAt: now,
-        updatedAt: now,
-      }).returning();
-      return paymentMethod;
-    });
-  }
-
-  async updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod> {
-    return withDatabaseRetry(async () => {
-      const [paymentMethod] = await db.update(paymentMethods)
-        .set({
-          ...data,
-          updatedAt: new Date(),
-        })
-        .where(eq(paymentMethods.id, id))
-        .returning();
-      return paymentMethod;
-    });
-  }
-
-  async deletePaymentMethod(id: number): Promise<void> {
-    return withDatabaseRetry(async () => {
-      await db.delete(paymentMethods).where(eq(paymentMethods.id, id));
-    });
-  }
-
-  async setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void> {
-    return withDatabaseRetry(async () => {
-      await db.update(paymentMethods)
-        .set({ isDefault: false, updatedAt: new Date() })
-        .where(eq(paymentMethods.userId, userId));
-      await db.update(paymentMethods)
-        .set({ isDefault: true, updatedAt: new Date() })
-        .where(eq(paymentMethods.id, paymentMethodId));
-    });
-  }
-
-  // Manager-Artist Methods
-  async getManagedArtists(managerId: number): Promise<ManagerArtist[]> {
-    return withDatabaseRetry(async () => {
-      return db.select()
-        .from(managerArtists)
-        .where(eq(managerArtists.managerId, managerId))
-        .orderBy(desc(managerArtists.createdAt));
-    });
-  }
-
-  async getManagedArtistById(id: number): Promise<ManagerArtist | undefined> {
-    return withDatabaseRetry(async () => {
-      const [result] = await db.select()
-        .from(managerArtists)
-        .where(eq(managerArtists.id, id));
-      return result;
-    });
-  }
-
-  async getManagedArtistByToken(token: string): Promise<ManagerArtist | undefined> {
-    return withDatabaseRetry(async () => {
-      const [result] = await db.select()
-        .from(managerArtists)
-        .where(eq(managerArtists.invitationToken, token));
-      return result;
-    });
-  }
-
-  async getManagersForArtist(artistId: number): Promise<ManagerArtist[]> {
-    return withDatabaseRetry(async () => {
-      return db.select()
-        .from(managerArtists)
-        .where(and(
-          eq(managerArtists.artistId, artistId),
-          eq(managerArtists.invitationStatus, 'accepted'),
-          eq(managerArtists.isActive, true)
-        ));
-    });
-  }
-
-  async getPendingInvitationsForEmail(email: string): Promise<ManagerArtist[]> {
-    return withDatabaseRetry(async () => {
-      return db.select()
-        .from(managerArtists)
-        .where(and(
-          eq(managerArtists.invitedEmail, email),
-          eq(managerArtists.invitationStatus, 'pending')
-        ));
-    });
-  }
-
-  async inviteArtist(managerId: number, data: { invitedEmail: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist> {
-    return withDatabaseRetry(async () => {
-      const token = crypto.randomUUID();
-      const [result] = await db.insert(managerArtists).values({
-        managerId,
-        invitedEmail: data.invitedEmail,
-        permissions: (data.permissions as 'view' | 'edit' | 'admin') || 'edit',
-        commissionRate: data.commissionRate || '15',
-        invitationToken: token,
-        invitationStatus: 'pending',
-        invitedAt: new Date(),
-        createdAt: new Date(),
-      }).returning();
-      return result;
-    });
-  }
-
-  async addManualArtist(managerId: number, data: { artistName: string; email?: string; genre?: string; notes?: string; permissions?: string; commissionRate?: string }): Promise<ManagerArtist> {
-    return withDatabaseRetry(async () => {
-      const [result] = await db.insert(managerArtists).values({
-        managerId,
-        invitedEmail: data.email || `manual-${Date.now()}@jamjarpro.local`,
-        permissions: (data.permissions as 'view' | 'edit' | 'admin') || 'view',
-        commissionRate: data.commissionRate || '15',
-        invitationStatus: 'accepted',
-        isManualEntry: true,
-        manualArtistName: data.artistName,
-        manualArtistGenre: data.genre || null,
-        manualArtistNotes: data.notes || null,
-        isActive: true,
-        acceptedAt: new Date(),
-        createdAt: new Date(),
-      }).returning();
-      return result;
-    });
-  }
-
-  async acceptInvitation(id: number, artistId: number): Promise<ManagerArtist> {
-    return withDatabaseRetry(async () => {
-      const [result] = await db.update(managerArtists)
-        .set({
-          artistId,
-          invitationStatus: 'accepted',
-          acceptedAt: new Date(),
-        })
-        .where(eq(managerArtists.id, id))
-        .returning();
-      return result;
-    });
-  }
-
-  async declineInvitation(id: number): Promise<ManagerArtist> {
-    return withDatabaseRetry(async () => {
-      const [result] = await db.update(managerArtists)
-        .set({
-          invitationStatus: 'declined',
-        })
-        .where(eq(managerArtists.id, id))
-        .returning();
-      return result;
-    });
-  }
-
-  async updateManagedArtist(id: number, data: Partial<{ permissions: string; commissionRate: string; isActive: boolean }>): Promise<ManagerArtist> {
-    return withDatabaseRetry(async () => {
-      const updateData: any = {};
-      if (data.permissions) updateData.permissions = data.permissions;
-      if (data.commissionRate) updateData.commissionRate = data.commissionRate;
-      if (typeof data.isActive === 'boolean') updateData.isActive = data.isActive;
-
-      const [result] = await db.update(managerArtists)
-        .set(updateData)
-        .where(eq(managerArtists.id, id))
-        .returning();
-      return result;
-    });
-  }
-
-  async removeManagedArtist(id: number): Promise<void> {
-    return withDatabaseRetry(async () => {
-      await db.delete(managerArtists).where(eq(managerArtists.id, id));
     });
   }
 }

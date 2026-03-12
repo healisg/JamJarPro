@@ -11,14 +11,13 @@ export const paymentStatusEnum = pgEnum('payment_status', ['not_paid', 'deposit_
 export const subscriptionStatusEnum = pgEnum('subscription_status', ['free_trial', 'active', 'past_due', 'cancelled']);
 export const subscriptionTierEnum = pgEnum('subscription_tier', ['free', 'pro', 'manager']);
 export const accountTypeEnum = pgEnum('account_type', ['individual', 'band', 'manager']);
-export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled', 'merged']);
+export const invoiceStatusEnum = pgEnum('invoice_status', ['draft', 'sent', 'paid', 'overdue', 'cancelled']);
 export const permissionLevelEnum = pgEnum('permission_level', ['view', 'edit', 'admin']);
 export const taskStatusEnum = pgEnum('task_status', ['pending', 'in_progress', 'completed', 'cancelled']);
 export const messageStatusEnum = pgEnum('message_status', ['sent', 'delivered', 'read']);
 export const devLogCategoryEnum = pgEnum('dev_log_category', ['feature', 'bugfix', 'improvement', 'performance', 'ui', 'api', 'database', 'security', 'other']);
 export const devLogStatusEnum = pgEnum('dev_log_status', ['draft', 'published', 'archived']);
 export const filingStatusEnum = pgEnum('filing_status', ['single', 'married_joint', 'married_separate', 'head_of_household']);
-export const paymentMethodTypeEnum = pgEnum('payment_method_type', ['uk_bank', 'iban', 'paypal']);
 
 // Users table
 export const users = pgTable("users", {
@@ -28,8 +27,6 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   fullName: text("full_name"),
   profileImage: text("profile_image"),
-  // Social login IDs
-  googleId: text("google_id").unique(),
   // Profile fields
   phone: text("phone"),
   bio: text("bio"),
@@ -58,8 +55,6 @@ export const users = pgTable("users", {
   // Notification preferences (stored as JSON string)
   notificationPreferences: text("notification_preferences"),
   createdAt: timestamp("created_at").defaultNow(),
-  // Soft delete - when set, account is pending deletion
-  deletedAt: timestamp("deleted_at"),
 });
 
 // Locations table - for reusable venue information
@@ -102,7 +97,6 @@ export const gigs = pgTable("gigs", {
   latitude: numeric("latitude"),
   longitude: numeric("longitude"),
   date: date("date").notNull(),
-  endDate: date("end_date"),
   time: text("time"),
   endTime: text("end_time"),
   amount: numeric("amount"),
@@ -110,9 +104,7 @@ export const gigs = pgTable("gigs", {
   paymentStatus: paymentStatusEnum("payment_status").default('not_paid'),
   invoice: text("invoice"), // Store the file path or URL to the invoice document
   notes: text("notes"),
-  locationNotes: text("location_notes"), // Separate notes for travel/location details
   referralSource: text("referral_source"),
-  setlistNotes: text("setlist_notes"), // General setlist notes, possible extras, backup songs
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -161,7 +153,6 @@ export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   gigId: integer("gig_id").references(() => gigs.id),
-  paymentMethodId: integer("payment_method_id"),
   invoiceNumber: text("invoice_number").notNull().unique(),
 
   // Client information
@@ -186,16 +177,6 @@ export const invoices = pgTable("invoices", {
   sentDate: timestamp("sent_date"),
   paidDate: timestamp("paid_date"),
 
-  // Online payment fields
-  paymentToken: text("payment_token").unique(),
-  stripePaymentIntentId: text("stripe_payment_intent_id"),
-  stripeCheckoutSessionId: text("stripe_checkout_session_id"),
-  paidViaStripe: boolean("paid_via_stripe").default(false),
-
-  // Merged invoice tracking
-  mergedIntoInvoiceId: integer("merged_into_invoice_id"),
-  mergedFromInvoiceIds: text("merged_from_invoice_ids"),
-
   // File storage
   pdfPath: text("pdf_path"), // Path to generated PDF
 
@@ -203,28 +184,14 @@ export const invoices = pgTable("invoices", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Manager-Artist invitation status enum
-export const invitationStatusEnum = pgEnum('invitation_status', ['pending', 'accepted', 'declined']);
-
 // Manager-Artist Relationships
 export const managerArtists = pgTable("manager_artists", {
   id: serial("id").primaryKey(),
   managerId: integer("manager_id").references(() => users.id).notNull(),
-  artistId: integer("artist_id").references(() => users.id), // Null until artist accepts
-  invitedEmail: text("invited_email").notNull(), // Email of the invited artist
-  invitationStatus: invitationStatusEnum("invitation_status").default('pending'),
-  invitationToken: text("invitation_token").unique(), // For email invitation links
+  artistId: integer("artist_id").references(() => users.id).notNull(),
   permissions: permissionLevelEnum("permissions").default('edit'),
-  commissionRate: numeric("commission_rate").default('15'), // Manager's commission percentage
   isActive: boolean("is_active").default(true),
-  invitedAt: timestamp("invited_at").defaultNow(),
-  acceptedAt: timestamp("accepted_at"),
   createdAt: timestamp("created_at").defaultNow(),
-  // Manual artist entry fields
-  isManualEntry: boolean("is_manual_entry").default(false),
-  manualArtistName: text("manual_artist_name"),
-  manualArtistGenre: text("manual_artist_genre"),
-  manualArtistNotes: text("manual_artist_notes"),
 });
 
 // Tasks for Manager-Artist collaboration
@@ -338,9 +305,6 @@ export const gigPlaylist = pgTable("gig_playlist", {
   song: text("song").notNull(),
   artist: text("artist"),
   duration: text("duration"), // e.g., "3:45"
-  key: text("key"), // Musical key, e.g., "A Major", "C minor"
-  tags: text("tags").array(), // Tags like "First Dance", "Encore", "Request"
-  referenceLinks: text("reference_links"), // JSON string: [{title: "Lyrics", url: "..."}, {title: "YouTube", url: "..."}]
   orderIndex: integer("order_index").notNull(),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
@@ -363,23 +327,6 @@ export const waitlist = pgTable("waitlist", {
   role: varchar("role", { length: 50 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   source: varchar("source", { length: 50 }).default("landing_page"),
-});
-
-// Payment Methods table - for storing bank details, IBAN, PayPal for invoices
-export const paymentMethods = pgTable("payment_methods", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  type: paymentMethodTypeEnum("type").notNull(),
-  label: text("label").notNull(),
-  isDefault: boolean("is_default").default(false),
-  accountName: text("account_name"),
-  sortCode: text("sort_code"),
-  accountNumber: text("account_number"),
-  iban: text("iban"),
-  bic: text("bic"),
-  paypalEmail: text("paypal_email"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Schemas for API validation
@@ -440,10 +387,9 @@ export const insertGigSchema = baseGigSchema.extend({
   endTime: z.string().optional(),
 });
 
-// Location insert schema - omit userId since it's added by the backend from the logged-in user
+// Location insert schema
 export const insertLocationSchema = createInsertSchema(locations).omit({
   id: true,
-  userId: true,
   createdAt: true,
   updatedAt: true,
 });
@@ -482,7 +428,6 @@ export const insertActivitySchema = createInsertSchema(activities).pick({
 // Invoice schema for validation
 const baseInvoiceSchema = createInsertSchema(invoices).pick({
   gigId: true,
-  paymentMethodId: true,
   clientName: true,
   clientEmail: true,
   clientAddress: true,
@@ -492,14 +437,6 @@ const baseInvoiceSchema = createInsertSchema(invoices).pick({
   paymentTerms: true,
   notes: true,
   status: true,
-  paidDate: true,
-  paidViaStripe: true,
-  stripePaymentIntentId: true,
-  stripeCheckoutSessionId: true,
-  paymentToken: true,
-  sentDate: true,
-  mergedIntoInvoiceId: true,
-  mergedFromInvoiceIds: true,
 });
 
 export const insertInvoiceSchema = baseInvoiceSchema.extend({
@@ -517,14 +454,6 @@ export const insertInvoiceSchema = baseInvoiceSchema.extend({
       return isNaN(parsed) ? 0 : parsed;
     })
   ]).optional().default(0),
-});
-
-// Payment Method schema for validation
-export const insertPaymentMethodSchema = createInsertSchema(paymentMethods).omit({
-  id: true,
-  userId: true,
-  createdAt: true,
-  updatedAt: true,
 });
 
 // Types for usage in the application
@@ -588,15 +517,10 @@ export type InsertGigMessage = typeof gigMessages.$inferInsert;
 export type Waitlist = typeof waitlist.$inferSelect;
 export type InsertWaitlist = typeof waitlist.$inferInsert;
 
-// Payment Method types
-export type PaymentMethod = typeof paymentMethods.$inferSelect;
-export type InsertPaymentMethod = z.infer<typeof insertPaymentMethodSchema>;
-
 // Manager tier schemas for validation
 export const insertManagerArtistSchema = createInsertSchema(managerArtists).pick({
-  invitedEmail: true,
+  artistId: true,
   permissions: true,
-  commissionRate: true,
 });
 
 export const insertTaskSchema = createInsertSchema(tasks).pick({
@@ -691,9 +615,6 @@ export const insertGigPlaylistSchema = createInsertSchema(gigPlaylist).pick({
   song: true,
   artist: true,
   duration: true,
-  key: true,
-  tags: true,
-  referenceLinks: true,
   orderIndex: true,
   notes: true,
 });

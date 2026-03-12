@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { getQueryFn, apiRequest } from '@/lib/queryClient';
+import { getQueryFn, apiRequest, queryClient } from '@/lib/queryClient';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,22 +31,21 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
   });
 
   // Fetch gear items
-  const { data: gearItems, isLoading, refetch } = useQuery<GigGear[]>({
-    queryKey: [`/api/gigs/${gigId}/gear`],
+  const { data: gearItems, isLoading } = useQuery<GigGear[]>({
+    queryKey: ['/api/gigs', gigId, 'gear'],
     queryFn: getQueryFn({ on401: 'throw' }),
     enabled: !!gigId,
   });
 
   // Add gear mutation
   const addGearMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof insertGigGearSchema>) => {
-      const res = await apiRequest('POST', `/api/gigs/${gigId}/gear`, data);
-      if (!res.ok) throw new Error('Failed to add gear');
-      return await res.json();
+    mutationFn: (data: z.infer<typeof insertGigGearSchema>) => {
+      return apiRequest('POST', `/api/gigs/${gigId}/gear`, data);
     },
-    onSuccess: async () => {
-      // Refetch to update the list
-      await refetch();
+    onSuccess: () => {
+      // Invalidate and refetch the gear data
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setIsFormOpen(false);
       resetForm();
       toast({ title: 'Gear item added successfully' });
@@ -58,14 +57,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
 
   // Update gear mutation
   const updateGearMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: z.infer<typeof insertGigGearSchema> }) => {
-      const res = await apiRequest('PUT', `/api/gigs/${gigId}/gear/${id}`, data);
-      if (!res.ok) throw new Error('Failed to update gear');
-      return await res.json();
+    mutationFn: ({ id, data }: { id: number; data: z.infer<typeof insertGigGearSchema> }) => {
+      return apiRequest('PUT', `/api/gigs/${gigId}/gear/${id}`, data);
     },
-    onSuccess: async () => {
-      // Refetch to update the list
-      await refetch();
+    onSuccess: () => {
+      // Invalidate and refetch the gear data
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       setEditingGear(null);
       resetForm();
       toast({ title: 'Gear item updated successfully' });
@@ -77,16 +75,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
 
   // Delete gear mutation
   const deleteGearMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest('DELETE', `/api/gigs/${gigId}/gear/${id}`);
-      if (!res.ok) {
-        throw new Error('Failed to delete gear item');
-      }
-      return id;
+    mutationFn: (id: number) => {
+      return apiRequest('DELETE', `/api/gigs/${gigId}/gear/${id}`);
     },
-    onSuccess: async () => {
-      // Refetch to update the list
-      await refetch();
+    onSuccess: () => {
+      // Invalidate and refetch the gear data
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
+      queryClient.refetchQueries({ queryKey: ['/api/gigs', gigId, 'gear'] });
       toast({ title: 'Gear item removed successfully' });
     },
     onError: () => {

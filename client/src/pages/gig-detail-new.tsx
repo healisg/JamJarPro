@@ -1,7 +1,7 @@
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'wouter';
-import { getQueryFn, queryClient, apiRequest } from '@/lib/queryClient';
-import { Gig, insertInvoiceSchema, PaymentMethod } from '@shared/schema';
+import { getQueryFn } from '@/lib/queryClient';
+import { Gig } from '@shared/schema';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -25,16 +25,6 @@ import { useLocation } from 'wouter';
 import { useState } from 'react';
 import { GigForm } from '@/components/gigs/gig-form';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
-import type { z } from 'zod';
 
 // Import tab components
 import { GigOverviewTab } from '@/components/gigs/tabs/gig-overview-tab';
@@ -45,98 +35,17 @@ import { PlaylistTab } from '@/components/gigs/tabs/playlist-tab';
 import { ClientDetailsTab } from '@/components/gigs/tabs/client-details-tab';
 import { MessagesTab } from '@/components/gigs/tabs/messages-tab';
 
-type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
-
 export default function GigDetailNew() {
   const params = useParams();
   const [, navigate] = useLocation();
-  const qc = useQueryClient();
   const gigId = parseInt(params.id || '0');
   const [isEditGigOpen, setIsEditGigOpen] = useState(false);
-  const [isInvoiceDialogOpen, setIsInvoiceDialogOpen] = useState(false);
-  const { toast } = useToast();
 
   const { data: gig, isLoading, error } = useQuery<Gig>({
     queryKey: ['/api/gigs', gigId],
     queryFn: getQueryFn({ on401: 'throw' }),
     enabled: !!gigId && !isNaN(gigId),
   });
-
-  const { data: paymentMethods = [], isLoading: pmLoading, refetch: refetchPaymentMethods } = useQuery<PaymentMethod[]>({
-    queryKey: ['/api/payment-methods'],
-    staleTime: 0,
-    refetchOnMount: "always",
-    gcTime: 0,
-  });
-
-  const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);
-
-  const form = useForm<InvoiceFormData>({
-    resolver: zodResolver(insertInvoiceSchema),
-    defaultValues: {
-      clientName: gig?.venueName || "",
-      clientEmail: "",
-      clientAddress: gig?.venueAddress || "",
-      clientPhone: "",
-      issueDate: format(new Date(), "yyyy-MM-dd"),
-      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-      amount: gig?.amount ? Number(gig.amount) : 0,
-      taxAmount: 0,
-      paymentTerms: "Net 30",
-      notes: gig ? `Invoice for performance: ${gig.title}` : "",
-      status: "draft",
-      gigId: gigId || null,
-      paymentMethodId: defaultPaymentMethod?.id || null,
-    },
-  });
-
-  const createInvoiceMutation = useMutation({
-    mutationFn: (data: InvoiceFormData) => apiRequest("POST", "/api/invoices", data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
-      setIsInvoiceDialogOpen(false);
-      form.reset();
-      toast({
-        title: "Success",
-        description: "Invoice created successfully",
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error.message || "Failed to create invoice",
-      });
-    },
-  });
-
-  const handleCreateInvoice = async () => {
-    if (gig) {
-      // Refetch payment methods to ensure we have the latest data
-      const { data: freshPaymentMethods } = await refetchPaymentMethods();
-      const defaultPm = freshPaymentMethods?.find(pm => pm.isDefault);
-      form.reset({
-        clientName: gig.venueName || "",
-        clientEmail: "",
-        clientAddress: gig.venueAddress || "",
-        clientPhone: "",
-        issueDate: format(new Date(), "yyyy-MM-dd"),
-        dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), "yyyy-MM-dd"),
-        amount: gig.amount ? Number(gig.amount) : 0,
-        taxAmount: 0,
-        paymentTerms: "Net 30",
-        notes: `Invoice for performance: ${gig.title}`,
-        status: "draft",
-        gigId: gigId,
-        paymentMethodId: defaultPm?.id || null,
-      });
-      setIsInvoiceDialogOpen(true);
-    }
-  };
-
-  const onInvoiceSubmit = (data: InvoiceFormData) => {
-    createInvoiceMutation.mutate(data);
-  };
 
   if (isLoading) {
     return (
@@ -178,17 +87,6 @@ export default function GigDetailNew() {
     day: 'numeric'
   });
 
-  const formattedEndDate = gig.endDate ? new Date(gig.endDate).toLocaleDateString('en-GB', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  }) : null;
-
-  const dateRangeText = formattedEndDate && formattedDate !== formattedEndDate 
-    ? `${formattedDate} - ${formattedEndDate}`
-    : formattedDate;
-
   return (
     <DashboardLayout title={gig.title || "Gig Details"}>
       <div className="container mx-auto px-4 py-8">
@@ -207,7 +105,7 @@ export default function GigDetailNew() {
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-gig-title">{gig.title}</h1>
-            <p className="text-lg text-gray-600" data-testid="text-gig-date">{dateRangeText}</p>
+            <p className="text-lg text-gray-600" data-testid="text-gig-date">{formattedDate}</p>
           </div>
           <Button 
             onClick={() => setIsEditGigOpen(true)}
@@ -307,7 +205,7 @@ export default function GigDetailNew() {
 
         <div className="mt-6">
           <TabsContent value="overview">
-            <GigOverviewTab gig={gig} gigId={gigId} onEditGig={() => setIsEditGigOpen(true)} onCreateInvoice={handleCreateInvoice} />
+            <GigOverviewTab gig={gig} gigId={gigId} onEditGig={() => setIsEditGigOpen(true)} />
           </TabsContent>
 
           <TabsContent value="members">
@@ -355,225 +253,14 @@ export default function GigDetailNew() {
                 gig={gig}
                 onSuccess={() => {
                   setIsEditGigOpen(false);
-                  // Invalidate the gig query to refetch updated data
-                  qc.invalidateQueries({ queryKey: ['/api/gigs', gigId] });
-                  qc.invalidateQueries({ queryKey: ['/api/gigs'] });
+                  // Refresh the gig data
+                  window.location.reload();
                 }}
               />
             </div>
           </div>
         </div>
       )}
-
-      {/* Create Invoice Dialog */}
-      <Dialog open={isInvoiceDialogOpen} onOpenChange={setIsInvoiceDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create Invoice</DialogTitle>
-            <DialogDescription>
-              Create an invoice for this gig. The form is pre-filled with gig details.
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onInvoiceSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="clientName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter client name" {...field} data-testid="input-client-name" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="clientEmail"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client Email</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter client email" type="email" {...field} value={field.value || ""} data-testid="input-client-email" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="clientAddress"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client Address</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder="Enter client address" {...field} value={field.value || ""} data-testid="input-client-address" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Amount</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          placeholder="0.00" 
-                          {...field}
-                          onChange={(e) => field.onChange(Number(e.target.value))}
-                          data-testid="input-amount"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="status"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Status</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value || ""}>
-                        <FormControl>
-                          <SelectTrigger data-testid="select-status">
-                            <SelectValue placeholder="Select status" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="draft">Draft</SelectItem>
-                          <SelectItem value="sent">Sent</SelectItem>
-                          <SelectItem value="paid">Paid</SelectItem>
-                          <SelectItem value="overdue">Overdue</SelectItem>
-                          <SelectItem value="cancelled">Cancelled</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="issueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Issue Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} data-testid="input-issue-date" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="dueDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Due Date</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} data-testid="input-due-date" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="paymentTerms"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Payment Terms</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Net 30" {...field} value={field.value || ""} data-testid="input-payment-terms" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="paymentMethodId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Payment Method</FormLabel>
-                    <Select 
-                      onValueChange={(value) => field.onChange(value ? parseInt(value) : null)} 
-                      value={field.value?.toString() || ""}
-                    >
-                      <FormControl>
-                        <SelectTrigger data-testid="select-payment-method">
-                          <SelectValue placeholder="Select payment method (optional)" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {pmLoading ? (
-                          <SelectItem value="loading" disabled>Loading payment methods...</SelectItem>
-                        ) : paymentMethods.length === 0 ? (
-                          <SelectItem value="none" disabled>No payment methods added yet</SelectItem>
-                        ) : (
-                          paymentMethods.map((pm) => (
-                            <SelectItem key={pm.id} value={pm.id.toString()}>
-                              {pm.label} {pm.isDefault && "(Default)"}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                    {paymentMethods.length === 0 && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Add payment methods in Profile Settings to display on invoices.
-                      </p>
-                    )}
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Notes</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder="Add notes" {...field} value={field.value || ""} data-testid="input-notes" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <Button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
-                disabled={createInvoiceMutation.isPending}
-                data-testid="button-submit-invoice"
-              >
-                {createInvoiceMutation.isPending ? "Creating..." : "Create Invoice"}
-              </Button>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
       </div>
     </DashboardLayout>
   );

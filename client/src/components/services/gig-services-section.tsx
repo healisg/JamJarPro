@@ -43,8 +43,6 @@ interface GigServicesSectionProps {
 export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
   const [isServiceFormOpen, setIsServiceFormOpen] = useState(false);
   const [isAddServiceDialogOpen, setIsAddServiceDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingGigServiceId, setEditingGigServiceId] = useState<number | null>(null);
   const [selectedServiceId, setSelectedServiceId] = useState<number | null>(null);
   const [customRate, setCustomRate] = useState<string>("");
   const [quantity, setQuantity] = useState<string>("1");
@@ -123,28 +121,6 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
     },
   });
 
-  // Update service on gig mutation
-  const updateGigServiceMutation = useMutation({
-    mutationFn: async (data: any) => {
-      return apiRequest("PUT", `/api/gig-services/${editingGigServiceId}`, data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/gigs", gigId, "services"] });
-      toast({
-        title: "Service updated",
-        description: "Service has been updated successfully.",
-      });
-      handleCloseEditDialog();
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error updating service",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
   // Remove service from gig mutation
   const removeServiceFromGigMutation = useMutation({
     mutationFn: async (gigServiceId: number) => {
@@ -191,37 +167,6 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
     setQuantity("1");
     setNotes("");
     setIncludeInInvoice(true);
-  };
-
-  const handleOpenEditDialog = (gigService: GigService & { service: Service }) => {
-    setEditingGigServiceId(gigService.id);
-    setCustomRate(gigService.customRate ? gigService.customRate.toString() : "");
-    setQuantity(gigService.quantity || "1");
-    setNotes(gigService.notes || "");
-    setIncludeInInvoice(gigService.includeInInvoice);
-    setIsEditDialogOpen(true);
-  };
-
-  const handleCloseEditDialog = () => {
-    setIsEditDialogOpen(false);
-    setEditingGigServiceId(null);
-    setCustomRate("");
-    setQuantity("1");
-    setNotes("");
-    setIncludeInInvoice(true);
-  };
-
-  const handleUpdateService = async () => {
-    if (!editingGigServiceId) return;
-
-    const data = {
-      customRate: customRate ? parseFloat(customRate) : null,
-      quantity: parseFloat(quantity) || 1,
-      notes: notes || null,
-      includeInInvoice,
-    };
-
-    await updateGigServiceMutation.mutateAsync(data);
   };
 
   const handleRemoveService = (gigServiceId: number) => {
@@ -344,10 +289,6 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleOpenEditDialog(gigService)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        Edit
-                      </DropdownMenuItem>
                       <DropdownMenuItem 
                         className="text-destructive focus:text-destructive"
                         onClick={() => handleRemoveService(gigService.id)}
@@ -471,74 +412,6 @@ export default function GigServicesSection({ gigId }: GigServicesSectionProps) {
                 <p className="text-muted-foreground">No services available. Create your first service above!</p>
               </div>
             )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Service Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>Edit service details</DialogTitle>
-            <DialogDescription>
-              Update the rate, quantity, and other details for this service.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Custom Rate (£)</Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="Override default rate"
-                  value={customRate}
-                  onChange={(e) => setCustomRate(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Quantity</Label>
-                <Input
-                  type="number"
-                  step="0.5"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Notes</Label>
-              <Textarea
-                placeholder="Optional notes about this service..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="edit-include-invoice"
-                checked={includeInInvoice}
-                onCheckedChange={(checked) => setIncludeInInvoice(checked === true)}
-              />
-              <Label htmlFor="edit-include-invoice">Add to invoice or quote</Label>
-            </div>
-
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={handleCloseEditDialog}>
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleUpdateService}
-                disabled={updateGigServiceMutation.isPending}
-                className="flex-1"
-              >
-                Update Service
-              </Button>
-            </div>
           </div>
         </DialogContent>
       </Dialog>

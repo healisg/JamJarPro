@@ -10,59 +10,6 @@ function formatDateToString(date: Date): string {
   return date.toISOString().split('T')[0];
 }
 
-// Function to generate an iCal file for a single gig
-export function generateICalForSingleGig(gig: Gig): string {
-  const calendar = ical({
-    name: 'JamJar Gig',
-    prodId: { company: 'JamJar', product: 'Gig Manager' },
-    timezone: 'UTC'
-  });
-
-  const startDate = new Date(gig.date);
-  
-  // If time is provided, parse it, otherwise set to noon
-  if (gig.time) {
-    const [hours, minutes] = gig.time.split(':').map(Number);
-    startDate.setHours(hours || 12, minutes || 0, 0);
-  } else {
-    startDate.setHours(12, 0, 0);
-  }
-  
-  // Create end date - use endTime if available, otherwise 3 hours after start
-  const endDate = new Date(startDate);
-  if (gig.endTime) {
-    const [hours, minutes] = gig.endTime.split(':').map(Number);
-    endDate.setHours(hours || 15, minutes || 0, 0);
-  } else {
-    endDate.setHours(endDate.getHours() + 3);
-  }
-  
-  // Build location string
-  const locationParts = [gig.venueName];
-  if (gig.venueAddress) locationParts.push(gig.venueAddress);
-  if (gig.city) locationParts.push(gig.city);
-  if (gig.country) locationParts.push(gig.country);
-  
-  calendar.createEvent({
-    id: gig.id.toString(),
-    start: startDate,
-    end: endDate,
-    summary: gig.title,
-    description: gig.notes || '',
-    location: locationParts.join(', '),
-    url: `${process.env.BASE_URL || ''}/gigs/${gig.id}`,
-    organizer: {
-      name: 'JamJar',
-      email: 'noreply@jamjar.app'
-    },
-    status: gig.status === 'confirmed' ? ICalEventStatus.CONFIRMED : gig.status === 'cancelled' ? ICalEventStatus.CANCELLED : ICalEventStatus.TENTATIVE,
-    created: gig.createdAt,
-    lastModified: new Date()
-  });
-  
-  return calendar.toString();
-}
-
 // Function to generate an iCal file from gigs
 export async function generateICalFromGigs(userId: number): Promise<string> {
   try {

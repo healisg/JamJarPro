@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { LeafletMap } from "@/components/ui/leaflet-map";
+import { GoogleMap } from "@/components/ui/google-map";
 import { useToast } from "@/hooks/use-toast";
 import { LocationForm } from "./location-form";
 import { LocationSelector } from "./location-selector";
@@ -32,7 +32,7 @@ interface GigLocationSectionProps {
     what3words?: string | null;
     parking?: string | null;
     loadIn?: string | null;
-    locationNotes?: string | null;
+    notes?: string | null;
     venueContact?: string | null;
     venuePhone?: string | null;
     venueEmail?: string | null;
@@ -49,17 +49,16 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
 
   // Check if gig has location details
   const hasLocationDetails = Boolean(
-    gig.what3words || gig.parking || gig.loadIn || gig.locationNotes || 
+    gig.what3words || gig.parking || gig.loadIn || gig.notes || 
     gig.venueContact || gig.venuePhone || gig.venueEmail
   );
 
   // Mutation to update gig with location data
   const updateGigMutation = useMutation({
     mutationFn: (data: any) => apiRequest("PATCH", `/api/gigs/${gig.id}`, data),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
-      await queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gig.id}`] });
-      await queryClient.refetchQueries({ queryKey: [`/api/gigs/${gig.id}`] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gig.id}`] });
       toast({
         title: "Success",
         description: "Gig location updated successfully",
@@ -124,12 +123,9 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
         what3words: data.what3words,
         parking: data.parking,
         loadIn: data.loadIn,
-        locationNotes: data.locationNotes,
         venueContact: data.venueContact,
         venuePhone: data.venuePhone,
         venueEmail: data.venueEmail,
-        latitude: data.latitude,
-        longitude: data.longitude,
       });
 
       // Save location for future use (don't await this)
@@ -169,11 +165,8 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
             <div className="space-y-4">
               {/* Map Preview */}
               <div className="mb-4">
-                <LeafletMap 
-                  key={`empty-${gig.id}-${gig.venueAddress || gig.venueName || 'default'}`}
+                <GoogleMap 
                   address={gig.venueAddress || gig.venueName || [gig.city, gig.country].filter(Boolean).join(", ") || "London, UK"}
-                  latitude={(gig as any).latitude}
-                  longitude={(gig as any).longitude}
                   height="200px"
                 />
               </div>
@@ -225,11 +218,8 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
               {(gig.venueAddress || (gig.city && gig.country)) && (
                 <>
                   <div className="mb-4">
-                    <LeafletMap 
-                      key={`full-${gig.id}-${[gig.venueAddress, gig.city, gig.country].filter(Boolean).join("-")}-${(gig as any).latitude}-${(gig as any).longitude}`}
+                    <GoogleMap 
                       address={[gig.venueAddress, gig.city, gig.country].filter(Boolean).join(", ")}
-                      latitude={(gig as any).latitude}
-                      longitude={(gig as any).longitude}
                       height="250px"
                     />
                   </div>
@@ -311,14 +301,14 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
               )}
 
               {/* Location notes */}
-              {gig.locationNotes && (
+              {gig.notes && (
                 <>
                   <Separator />
                   <div className="flex items-start gap-2">
                     <StickyNoteIcon className="h-4 w-4 text-muted-foreground mt-0.5" />
                     <div>
-                      <p className="text-sm font-medium">Location Notes</p>
-                      <p className="text-sm text-muted-foreground">{gig.locationNotes}</p>
+                      <p className="text-sm font-medium">Notes</p>
+                      <p className="text-sm text-muted-foreground">{gig.notes}</p>
                     </div>
                   </div>
                 </>
@@ -354,7 +344,7 @@ export function GigLocationSection({ gig }: GigLocationSectionProps) {
           what3words: gig.what3words || "",
           parking: gig.parking || "",
           loadIn: gig.loadIn || "",
-          locationNotes: gig.locationNotes || "",
+          notes: gig.notes || "",
           venueContact: gig.venueContact || "",
           venuePhone: gig.venuePhone || "",
           venueEmail: gig.venueEmail || "",

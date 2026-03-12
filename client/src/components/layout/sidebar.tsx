@@ -147,22 +147,27 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Subscription Status */}
         <div className="px-4 py-4 border-t border-gray-100 mb-6">
-          <div className={user?.subscriptionTier === 'pro' ? "bg-purple-100 rounded-lg p-4" : "bg-primary/10 rounded-lg p-4"}>
+          <div className="bg-primary/10 rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
-              <p className={`text-sm font-medium ${user?.subscriptionTier === 'pro' ? 'text-purple-700' : 'text-primary'}`}>
-                {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
+              <p className="text-sm font-medium text-primary">
+                {isSubscriptionTrial ? 'Free Trial' : 'Pro Plan'}
               </p>
+              {isSubscriptionTrial && (
+                <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                  {trialDaysRemaining} days left
+                </Badge>
+              )}
             </div>
             <Button 
-              variant={user?.subscriptionTier === 'pro' ? "outline" : "default"}
+              variant={isSubscriptionTrial ? "default" : "outline"}
               className="w-full text-sm" 
               size="sm"
               onClick={() => {
                 onClose();
-                navigate('/subscription');
+                navigate('/pricing');
               }}
             >
-              {user?.subscriptionTier === 'pro' ? 'Manage Plan' : 'Upgrade Now'}
+              {isSubscriptionTrial ? 'Upgrade Now' : 'Manage Plan'}
             </Button>
           </div>
         </div>

@@ -1,11 +1,8 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, X, Building2, CreditCard, Mail } from "lucide-react";
-import type { Invoice, PaymentMethod } from "@shared/schema";
+import { Download, X } from "lucide-react";
+import type { Invoice } from "@shared/schema";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { generateInvoicePDF } from "@/lib/generate-invoice-pdf";
 
 interface InvoicePreviewProps {
   invoice: Invoice | null;
@@ -22,101 +19,11 @@ interface InvoicePreviewProps {
   };
 }
 
-function formatPaymentDetailsForDisplay(method: PaymentMethod): { label: string; details: string[] } {
-  switch (method.type) {
-    case 'uk_bank':
-      return {
-        label: 'UK Bank Transfer',
-        details: [
-          `Account Name: ${method.accountName || method.label}`,
-          `Sort Code: ${method.sortCode || 'N/A'}`,
-          `Account Number: ${method.accountNumber ? '****' + method.accountNumber.slice(-4) : 'N/A'}`
-        ]
-      };
-    case 'iban':
-      return {
-        label: 'International Bank Transfer (IBAN)',
-        details: [
-          `Account Name: ${method.accountName || method.label}`,
-          `IBAN: ${method.iban ? method.iban.slice(0, 4) + '****' + method.iban.slice(-4) : 'N/A'}`,
-          method.bic ? `BIC/SWIFT: ${method.bic}` : ''
-        ].filter(Boolean)
-      };
-    case 'paypal':
-      return {
-        label: 'PayPal',
-        details: [
-          `PayPal Email: ${method.paypalEmail || 'N/A'}`
-        ]
-      };
-    default:
-      return {
-        label: method.label,
-        details: []
-      };
-  }
-}
-
-function formatPaymentDetailsForPDF(method: PaymentMethod): { label: string; details: string[] } {
-  switch (method.type) {
-    case 'uk_bank':
-      return {
-        label: 'UK Bank Transfer',
-        details: [
-          `Account Name: ${method.accountName || method.label}`,
-          `Sort Code: ${method.sortCode || 'N/A'}`,
-          `Account Number: ${method.accountNumber || 'N/A'}`
-        ]
-      };
-    case 'iban':
-      return {
-        label: 'International Bank Transfer (IBAN)',
-        details: [
-          `Account Name: ${method.accountName || method.label}`,
-          `IBAN: ${method.iban || 'N/A'}`,
-          method.bic ? `BIC/SWIFT: ${method.bic}` : ''
-        ].filter(Boolean)
-      };
-    case 'paypal':
-      return {
-        label: 'PayPal',
-        details: [
-          `PayPal Email: ${method.paypalEmail || 'N/A'}`
-        ]
-      };
-    default:
-      return {
-        label: method.label,
-        details: []
-      };
-  }
-}
-
 export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePreviewProps) {
-  const [isDownloading, setIsDownloading] = useState(false);
-  
-  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
-    queryKey: ['/api/payment-methods'],
-    enabled: isOpen && !!invoice?.paymentMethodId,
-  });
-
-  const linkedPaymentMethod = paymentMethods.find(pm => pm.id === invoice?.paymentMethodId);
-  
-  const getPaymentDetails = (method: PaymentMethod) => {
-    return formatPaymentDetailsForDisplay(method);
-  };
-
   if (!invoice) return null;
 
-  const handleDownload = async () => {
-    try {
-      setIsDownloading(true);
-      generateInvoicePDF(invoice, paymentMethods);
-    } catch (error) {
-      console.error('Error generating PDF:', error);
-    } finally {
-      setIsDownloading(false);
-    }
+  const handleDownload = () => {
+    window.open(`/api/invoices/${invoice.id}/download`, '_blank');
   };
 
   return (
@@ -131,10 +38,9 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                 variant="outline" 
                 size="sm"
                 data-testid="button-download-invoice-preview"
-                disabled={isDownloading}
               >
                 <Download className="h-4 w-4 mr-2" />
-                {isDownloading ? 'Generating...' : 'Download PDF'}
+                Download PDF
               </Button>
               <Button 
                 onClick={onClose} 
@@ -248,7 +154,7 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                         Professional Services
                       </td>
                       <td className="text-right py-4 text-gray-900 font-medium">
-                        £{parseFloat(invoice.amount).toFixed(2)}
+                        ${parseFloat(invoice.amount).toFixed(2)}
                       </td>
                     </tr>
                   </tbody>
@@ -260,21 +166,21 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Subtotal:</span>
                     <span className="font-medium text-gray-900">
-                      £{parseFloat(invoice.totalAmount || invoice.amount).toFixed(2)}
+                      ${parseFloat(invoice.amount).toFixed(2)}
                     </span>
                   </div>
                   {parseFloat(invoice.taxAmount || '0') > 0 && (
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Tax:</span>
                       <span className="font-medium text-gray-900">
-                        £{parseFloat(invoice.taxAmount || '0').toFixed(2)}
+                        ${parseFloat(invoice.taxAmount || '0').toFixed(2)}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between pt-3 border-t-2 border-gray-900">
                     <span className="text-lg font-bold text-gray-900">Total:</span>
                     <span className="text-lg font-bold text-gray-900">
-                      £{parseFloat(invoice.totalAmount).toFixed(2)}
+                      ${parseFloat(invoice.totalAmount).toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -286,27 +192,6 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                     Notes
                   </h3>
                   <p className="text-sm text-gray-600 whitespace-pre-wrap">{invoice.notes}</p>
-                </div>
-              )}
-
-              {linkedPaymentMethod && (
-                <div className="border-t border-gray-200 pt-8 mt-8" data-testid="payment-details-section">
-                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3 flex items-center gap-2">
-                    {linkedPaymentMethod.type === 'uk_bank' && <Building2 className="h-4 w-4" />}
-                    {linkedPaymentMethod.type === 'iban' && <CreditCard className="h-4 w-4" />}
-                    {linkedPaymentMethod.type === 'paypal' && <Mail className="h-4 w-4" />}
-                    Payment Details
-                  </h3>
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <p className="text-sm font-medium text-gray-900 mb-2">
-                      {getPaymentDetails(linkedPaymentMethod).label}
-                    </p>
-                    <div className="text-sm text-gray-600 space-y-1">
-                      {getPaymentDetails(linkedPaymentMethod).details.map((detail, index) => (
-                        <p key={index}>{detail}</p>
-                      ))}
-                    </div>
-                  </div>
                 </div>
               )}
 

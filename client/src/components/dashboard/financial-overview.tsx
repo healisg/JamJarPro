@@ -51,30 +51,16 @@ export function FinancialOverview() {
     // Get date range based on selected timeFrame
     const now = new Date();
     let startDate = new Date();
-    let endDate = new Date();
-    
     if (timeFrame === "month") {
       startDate.setMonth(now.getMonth() - 3);
-      endDate.setMonth(now.getMonth() + 3); // Include 3 months ahead
     } else if (timeFrame === "quarter") {
       startDate.setMonth(now.getMonth() - 6);
-      endDate.setMonth(now.getMonth() + 3); // Include 3 months ahead
     } else {
       startDate.setFullYear(now.getFullYear() - 1);
-      endDate.setMonth(now.getMonth() + 6); // Include 6 months ahead for yearly view
     }
     
-    // Also extend endDate to include any gigs scheduled further in the future
-    gigs.forEach(gig => {
-      const gigDate = new Date(gig.date);
-      if (gigDate > endDate) {
-        endDate = new Date(gigDate);
-        endDate.setMonth(endDate.getMonth() + 1); // Include the gig's month
-      }
-    });
-    
-    // Initialize months in range (including future months)
-    for (let d = new Date(startDate); d <= endDate; d.setMonth(d.getMonth() + 1)) {
+    // Initialize months in range
+    for (let d = new Date(startDate); d <= now; d.setMonth(d.getMonth() + 1)) {
       const monthKey = `${d.getFullYear()}-${d.getMonth() + 1}`;
       const monthName = months[d.getMonth()];
       
@@ -86,24 +72,15 @@ export function FinancialOverview() {
       };
     }
     
-    // Add gig income (both past and future gigs)
+    // Add gig income
     gigs.forEach(gig => {
       const gigDate = new Date(gig.date);
       const monthKey = `${gigDate.getFullYear()}-${gigDate.getMonth() + 1}`;
       
-      // Create the month entry if it doesn't exist (for gigs outside the initial range)
-      if (!monthlyData[monthKey]) {
-        const monthName = months[gigDate.getMonth()];
-        monthlyData[monthKey] = {
-          month: `${monthName} ${gigDate.getFullYear()}`,
-          income: 0,
-          expenses: 0,
-          profit: 0
-        };
+      if (monthlyData[monthKey]) {
+        const amount = gig.amount ? parseFloat(gig.amount.toString()) : 0;
+        monthlyData[monthKey].income += amount;
       }
-      
-      const amount = gig.amount ? parseFloat(gig.amount.toString()) : 0;
-      monthlyData[monthKey].income += amount;
     });
     
     // Add expenses

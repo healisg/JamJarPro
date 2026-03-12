@@ -26,7 +26,6 @@ const gigFormSchema = z.object({
   date: z.string().refine(val => !isNaN(Date.parse(val)), {
     message: "Valid date is required",
   }),
-  endDate: z.string().optional(),
   time: z.string().optional(),
   endTime: z.string().optional(), // Added endTime field
   amount: z.string().optional(),
@@ -52,7 +51,6 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
-  const [showGigLimitDialog, setShowGigLimitDialog] = useState(false);
   const [createdGigData, setCreatedGigData] = useState<any>(null);
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
@@ -72,7 +70,6 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     city: gig?.city || "",
     country: gig?.country || "",
     date: gig ? formatDateForInput(new Date(gig.date)) : formatDateForInput(new Date()),
-    endDate: gig?.endDate ? formatDateForInput(new Date(gig.endDate)) : "",
     time: gig?.time || "",
     endTime: gig?.endTime || "", // Added endTime default value
     amount: defaultAmount,
@@ -161,26 +158,12 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         venueAddress: data.venueAddress || null,
         city: data.city || null,
         country: data.country || null,
-        endDate: data.endDate || null,
         time: data.time || null,
-        endTime: data.endTime || undefined,
+        endTime: data.endTime || null, // Added endTime
         notes: data.notes || null,
       };
 
       const res = await apiRequest("POST", "/api/gigs", gigData);
-      
-      // Check if the request was successful
-      if (!res.ok) {
-        const errorData = await res.json();
-        
-        // Handle gig limit error specifically
-        if (res.status === 403 && errorData.error === "Gig limit reached") {
-          throw new Error(errorData.message || "You've reached your gig limit. Please upgrade to add more gigs.");
-        }
-        
-        throw new Error(errorData.message || errorData.error || "Failed to create gig");
-      }
-      
       return await res.json();
     },
     onSuccess: (data) => {
@@ -198,18 +181,11 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       // Don't call onSuccess immediately - let the invoice dialog handle it
     },
     onError: (error) => {
-      const isGigLimitError = error.message?.toLowerCase().includes("gig limit") || 
-                               error.message?.toLowerCase().includes("reached your");
-      
-      if (isGigLimitError) {
-        setShowGigLimitDialog(true);
-      } else {
-        toast({
-          title: "Error",
-          description: error.message || "Failed to create gig. Please try again.",
-          variant: "destructive",
-        });
-      }
+      toast({
+        title: "Error",
+        description: `Failed to create gig: ${error.message}`,
+        variant: "destructive",
+      });
     },
     onSettled: () => {
       setIsSubmitting(false);
@@ -229,9 +205,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         city: data.city || null,
         country: data.country || null,
         date: data.date,
-        endDate: data.endDate || null,
         time: data.time || null,
-        endTime: data.endTime || undefined,
+        endTime: data.endTime || null,
         amount: data.amount,
         status: data.status,
         paymentStatus: data.paymentStatus,
@@ -240,27 +215,21 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       };
 
       const res = await apiRequest("PUT", `/api/gigs/${gig.id}`, gigData);
-      
-      // Check if the response was successful
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({ error: res.statusText }));
-        throw new Error(errorData.error || errorData.message || `Failed to update gig: ${res.status}`);
-      }
-      
       return await res.json();
     },
     onSuccess: (data) => {
       console.log("Gig update successful, calling onSuccess callback");
+
+      // Store the gig data and show centered dialog FIRST
+      setCreatedGigData({ ...data, id: gig?.id });
+      setShowInvoiceDialog(true);
 
       toast({
         title: "Gig updated successfully!",
         description: "Your gig has been saved.",
       });
 
-      // For edits, immediately call onSuccess to close form and refresh data
-      if (onSuccess) {
-        onSuccess();
-      }
+      // Don't call onSuccess immediately - let the invoice dialog handle it
     },
     onError: (error) => {
       toast({
@@ -328,23 +297,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               name="date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Start Date</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div>
-            <FormField
-              control={form.control}
-              name="endDate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>End Date (Optional)</FormLabel>
+                  <FormLabel>Date</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} />
                   </FormControl>
@@ -397,8 +350,8 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                     </Alert>
                   )}
 
-                  {/* Proximity Warning - Nearby Gigs - only show if there are actually nearby gigs */}
-                  {timeConflicts?.hasConflict && !timeConflicts.hasExactTimeConflict && timeConflicts.conflictingGigs?.length > 0 && (
+                  {/* Proximity Warning - Nearby Gigs */}
+                  {timeConflicts?.hasConflict && !timeConflicts.hasExactTimeConflict && (
                     <Alert className="mt-2 border-amber-500 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200">
                       <AlertCircle className="h-4 w-4 text-amber-600" />
                       <AlertTitle className="font-medium">Travel Time Warning</AlertTitle>
@@ -733,36 +686,6 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
               className="w-full"
             >
               No, Thanks
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Gig Limit Error Dialog */}
-      <Dialog open={showGigLimitDialog} onOpenChange={setShowGigLimitDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-red-600">Gig Limit Reached</DialogTitle>
-            <DialogDescription>
-              You've reached the maximum of 5 gigs on your free plan. Upgrade to JamJar Pro to add unlimited gigs and unlock more features.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <Button 
-              onClick={() => {
-                setShowGigLimitDialog(false);
-                window.location.href = '/pricing';
-              }}
-              className="w-full bg-blue-600 hover:bg-blue-700"
-            >
-              Upgrade Now
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => setShowGigLimitDialog(false)}
-              className="w-full"
-            >
-              Maybe Later
             </Button>
           </div>
         </DialogContent>

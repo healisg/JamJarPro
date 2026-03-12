@@ -19,13 +19,13 @@ export function formatDate(date: Date | string): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   
   if (isToday(dateObj)) {
-    return `Today`;
+    return `Today, ${format(dateObj, 'h:mm a')}`;
   } else if (isTomorrow(dateObj)) {
-    return `Tomorrow`;
+    return `Tomorrow, ${format(dateObj, 'h:mm a')}`;
   } else if (isYesterday(dateObj)) {
-    return `Yesterday`;
+    return `Yesterday, ${format(dateObj, 'h:mm a')}`;
   } else {
-    return format(dateObj, 'MMM d, yyyy');
+    return format(dateObj, 'MMM d, yyyy • h:mm a');
   }
 }
 

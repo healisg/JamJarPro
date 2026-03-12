@@ -114,17 +114,17 @@ export function QuickStats() {
               <div className="mt-2 flex items-baseline">
                 <p className="text-3xl font-bold text-white">{item.value}</p>
                 <motion.div 
-                  className={`ml-2 text-[9px] leading-none font-bold ${colorVariants[item.color].text} flex items-center bg-white/20 px-1 py-0.5 rounded-full shrink-0 tabular-nums whitespace-nowrap`}
+                  className={`ml-2 text-xs font-medium ${colorVariants[item.color].text} flex items-center`}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: item.delay + 0.2 }}
                 >
                   {item.title === "Total Income" && totalIncome > 0 && (
                     <>
-                      <svg className="h-2 w-2 mr-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                      <svg className="h-3 w-3 mr-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
                       </svg>
-                      <span>12%</span>
+                      12%
                     </>
                   )}
                 </motion.div>

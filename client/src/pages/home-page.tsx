@@ -8,7 +8,7 @@ import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
 import AvailabilityChecker from "@/components/availability-checker";
 import { useState, useEffect } from "react";
-import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown, Eye, EyeOff } from "lucide-react";
+import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
@@ -29,7 +29,6 @@ interface StatsData {
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
-  const [hideIncome, setHideIncome] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -99,24 +98,6 @@ export default function HomePage() {
       };
 
       const res = await apiRequest("POST", "/api/gigs", gigData);
-      
-      // Check if the request was successful
-      if (!res.ok) {
-        const errorData = await res.json();
-        
-        // Handle gig limit error specifically
-        if (res.status === 403 && errorData.error === "Gig limit reached") {
-          toast({
-            title: "Gig Limit Reached",
-            description: errorData.message || "You've reached your gig limit. Please upgrade to add more gigs.",
-            variant: "destructive",
-          });
-          return;
-        }
-        
-        throw new Error(errorData.message || "Failed to create gig");
-      }
-      
       const result = await res.json();
 
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
@@ -127,16 +108,14 @@ export default function HomePage() {
 
       toast({
         title: "Success!",
-        description: user?.subscriptionTier === 'pro' 
-          ? "Gig created successfully! ✓ Unlimited gigs with Pro." 
-          : "Gig created successfully.",
+        description: "Gig created successfully.",
       });
 
       setIsAddGigModalOpen(false);
     } catch (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create gig. Please try again.",
+        description: "Failed to create gig. Please try again.",
         variant: "destructive",
       });
     }
@@ -146,7 +125,7 @@ export default function HomePage() {
     <DashboardLayout title="Dashboard">
       {/* Hero Section with Gradient Background */}
       <motion.div 
-        className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl pt-16 pb-8 px-8 mb-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden"
+        className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-8 mb-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
@@ -157,11 +136,11 @@ export default function HomePage() {
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2"></div>
         </div>
         
-        <div className="relative">
+        <div className="relative z-10">
           {/* Date and Greeting */}
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="h-5 w-5" />
-            <span className="text-sm font-medium text-white drop-shadow-lg">
+            <span className="text-sm font-medium opacity-90">
               {formatCurrentDate()}
             </span>
           </div>
@@ -181,28 +160,14 @@ export default function HomePage() {
                     <TrendingDown className="h-6 w-6 text-red-300" />
                   )}
                   <span className="text-sm font-medium text-white/80">Your Net Income</span>
-                  <button
-                    onClick={() => setHideIncome(!hideIncome)}
-                    className="ml-auto p-2 rounded-lg hover:bg-white/10 transition-colors duration-200"
-                    data-testid="button-toggle-income-visibility"
-                    title={hideIncome ? "Show income" : "Hide income"}
-                  >
-                    {hideIncome ? (
-                      <EyeOff className="h-5 w-5 text-white/70 hover:text-white/90" />
-                    ) : (
-                      <Eye className="h-5 w-5 text-white/70 hover:text-white/90" />
-                    )}
-                  </button>
                 </div>
                 <div className="text-5xl font-bold">
-                  {hideIncome ? '••••' : formatCurrency(netIncome)}
+                  {formatCurrency(netIncome)}
                 </div>
-                {!hideIncome && (
-                  <div className="mt-2 text-sm text-white/70">
-                    Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
-                    Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
-                  </div>
-                )}
+                <div className="mt-2 text-sm text-white/70">
+                  Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
+                  Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
+                </div>
               </div>
             </div>
             
