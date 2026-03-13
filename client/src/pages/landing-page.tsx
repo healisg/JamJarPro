@@ -552,21 +552,6 @@ export default function LandingPage() {
                   Income, expenses, and profit update as you log gigs and receipts. Quick actions, offline-friendly, and built for life on tour.
                 </p>
 
-                <div className="hidden sm:grid grid-cols-3 gap-6 mb-8">
-                  <div className="flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-zinc-500" />
-                    <span className="text-sm text-zinc-500">Multi-currency</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Percent className="w-4 h-4 text-zinc-500" />
-                    <span className="text-sm text-zinc-500">Tax-ready</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Send className="w-4 h-4 text-zinc-500" />
-                    <span className="text-sm text-zinc-500">Fast payouts</span>
-                  </div>
-                </div>
-
                 <Button 
                   onClick={handleTryDashboard}
                   data-testid="preview-live-demo-button"
