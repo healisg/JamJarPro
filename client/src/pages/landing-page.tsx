@@ -52,11 +52,6 @@ export default function LandingPage() {
   // Dashboard preview modal state
   const [isDashboardPreviewOpen, setIsDashboardPreviewOpen] = useState(false);
   
-  // Performance and accessibility states
-  const [splineLoaded, setSplineLoaded] = useState(false);
-  const [splineError, setSplineError] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
 
   const handleGetStarted = () => {
     analytics.trackHeroCTA('get_started');
@@ -194,26 +189,9 @@ export default function LandingPage() {
     setIsDashboardPreviewOpen(false);
   };
 
-  // Performance and accessibility detection + Analytics
+  // Analytics tracking
   useEffect(() => {
-    // Track page view
     analytics.pageView('landing_page', 'JamJar Pro - Gig Management for Musicians');
-
-    // Check for reduced motion preference
-    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mediaQuery.matches);
-
-    // Check if mobile device
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 768 || /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent));
-    };
-    
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-
-    // Listen for reduced motion changes
-    const handleMotionChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mediaQuery.addEventListener('change', handleMotionChange);
 
     // Scroll depth tracking
     let maxScrollDepth = 0;
@@ -252,27 +230,13 @@ export default function LandingPage() {
     window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
-      window.removeEventListener('resize', checkMobile);
-      mediaQuery.removeEventListener('change', handleMotionChange);
       window.removeEventListener('scroll', trackScrollDepth);
       window.removeEventListener('beforeunload', handleBeforeUnload);
       
-      // Track session duration on unmount
       const sessionDuration = Date.now() - startTime;
       analytics.trackSessionDuration(sessionDuration);
     };
   }, []);
-
-  // Handle Spline iframe load events
-  const handleSplineLoad = () => {
-    setSplineLoaded(true);
-    setSplineError(false);
-  };
-
-  const handleSplineError = () => {
-    setSplineError(true);
-    setSplineLoaded(false);
-  };
 
   const painPointStats = [
     { value: "73%", label: "of freelance musicians have no system for tracking income", icon: <DollarSign className="h-5 w-5 text-violet-600" /> },
@@ -280,103 +244,57 @@ export default function LandingPage() {
     { value: "6hrs", label: "wasted every month chasing invoices and sorting receipts", icon: <Clock className="h-5 w-5 text-amber-600" /> },
   ];
 
-  // Determine if we should show 3D background
-  const should3DLoad = !prefersReducedMotion && !isMobile && !splineError;
-
   return (
     <>
-      {/* Optimized Background System */}
+      {/* Hero Background Image */}
       <div className="fixed top-0 left-0 w-full h-full" style={{ zIndex: -1000 }}>
-        {/* Fallback gradient background - always present */}
-        <div 
-          className="absolute inset-0 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50"
-          style={{
-            opacity: splineLoaded && should3DLoad ? 0.3 : 1,
-            transition: 'opacity 1s ease-in-out'
-          }}
+        <img 
+          src="/hero-bg.jpg" 
+          alt="" 
+          className="absolute inset-0 w-full h-full object-cover"
+          aria-hidden="true"
         />
-        
-        {/* Loading indicator */}
-        {should3DLoad && !splineLoaded && !splineError && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-8 h-8 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-2"></div>
-              <p className="text-sm text-indigo-600 font-medium">Loading 3D background...</p>
-            </div>
-          </div>
-        )}
-        
-        {/* 3D Spline background - conditionally loaded */}
-        {should3DLoad && (
-          <iframe 
-            src="https://my.spline.design/glasswave-6HLEnvJfCRsq1aKT2xqlgme7" 
-            frameBorder="0" 
-            width="100%" 
-            height="100%" 
-            style={{ 
-              border: 'none', 
-              pointerEvents: 'none',
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              opacity: splineLoaded ? 1 : 0,
-              transition: 'opacity 1s ease-in-out'
-            }}
-            title="3D Glass Wave Background"
-            onLoad={handleSplineLoad}
-            onError={handleSplineError}
-            loading="lazy"
-          />
-        )}
-        
-        {/* Error state message (only in dev/for debugging) */}
-        {splineError && process.env.NODE_ENV === 'development' && (
-          <div className="absolute bottom-4 left-4 bg-red-100 text-red-700 px-3 py-2 rounded text-xs">
-            3D background failed to load
-          </div>
-        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80" />
       </div>
       <div className="antialiased bg-transparent text-neutral-900 min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
         {/* Background effects */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0" style={{ zIndex: -999 }}>
-          <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-amber-400/10 blur-3xl"></div>
-          <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-indigo-400/10 blur-3xl"></div>
+          <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-violet-500/10 blur-3xl"></div>
+          <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-indigo-500/10 blur-3xl"></div>
         </div>
 
       {/* Hero */}
       <section className="relative w-full sm:px-6 md:px-10 max-w-7xl mt-12 mr-auto mb-12 ml-auto pr-4 pl-4">
-        <div className="relative -mt-2 w-full shadow-[0_30px_80px_-30px_rgba(0,0,0,0.25)] bg-white/90 border-neutral-200/70 rounded-[40px] border-t backdrop-blur-xl">
+        <div className="relative -mt-2 w-full shadow-[0_30px_80px_-30px_rgba(0,0,0,0.5)] bg-black/30 border-white/10 rounded-[40px] border backdrop-blur-md">
           <div className="sm:px-6 md:px-10 pt-8 pr-4 pb-10 pl-4">
             {/* Nav */}
             <header className="flex gap-4 w-full mb-8 items-center justify-between">
               <div className="flex items-center">
-                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-10 w-auto" />
+                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-10 w-auto brightness-0 invert" />
               </div>
-              <nav className="hidden md:flex items-center gap-6 text-sm text-neutral-700">
-                <a href="#painpoints" className="hover:text-black transition-colors font-medium">Why JamJar</a>
-                <a href="#preview" className="hover:text-black transition-colors font-medium">Preview</a>
-                <a href="#features" className="hover:text-black transition-colors font-medium">Features</a>
+              <nav className="hidden md:flex items-center gap-6 text-sm text-white/80">
+                <a href="#painpoints" className="hover:text-white transition-colors font-medium">Why JamJar</a>
+                <a href="#preview" className="hover:text-white transition-colors font-medium">Preview</a>
+                <a href="#features" className="hover:text-white transition-colors font-medium">Features</a>
               </nav>
               <div className="flex items-center gap-3">
-                <button className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-lg ring-1 ring-black/20 bg-black text-white hover:bg-neutral-800 transition-colors" aria-label="Menu">
+                <button className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-lg ring-1 ring-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors" aria-label="Menu">
                   <Menu className="h-5 w-5" />
                 </button>
                 <Button 
                   onClick={handleGetStarted}
-                  className="inline-flex items-center justify-center text-sm font-medium text-white bg-gradient-to-r from-neutral-800 to-neutral-900 rounded-full px-6 py-2.5 shadow-sm ring-1 ring-black/10 hover:from-neutral-700 hover:to-neutral-800 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-black/20"
+                  className="inline-flex items-center justify-center text-sm font-medium text-black bg-white rounded-full px-6 py-2.5 shadow-sm hover:bg-white/90 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-white/30"
                 >Join Waitlist</Button>
               </div>
             </header>
 
             {/* Headline */}
-            <h1 className="max-w-3xl mx-auto sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05] text-4xl transition ease-in text-neutral-900 tracking-tighter text-center mt-7 transform duration-500 hover:-translate-y-1">
+            <h1 className="max-w-3xl mx-auto sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05] text-4xl transition ease-in text-white tracking-tighter text-center mt-7 transform duration-500 hover:-translate-y-1">
               Stop chasing payments. Start playing music.
             </h1>
 
             {/* Subcopy */}
-            <p className="sm:text-lg max-w-2xl mx-auto text-base text-neutral-600 mt-6 text-center">
+            <p className="sm:text-lg max-w-2xl mx-auto text-base text-white/70 mt-6 text-center">
               JamJar Pro handles the gig admin that keeps you up at night — invoices, receipts, tax, and expenses — so you can focus on the music.
             </p>
 
@@ -387,7 +305,7 @@ export default function LandingPage() {
                 placeholder="you@email.com"
                 value={heroEmail}
                 onChange={(e) => setHeroEmail(e.target.value)}
-                className="flex-1 px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
+                className="flex-1 px-4 py-3 rounded-full border border-white/20 bg-white/10 text-white text-sm placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-transparent backdrop-blur-sm"
                 required
                 disabled={isSubmitting}
               />
@@ -396,10 +314,10 @@ export default function LandingPage() {
                 type="submit"
                 data-testid="demo-join-waitlist-cta"
                 disabled={isSubmitting || !heroConsent}
-                className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap disabled:opacity-50"
+                className="inline-flex gap-2 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-black bg-white rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg shadow-white/10 items-center justify-center whitespace-nowrap disabled:opacity-50 hover:bg-white/90"
               >
                 {isSubmitting ? 'Joining...' : 'Get early access'}
-                {!isSubmitting && <ArrowRight className="w-4 h-4 text-white" />}
+                {!isSubmitting && <ArrowRight className="w-4 h-4 text-black" />}
               </Button>
             </form>
             
@@ -410,18 +328,18 @@ export default function LandingPage() {
                 id="hero-consent"
                 checked={heroConsent}
                 onChange={(e) => setHeroConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 text-neutral-900 focus:ring-neutral-900 border-neutral-300 rounded"
+                className="mt-0.5 h-4 w-4 text-white focus:ring-white border-white/30 rounded bg-white/10"
                 disabled={isSubmitting}
               />
-              <label htmlFor="hero-consent" className="text-xs text-neutral-500 leading-relaxed">
-                I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-neutral-700 underline hover:text-neutral-900">Privacy Policy</a> and consent to receiving JamJar Pro updates.
+              <label htmlFor="hero-consent" className="text-xs text-white/50 leading-relaxed">
+                I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-white/70 underline hover:text-white">Privacy Policy</a> and consent to receiving JamJar Pro updates.
               </label>
             </div>
             {error && (
-              <p className="text-xs text-red-500 mt-2 text-center">{error}</p>
+              <p className="text-xs text-red-400 mt-2 text-center">{error}</p>
             )}
             {!error && (
-              <p className="text-xs text-neutral-400 mt-2 text-center">No spam, unsubscribe anytime</p>
+              <p className="text-xs text-white/40 mt-2 text-center">No spam, unsubscribe anytime</p>
             )}
           </div>
         </div>
@@ -808,19 +726,22 @@ export default function LandingPage() {
 
       {/* Join Waitlist Modal */}
       <Dialog open={isModalOpen} onOpenChange={handleModalClose}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Join the Waitlist</DialogTitle>
+        <DialogContent
+          data-modal="waitlist"
+          className="max-w-md rounded-2xl border-0 shadow-2xl shadow-black/10 p-6 sm:p-10 text-center"
+        >
+          <DialogHeader className="text-center items-center">
+            <DialogTitle className="text-xl font-semibold">Join the Waitlist</DialogTitle>
           </DialogHeader>
           
-          <form onSubmit={handleModalWaitlistSubmit} className="space-y-4">
+          <form onSubmit={handleModalWaitlistSubmit} className="space-y-5">
             <div>
               <Input
                 type="email"
                 placeholder="you@email.com"
                 value={modalEmail}
                 onChange={(e) => setModalEmail(e.target.value)}
-                className="w-full"
+                className="w-full rounded-xl"
                 required
                 disabled={isModalSubmitting}
               />
@@ -828,7 +749,7 @@ export default function LandingPage() {
             
             <div>
               <Select value={modalRole} onValueChange={setModalRole} disabled={isModalSubmitting}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -841,7 +762,7 @@ export default function LandingPage() {
               </Select>
             </div>
             
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 text-left py-1">
               <input
                 type="checkbox"
                 id="modal-consent"
@@ -862,13 +783,13 @@ export default function LandingPage() {
             <Button
               type="submit"
               disabled={isModalSubmitting || !modalConsent}
-              className="w-full"
+              className="w-full rounded-xl text-base py-5 font-medium"
             >
               {isModalSubmitting ? 'Joining...' : 'Join the waitlist'}
             </Button>
             
             {!modalError && (
-              <p className="text-xs text-neutral-500 text-center">
+              <p className="text-xs text-neutral-400 text-center pt-1">
                 Early access rolling out soon • No spam, unsubscribe anytime
               </p>
             )}
