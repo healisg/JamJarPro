@@ -239,9 +239,9 @@ export default function LandingPage() {
   }, []);
 
   const painPointStats = [
-    { value: "73%", label: "of freelance musicians have no system for tracking income", icon: <DollarSign className="h-5 w-5 text-violet-600" /> },
-    { value: "£2,400", label: "average unclaimed expenses per musician, per year", icon: <PoundSterling className="h-5 w-5 text-emerald-600" /> },
-    { value: "6hrs", label: "wasted every month chasing invoices and sorting receipts", icon: <Clock className="h-5 w-5 text-amber-600" /> },
+    { value: "75%", label: "of self-employed musicians don't use accounting software", source: "Pirate.com, 2024", sourceUrl: "https://pirate.com/en/blog/tax-deductions-self-employed-music-artists-uk/", icon: <DollarSign className="h-5 w-5 text-violet-600" /> },
+    { value: "50%", label: "of music artists overpay tax due to unclaimed deductions", source: "Pirate.com, 2024", sourceUrl: "https://pirate.com/en/blog/tax-deductions-self-employed-music-artists-uk/", icon: <PoundSterling className="h-5 w-5 text-emerald-600" /> },
+    { value: "48%", label: "of musicians say expenses are their biggest tax return hurdle", source: "Encore Musicians, 2024", sourceUrl: "https://encoremusicians.com/blog/tax-returns-for-musicians/", icon: <Clock className="h-5 w-5 text-amber-600" /> },
   ];
 
   return (
@@ -414,6 +414,7 @@ export default function LandingPage() {
                   <div>
                     <div className="text-3xl md:text-4xl font-bold text-gray-900 mb-1">{stat.value}</div>
                     <p className="text-sm text-gray-500 leading-relaxed">{stat.label}</p>
+                    <p className="text-xs text-gray-400 mt-1">{stat.source}</p>
                   </div>
                 </div>
               ))}
