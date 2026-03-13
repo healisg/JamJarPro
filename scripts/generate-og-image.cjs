@@ -8,32 +8,55 @@ async function generateOGImage() {
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext('2d');
 
-  const DARK_PURPLE = '#3B2042';
   const ORANGE = '#F7941D';
-  const LIGHT_PURPLE = '#5B3A6B';
-  const DEEP_PURPLE = '#2A1530';
 
-  const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-  gradient.addColorStop(0, DEEP_PURPLE);
-  gradient.addColorStop(0.5, DARK_PURPLE);
-  gradient.addColorStop(1, LIGHT_PURPLE);
-  ctx.fillStyle = gradient;
+  const heroBg = await loadImage(path.join(__dirname, '..', 'client', 'public', 'hero-bg.jpg'));
+  const bgAspect = heroBg.width / heroBg.height;
+  const canvasAspect = WIDTH / HEIGHT;
+  let bgDrawWidth, bgDrawHeight, bgDrawX, bgDrawY;
+  if (bgAspect > canvasAspect) {
+    bgDrawHeight = HEIGHT;
+    bgDrawWidth = HEIGHT * bgAspect;
+    bgDrawX = -(bgDrawWidth - WIDTH) / 2;
+    bgDrawY = 0;
+  } else {
+    bgDrawWidth = WIDTH;
+    bgDrawHeight = WIDTH / bgAspect;
+    bgDrawX = 0;
+    bgDrawY = -(bgDrawHeight - HEIGHT) / 2;
+  }
+  ctx.drawImage(heroBg, bgDrawX, bgDrawY, bgDrawWidth, bgDrawHeight);
+
+  const darkOverlay = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+  darkOverlay.addColorStop(0, 'rgba(0, 0, 0, 0.70)');
+  darkOverlay.addColorStop(0.5, 'rgba(0, 0, 0, 0.50)');
+  darkOverlay.addColorStop(1, 'rgba(0, 0, 0, 0.80)');
+  ctx.fillStyle = darkOverlay;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  ctx.globalAlpha = 0.08;
+  ctx.globalAlpha = 0.12;
   ctx.beginPath();
-  ctx.arc(200, 500, 300, 0, Math.PI * 2);
-  ctx.fillStyle = ORANGE;
+  ctx.arc(150, 500, 300, 0, Math.PI * 2);
+  const violetGlow = ctx.createRadialGradient(150, 500, 0, 150, 500, 300);
+  violetGlow.addColorStop(0, '#8B5CF6');
+  violetGlow.addColorStop(1, 'transparent');
+  ctx.fillStyle = violetGlow;
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(1000, 100, 250, 0, Math.PI * 2);
-  ctx.fillStyle = '#7B5EA7';
+  ctx.arc(1050, 80, 250, 0, Math.PI * 2);
+  const indigoGlow = ctx.createRadialGradient(1050, 80, 0, 1050, 80, 250);
+  indigoGlow.addColorStop(0, '#6366F1');
+  indigoGlow.addColorStop(1, 'transparent');
+  ctx.fillStyle = indigoGlow;
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(600, 600, 200, 0, Math.PI * 2);
-  ctx.fillStyle = ORANGE;
+  ctx.arc(600, 630, 200, 0, Math.PI * 2);
+  const violetGlow2 = ctx.createRadialGradient(600, 630, 0, 600, 630, 200);
+  violetGlow2.addColorStop(0, '#7C3AED');
+  violetGlow2.addColorStop(1, 'transparent');
+  ctx.fillStyle = violetGlow2;
   ctx.fill();
   ctx.globalAlpha = 1.0;
 
@@ -64,6 +87,11 @@ async function generateOGImage() {
   const leftContentX = 60;
   const leftContentWidth = 520;
 
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetX = 1;
+  ctx.shadowOffsetY = 2;
+
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 46px "Inter", "Helvetica Neue", Arial, sans-serif';
   ctx.textBaseline = 'top';
@@ -80,7 +108,7 @@ async function generateOGImage() {
   ctx.font = '600 22px "Inter", "Helvetica Neue", Arial, sans-serif';
   ctx.fillText('Gig Management for Musicians', leftContentX, 320);
 
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
   ctx.font = '400 18px "Inter", "Helvetica Neue", Arial, sans-serif';
   
   const description = 'Track gigs, manage expenses, create invoices, and grow your music career.';
@@ -104,6 +132,11 @@ async function generateOGImage() {
     ctx.fillText(descLine, leftContentX, descY);
   }
 
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
+
   ctx.fillStyle = ORANGE;
   ctx.beginPath();
   ctx.roundRect(leftContentX, 440, 200, 48, 24);
@@ -118,9 +151,17 @@ async function generateOGImage() {
   ctx.fillStyle = 'rgba(247, 148, 29, 0.3)';
   ctx.fillRect(leftContentX, 520, leftContentWidth, 2);
   
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetX = 1;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
   ctx.font = '400 14px "Inter", "Helvetica Neue", Arial, sans-serif';
   ctx.fillText('www.jamjarpro.com', leftContentX, 540);
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 0;
 
   const screenshot = await loadImage(path.join(__dirname, '..', 'client', 'public', 'dashboard-screenshot.jpg'));
   
