@@ -31,6 +31,7 @@ import TermsPage from "@/pages/terms-page";
 import ContactPage from "@/pages/contact-page";
 import HelpPage from "@/pages/help-page";
 import PayInvoicePage from "@/pages/pay-invoice-page";
+import DevLogsPage from "@/pages/dev-logs-page";
 
 const queryClient = new QueryClient();
 
@@ -125,6 +126,11 @@ function Router() {
       <Route path="/contact" component={ContactPage} />
       <Route path="/help" component={HelpPage} />
       <Route path="/pay/:token" component={PayInvoicePage} />
+      <Route path="/dev-logs">
+        <ProtectedRoute>
+          <DevLogsPage />
+        </ProtectedRoute>
+      </Route>
       <Route component={NotFoundPage} />
     </Switch>
   );
