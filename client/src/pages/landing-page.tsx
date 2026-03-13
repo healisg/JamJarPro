@@ -265,7 +265,7 @@ export default function LandingPage() {
 
       {/* Hero */}
       <section className="relative w-full sm:px-6 md:px-10 max-w-7xl mt-12 mr-auto mb-12 ml-auto pr-4 pl-4">
-        <div className="relative -mt-2 w-full shadow-[0_30px_80px_-30px_rgba(0,0,0,0.5)] bg-black/30 border-white/10 rounded-[40px] border backdrop-blur-md">
+        <div className="relative -mt-2 w-full shadow-[0_30px_80px_-30px_rgba(0,0,0,0.5)] bg-white/10 border-white/20 rounded-[40px] border backdrop-blur-xl">
           <div className="sm:px-6 md:px-10 pt-8 pr-4 pb-10 pl-4">
             {/* Nav */}
             <header className="flex gap-4 w-full mb-8 items-center justify-between">
