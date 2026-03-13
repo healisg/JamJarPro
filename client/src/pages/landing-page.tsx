@@ -808,19 +808,22 @@ export default function LandingPage() {
 
       {/* Join Waitlist Modal */}
       <Dialog open={isModalOpen} onOpenChange={handleModalClose}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Join the Waitlist</DialogTitle>
+        <DialogContent
+          data-modal="waitlist"
+          className="max-w-md rounded-2xl border-0 shadow-2xl shadow-black/10 p-6 sm:p-10 text-center"
+        >
+          <DialogHeader className="text-center items-center">
+            <DialogTitle className="text-xl font-semibold">Join the Waitlist</DialogTitle>
           </DialogHeader>
           
-          <form onSubmit={handleModalWaitlistSubmit} className="space-y-4">
+          <form onSubmit={handleModalWaitlistSubmit} className="space-y-5">
             <div>
               <Input
                 type="email"
                 placeholder="you@email.com"
                 value={modalEmail}
                 onChange={(e) => setModalEmail(e.target.value)}
-                className="w-full"
+                className="w-full rounded-xl"
                 required
                 disabled={isModalSubmitting}
               />
@@ -828,7 +831,7 @@ export default function LandingPage() {
             
             <div>
               <Select value={modalRole} onValueChange={setModalRole} disabled={isModalSubmitting}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full rounded-xl">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -841,7 +844,7 @@ export default function LandingPage() {
               </Select>
             </div>
             
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 text-left py-1">
               <input
                 type="checkbox"
                 id="modal-consent"
@@ -862,13 +865,13 @@ export default function LandingPage() {
             <Button
               type="submit"
               disabled={isModalSubmitting || !modalConsent}
-              className="w-full"
+              className="w-full rounded-xl text-base py-5 font-medium"
             >
               {isModalSubmitting ? 'Joining...' : 'Join the waitlist'}
             </Button>
             
             {!modalError && (
-              <p className="text-xs text-neutral-500 text-center">
+              <p className="text-xs text-neutral-400 text-center pt-1">
                 Early access rolling out soon • No spam, unsubscribe anytime
               </p>
             )}
