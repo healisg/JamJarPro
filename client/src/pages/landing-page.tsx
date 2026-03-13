@@ -10,12 +10,7 @@ import {
   ReceiptText,
   LineChart,
   Users,
-  CreditCard,
-  Ticket,
-  Scan,
-  MessagesSquare,
   Mic2,
-  ScanLine,
   Receipt,
   Calendar,
   ArrowRight,
@@ -556,7 +551,7 @@ export default function LandingPage() {
                   JamJar tracks your gigs, invoices, receipts, and tax — automatically. So you always know what you've earned, what you're owed, and what to set aside.
                 </p>
                 <button
-                  onClick={() => document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' })}
+                  onClick={() => setIsModalOpen(true)}
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 transition-colors duration-200"
                 >
                   Join the waitlist
@@ -605,103 +600,39 @@ export default function LandingPage() {
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 gap-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                    <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1526478806334-5fd488fcaabc?w=800&q=80')] bg-cover"></div>
-                    <div className="absolute top-3 left-3">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                        <CreditCard className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                    <div className="absolute top-3 right-3">
-                      <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">Payouts</span>
-                    </div>
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <p className="text-white text-lg font-medium tracking-tight leading-tight">Invoicing</p>
-                    </div>
-                  </article>
-
-                  <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                    <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/505c271d-dcff-4180-9d38-3016188e3a95_800w.jpg')] bg-cover"></div>
-                    <div className="absolute top-3 left-3">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                        <Ticket className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                    <div className="absolute top-3 right-3">
-                      <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">Pipeline</span>
-                    </div>
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <p className="text-white text-lg font-medium tracking-tight leading-tight">Gig manager</p>
-                    </div>
-                  </article>
-
-                  <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                    <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1648823161626-0e839927401b?w=800&q=80')] bg-cover"></div>
-                    <div className="absolute top-3 left-3">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                        <Scan className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                    <div className="absolute top-3 right-3">
-                      <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">OCR</span>
-                    </div>
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <p className="text-white text-lg font-medium tracking-tight leading-tight">Expense Tracking</p>
-                    </div>
-                  </article>
-
-                  <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                    <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1520942559232-80c4daf60325?w=800&q=80')] bg-cover"></div>
-                    <div className="absolute top-3 left-3">
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                        <MessagesSquare className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                    <div className="absolute top-3 right-3">
-                      <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">Shared</span>
-                    </div>
-                    <div className="absolute bottom-3 left-3 right-3">
-                      <p className="leading-tight text-lg font-medium text-white tracking-tight">Team Collaboration</p>
-                    </div>
-                  </article>
+              <article className="relative overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 border-zinc-800 border rounded-2xl min-h-[400px] flex flex-col">
+                <div className="absolute top-4 left-4 z-10">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-7 px-2 items-center rounded-md bg-green-900/60 backdrop-blur text-[11px] text-green-300 font-normal border border-green-800">DEMO</span>
+                    <p className="text-white text-lg font-medium tracking-tight">Dashboard Preview</p>
+                  </div>
                 </div>
-
-                <article className="relative overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 border-zinc-800 border rounded-2xl">
-                  <div className="absolute top-3 left-4 z-10">
-                    <div className="flex items-center gap-2">
-                      <span className="inline-flex h-7 px-2 items-center rounded-md bg-green-900/60 backdrop-blur text-[11px] text-green-300 font-normal border border-green-800">DEMO</span>
-                      <p className="text-white text-lg font-medium tracking-tight">Dashboard Preview</p>
-                    </div>
+                <div className="absolute top-4 right-4 z-10">
+                  <div className="inline-flex items-center gap-2 text-[11px] text-zinc-400">
+                    <Calendar className="h-3.5 w-3.5" />
+                    Sample Data
                   </div>
-                  <div className="absolute top-3 right-4 z-10">
-                    <div className="inline-flex items-center gap-2 text-[11px] text-zinc-400">
-                      <Calendar className="h-3.5 w-3.5" />
-                      Sample Data
-                    </div>
-                  </div>
-                  <div className="mt-12 relative overflow-hidden rounded-lg">
-                    <img 
-                      src="/demo-dashboard-glimpse.png" 
-                      alt="JamJar Pro Dashboard - Quick overview of gigs, income, and expenses"
-                      className="w-full h-auto rounded-lg shadow-lg"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/30 to-transparent pointer-events-none"></div>
-                  </div>
-                  <div className="absolute bottom-3 left-4 right-4 z-10">
-                    <button 
-                      onClick={handleTryDashboard}
-                      data-testid="card-live-demo-button"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 hover:bg-white transition-all duration-300 ease-out hover:scale-105 bg-[#4d648d] text-[#ffffff]"
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                      Live demo
-                    </button>
-                  </div>
-                </article>
-              </div>
+                </div>
+                <div className="mt-14 px-4 flex-1 relative overflow-hidden rounded-lg">
+                  <img 
+                    src="/demo-dashboard-glimpse.png" 
+                    alt="JamJar Pro Dashboard - Quick overview of gigs, income, and expenses"
+                    className="w-full h-auto rounded-lg shadow-lg"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/30 to-transparent pointer-events-none"></div>
+                </div>
+                <div className="p-4 z-10">
+                  <button 
+                    onClick={handleTryDashboard}
+                    data-testid="card-live-demo-button"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 hover:bg-white transition-all duration-300 ease-out hover:scale-105 bg-[#4d648d] text-[#ffffff]"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                    Live demo
+                  </button>
+                </div>
+              </article>
             </div>
           </div>
         </div>
