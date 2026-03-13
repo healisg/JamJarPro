@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { WaitlistForm } from "@/components/waitlist-form";
@@ -15,6 +15,7 @@ import {
   Calendar,
   ArrowRight,
   Menu,
+  X,
   Wallet,
   Percent,
   Send,
@@ -51,6 +52,34 @@ export default function LandingPage() {
   
   // Dashboard preview modal state
   const [isDashboardPreviewOpen, setIsDashboardPreviewOpen] = useState(false);
+  
+  // Mobile menu state
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    function handleClickOutside(e: PointerEvent) {
+      if (
+        mobileMenuRef.current &&
+        !mobileMenuRef.current.contains(e.target as Node) &&
+        mobileMenuButtonRef.current &&
+        !mobileMenuButtonRef.current.contains(e.target as Node)
+      ) {
+        setIsMobileMenuOpen(false);
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    }
+    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isMobileMenuOpen]);
   
 
   const handleGetStarted = () => {
@@ -278,8 +307,14 @@ export default function LandingPage() {
                 <a href="#features" className="hover:text-white transition-colors font-medium">Features</a>
               </nav>
               <div className="flex items-center gap-3">
-                <button className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-lg ring-1 ring-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors" aria-label="Menu">
-                  <Menu className="h-5 w-5" />
+                <button
+                  ref={mobileMenuButtonRef}
+                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                  className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-lg ring-1 ring-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors"
+                  aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+                  aria-expanded={isMobileMenuOpen}
+                >
+                  {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
                 <Button 
                   onClick={handleGetStarted}
@@ -287,6 +322,29 @@ export default function LandingPage() {
                 >Join Waitlist</Button>
               </div>
             </header>
+            {isMobileMenuOpen && (
+              <div
+                ref={mobileMenuRef}
+                className="md:hidden absolute left-4 right-4 top-20 z-50 rounded-xl border border-white/15 bg-black/80 backdrop-blur-xl shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+              >
+                <nav className="flex flex-col py-2">
+                  {[
+                    { href: '#painpoints', label: 'Why JamJar' },
+                    { href: '#preview', label: 'Preview' },
+                    { href: '#features', label: 'Features' },
+                  ].map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="px-5 py-3 text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+            )}
 
             {/* Headline */}
             <h1 className="max-w-3xl mx-auto sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05] text-4xl transition ease-in text-white tracking-tighter text-center mt-7 transform duration-500 hover:-translate-y-1">
