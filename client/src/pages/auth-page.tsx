@@ -169,7 +169,7 @@ export default function AuthPage() {
                 </button>
 
                 <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
+                  <div className="absolute inset-0 flex items-center pointer-events-none">
                     <Separator className="w-full" />
                   </div>
                   <div className="relative flex justify-center text-xs">
@@ -252,7 +252,7 @@ export default function AuthPage() {
                 </button>
 
                 <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
+                  <div className="absolute inset-0 flex items-center pointer-events-none">
                     <Separator className="w-full" />
                   </div>
                   <div className="relative flex justify-center text-xs">
@@ -306,7 +306,9 @@ export default function AuthPage() {
                           <FormLabel className="text-sm text-slate-700">Email</FormLabel>
                           <FormControl>
                             <Input
-                              type="email"
+                              type="text"
+                              inputMode="email"
+                              autoComplete="email"
                               placeholder="you@email.com"
                               className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
                               {...field}
