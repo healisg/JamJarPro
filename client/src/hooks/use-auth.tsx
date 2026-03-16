@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Login successful",
         description: `Welcome back, ${user.username}!`,
       });
-      
+
       navigate('/app');
     },
     onError: (error: Error) => {
@@ -161,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Registration successful",
         description: "Welcome to JamJar!",
       });
-      
+
       navigate('/app');
     },
     onError: (error: Error) => {
