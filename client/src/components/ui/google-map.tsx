@@ -181,7 +181,7 @@ export function GoogleMap({
   return (
     <div
       className={`relative rounded-lg overflow-hidden border border-gray-200 ${className}`}
-      style={{ height }}
+      style={{ height, isolation: 'isolate' }}
     >
       {isLoading && (
         <div className="absolute inset-0 bg-muted rounded-lg flex items-center justify-center z-10">
