@@ -45,7 +45,6 @@ function Router() {
           <HomePage />
         </ProtectedRoute>
       </Route>
-      <Route path="/" component={LandingPage} />
       <Route path="/gigs">
         <ProtectedRoute>
           <GigsPage />
@@ -131,6 +130,7 @@ function Router() {
           <DevLogsPage />
         </ProtectedRoute>
       </Route>
+      <Route path="/" component={LandingPage} />
       <Route component={NotFoundPage} />
     </Switch>
   );
