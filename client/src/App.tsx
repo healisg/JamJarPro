@@ -1,5 +1,6 @@
 import { Route, Switch } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { AuthProvider } from "@/hooks/use-auth";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/lib/ThemeProvider";
@@ -32,8 +33,6 @@ import ContactPage from "@/pages/contact-page";
 import HelpPage from "@/pages/help-page";
 import PayInvoicePage from "@/pages/pay-invoice-page";
 import DevLogsPage from "@/pages/dev-logs-page";
-
-const queryClient = new QueryClient();
 
 function Router() {
   return (
