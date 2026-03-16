@@ -923,7 +923,12 @@ export default function DocumentsPage() {
                           <div className="flex justify-between items-start mb-3">
                             <div>
                               <p className="font-medium text-gray-900">#{invoice.invoiceNumber}</p>
-                              <p className="text-sm text-gray-600">{invoice.clientName}</p>
+                              <p
+                                className="text-sm text-teal-600 hover:text-teal-800 hover:underline cursor-pointer"
+                                onClick={() => handlePreviewInvoice(invoice)}
+                              >
+                                {invoice.clientName}
+                              </p>
                               <p className="text-xs text-gray-500 mt-1">{formatDate(invoice.issueDate)}</p>
                             </div>
                             <div className="text-right">
@@ -990,7 +995,14 @@ export default function DocumentsPage() {
                         {invoices.map((invoice: Invoice) => (
                           <TableRow key={invoice.id}>
                             <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
-                            <TableCell>{invoice.clientName}</TableCell>
+                            <TableCell>
+                              <span
+                                className="text-teal-600 hover:text-teal-800 hover:underline cursor-pointer"
+                                onClick={() => handlePreviewInvoice(invoice)}
+                              >
+                                {invoice.clientName}
+                              </span>
+                            </TableCell>
                             <TableCell>${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
                             <TableCell>
                               <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
