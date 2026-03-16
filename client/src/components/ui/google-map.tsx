@@ -1,12 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, MapPinIcon } from 'lucide-react';
-
-declare global {
-  interface Window {
-    google: any;
-    initMap: () => void;
-  }
-}
+import { useEffect, useRef, useState } from 'react';
+import { Loader2, MapPinIcon, ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface GoogleMapProps {
   address?: string;
@@ -18,167 +12,161 @@ interface GoogleMapProps {
   className?: string;
 }
 
-let isScriptLoaded = false;
-let isScriptLoading = false;
-const scriptCallbacks: (() => void)[] = [];
+declare global {
+  interface Window {
+    L: any;
+  }
+}
 
-const loadGoogleMapsScript = (): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    if (isScriptLoaded) {
-      resolve();
-      return;
+let leafletLoading: Promise<void> | null = null;
+
+function loadLeaflet(): Promise<void> {
+  if (window.L) return Promise.resolve();
+  if (leafletLoading) return leafletLoading;
+
+  leafletLoading = new Promise((resolve, reject) => {
+    // Load CSS
+    if (!document.querySelector('link[href*="leaflet"]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(link);
     }
 
-    if (isScriptLoading) {
-      scriptCallbacks.push(() => resolve());
-      return;
-    }
-
-    isScriptLoading = true;
-
+    // Load JS
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${import.meta.env.VITE_GOOGLE_API_KEY}&libraries=places`;
-    script.async = true;
-    script.defer = true;
-    
-    script.onload = () => {
-      isScriptLoaded = true;
-      isScriptLoading = false;
-      resolve();
-      scriptCallbacks.forEach(callback => callback());
-      scriptCallbacks.length = 0;
-    };
-    
-    script.onerror = () => {
-      isScriptLoading = false;
-      reject(new Error('Failed to load Google Maps script'));
-    };
-    
+    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Failed to load Leaflet'));
     document.head.appendChild(script);
   });
-};
 
-export function GoogleMap({ 
-  address, 
-  latitude, 
-  longitude, 
-  zoom = 15, 
-  height = "300px",
+  return leafletLoading;
+}
+
+async function geocodeAddress(address: string): Promise<{ lat: number; lng: number } | null> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1`,
+      { headers: { 'Accept-Language': 'en' } }
+    );
+    const data = await res.json();
+    if (data && data.length > 0) {
+      return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function GoogleMap({
+  address,
+  latitude,
+  longitude,
+  zoom = 15,
+  height = '300px',
   onLocationChange,
-  className = ""
+  className = '',
 }: GoogleMapProps) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstance = useRef<any>(null);
-  const markerInstance = useRef<any>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
 
-  const initializeMap = async () => {
-    if (!mapRef.current) return;
+  useEffect(() => {
+    let cancelled = false;
 
-    try {
-      await loadGoogleMapsScript();
-      
-      const { google } = window;
-      
-      // Default to London if no coordinates
+    async function init() {
+      setIsLoading(true);
+      setError(null);
+
+      // Resolve coordinates
       let lat = 51.5074;
       let lng = -0.1278;
-      
-      // Use provided coordinates if available
+
       if (latitude && longitude) {
-        lat = typeof latitude === 'string' ? parseFloat(latitude) : latitude;
-        lng = typeof longitude === 'string' ? parseFloat(longitude) : longitude;
+        lat = typeof latitude === 'string' ? parseFloat(latitude) : (latitude as number);
+        lng = typeof longitude === 'string' ? parseFloat(longitude) : (longitude as number);
+      } else if (address) {
+        const result = await geocodeAddress(address);
+        if (cancelled) return;
+        if (result) {
+          lat = result.lat;
+          lng = result.lng;
+          if (onLocationChange) onLocationChange(lat, lng);
+        }
       }
 
-      // Create map
-      mapInstance.current = new google.maps.Map(mapRef.current, {
-        center: { lat, lng },
+      if (cancelled) return;
+      setCoords({ lat, lng });
+
+      try {
+        await loadLeaflet();
+      } catch {
+        if (!cancelled) setError('Failed to load map');
+        setIsLoading(false);
+        return;
+      }
+
+      if (cancelled || !containerRef.current) return;
+
+      // Destroy previous instance
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+
+      const L = window.L;
+      const map = L.map(containerRef.current, {
+        center: [lat, lng],
         zoom,
-        mapTypeControl: false,
-        streetViewControl: false,
-        fullscreenControl: false,
+        scrollWheelZoom: false,
       });
 
-      // Create marker
-      markerInstance.current = new google.maps.Marker({
-        position: { lat, lng },
-        map: mapInstance.current,
-        title: address || 'Location',
-      });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution:
+          'Leaflet | &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+      }).addTo(map);
 
-      // If we have an address but no coordinates, geocode it
-      if (address && (!latitude || !longitude)) {
-        const geocoder = new google.maps.Geocoder();
-        geocoder.geocode({ address }, (results: any[], status: string) => {
-          if (status === 'OK' && results[0]) {
-            const location = results[0].geometry.location;
-            const newLat = location.lat();
-            const newLng = location.lng();
-            
-            mapInstance.current.setCenter(location);
-            markerInstance.current.setPosition(location);
-            
-            if (onLocationChange) {
-              onLocationChange(newLat, newLng);
-            }
-          }
-        });
+      L.marker([lat, lng])
+        .addTo(map)
+        .bindPopup(address || 'Event Location');
+
+      mapRef.current = map;
+      setIsLoading(false);
+    }
+
+    init();
+
+    return () => {
+      cancelled = true;
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
       }
+    };
+  }, [address, latitude, longitude, zoom]);
 
-      setIsLoading(false);
-    } catch (err) {
-      console.error('Error loading Google Maps:', err);
-      setError('Failed to load map');
-      setIsLoading(false);
+  const openInMaps = () => {
+    if (coords) {
+      window.open(
+        `https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lng}#map=15/${coords.lat}/${coords.lng}`,
+        '_blank'
+      );
+    } else if (address) {
+      window.open(
+        `https://www.openstreetmap.org/search?query=${encodeURIComponent(address)}`,
+        '_blank'
+      );
     }
   };
 
-  useEffect(() => {
-    if (!import.meta.env.VITE_GOOGLE_API_KEY) {
-      setError('Google Maps API key not configured');
-      setIsLoading(false);
-      return;
-    }
-
-    initializeMap();
-  }, []);
-
-  // Update map when address or coordinates change
-  useEffect(() => {
-    if (!mapInstance.current || !window.google) return;
-
-    const { google } = window;
-
-    if (latitude && longitude) {
-      const lat = typeof latitude === 'string' ? parseFloat(latitude) : latitude;
-      const lng = typeof longitude === 'string' ? parseFloat(longitude) : longitude;
-      const position = { lat, lng };
-      
-      mapInstance.current.setCenter(position);
-      markerInstance.current.setPosition(position);
-    } else if (address) {
-      const geocoder = new google.maps.Geocoder();
-      geocoder.geocode({ address }, (results: any[], status: string) => {
-        if (status === 'OK' && results[0]) {
-          const location = results[0].geometry.location;
-          const newLat = location.lat();
-          const newLng = location.lng();
-          
-          mapInstance.current.setCenter(location);
-          markerInstance.current.setPosition(location);
-          
-          if (onLocationChange) {
-            onLocationChange(newLat, newLng);
-          }
-        }
-      });
-    }
-  }, [address, latitude, longitude, onLocationChange]);
-
   if (error) {
     return (
-      <div 
+      <div
         className={`bg-muted rounded-lg flex items-center justify-center ${className}`}
         style={{ height }}
       >
@@ -191,22 +179,29 @@ export function GoogleMap({
   }
 
   return (
-    <div className={`relative ${className}`} style={{ height }}>
+    <div
+      className={`relative rounded-lg overflow-hidden border border-gray-200 ${className}`}
+      style={{ height }}
+    >
       {isLoading && (
-        <div 
-          className="absolute inset-0 bg-muted rounded-lg flex items-center justify-center z-10"
-        >
+        <div className="absolute inset-0 bg-muted rounded-lg flex items-center justify-center z-10">
           <div className="text-center text-muted-foreground">
             <Loader2 className="h-6 w-6 mx-auto mb-2 animate-spin" />
             <p className="text-sm">Loading map...</p>
           </div>
         </div>
       )}
-      <div 
-        ref={mapRef} 
-        className="w-full h-full rounded-lg"
-        style={{ minHeight: height }}
-      />
+      <div ref={containerRef} className="w-full h-full" style={{ minHeight: height }} />
+      {!isLoading && (
+        <Button
+          size="sm"
+          className="absolute bottom-3 right-3 z-[1000] bg-green-600 hover:bg-green-700 text-white shadow-lg"
+          onClick={openInMaps}
+        >
+          <ExternalLink className="h-4 w-4 mr-1" />
+          Open in Maps
+        </Button>
+      )}
     </div>
   );
 }
