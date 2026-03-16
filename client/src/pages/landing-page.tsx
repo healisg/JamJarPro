@@ -305,6 +305,7 @@ export default function LandingPage() {
                 <a href="#painpoints" className="hover:text-white transition-colors font-medium">Why JamJar</a>
                 <a href="#preview" className="hover:text-white transition-colors font-medium">Preview</a>
                 <a href="#features" className="hover:text-white transition-colors font-medium">Features</a>
+                <a href="/auth" onClick={(e) => { e.preventDefault(); setLocation('/auth'); }} className="hover:text-white transition-colors font-medium">Sign In</a>
               </nav>
               <div className="flex items-center gap-3">
                 <button
@@ -342,6 +343,13 @@ export default function LandingPage() {
                       {link.label}
                     </a>
                   ))}
+                  <a
+                    href="/auth"
+                    onClick={(e) => { e.preventDefault(); setIsMobileMenuOpen(false); setLocation('/auth'); }}
+                    className="px-5 py-3 text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    Sign In
+                  </a>
                 </nav>
               </div>
             )}
