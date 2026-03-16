@@ -6,7 +6,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -105,16 +104,17 @@ export default function ServiceForm({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Service Name *</FormLabel>
+                  <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Service Name *</FormLabel>
                   <FormControl>
                     <Input 
                       placeholder="e.g., Piano Performance, Vocal Set, DJ Services" 
+                      className="h-11"
                       {...field} 
                     />
                   </FormControl>
@@ -129,10 +129,10 @@ export default function ServiceForm({
                 name="rateType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Rate Type</FormLabel>
+                    <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Rate Type</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
-                        <SelectTrigger>
+                        <SelectTrigger className="h-11">
                           <SelectValue placeholder="Select rate type" />
                         </SelectTrigger>
                       </FormControl>
@@ -152,12 +152,13 @@ export default function ServiceForm({
                 name="defaultRate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Default Rate (£)</FormLabel>
+                    <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Default Rate (£)</FormLabel>
                     <FormControl>
                       <Input 
                         type="number" 
                         step="0.01"
                         placeholder="0.00"
+                        className="h-11"
                         {...field}
                         value={field.value || ""}
                         onChange={(e) => field.onChange(e.target.value)}
@@ -174,10 +175,10 @@ export default function ServiceForm({
               name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Category</FormLabel>
+                  <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Category</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="h-11">
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                     </FormControl>
@@ -199,7 +200,7 @@ export default function ServiceForm({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Description</FormLabel>
                   <FormControl>
                     <Textarea 
                       placeholder="Optional details about this service..."
@@ -215,15 +216,15 @@ export default function ServiceForm({
               )}
             />
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isLoading}>
+            <div className="flex flex-col gap-3 pt-4">
+              <Button type="submit" disabled={isLoading} className="w-full h-12 text-sm font-semibold">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {service ? "Update Service" : "Create Service"}
               </Button>
-            </DialogFooter>
+              <Button type="button" variant="outline" onClick={handleClose} className="w-full h-11 text-sm">
+                Cancel
+              </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>

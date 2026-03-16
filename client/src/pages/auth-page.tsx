@@ -155,14 +155,14 @@ export default function AuthPage() {
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome back</h1>
               <p className="mt-1 text-sm text-slate-500">Sign in to your JamJar Pro account.</p>
 
-              <div className="mt-8 space-y-4">
+              <div className="mt-8 space-y-5">
                 <button
                   type="button"
                   onClick={() => {
                     analytics.track("google_login_click", { category: "auth" });
                     window.location.href = "/api/auth/google";
                   }}
-                  className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
+                  className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
                 >
                   <FcGoogle className="h-5 w-5" />
                   Continue with Google
@@ -178,17 +178,17 @@ export default function AuthPage() {
                 </div>
 
                 <Form {...loginForm}>
-                  <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                  <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-5">
                     <FormField
                       control={loginForm.control}
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm text-slate-700">Username or Email</FormLabel>
+                          <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">Username or Email</FormLabel>
                           <FormControl>
                             <Input
                               placeholder="Enter username or email"
-                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
+                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-12"
                               {...field}
                             />
                           </FormControl>
@@ -201,12 +201,12 @@ export default function AuthPage() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm text-slate-700">Password</FormLabel>
+                          <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">Password</FormLabel>
                           <FormControl>
                             <Input
                               type="password"
                               placeholder="••••••••"
-                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
+                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-12"
                               {...field}
                             />
                           </FormControl>
@@ -216,7 +216,7 @@ export default function AuthPage() {
                     />
                     <Button
                       type="submit"
-                      className="w-full h-11 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-medium text-sm transition-colors"
+                      className="w-full h-12 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-semibold text-sm transition-colors"
                       disabled={loginMutation.isPending}
                     >
                       {loginMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
@@ -238,14 +238,14 @@ export default function AuthPage() {
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Create an account</h1>
               <p className="mt-1 text-sm text-slate-500">Get started with JamJar Pro today.</p>
 
-              <div className="mt-8 space-y-4">
+              <div className="mt-8 space-y-5">
                 <button
                   type="button"
                   onClick={() => {
                     analytics.track("google_signup_click", { category: "auth" });
                     window.location.href = "/api/auth/google";
                   }}
-                  className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
+                  className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
                 >
                   <FcGoogle className="h-5 w-5" />
                   Sign up with Google
@@ -261,18 +261,18 @@ export default function AuthPage() {
                 </div>
 
                 <Form {...registerForm}>
-                  <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                  <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={registerForm.control}
                         name="username"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Username</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">Username</FormLabel>
                             <FormControl>
                               <Input
                                 placeholder="username"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
+                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
                                 {...field}
                               />
                             </FormControl>
@@ -285,11 +285,11 @@ export default function AuthPage() {
                         name="fullName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Full Name <span className="text-red-500">*</span></FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">Full Name *</FormLabel>
                             <FormControl>
                               <Input
                                 placeholder="Enter your full name"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
+                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
                                 {...field}
                               />
                             </FormControl>
@@ -299,32 +299,32 @@ export default function AuthPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="register-email" className="text-sm font-medium text-slate-700">Email</label>
+                      <label htmlFor="register-email" className="text-xs font-medium uppercase tracking-wide text-slate-500">Email</label>
                       <Input
                         id="register-email"
                         type="text"
                         inputMode="email"
                         autoComplete="email"
                         placeholder="you@email.com"
-                        className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
+                        className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
                         {...registerForm.register("email")}
                       />
                       {registerForm.formState.errors.email && (
                         <p className="text-sm font-medium text-destructive">{registerForm.formState.errors.email.message}</p>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={registerForm.control}
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Password</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">Password</FormLabel>
                             <FormControl>
                               <Input
                                 type="password"
                                 placeholder="min. 8 chars"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
+                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
                                 {...field}
                               />
                             </FormControl>
@@ -337,12 +337,12 @@ export default function AuthPage() {
                         name="confirmPassword"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Confirm</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">Confirm</FormLabel>
                             <FormControl>
                               <Input
                                 type="password"
                                 placeholder="••••••••"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
+                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
                                 {...field}
                               />
                             </FormControl>
@@ -353,7 +353,7 @@ export default function AuthPage() {
                     </div>
                     <Button
                       type="submit"
-                      className="w-full h-11 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-medium text-sm transition-colors"
+                      className="w-full h-12 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-semibold text-sm transition-colors"
                       disabled={registerMutation.isPending}
                     >
                       {registerMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}

@@ -272,9 +272,9 @@ export default function ProfilePage() {
                         name="name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Name</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Name</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -286,9 +286,9 @@ export default function ProfilePage() {
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Email</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Email</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -300,9 +300,9 @@ export default function ProfilePage() {
                         name="phone"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Phone</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Phone</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormDescription>
                               Used for important notifications and booking contacts
@@ -317,10 +317,10 @@ export default function ProfilePage() {
                         name="accountType"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Account Type</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Account Type</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
-                                <SelectTrigger>
+                                <SelectTrigger className="h-11">
                                   <SelectValue placeholder="Select account type" />
                                 </SelectTrigger>
                               </FormControl>
@@ -341,7 +341,7 @@ export default function ProfilePage() {
                       name="bio"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Bio</FormLabel>
+                          <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Bio</FormLabel>
                           <FormControl>
                             <Textarea 
                               placeholder="Tell venues and promoters about yourself or your band" 
@@ -357,17 +357,16 @@ export default function ProfilePage() {
                       )}
                     />
                     
-                    <div className="flex justify-end">
-                      <Button 
-                        type="submit"
-                        disabled={updateProfileMutation.isPending}
-                      >
-                        {updateProfileMutation.isPending && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        Save Changes
-                      </Button>
-                    </div>
+                    <Button 
+                      type="submit"
+                      disabled={updateProfileMutation.isPending}
+                      className="w-full h-12 text-sm font-semibold"
+                    >
+                      {updateProfileMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Save Changes
+                    </Button>
                   </form>
                 </Form>
               </CardContent>
@@ -392,13 +391,13 @@ export default function ProfilePage() {
                         name="genre"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Music Genre</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Music Genre</FormLabel>
                             <Select 
                               onValueChange={field.onChange} 
                               defaultValue={field.value || undefined}
                             >
                               <FormControl>
-                                <SelectTrigger>
+                                <SelectTrigger className="h-11">
                                   <SelectValue placeholder="Select a genre" />
                                 </SelectTrigger>
                               </FormControl>
@@ -428,9 +427,9 @@ export default function ProfilePage() {
                         name="website"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Website</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Website</FormLabel>
                             <FormControl>
-                              <Input placeholder="https://yourwebsite.com" {...field} />
+                              <Input placeholder="https://yourwebsite.com" className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -438,17 +437,16 @@ export default function ProfilePage() {
                       />
                     </div>
                     
-                    <div className="flex justify-end">
-                      <Button 
-                        type="submit"
-                        disabled={updateProfileMutation.isPending}
-                      >
-                        {updateProfileMutation.isPending && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        Save Changes
-                      </Button>
-                    </div>
+                    <Button 
+                      type="submit"
+                      disabled={updateProfileMutation.isPending}
+                      className="w-full h-12 text-sm font-semibold"
+                    >
+                      {updateProfileMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Save Changes
+                    </Button>
                   </form>
                 </Form>
               </CardContent>
@@ -473,9 +471,9 @@ export default function ProfilePage() {
                         name="paymentEmail"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Payment Email</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Payment Email</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormDescription>
                               Email used for receiving payments (PayPal, etc.)
@@ -490,9 +488,9 @@ export default function ProfilePage() {
                         name="taxId"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Tax ID / VAT Number</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tax ID / VAT Number</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -506,9 +504,9 @@ export default function ProfilePage() {
                         name="address"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Address</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Address</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -520,9 +518,9 @@ export default function ProfilePage() {
                         name="city"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>City</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">City</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -534,9 +532,9 @@ export default function ProfilePage() {
                         name="state"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>State/Province</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">State/Province</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -548,9 +546,9 @@ export default function ProfilePage() {
                         name="zip"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Postal/ZIP Code</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Postal/ZIP Code</FormLabel>
                             <FormControl>
-                              <Input {...field} />
+                              <Input className="h-11" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -562,13 +560,13 @@ export default function ProfilePage() {
                         name="country"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Country</FormLabel>
+                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Country</FormLabel>
                             <Select 
                               onValueChange={field.onChange} 
                               defaultValue={field.value || undefined}
                             >
                               <FormControl>
-                                <SelectTrigger>
+                                <SelectTrigger className="h-11">
                                   <SelectValue placeholder="Select a country" />
                                 </SelectTrigger>
                               </FormControl>
@@ -591,17 +589,16 @@ export default function ProfilePage() {
                       />
                     </div>
                     
-                    <div className="flex justify-end">
-                      <Button 
-                        type="submit"
-                        disabled={updateProfileMutation.isPending}
-                      >
-                        {updateProfileMutation.isPending && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        Save Changes
-                      </Button>
-                    </div>
+                    <Button 
+                      type="submit"
+                      disabled={updateProfileMutation.isPending}
+                      className="w-full h-12 text-sm font-semibold"
+                    >
+                      {updateProfileMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Save Changes
+                    </Button>
                   </form>
                 </Form>
               </CardContent>
