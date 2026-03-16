@@ -21,7 +21,7 @@ const loginSchema = z.object({
 const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   email: z.string().email("Please enter a valid email address"),
-  fullName: z.string().optional(),
+  fullName: z.string().min(1, "Full name is required"),
   password: z.string().min(8, "Password must be at least 8 characters"),
   confirmPassword: z.string(),
 }).refine(data => data.password === data.confirmPassword, {
@@ -285,10 +285,10 @@ export default function AuthPage() {
                         name="fullName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Full Name</FormLabel>
+                            <FormLabel className="text-sm text-slate-700">Full Name <span className="text-red-500">*</span></FormLabel>
                             <FormControl>
                               <Input
-                                placeholder="Optional"
+                                placeholder="Enter your full name"
                                 className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
                                 {...field}
                               />
