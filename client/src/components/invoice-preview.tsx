@@ -8,6 +8,7 @@ interface InvoicePreviewProps {
   invoice: Invoice | null;
   isOpen: boolean;
   onClose: () => void;
+  onDownload?: (invoice: Invoice) => void;
   userInfo?: {
     username: string;
     email: string;
@@ -16,14 +17,19 @@ interface InvoicePreviewProps {
     city?: string | null;
     state?: string | null;
     zip?: string | null;
+    country?: string | null;
+    taxId?: string | null;
+    paymentEmail?: string | null;
   };
 }
 
-export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePreviewProps) {
+export function InvoicePreview({ invoice, isOpen, onClose, onDownload, userInfo }: InvoicePreviewProps) {
   if (!invoice) return null;
 
   const handleDownload = () => {
-    window.open(`/api/invoices/${invoice.id}/download`, '_blank');
+    if (onDownload) {
+      onDownload(invoice);
+    }
   };
 
   return (
@@ -72,16 +78,18 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                       <p className="font-medium text-gray-900">{userInfo.username}</p>
                       <p>{userInfo.email}</p>
                       {userInfo.phone && <p>{userInfo.phone}</p>}
+                      {userInfo.taxId && <p>Tax ID: {userInfo.taxId}</p>}
                       {userInfo.address && (
                         <>
                           <p>{userInfo.address}</p>
                           <p>
-                            {[userInfo.city, userInfo.state, userInfo.zip]
+                            {[userInfo.city, userInfo.state, userInfo.zip, userInfo.country]
                               .filter(Boolean)
                               .join(', ')}
                           </p>
                         </>
                       )}
+                      {!userInfo.address && userInfo.country && <p>{userInfo.country}</p>}
                     </div>
                   )}
                 </div>
@@ -192,6 +200,17 @@ export function InvoicePreview({ invoice, isOpen, onClose, userInfo }: InvoicePr
                     Notes
                   </h3>
                   <p className="text-sm text-gray-600 whitespace-pre-wrap">{invoice.notes}</p>
+                </div>
+              )}
+
+              {userInfo?.paymentEmail && (
+                <div className="border-t border-gray-200 pt-8 mt-8">
+                  <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">
+                    Payment Instructions
+                  </h3>
+                  <p className="text-sm text-gray-600">
+                    Pay via PayPal to {userInfo.paymentEmail}
+                  </p>
                 </div>
               )}
 

@@ -362,7 +362,39 @@ export default function DocumentsPage() {
     doc.text('INVOICE', pageWidth - 20, 20, { align: 'right' });
     doc.text(`#${invoice.invoiceNumber}`, pageWidth - 20, 28, { align: 'right' });
 
-    let yPos = 55;
+    let senderY = 40;
+    if (user) {
+      doc.setFontSize(10);
+      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
+      doc.setFont('helvetica', 'bold');
+      doc.text(user.username, 20, senderY);
+      senderY += 5;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
+      doc.text(user.email, 20, senderY);
+      if (user.phone) {
+        senderY += 5;
+        doc.text(user.phone, 20, senderY);
+      }
+      if (user.taxId) {
+        senderY += 5;
+        doc.text(`Tax ID: ${user.taxId}`, 20, senderY);
+      }
+      if (user.address) {
+        senderY += 5;
+        doc.text(user.address, 20, senderY);
+        const addressParts = [user.city, user.state, user.zip, user.country].filter(Boolean).join(', ');
+        if (addressParts) {
+          senderY += 5;
+          doc.text(addressParts, 20, senderY);
+        }
+      } else if (user.country) {
+        senderY += 5;
+        doc.text(user.country, 20, senderY);
+      }
+    }
+
+    let yPos = senderY + 15;
     doc.setFontSize(16);
     doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
     doc.setFont('helvetica', 'bold');
@@ -499,6 +531,20 @@ export default function DocumentsPage() {
         doc.text(note, 20, yPos);
         yPos += 6;
       });
+    }
+
+    if (user?.paymentEmail) {
+      yPos += 15;
+      doc.setFontSize(12);
+      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Payment Instructions:', 20, yPos);
+
+      yPos += 8;
+      doc.setFontSize(10);
+      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Pay via PayPal to ${user.paymentEmail}`, 20, yPos);
     }
 
     const footerY = pageHeight - 30;
@@ -1429,6 +1475,7 @@ export default function DocumentsPage() {
         invoice={previewInvoice}
         isOpen={isPreviewOpen}
         onClose={handleClosePreview}
+        onDownload={generatePDF}
         userInfo={user}
       />
     </DashboardLayout>
