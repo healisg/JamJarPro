@@ -298,26 +298,21 @@ export default function AuthPage() {
                         )}
                       />
                     </div>
-                    <FormField
-                      control={registerForm.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm text-slate-700">Email</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="text"
-                              inputMode="email"
-                              autoComplete="email"
-                              placeholder="you@email.com"
-                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                    <div className="space-y-2">
+                      <label htmlFor="register-email" className="text-sm font-medium text-slate-700">Email</label>
+                      <Input
+                        id="register-email"
+                        type="text"
+                        inputMode="email"
+                        autoComplete="email"
+                        placeholder="you@email.com"
+                        className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
+                        {...registerForm.register("email")}
+                      />
+                      {registerForm.formState.errors.email && (
+                        <p className="text-sm font-medium text-destructive">{registerForm.formState.errors.email.message}</p>
                       )}
-                    />
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <FormField
                         control={registerForm.control}
