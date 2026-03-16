@@ -109,16 +109,15 @@ const FormControl = React.forwardRef<
 >(({ ...props }, ref) => {
   const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
 
-  const describedBy = [
-    formDescriptionId,
-    error && formMessageId
-  ].filter(Boolean).join(' ')
-
   return (
     <Slot
       ref={ref}
       id={formItemId}
-      aria-describedby={describedBy || undefined}
+      aria-describedby={
+        !error
+          ? `${formDescriptionId}`
+          : `${formDescriptionId} ${formMessageId}`
+      }
       aria-invalid={!!error}
       {...props}
     />
