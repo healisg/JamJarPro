@@ -25,7 +25,7 @@ export interface IStorage {
   getUserByUsernameOrEmail(identifier: string): Promise<User | undefined>;
   getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  updateUser(id: number, data: Partial<InsertUser>): Promise<User>;
+  updateUser(id: number, data: Partial<User>): Promise<User>;
   linkGoogleAccount(userId: number, googleId: string): Promise<User>;
   updateStripeCustomerId(id: number, customerId: string): Promise<User>;
   updateUserStripeInfo(id: number, data: {
@@ -259,7 +259,7 @@ export class MemStorage implements IStorage {
     return user;
   }
 
-  async updateUser(id: number, data: Partial<InsertUser>): Promise<User> {
+  async updateUser(id: number, data: Partial<User>): Promise<User> {
     const user = await this.getUser(id);
     if (!user) throw new Error('User not found');
 
@@ -891,7 +891,7 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async updateUser(id: number, data: Partial<InsertUser>): Promise<User> {
+  async updateUser(id: number, data: Partial<User>): Promise<User> {
     return withDatabaseRetry(async () => {
       const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
       return user;

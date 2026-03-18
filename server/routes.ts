@@ -13,6 +13,7 @@ import {
   insertGigServiceSchema,
   insertWaitlistSchema,
   insertLocationSchema,
+  updateUserProfileSchema,
   Gig,
   Expense,
   Activity,
@@ -130,16 +131,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // User profile update endpoint
   app.put("/api/user", async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
+    if (!req.user) return res.status(401).json({ error: "Not authenticated" });
 
     try {
-      // Use updateUserProfileSchema to validate the data if needed
+      const parsed = updateUserProfileSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid profile data", details: parsed.error.flatten() });
+      }
 
-      // Remove password field if present in the request
-      const { password, ...updateData } = req.body;
-
-      // Update the user
-      const updatedUser = await storage.updateUser(req.user.id, updateData);
+      // Update the user with only schema-allowed fields
+      const updatedUser = await storage.updateUser(req.user.id, parsed.data);
 
       // Return user without sensitive information
       const { password: _, ...userWithoutPassword } = updatedUser;
