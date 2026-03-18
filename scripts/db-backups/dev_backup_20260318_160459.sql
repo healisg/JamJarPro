@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict PjCmWocXNlGkvam22c5jQcmrQ9ZsSAcYwusaBdcrQNtI6YDVI8tdXNgjiQSMIYq
+\restrict 4dzjuLpypIwlB3Mk3Ohwsm3cBSANJPapWszFgREYHDdUBujIvxo4TEdClrIkpVh
 
 -- Dumped from database version 16.12 (6d3029c)
 -- Dumped by pg_dump version 16.10
@@ -858,17 +858,6 @@ ALTER SEQUENCE public.services_id_seq OWNED BY public.services.id;
 
 
 --
--- Name: session; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.session (
-    sid character varying NOT NULL,
-    sess json NOT NULL,
-    expire timestamp(6) without time zone NOT NULL
-);
-
-
---
 -- Name: tasks; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1199,6 +1188,10 @@ COPY public.activities (id, user_id, action, entity_type, entity_id, details, cr
 962	51	logged_in	user	51	Logged in successfully	2026-03-16 14:04:25.295543
 963	52	registered	user	52	Welcome to JamJar!	2026-03-16 14:05:53.891921
 964	51	created	invoice	61	Created invoice INV-2026-0001 for Wembley Stadium	2026-03-16 14:05:57.467161
+965	51	logged_in	user	51	Logged in successfully	2026-03-16 16:08:48.887042
+966	51	created	expense	55	Added expense: Uber to Corp Gig ($25)	2026-03-16 20:48:35.140237
+967	51	deleted	expense	55	Deleted expense: Uber to Corp Gig	2026-03-16 20:48:41.346318
+968	51	updated	expense	54	Updated expense: Uber to Corp Gig	2026-03-16 20:48:55.488673
 \.
 
 
@@ -1215,7 +1208,7 @@ COPY public.documents (id, user_id, manager_id, title, description, file_name, f
 --
 
 COPY public.expenses (id, user_id, gig_id, title, amount, date, category, receipt, notes, created_at, tax_deductible, confidence_score) FROM stdin;
-54	51	\N	Uber to Corp Gig	25	2026-03-16	travel	\N	\N	2026-03-16 13:21:14.434989	t	\N
+54	51	133	Uber to Corp Gig	25	2026-03-16	travel			2026-03-16 13:21:14.434989	t	\N
 \.
 
 
@@ -1327,17 +1320,6 @@ COPY public.services (id, user_id, name, description, default_rate, rate_type, c
 
 
 --
--- Data for Name: session; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.session (sid, sess, expire) FROM stdin;
-sD4qCzCQsl6TsnwYk0B_TKnrj0ieydNs	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-23T13:34:34.504Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":51,"username":"healisg","email":"g.healis@outlook.com","fullName":"Gordon Healis","subscriptionStatus":"active","subscriptionTier":"pro"}}}	2026-03-23 13:38:23
-ND5-QMxUbZnyTJTXM0fpAdWxe7lfp4QI	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-23T14:04:25.035Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":51,"username":"healisg","email":"g.healis@outlook.com","fullName":"Gordon Healis","subscriptionStatus":"active","subscriptionTier":"pro"}}}	2026-03-23 14:11:30
-zTH8rwTyWhL_guDa2SDRXNklYKy73yPK	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-23T14:05:53.636Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":52,"username":"user1Hsa8p","email":"test+1Hsa8p@example.com","fullName":"Test User","subscriptionStatus":"free_trial","subscriptionTier":"free"}}}	2026-03-23 14:07:43
-\.
-
-
---
 -- Data for Name: tasks; Type: TABLE DATA; Schema: public; Owner: -
 --
 
@@ -1384,7 +1366,7 @@ COPY public.waitlist (id, email, role, created_at, source) FROM stdin;
 -- Name: activities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.activities_id_seq', 964, true);
+SELECT pg_catalog.setval('public.activities_id_seq', 968, true);
 
 
 --
@@ -1398,7 +1380,7 @@ SELECT pg_catalog.setval('public.documents_id_seq', 1, false);
 -- Name: expenses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.expenses_id_seq', 54, true);
+SELECT pg_catalog.setval('public.expenses_id_seq', 55, true);
 
 
 --
@@ -1673,14 +1655,6 @@ ALTER TABLE ONLY public.services
 
 
 --
--- Name: session session_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session
-    ADD CONSTRAINT session_pkey PRIMARY KEY (sid);
-
-
---
 -- Name: tasks tasks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1742,13 +1716,6 @@ ALTER TABLE ONLY public.waitlist
 
 ALTER TABLE ONLY public.waitlist
     ADD CONSTRAINT waitlist_pkey PRIMARY KEY (id);
-
-
---
--- Name: idx_session_expire; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_session_expire ON public.session USING btree (expire);
 
 
 --
@@ -1963,5 +1930,5 @@ ALTER TABLE ONLY public.tax_profiles
 -- PostgreSQL database dump complete
 --
 
-\unrestrict PjCmWocXNlGkvam22c5jQcmrQ9ZsSAcYwusaBdcrQNtI6YDVI8tdXNgjiQSMIYq
+\unrestrict 4dzjuLpypIwlB3Mk3Ohwsm3cBSANJPapWszFgREYHDdUBujIvxo4TEdClrIkpVh
 
