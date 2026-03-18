@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict l7t5NaDwEm8gt99JgrorJcXeu0fcbiHKay8q83k5ZLhA2ssZ3eP3yScvqgNX32j
+\restrict GVbArRcOK2KS4IE2d4VJsRrfNmH6iM0nMYpvUFNffPALrsAveWPnj5Dv6ddDaJk
 
 -- Dumped from database version 16.12 (6d3029c)
 -- Dumped by pg_dump version 16.10
@@ -1184,6 +1184,25 @@ COPY public.activities (id, user_id, action, entity_type, entity_id, details, cr
 947	50	logged_in	user	50	Logged in via Google	2026-03-14 14:38:41.080189
 948	50	logged_in	user	50	Logged in via Google	2026-03-14 14:40:12.736231
 949	50	created	gig	132	Created gig: Wedding Performance	2026-03-14 14:45:44.330343
+950	51	registered	user	51	Welcome to JamJar!	2026-03-16 12:18:17.438609
+951	51	logged_in	user	51	Logged in successfully	2026-03-16 12:18:33.339405
+952	51	logged_in	user	51	Logged in successfully	2026-03-16 12:18:47.270338
+953	51	logged_in	user	51	Logged in successfully	2026-03-16 12:23:06.576137
+954	51	logged_in	user	51	Logged in successfully	2026-03-16 12:26:06.078613
+955	51	logged_in	user	51	Logged in successfully	2026-03-16 12:28:57.736664
+956	51	logged_out	user	51	Logged out successfully	2026-03-16 12:39:03.617648
+957	51	logged_in	user	51	Logged in successfully	2026-03-16 12:39:12.159842
+958	51	created	gig	133	Created gig: Corporate Event Performance	2026-03-16 13:12:20.447513
+959	51	created	expense	54	Added expense: Uber to Corp Gig ($25)	2026-03-16 13:21:14.534812
+960	51	logged_in	user	51	Logged in successfully	2026-03-16 13:30:45.09554
+961	51	logged_in	user	51	Logged in successfully	2026-03-16 13:34:34.74214
+962	51	logged_in	user	51	Logged in successfully	2026-03-16 14:04:25.295543
+963	52	registered	user	52	Welcome to JamJar!	2026-03-16 14:05:53.891921
+964	51	created	invoice	61	Created invoice INV-2026-0001 for Wembley Stadium	2026-03-16 14:05:57.467161
+965	51	logged_in	user	51	Logged in successfully	2026-03-16 16:08:48.887042
+966	51	created	expense	55	Added expense: Uber to Corp Gig ($25)	2026-03-16 20:48:35.140237
+967	51	deleted	expense	55	Deleted expense: Uber to Corp Gig	2026-03-16 20:48:41.346318
+968	51	updated	expense	54	Updated expense: Uber to Corp Gig	2026-03-16 20:48:55.488673
 \.
 
 
@@ -1200,6 +1219,7 @@ COPY public.documents (id, user_id, manager_id, title, description, file_name, f
 --
 
 COPY public.expenses (id, user_id, gig_id, title, amount, date, category, receipt, notes, created_at, tax_deductible, confidence_score) FROM stdin;
+54	51	133	Uber to Corp Gig	25	2026-03-16	travel			2026-03-16 13:21:14.434989	t	\N
 \.
 
 
@@ -1249,6 +1269,7 @@ COPY public.gig_services (id, gig_id, service_id, custom_rate, quantity, notes, 
 
 COPY public.gigs (id, user_id, title, venue_name, venue_address, city, country, date, "time", amount, payment_status, notes, created_at, invoice, end_time, status, referral_source, location_id, what3words, parking, load_in, venue_contact, venue_phone, venue_email, latitude, longitude, end_date, location_notes, setlist_notes) FROM stdin;
 132	50	Wedding Performance	Bureau Building	\N	\N	\N	2026-03-21	12:00	800	not_paid	\N	2026-03-14 14:45:44.267819	\N		confirmed	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+133	51	Corporate Event Performance	Wembley Stadium	\N	\N	\N	2026-03-28	19:00	600	not_paid	\N	2026-03-16 13:12:20.351391	\N		confirmed	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
 \.
 
 
@@ -1257,6 +1278,7 @@ COPY public.gigs (id, user_id, title, venue_name, venue_address, city, country, 
 --
 
 COPY public.invoices (id, user_id, gig_id, invoice_number, client_name, client_email, client_address, client_phone, issue_date, due_date, amount, tax_amount, total_amount, payment_terms, notes, status, sent_date, paid_date, pdf_path, created_at, updated_at, payment_method_id, payment_token, stripe_payment_intent_id, stripe_checkout_session_id, paid_via_stripe, merged_into_invoice_id, merged_from_invoice_ids) FROM stdin;
+61	51	133	INV-2026-0001	Wembley Stadium	info@wembley.com	Wembley Way	07944299878	2026-03-16	2026-04-15	600	0	600	Net 30	Invoice for performance: Corporate Event Performance	draft	\N	\N	\N	2026-03-16 14:05:57.390685	2026-03-16 14:05:57.390685	\N	\N	\N	\N	f	\N	\N
 \.
 
 
@@ -1313,8 +1335,7 @@ COPY public.services (id, user_id, name, description, default_rate, rate_type, c
 --
 
 COPY public.session (sid, sess, expire) FROM stdin;
-FfGmZW0CpHdcl2ae9Vm9yKJ_KzxKW5Hr	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-20T18:16:51.409Z","secure":true,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":50,"username":"gordon.healis_mmp7xtiv","email":"gordon.healis@googlemail.com","fullName":"Gordon Healis","subscriptionStatus":"free_trial","subscriptionTier":"free"}}}	2026-03-23 09:57:45
-YjE8keZd3cUmiyA6hqlKdcQARQ6uUX_H	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-21T14:40:12.605Z","secure":true,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":50,"username":"gordon.healis_mmp7xtiv","email":"gordon.healis@googlemail.com","fullName":"Gordon Healis","subscriptionStatus":"free_trial","subscriptionTier":"free"}}}	2026-03-21 20:43:32
+dJ9xYmUDqfANyzh99tkB9biueHAlvdh1	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-23T16:08:48.621Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":51,"username":"healisg","email":"g.healis@outlook.com","fullName":"Gordon Healis","subscriptionStatus":"active","subscriptionTier":"pro"}}}	2026-03-25 15:51:12
 \.
 
 
@@ -1340,6 +1361,8 @@ COPY public.tax_profiles (id, user_id, filing_status, state, estimated_tax_rate,
 
 COPY public.users (id, username, password, email, full_name, profile_image, stripe_customer_id, stripe_subscription_id, subscription_status, subscription_end_date, created_at, phone, bio, genre, website, account_type, tax_id, payment_email, address, city, state, zip, country, notification_preferences, google_calendar_tokens, google_calendar_connected, google_calendar_sync_enabled, subscription_tier, google_id, deletion_scheduled_at) FROM stdin;
 50	gordon.healis_mmp7xtiv	d29dda0979d41af940d5018d4f9beda4d1fc8228f068539d84c79dbe58cc959b1b3cebc612583e0956c1f31db6c07bea700350422ee99961f727e67ea0ebabe9.36ed8ba6f4a0951f0ef18db338169af6	gordon.healis@googlemail.com	Gordon Healis	https://lh3.googleusercontent.com/a/ACg8ocKbKdlN30gjMFdYJ0xbAYDrwIcQ6NNmwyS1EcfUaQ5V6iJmyd80VA=s96-c	cus_U9Bi6SmS2p9pT5	\N	free_trial	\N	2026-03-13 18:16:51.208868	\N	\N	\N	\N	individual	\N	\N	\N	\N	\N	\N	\N	\N	\N	f	f	pro	111666173506195597815	\N
+51	healisg	d8179c2b333ada704d10df50fe658a098b693a45de2b99e1b878ea73b6da81ce745bd0c3ba075066a2fda95efd88e002860009eb4f919824412fc09e8611b6aa.fb2bddde93ff68c88b38d9bfe7354828	g.healis@outlook.com	Gordon Healis	\N	\N	\N	active	\N	2026-03-16 12:18:16.727871	\N	\N	\N	\N	individual	\N	\N	\N	\N	\N	\N	\N	\N	\N	f	f	pro	\N	\N
+52	user1Hsa8p	b580b1a4c51896b57a2d615fd854842fc5309bb6ea53be70ef2eac19c27e5ebc8e9f7f839feac94832123502064413461aaf4d57c3060c3490f30c9bb20e79c4.de98213009e8580dcdd2ace9e8d124bc	test+1Hsa8p@example.com	Test User	\N	\N	\N	free_trial	\N	2026-03-16 14:05:53.372979	\N	\N	\N	\N	individual	\N	\N	\N	\N	\N	\N	\N	\N	\N	f	f	free	\N	\N
 \.
 
 
@@ -1363,7 +1386,7 @@ COPY public.waitlist (id, email, role, created_at, source) FROM stdin;
 -- Name: activities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.activities_id_seq', 949, true);
+SELECT pg_catalog.setval('public.activities_id_seq', 968, true);
 
 
 --
@@ -1377,7 +1400,7 @@ SELECT pg_catalog.setval('public.documents_id_seq', 1, false);
 -- Name: expenses_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.expenses_id_seq', 53, true);
+SELECT pg_catalog.setval('public.expenses_id_seq', 55, true);
 
 
 --
@@ -1419,14 +1442,14 @@ SELECT pg_catalog.setval('public.gig_services_id_seq', 23, true);
 -- Name: gigs_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.gigs_id_seq', 132, true);
+SELECT pg_catalog.setval('public.gigs_id_seq', 133, true);
 
 
 --
 -- Name: invoices_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.invoices_id_seq', 60, true);
+SELECT pg_catalog.setval('public.invoices_id_seq', 64, true);
 
 
 --
@@ -1489,7 +1512,7 @@ SELECT pg_catalog.setval('public.tax_profiles_id_seq', 1, false);
 -- Name: users_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.users_id_seq', 50, true);
+SELECT pg_catalog.setval('public.users_id_seq', 52, true);
 
 
 --
@@ -1942,5 +1965,5 @@ ALTER TABLE ONLY public.tax_profiles
 -- PostgreSQL database dump complete
 --
 
-\unrestrict l7t5NaDwEm8gt99JgrorJcXeu0fcbiHKay8q83k5ZLhA2ssZ3eP3yScvqgNX32j
+\unrestrict GVbArRcOK2KS4IE2d4VJsRrfNmH6iM0nMYpvUFNffPALrsAveWPnj5Dv6ddDaJk
 
