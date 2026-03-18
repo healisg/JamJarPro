@@ -108,14 +108,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   // Add user endpoint for Supabase auth
-  app.get("/api/user", (req, res) => {
+  app.get("/api/user", async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    // Return user without sensitive information
-    const { password, ...userWithoutPassword } = req.user;
-    res.json(userWithoutPassword);
+    try {
+      const dbUser = await storage.getUser(req.user.id);
+      if (!dbUser) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { password, ...userWithoutPassword } = dbUser;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ error: "Failed to fetch user" });
+    }
   });
 
   // Keep the old endpoint for backwards compatibility
