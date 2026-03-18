@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict GVbArRcOK2KS4IE2d4VJsRrfNmH6iM0nMYpvUFNffPALrsAveWPnj5Dv6ddDaJk
+\restrict 7CzBhSFZkqDO5eY56eI37dRw6bVe6zjQNsqgW2QmtFPccRe5yNmUSoyeLPEOYwx
 
 -- Dumped from database version 16.12 (6d3029c)
 -- Dumped by pg_dump version 16.10
@@ -863,8 +863,8 @@ ALTER SEQUENCE public.services_id_seq OWNED BY public.services.id;
 
 CREATE TABLE public.session (
     sid character varying NOT NULL,
-    sess json NOT NULL,
-    expire timestamp(6) without time zone NOT NULL
+    sess text NOT NULL,
+    expire timestamp without time zone NOT NULL
 );
 
 
@@ -1203,6 +1203,8 @@ COPY public.activities (id, user_id, action, entity_type, entity_id, details, cr
 966	51	created	expense	55	Added expense: Uber to Corp Gig ($25)	2026-03-16 20:48:35.140237
 967	51	deleted	expense	55	Deleted expense: Uber to Corp Gig	2026-03-16 20:48:41.346318
 968	51	updated	expense	54	Updated expense: Uber to Corp Gig	2026-03-16 20:48:55.488673
+969	51	logged_in	user	51	Logged in successfully	2026-03-18 16:09:46.827264
+970	51	updated	profile	51	Updated profile information	2026-03-18 16:10:32.019094
 \.
 
 
@@ -1335,7 +1337,7 @@ COPY public.services (id, user_id, name, description, default_rate, rate_type, c
 --
 
 COPY public.session (sid, sess, expire) FROM stdin;
-dJ9xYmUDqfANyzh99tkB9biueHAlvdh1	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-23T16:08:48.621Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":51,"username":"healisg","email":"g.healis@outlook.com","fullName":"Gordon Healis","subscriptionStatus":"active","subscriptionTier":"pro"}}}	2026-03-25 15:51:12
+2wZEkf6cpKFxyGkk44ir1sVFduzdp1Qj	{"cookie":{"originalMaxAge":604800000,"expires":"2026-03-25T16:09:46.615Z","secure":false,"httpOnly":true,"path":"/","sameSite":"lax"},"passport":{"user":{"id":51,"username":"healisg","email":"g.healis@outlook.com","fullName":"Gordon Healis","subscriptionStatus":"active","subscriptionTier":"pro"}}}	2026-03-25 16:15:39
 \.
 
 
@@ -1361,8 +1363,8 @@ COPY public.tax_profiles (id, user_id, filing_status, state, estimated_tax_rate,
 
 COPY public.users (id, username, password, email, full_name, profile_image, stripe_customer_id, stripe_subscription_id, subscription_status, subscription_end_date, created_at, phone, bio, genre, website, account_type, tax_id, payment_email, address, city, state, zip, country, notification_preferences, google_calendar_tokens, google_calendar_connected, google_calendar_sync_enabled, subscription_tier, google_id, deletion_scheduled_at) FROM stdin;
 50	gordon.healis_mmp7xtiv	d29dda0979d41af940d5018d4f9beda4d1fc8228f068539d84c79dbe58cc959b1b3cebc612583e0956c1f31db6c07bea700350422ee99961f727e67ea0ebabe9.36ed8ba6f4a0951f0ef18db338169af6	gordon.healis@googlemail.com	Gordon Healis	https://lh3.googleusercontent.com/a/ACg8ocKbKdlN30gjMFdYJ0xbAYDrwIcQ6NNmwyS1EcfUaQ5V6iJmyd80VA=s96-c	cus_U9Bi6SmS2p9pT5	\N	free_trial	\N	2026-03-13 18:16:51.208868	\N	\N	\N	\N	individual	\N	\N	\N	\N	\N	\N	\N	\N	\N	f	f	pro	111666173506195597815	\N
-51	healisg	d8179c2b333ada704d10df50fe658a098b693a45de2b99e1b878ea73b6da81ce745bd0c3ba075066a2fda95efd88e002860009eb4f919824412fc09e8611b6aa.fb2bddde93ff68c88b38d9bfe7354828	g.healis@outlook.com	Gordon Healis	\N	\N	\N	active	\N	2026-03-16 12:18:16.727871	\N	\N	\N	\N	individual	\N	\N	\N	\N	\N	\N	\N	\N	\N	f	f	pro	\N	\N
 52	user1Hsa8p	b580b1a4c51896b57a2d615fd854842fc5309bb6ea53be70ef2eac19c27e5ebc8e9f7f839feac94832123502064413461aaf4d57c3060c3490f30c9bb20e79c4.de98213009e8580dcdd2ace9e8d124bc	test+1Hsa8p@example.com	Test User	\N	\N	\N	free_trial	\N	2026-03-16 14:05:53.372979	\N	\N	\N	\N	individual	\N	\N	\N	\N	\N	\N	\N	\N	\N	f	f	free	\N	\N
+51	Gordon Healis	d8179c2b333ada704d10df50fe658a098b693a45de2b99e1b878ea73b6da81ce745bd0c3ba075066a2fda95efd88e002860009eb4f919824412fc09e8611b6aa.fb2bddde93ff68c88b38d9bfe7354828	g.healis@outlook.com	Gordon Healis	\N	\N	\N	active	\N	2026-03-16 12:18:16.727871	07944299878	\N	gospel	https://www.gordonhealis.com	individual	\N	g.healis@outlook.com	\N	\N	\N	\N	\N	\N	\N	f	f	pro	\N	\N
 \.
 
 
@@ -1386,7 +1388,7 @@ COPY public.waitlist (id, email, role, created_at, source) FROM stdin;
 -- Name: activities_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.activities_id_seq', 968, true);
+SELECT pg_catalog.setval('public.activities_id_seq', 970, true);
 
 
 --
@@ -1747,13 +1749,6 @@ ALTER TABLE ONLY public.waitlist
 
 
 --
--- Name: IDX_session_expire; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX "IDX_session_expire" ON public.session USING btree (expire);
-
-
---
 -- Name: activities activities_user_id_users_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1965,5 +1960,5 @@ ALTER TABLE ONLY public.tax_profiles
 -- PostgreSQL database dump complete
 --
 
-\unrestrict GVbArRcOK2KS4IE2d4VJsRrfNmH6iM0nMYpvUFNffPALrsAveWPnj5Dv6ddDaJk
+\unrestrict 7CzBhSFZkqDO5eY56eI37dRw6bVe6zjQNsqgW2QmtFPccRe5yNmUSoyeLPEOYwx
 
