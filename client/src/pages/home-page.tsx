@@ -8,7 +8,7 @@ import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
 import AvailabilityChecker from "@/components/availability-checker";
 import { useState, useEffect } from "react";
-import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown, Eye, EyeOff } from "lucide-react";
+import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileGigForm } from "@/components/gigs/mobile-gig-form";
@@ -29,25 +29,9 @@ interface StatsData {
 
 export default function HomePage() {
   const [isAddGigModalOpen, setIsAddGigModalOpen] = useState(false);
-  const [isNetIncomeHidden, setIsNetIncomeHidden] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  // Load hidden state from localStorage on mount
-  useEffect(() => {
-    const saved = localStorage.getItem("netIncomeHidden");
-    if (saved) {
-      setIsNetIncomeHidden(JSON.parse(saved));
-    }
-  }, []);
-
-  // Save hidden state to localStorage when it changes
-  const toggleNetIncomeVisibility = () => {
-    const newState = !isNetIncomeHidden;
-    setIsNetIncomeHidden(newState);
-    localStorage.setItem("netIncomeHidden", JSON.stringify(newState));
-  };
   
   // Fetch stats for hero section
   const { data: stats = {} as StatsData } = useQuery<StatsData>({
@@ -169,42 +153,21 @@ export default function HomePage() {
               </h1>
               
               <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-                <div className="flex items-center justify-between gap-3 mb-2">
-                  <div className="flex items-center gap-3">
-                    {isProfit ? (
-                      <TrendingUp className="h-6 w-6 text-green-300" />
-                    ) : (
-                      <TrendingDown className="h-6 w-6 text-red-300" />
-                    )}
-                    <span className="text-sm font-medium text-white/80">Your Net Income</span>
-                  </div>
-                  <button
-                    onClick={toggleNetIncomeVisibility}
-                    className="p-1 hover:bg-white/10 rounded-lg transition-colors"
-                    title={isNetIncomeHidden ? "Show income" : "Hide income"}
-                  >
-                    {isNetIncomeHidden ? (
-                      <EyeOff className="h-5 w-5 text-white/60 hover:text-white/80" />
-                    ) : (
-                      <Eye className="h-5 w-5 text-white/60 hover:text-white/80" />
-                    )}
-                  </button>
+                <div className="flex items-center gap-3 mb-2">
+                  {isProfit ? (
+                    <TrendingUp className="h-6 w-6 text-green-300" />
+                  ) : (
+                    <TrendingDown className="h-6 w-6 text-red-300" />
+                  )}
+                  <span className="text-sm font-medium text-white/80">Your Net Income</span>
                 </div>
-                {!isNetIncomeHidden ? (
-                  <>
-                    <div className="text-5xl font-bold">
-                      {formatCurrency(netIncome)}
-                    </div>
-                    <div className="mt-2 text-sm text-white/70">
-                      Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
-                      Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-5xl font-bold text-white/30">
-                    ••••••
-                  </div>
-                )}
+                <div className="text-5xl font-bold">
+                  {formatCurrency(netIncome)}
+                </div>
+                <div className="mt-2 text-sm text-white/70">
+                  Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
+                  Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
+                </div>
               </div>
             </div>
             

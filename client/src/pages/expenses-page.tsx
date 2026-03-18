@@ -719,15 +719,15 @@ export default function ExpensesPage() {
           </DialogHeader>
 
           <Form {...quickForm}>
-            <form onSubmit={quickForm.handleSubmit(onQuickSubmit)} className="space-y-5">
+            <form onSubmit={quickForm.handleSubmit(onQuickSubmit)} className="space-y-4">
               <FormField
                 control={quickForm.control}
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">What did you buy?</FormLabel>
+                    <FormLabel>What did you buy?</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., Coffee, Uber ride" className="h-11" {...field} />
+                      <Input placeholder="e.g., Coffee, Uber ride" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -739,7 +739,7 @@ export default function ExpensesPage() {
                 name="amount"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Amount</FormLabel>
+                    <FormLabel>Amount</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
@@ -747,7 +747,7 @@ export default function ExpensesPage() {
                         </span>
                         <Input 
                           placeholder="0.00" 
-                          className="pl-7 text-lg h-11"
+                          className="pl-7 text-lg"
                           type="number"
                           step="0.01"
                           {...field} 
@@ -764,10 +764,10 @@ export default function ExpensesPage() {
                 name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Category</FormLabel>
+                    <FormLabel>Category</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
-                        <SelectTrigger className="h-11">
+                        <SelectTrigger>
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                       </FormControl>
@@ -787,24 +787,24 @@ export default function ExpensesPage() {
                 )}
               />
 
-              <div className="flex flex-col gap-3 pt-4">
+              <div className="flex space-x-2 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsQuickAddOpen(false)}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
                 <Button 
                   type="submit"
                   disabled={createExpenseMutation.isPending}
-                  className="w-full h-12 text-sm font-semibold"
+                  className="flex-1"
                 >
                   {createExpenseMutation.isPending && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
                   Add Expense
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsQuickAddOpen(false)}
-                  className="w-full h-11 text-sm"
-                >
-                  Cancel
                 </Button>
               </div>
             </form>

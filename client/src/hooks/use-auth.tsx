@@ -9,7 +9,6 @@ import { getQueryFn, apiRequest, queryClient } from "../lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 import { analytics } from "@/lib/analytics";
-import { useLocation } from "wouter";
 
 type AuthContextType = {
   user: User | null;
@@ -38,7 +37,6 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
-  const [, navigate] = useLocation();
   
   const {
     data: user,
@@ -97,8 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Login successful",
         description: `Welcome back, ${user.username}!`,
       });
-
-      navigate('/app');
+      
+      // Fast navigation to dashboard
+      window.location.href = '/app';
     },
     onError: (error: Error) => {
       toast({
@@ -161,8 +160,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         title: "Registration successful",
         description: "Welcome to JamJar!",
       });
-
-      navigate('/app');
+      
+      // Redirect to app after successful registration
+      window.location.href = '/app';
     },
     onError: (error: Error) => {
       console.error('Registration mutation error:', error);
@@ -195,13 +195,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         description: "You have been logged out successfully.",
       });
       
-      navigate('/auth');
+      // Immediate redirect for fastest UX
+      window.location.href = '/auth';
     },
     onError: () => {
       // Still perform logout locally even if server fails
       queryClient.clear();
       queryClient.setQueryData(["/api/user"], null);
-      navigate('/auth');
+      window.location.href = '/auth';
     },
   });
 

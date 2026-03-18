@@ -103,12 +103,7 @@ export async function handleWebhook(req: Request, res: Response) {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
-        
-        if (session.metadata?.type === 'invoice_payment') {
-          await handleInvoiceCheckoutCompleted(session);
-        } else {
-          await handleCheckoutSessionCompleted(session);
-        }
+        await handleCheckoutSessionCompleted(session);
         break;
       }
 
@@ -166,8 +161,10 @@ async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) 
       subscriptionStatus: 'active',
     });
     
-    // Update subscription tier via stripe info method
-    // (subscriptionTier will be set via the updateUserStripeInfo for future use)
+    // Update subscription tier separately
+    await storage.updateUser(parseInt(userId), {
+      subscriptionTier: plan as any,
+    });
   }
 }
 
@@ -204,8 +201,10 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
     subscriptionEndDate: endDate,
   });
   
-  // Update subscription tier via stripe info method
-  // (subscriptionTier will be set via the updateUserStripeInfo for future use)
+  // Update subscription tier separately
+  await storage.updateUser(parseInt(userId || subscription.metadata?.userId!), {
+    subscriptionTier: plan as any,
+  });
 }
 
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
@@ -221,28 +220,10 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
     stripeSubscriptionId: undefined,
   });
   
-  // Update subscription tier via stripe info method
-  // (subscriptionTier will be set via the updateUserStripeInfo for future use)
-}
-
-async function handleInvoiceCheckoutCompleted(session: Stripe.Checkout.Session) {
-  const invoiceId = session.metadata?.invoiceId;
-  
-  if (!invoiceId) {
-    console.error('No invoiceId in session metadata');
-    return;
-  }
-  
-  const paymentIntent = session.payment_intent as string;
-  
-  await storage.updateInvoice(parseInt(invoiceId), {
-    status: 'paid',
-    paidDate: new Date(),
-    stripePaymentIntentId: paymentIntent,
-    paidViaStripe: true,
+  // Update subscription tier separately
+  await storage.updateUser(parseInt(userId), {
+    subscriptionTier: 'free',
   });
-  
-  console.log(`Invoice ${invoiceId} marked as paid via Stripe`);
 }
 
 async function handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
@@ -296,154 +277,6 @@ export async function createCustomerPortalSession(req: Request, res: Response) {
     res.json({ url: session.url });
   } catch (error: any) {
     console.error('Error creating portal session:', error);
-    res.status(500).json({ error: error.message });
-  }
-}
-
-export async function createInvoicePaymentSession(req: Request, res: Response) {
-  const { token } = req.params;
-  
-  try {
-    const invoice = await storage.getInvoiceByPaymentToken(token);
-    
-    if (!invoice) {
-      return res.status(404).json({ error: 'Invoice not found' });
-    }
-    
-    if (invoice.status === 'paid') {
-      return res.status(400).json({ error: 'Invoice has already been paid' });
-    }
-    
-    const baseUrl = process.env.REPL_SLUG 
-      ? `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}` 
-      : 'http://localhost:5000';
-    
-    const amountInPence = Math.round(Number(invoice.totalAmount) * 100);
-    
-    const session = await stripe.checkout.sessions.create({
-      mode: 'payment',
-      payment_method_types: ['card'],
-      line_items: [
-        {
-          price_data: {
-            currency: 'gbp',
-            product_data: {
-              name: `Invoice ${invoice.invoiceNumber}`,
-              description: invoice.notes || `Payment for ${invoice.clientName}`,
-            },
-            unit_amount: amountInPence,
-          },
-          quantity: 1,
-        },
-      ],
-      success_url: `${baseUrl}/pay/${token}?success=true`,
-      cancel_url: `${baseUrl}/pay/${token}?cancelled=true`,
-      metadata: {
-        invoiceId: invoice.id.toString(),
-        paymentToken: token,
-        type: 'invoice_payment',
-      },
-      customer_email: invoice.clientEmail || undefined,
-    });
-    
-    await storage.updateInvoice(invoice.id, {
-      stripeCheckoutSessionId: session.id,
-    });
-    
-    res.json({ sessionId: session.id, url: session.url });
-  } catch (error: any) {
-    console.error('Error creating invoice payment session:', error);
-    res.status(500).json({ error: error.message });
-  }
-}
-
-export async function getInvoiceByToken(req: Request, res: Response) {
-  const { token } = req.params;
-  
-  try {
-    const invoice = await storage.getInvoiceByPaymentToken(token);
-    
-    if (!invoice) {
-      return res.status(404).json({ error: 'Invoice not found' });
-    }
-    
-    const user = await storage.getUser(invoice.userId);
-    const businessName = user?.fullName || 'JamJar Pro User';
-    
-    let paymentDetails = null;
-    if (invoice.paymentMethodId) {
-      const paymentMethod = await storage.getPaymentMethodById(invoice.paymentMethodId);
-      if (paymentMethod) {
-        paymentDetails = {
-          type: paymentMethod.type,
-          label: paymentMethod.label,
-          accountName: paymentMethod.accountName,
-          sortCode: paymentMethod.sortCode,
-          accountNumber: paymentMethod.accountNumber,
-          iban: paymentMethod.iban,
-          bic: paymentMethod.bic,
-          paypalEmail: paymentMethod.paypalEmail,
-        };
-      }
-    }
-    
-    res.json({
-      invoiceNumber: invoice.invoiceNumber,
-      clientName: invoice.clientName,
-      issueDate: invoice.issueDate,
-      dueDate: invoice.dueDate,
-      amount: invoice.amount,
-      taxAmount: invoice.taxAmount,
-      totalAmount: invoice.totalAmount,
-      status: invoice.status,
-      notes: invoice.notes,
-      paymentTerms: invoice.paymentTerms,
-      businessName,
-      paidDate: invoice.paidDate,
-      paymentDetails,
-    });
-  } catch (error: any) {
-    console.error('Error fetching invoice by token:', error);
-    res.status(500).json({ error: error.message });
-  }
-}
-
-export async function verifyInvoicePayment(req: Request, res: Response) {
-  const { token } = req.params;
-  
-  try {
-    const invoice = await storage.getInvoiceByPaymentToken(token);
-    
-    if (!invoice) {
-      return res.status(404).json({ error: 'Invoice not found' });
-    }
-    
-    if (invoice.status === 'paid') {
-      return res.json({ status: 'paid', alreadyPaid: true });
-    }
-    
-    if (!invoice.stripeCheckoutSessionId) {
-      return res.json({ status: invoice.status, noSession: true });
-    }
-    
-    const session = await stripe.checkout.sessions.retrieve(invoice.stripeCheckoutSessionId);
-    
-    if (session.payment_status === 'paid') {
-      await storage.updateInvoice(invoice.id, {
-        status: 'paid',
-        paidDate: new Date(),
-        paidViaStripe: true,
-        stripePaymentIntentId: session.payment_intent as string,
-      });
-      
-      console.log(`Invoice ${invoice.invoiceNumber} marked as paid via verification (fallback for webhook)`);
-      
-      return res.json({ status: 'paid', verified: true });
-    }
-    
-    return res.json({ status: invoice.status, paymentStatus: session.payment_status });
-  } catch (error: any) {
-    console.error('Error verifying invoice payment:', error);
     res.status(500).json({ error: error.message });
   }
 }
