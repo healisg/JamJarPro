@@ -280,6 +280,13 @@ export const notifications = pgTable("notifications", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Session table - stores Express sessions via connect-pg-simple
+export const session = pgTable("session", {
+  sid: varchar("sid").primaryKey(),
+  sess: text("sess").notNull(), // JSON serialized session data
+  expire: timestamp("expire").notNull(),
+});
+
 // Services/Offerings table - for reusable services
 export const services = pgTable("services", {
   id: serial("id").primaryKey(),
