@@ -361,9 +361,8 @@ export default function ProfilePage() {
         </div>
         
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 mb-4">
+          <TabsList className="grid w-full grid-cols-3 mb-4">
             <TabsTrigger value="personal">Personal Info</TabsTrigger>
-            <TabsTrigger value="professional">Professional Info</TabsTrigger>
             <TabsTrigger value="payments">Payment Details</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
           </TabsList>
@@ -471,34 +470,6 @@ export default function ProfilePage() {
                       )}
                     />
                     
-                    <Button 
-                      type="submit"
-                      disabled={updateProfileMutation.isPending}
-                      className="w-full h-12 text-sm font-semibold"
-                    >
-                      {updateProfileMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Save Changes
-                    </Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          {/* Professional Info Tab */}
-          <TabsContent value="professional">
-            <Card>
-              <CardHeader>
-                <CardTitle>Professional Information</CardTitle>
-                <CardDescription>
-                  Tell venues about your music and professional details
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Form {...profileForm}>
-                  <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <FormField
                         control={profileForm.control}

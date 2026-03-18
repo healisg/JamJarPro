@@ -2,7 +2,11 @@
 -- PostgreSQL database dump
 --
 
+<<<<<<<< HEAD:scripts/db-backups/dev_backup_20260318_155251.sql
 \restrict ghkuWrtv5ZSZqtuqWXtMDqXAf63lCyesZ31nKlOWRvFQCgmUpW1ylBFL75ZbErI
+========
+\restrict y1ZCSTBmF8qT6nZ3NdVe1cwCOMReCTObWLgFSgYoc9G0KpooXLNiBYUxWbNqCJp
+>>>>>>>> 6dd23a7 (Post-merge setup completed successfully):scripts/db-backups/dev_backup_20260318_155313.sql
 
 -- Dumped from database version 16.12 (6d3029c)
 -- Dumped by pg_dump version 16.10
@@ -1930,5 +1934,9 @@ ALTER TABLE ONLY public.tax_profiles
 -- PostgreSQL database dump complete
 --
 
+<<<<<<<< HEAD:scripts/db-backups/dev_backup_20260318_155251.sql
 \unrestrict ghkuWrtv5ZSZqtuqWXtMDqXAf63lCyesZ31nKlOWRvFQCgmUpW1ylBFL75ZbErI
+========
+\unrestrict y1ZCSTBmF8qT6nZ3NdVe1cwCOMReCTObWLgFSgYoc9G0KpooXLNiBYUxWbNqCJp
+>>>>>>>> 6dd23a7 (Post-merge setup completed successfully):scripts/db-backups/dev_backup_20260318_155313.sql
 
