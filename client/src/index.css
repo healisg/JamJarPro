@@ -267,18 +267,4 @@
   }
 }
 
-:has(> [data-modal="waitlist"]) > [data-state].fixed.inset-0 {
-  background-color: rgba(0, 0, 0, 0.4) !important;
-}
-
-[data-modal="waitlist"] > button:last-of-type {
-  right: 1.25rem;
-  top: 1.25rem;
-  opacity: 0.4;
-}
-
-[data-modal="waitlist"] > button:last-of-type:hover {
-  opacity: 0.7;
-}
-
 

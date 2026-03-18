@@ -27,10 +27,9 @@ import {
   SelectValue 
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import { User, PaymentMethod, insertPaymentMethodSchema } from "@shared/schema";
+import { User } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Loader2, Plus, Trash2, Star, Building2, Globe, Mail } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 
@@ -83,37 +82,9 @@ const notificationSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 type NotificationFormValues = z.infer<typeof notificationSchema>;
 
-const addPaymentMethodSchema = insertPaymentMethodSchema.extend({
-  type: z.enum(["uk_bank", "iban", "paypal"]),
-  label: z.string().min(1, "Label is required"),
-  accountName: z.string().optional(),
-  sortCode: z.string().optional(),
-  accountNumber: z.string().optional(),
-  iban: z.string().optional(),
-  bic: z.string().optional(),
-  paypalEmail: z.string().optional(),
-}).superRefine((data, ctx) => {
-  if (data.type === "uk_bank") {
-    if (!data.sortCode) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Sort code is required", path: ["sortCode"] });
-    if (!data.accountNumber) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Account number is required", path: ["accountNumber"] });
-  }
-  if (data.type === "iban") {
-    if (!data.iban) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "IBAN is required", path: ["iban"] });
-  }
-  if (data.type === "paypal") {
-    if (!data.paypalEmail) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "PayPal email is required", path: ["paypalEmail"] });
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.paypalEmail)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Please enter a valid email", path: ["paypalEmail"] });
-  }
-});
-
-type AddPaymentMethodValues = z.infer<typeof addPaymentMethodSchema>;
-
 export default function ProfilePage() {
   const { toast } = useToast();
-  const urlParams = new URLSearchParams(window.location.search);
-  const tabFromUrl = urlParams.get("tab");
-  const [activeTab, setActiveTab] = useState(tabFromUrl || "personal");
-  const [showAddPaymentMethod, setShowAddPaymentMethod] = useState(false);
+  const [activeTab, setActiveTab] = useState("personal");
   
   // Fetch current user data
   const { data: user, isLoading: userLoading, isError: userError } = useQuery<User>({
@@ -238,91 +209,6 @@ export default function ProfilePage() {
       notificationPreferences: JSON.stringify(data),
     });
   };
-
-  // Payment methods
-  const { data: paymentMethods, isLoading: paymentMethodsLoading } = useQuery<PaymentMethod[]>({
-    queryKey: ["/api/payment-methods"],
-    queryFn: async () => {
-      const res = await fetch("/api/payment-methods", { credentials: "include" });
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
-  const addPaymentMethodForm = useForm<AddPaymentMethodValues>({
-    resolver: zodResolver(addPaymentMethodSchema),
-    defaultValues: {
-      type: "uk_bank",
-      label: "",
-      accountName: "",
-      sortCode: "",
-      accountNumber: "",
-      iban: "",
-      bic: "",
-      paypalEmail: "",
-      isDefault: false,
-    },
-  });
-
-  const selectedPaymentType = addPaymentMethodForm.watch("type");
-
-  const addPaymentMethodMutation = useMutation({
-    mutationFn: async (data: AddPaymentMethodValues) => {
-      const res = await apiRequest("POST", "/api/payment-methods", data);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
-      addPaymentMethodForm.reset({
-        type: "uk_bank",
-        label: "",
-        accountName: "",
-        sortCode: "",
-        accountNumber: "",
-        iban: "",
-        bic: "",
-        paypalEmail: "",
-        isDefault: false,
-      });
-      setShowAddPaymentMethod(false);
-      toast({ title: "Payment method added", description: "Your payment method has been saved." });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Error", description: error.message || "Failed to add payment method.", variant: "destructive" });
-    },
-  });
-
-  const deletePaymentMethodMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest("DELETE", `/api/payment-methods/${id}`);
-      return res;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
-      toast({ title: "Payment method deleted" });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Error", description: error.message || "Failed to delete payment method.", variant: "destructive" });
-    },
-  });
-
-  const setDefaultPaymentMethodMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest("PATCH", `/api/payment-methods/${id}`, { isDefault: true });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
-      toast({ title: "Default payment method updated" });
-    },
-    onError: (error: Error) => {
-      toast({ title: "Error", description: error.message || "Failed to update default.", variant: "destructive" });
-    },
-  });
-
-  const onAddPaymentMethod = (data: AddPaymentMethodValues) => {
-    addPaymentMethodMutation.mutate(data);
-  };
   
   // Loading state
   if (userLoading) {
@@ -361,8 +247,9 @@ export default function ProfilePage() {
         </div>
         
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="grid w-full grid-cols-3 mb-4">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 mb-4">
             <TabsTrigger value="personal">Personal Info</TabsTrigger>
+            <TabsTrigger value="professional">Professional Info</TabsTrigger>
             <TabsTrigger value="payments">Payment Details</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
           </TabsList>
@@ -385,9 +272,9 @@ export default function ProfilePage() {
                         name="name"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Name</FormLabel>
+                            <FormLabel>Name</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -399,9 +286,9 @@ export default function ProfilePage() {
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Email</FormLabel>
+                            <FormLabel>Email</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -413,9 +300,9 @@ export default function ProfilePage() {
                         name="phone"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Phone</FormLabel>
+                            <FormLabel>Phone</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormDescription>
                               Used for important notifications and booking contacts
@@ -430,10 +317,10 @@ export default function ProfilePage() {
                         name="accountType"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Account Type</FormLabel>
+                            <FormLabel>Account Type</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
                               <FormControl>
-                                <SelectTrigger className="h-11">
+                                <SelectTrigger>
                                   <SelectValue placeholder="Select account type" />
                                 </SelectTrigger>
                               </FormControl>
@@ -454,7 +341,7 @@ export default function ProfilePage() {
                       name="bio"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Bio</FormLabel>
+                          <FormLabel>Bio</FormLabel>
                           <FormControl>
                             <Textarea 
                               placeholder="Tell venues and promoters about yourself or your band" 
@@ -470,19 +357,48 @@ export default function ProfilePage() {
                       )}
                     />
                     
+                    <div className="flex justify-end">
+                      <Button 
+                        type="submit"
+                        disabled={updateProfileMutation.isPending}
+                      >
+                        {updateProfileMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Save Changes
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          {/* Professional Info Tab */}
+          <TabsContent value="professional">
+            <Card>
+              <CardHeader>
+                <CardTitle>Professional Information</CardTitle>
+                <CardDescription>
+                  Tell venues about your music and professional details
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Form {...profileForm}>
+                  <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <FormField
                         control={profileForm.control}
                         name="genre"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Music Genre</FormLabel>
+                            <FormLabel>Music Genre</FormLabel>
                             <Select 
                               onValueChange={field.onChange} 
                               defaultValue={field.value || undefined}
                             >
                               <FormControl>
-                                <SelectTrigger className="h-11">
+                                <SelectTrigger>
                                   <SelectValue placeholder="Select a genre" />
                                 </SelectTrigger>
                               </FormControl>
@@ -512,9 +428,9 @@ export default function ProfilePage() {
                         name="website"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Website</FormLabel>
+                            <FormLabel>Website</FormLabel>
                             <FormControl>
-                              <Input placeholder="https://yourwebsite.com" className="h-11" {...field} />
+                              <Input placeholder="https://yourwebsite.com" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -522,16 +438,17 @@ export default function ProfilePage() {
                       />
                     </div>
                     
-                    <Button 
-                      type="submit"
-                      disabled={updateProfileMutation.isPending}
-                      className="w-full h-12 text-sm font-semibold"
-                    >
-                      {updateProfileMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Save Changes
-                    </Button>
+                    <div className="flex justify-end">
+                      <Button 
+                        type="submit"
+                        disabled={updateProfileMutation.isPending}
+                      >
+                        {updateProfileMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Save Changes
+                      </Button>
+                    </div>
                   </form>
                 </Form>
               </CardContent>
@@ -556,9 +473,9 @@ export default function ProfilePage() {
                         name="paymentEmail"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Payment Email</FormLabel>
+                            <FormLabel>Payment Email</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormDescription>
                               Email used for receiving payments (PayPal, etc.)
@@ -573,9 +490,9 @@ export default function ProfilePage() {
                         name="taxId"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tax ID / VAT Number</FormLabel>
+                            <FormLabel>Tax ID / VAT Number</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -589,9 +506,9 @@ export default function ProfilePage() {
                         name="address"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Address</FormLabel>
+                            <FormLabel>Address</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -603,9 +520,9 @@ export default function ProfilePage() {
                         name="city"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">City</FormLabel>
+                            <FormLabel>City</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -617,9 +534,9 @@ export default function ProfilePage() {
                         name="state"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">State/Province</FormLabel>
+                            <FormLabel>State/Province</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -631,9 +548,9 @@ export default function ProfilePage() {
                         name="zip"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Postal/ZIP Code</FormLabel>
+                            <FormLabel>Postal/ZIP Code</FormLabel>
                             <FormControl>
-                              <Input className="h-11" {...field} />
+                              <Input {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -645,13 +562,13 @@ export default function ProfilePage() {
                         name="country"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Country</FormLabel>
+                            <FormLabel>Country</FormLabel>
                             <Select 
                               onValueChange={field.onChange} 
                               defaultValue={field.value || undefined}
                             >
                               <FormControl>
-                                <SelectTrigger className="h-11">
+                                <SelectTrigger>
                                   <SelectValue placeholder="Select a country" />
                                 </SelectTrigger>
                               </FormControl>
@@ -674,262 +591,19 @@ export default function ProfilePage() {
                       />
                     </div>
                     
-                    <Button 
-                      type="submit"
-                      disabled={updateProfileMutation.isPending}
-                      className="w-full h-12 text-sm font-semibold"
-                    >
-                      {updateProfileMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Save Changes
-                    </Button>
+                    <div className="flex justify-end">
+                      <Button 
+                        type="submit"
+                        disabled={updateProfileMutation.isPending}
+                      >
+                        {updateProfileMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Save Changes
+                      </Button>
+                    </div>
                   </form>
                 </Form>
-              </CardContent>
-            </Card>
-
-            {/* Payment Methods Manager */}
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Your Payment Methods</CardTitle>
-                    <CardDescription>
-                      Saved methods for receiving payments on invoices
-                    </CardDescription>
-                  </div>
-                  <Button
-                    size="sm"
-                    onClick={() => setShowAddPaymentMethod(!showAddPaymentMethod)}
-                    variant={showAddPaymentMethod ? "outline" : "default"}
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    {showAddPaymentMethod ? "Cancel" : "Add Method"}
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Add payment method form */}
-                {showAddPaymentMethod && (
-                  <div className="border rounded-lg p-4 space-y-4 bg-muted/30">
-                    <Form {...addPaymentMethodForm}>
-                      <form onSubmit={addPaymentMethodForm.handleSubmit(onAddPaymentMethod)} className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <FormField
-                            control={addPaymentMethodForm.control}
-                            name="type"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Type</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}>
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Select type" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    <SelectItem value="uk_bank">UK Bank Transfer</SelectItem>
-                                    <SelectItem value="iban">IBAN</SelectItem>
-                                    <SelectItem value="paypal">PayPal</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={addPaymentMethodForm.control}
-                            name="label"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Label</FormLabel>
-                                <FormControl>
-                                  <Input placeholder="e.g. Main Account" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-
-                        {selectedPaymentType === "uk_bank" && (
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <FormField
-                              control={addPaymentMethodForm.control}
-                              name="accountName"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Account Name</FormLabel>
-                                  <FormControl>
-                                    <Input placeholder="Full name" {...field} value={field.value || ""} />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={addPaymentMethodForm.control}
-                              name="sortCode"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Sort Code</FormLabel>
-                                  <FormControl>
-                                    <Input placeholder="00-00-00" {...field} value={field.value || ""} />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={addPaymentMethodForm.control}
-                              name="accountNumber"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Account Number</FormLabel>
-                                  <FormControl>
-                                    <Input placeholder="12345678" {...field} value={field.value || ""} />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        )}
-
-                        {selectedPaymentType === "iban" && (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField
-                              control={addPaymentMethodForm.control}
-                              name="iban"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>IBAN</FormLabel>
-                                  <FormControl>
-                                    <Input placeholder="GB00XXXX..." {...field} value={field.value || ""} />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={addPaymentMethodForm.control}
-                              name="bic"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>BIC / SWIFT</FormLabel>
-                                  <FormControl>
-                                    <Input placeholder="XXXXGB2L" {...field} value={field.value || ""} />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        )}
-
-                        {selectedPaymentType === "paypal" && (
-                          <FormField
-                            control={addPaymentMethodForm.control}
-                            name="paypalEmail"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>PayPal Email</FormLabel>
-                                <FormControl>
-                                  <Input type="email" placeholder="paypal@example.com" {...field} value={field.value || ""} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        )}
-
-                        <div className="flex items-center gap-2">
-                          <FormField
-                            control={addPaymentMethodForm.control}
-                            name="isDefault"
-                            render={({ field }) => (
-                              <FormItem className="flex items-center gap-2 space-y-0">
-                                <FormControl>
-                                  <Switch checked={!!field.value} onCheckedChange={field.onChange} />
-                                </FormControl>
-                                <FormLabel className="font-normal">Set as default</FormLabel>
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-
-                        <Button type="submit" disabled={addPaymentMethodMutation.isPending} size="sm">
-                          {addPaymentMethodMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Save Payment Method
-                        </Button>
-                      </form>
-                    </Form>
-                  </div>
-                )}
-
-                {/* List of saved payment methods */}
-                {paymentMethodsLoading ? (
-                  <div className="flex items-center justify-center py-6">
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-                  </div>
-                ) : !paymentMethods || paymentMethods.length === 0 ? (
-                  <div className="text-center py-6 text-sm text-muted-foreground">
-                    No payment methods saved yet. Add one above to have it appear on your invoices.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {paymentMethods.map((pm) => (
-                      <div key={pm.id} className="flex items-center justify-between p-3 rounded-lg border bg-background">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="flex-shrink-0 text-muted-foreground">
-                            {pm.type === "uk_bank" && <Building2 className="h-4 w-4" />}
-                            {pm.type === "iban" && <Globe className="h-4 w-4" />}
-                            {pm.type === "paypal" && <Mail className="h-4 w-4" />}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium truncate">{pm.label}</span>
-                              {pm.isDefault && (
-                                <Badge variant="secondary" className="text-xs flex-shrink-0">
-                                  <Star className="h-3 w-3 mr-1" />
-                                  Default
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground truncate">
-                              {pm.type === "uk_bank" && `${pm.accountName || ""} · Sort: ${pm.sortCode || ""} · Acc: ${pm.accountNumber || ""}`}
-                              {pm.type === "iban" && `IBAN: ${pm.iban || ""} · BIC: ${pm.bic || ""}`}
-                              {pm.type === "paypal" && `PayPal: ${pm.paypalEmail || ""}`}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          {!pm.isDefault && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setDefaultPaymentMethodMutation.mutate(pm.id)}
-                              disabled={setDefaultPaymentMethodMutation.isPending}
-                              title="Set as default"
-                            >
-                              <Star className="h-4 w-4" />
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => deletePaymentMethodMutation.mutate(pm.id)}
-                            disabled={deletePaymentMethodMutation.isPending}
-                            className="text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </CardContent>
             </Card>
           </TabsContent>

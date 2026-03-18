@@ -1,6 +1,5 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
-import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Express } from "express";
 import session from "express-session";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
@@ -78,117 +77,12 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: "Invalid username or password" });
         }
         
-        // Check if account is soft-deleted (pending deletion)
-        if (user.deletedAt) {
-          const deletedAt = new Date(user.deletedAt);
-          const thirtyDaysLater = new Date(deletedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-          const daysRemaining = Math.ceil((thirtyDaysLater.getTime() - Date.now()) / (24 * 60 * 60 * 1000));
-          
-          if (daysRemaining > 0) {
-            return done(null, false, { 
-              message: `Account pending deletion. You have ${daysRemaining} days to restore it. Contact support or use the restore option.`
-            });
-          } else {
-            // Grace period expired - account should be permanently deleted
-            return done(null, false, { message: "This account has been permanently deleted" });
-          }
-        }
-        
         return done(null, user);
       } catch (error) {
         return done(error);
       }
     }),
   );
-
-  // Configure Google OAuth strategy
-  const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
-  const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-  
-  // Get callback URL based on environment
-  const getGoogleCallbackUrl = () => {
-    if (process.env.NODE_ENV === 'production') {
-      if (process.env.CUSTOM_DOMAIN) {
-        return `https://${process.env.CUSTOM_DOMAIN}/api/auth/google/callback`;
-      }
-    }
-    if (process.env.REPLIT_DOMAINS) {
-      const domains = process.env.REPLIT_DOMAINS.split(',');
-      return `https://${domains[0]}/api/auth/google/callback`;
-    }
-    return 'http://localhost:5000/api/auth/google/callback';
-  };
-
-  if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET) {
-    const authCallbackUrl = getGoogleCallbackUrl();
-    console.log('[Auth] Configuring Google OAuth strategy');
-    console.log('[Auth] NODE_ENV:', process.env.NODE_ENV);
-    console.log('[Auth] CUSTOM_DOMAIN:', process.env.CUSTOM_DOMAIN);
-    console.log('[Auth] Auth callback URL:', authCallbackUrl);
-    passport.use(
-      new GoogleStrategy(
-        {
-          clientID: GOOGLE_CLIENT_ID,
-          clientSecret: GOOGLE_CLIENT_SECRET,
-          callbackURL: authCallbackUrl,
-          scope: ['profile', 'email'],
-        },
-        async (accessToken, refreshToken, profile, done) => {
-          try {
-            const googleId = profile.id;
-            const email = profile.emails?.[0]?.value;
-            const fullName = profile.displayName;
-            const profileImage = profile.photos?.[0]?.value;
-
-            // First, check if user exists with this Google ID
-            let user = await storage.getUserByGoogleId(googleId);
-            
-            if (user) {
-              // User already linked with Google, return them
-              return done(null, user);
-            }
-
-            // Check if user exists with this email
-            if (email) {
-              user = await storage.getUserByEmail(email);
-              if (user) {
-                // Link Google account to existing user
-                user = await storage.linkGoogleAccount(user.id, googleId);
-                // Update profile image if available and not set
-                if (profileImage && !user.profileImage) {
-                  user = await storage.updateUser(user.id, { profileImage });
-                }
-                return done(null, user);
-              }
-            }
-
-            // Create new user with Google info
-            const username = email?.split('@')[0] + '_' + Date.now().toString(36);
-            const randomPassword = randomBytes(32).toString('hex');
-            const hashedPassword = await hashPassword(randomPassword);
-
-            user = await storage.createUser({
-              username,
-              email: email || `${googleId}@google.user`,
-              password: hashedPassword,
-              fullName: fullName || null,
-              profileImage: profileImage || null,
-            });
-
-            // Link Google ID to the new user
-            user = await storage.linkGoogleAccount(user.id, googleId);
-
-            return done(null, user);
-          } catch (error) {
-            console.error('[Auth] Google OAuth error:', error);
-            return done(error as Error);
-          }
-        }
-      )
-    );
-  } else {
-    console.log('[Auth] Google OAuth not configured - missing credentials');
-  }
 
   // Optimized serialization - store minimal user data in session
   passport.serializeUser((user, done) => {
@@ -198,8 +92,7 @@ export function setupAuth(app: Express) {
       username: user.username,
       email: user.email,
       fullName: user.fullName,
-      subscriptionStatus: user.subscriptionStatus,
-      subscriptionTier: user.subscriptionTier
+      subscriptionStatus: user.subscriptionStatus
     };
     done(null, sessionUser);
   });
@@ -363,45 +256,6 @@ export function setupAuth(app: Express) {
     })(req, res, next);
   });
 
-  // Google OAuth routes
-  app.get("/api/auth/google", (req, res, next) => {
-    console.log('[Auth] Starting Google OAuth flow');
-    passport.authenticate("google", { 
-      scope: ["profile", "email"],
-      prompt: "select_account"  // Always show account chooser
-    })(req, res, next);
-  });
-
-  app.get("/api/auth/google/callback", (req, res, next) => {
-    console.log('[Auth] Google OAuth callback received');
-    passport.authenticate("google", { 
-      failureRedirect: "/auth?error=google_auth_failed",
-      session: true 
-    })(req, res, (err: any) => {
-      if (err) {
-        console.error('[Auth] Google OAuth callback error:', err);
-        return res.redirect("/auth?error=google_auth_failed");
-      }
-      
-      console.log('[Auth] Google OAuth successful, redirecting to app');
-      
-      // Log activity asynchronously
-      if (req.user) {
-        setImmediate(() => {
-          storage.createActivity({
-            userId: req.user!.id,
-            action: "logged_in",
-            entityType: "user",
-            entityId: req.user!.id,
-            details: "Logged in via Google"
-          }).catch(console.error);
-        });
-      }
-      
-      res.redirect("/app");
-    });
-  });
-
   app.post("/api/logout", (req, res, next) => {
     if (req.isAuthenticated()) {
       const userId = req.user.id;
@@ -440,98 +294,5 @@ export function setupAuth(app: Express) {
     // Return user without password
     const { password, ...userWithoutPassword } = req.user;
     res.json(userWithoutPassword);
-  });
-
-  // Delete account endpoint (soft delete with 30-day grace period)
-  app.delete("/api/user", async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.sendStatus(401);
-    }
-
-    try {
-      const userId = req.user.id;
-      
-      // Log the account deletion activity
-      console.log(`[Auth] User ${userId} requested account deletion (30-day grace period)`);
-      
-      // Soft delete the user - sets deletedAt timestamp
-      await storage.softDeleteUser(userId);
-      
-      // Logout and destroy session
-      req.logout((err) => {
-        if (err) {
-          console.error('[Auth] Logout error during account deletion:', err);
-        }
-        req.session.destroy((sessionErr) => {
-          if (sessionErr) {
-            console.error('[Auth] Session destroy error:', sessionErr);
-          }
-          res.json({ 
-            message: "Account scheduled for deletion",
-            deletionDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-          });
-        });
-      });
-    } catch (error) {
-      console.error('[Auth] Account deletion error:', error);
-      res.status(500).json({ error: "Failed to delete account" });
-    }
-  });
-
-  // Restore account endpoint (for accounts within 30-day grace period)
-  app.post("/api/user/restore", async (req, res) => {
-    const { email, password } = req.body;
-    
-    if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" });
-    }
-
-    try {
-      // Find user by email (including soft-deleted)
-      const user = await storage.getUserByEmail(email);
-      
-      if (!user) {
-        return res.status(404).json({ error: "Account not found" });
-      }
-      
-      if (!user.deletedAt) {
-        return res.status(400).json({ error: "Account is not pending deletion" });
-      }
-      
-      // Check if within 30-day grace period
-      const deletedAt = new Date(user.deletedAt);
-      const thirtyDaysLater = new Date(deletedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
-      
-      if (new Date() > thirtyDaysLater) {
-        return res.status(410).json({ error: "Account recovery period has expired" });
-      }
-      
-      // Verify password
-      const [hashed, salt] = user.password.split(".");
-      const hashedBuf = Buffer.from(hashed, "hex");
-      const suppliedBuf = (await scryptAsync(password, salt, 64)) as Buffer;
-      
-      if (!timingSafeEqual(hashedBuf, suppliedBuf)) {
-        return res.status(401).json({ error: "Invalid password" });
-      }
-      
-      // Restore the account
-      const restoredUser = await storage.restoreUser(user.id);
-      console.log(`[Auth] User ${user.id} restored their account`);
-      
-      // Log them in
-      req.login(restoredUser, (err) => {
-        if (err) {
-          console.error('[Auth] Login error during account restoration:', err);
-          return res.status(500).json({ error: "Account restored but login failed" });
-        }
-        
-        const { password: _, ...userWithoutPassword } = restoredUser;
-        res.json({ message: "Account restored successfully", user: userWithoutPassword });
-      });
-    } catch (error) {
-      console.error('[Auth] Account restoration error:', error);
-      res.status(500).json({ error: "Failed to restore account" });
-    }
   });
 }

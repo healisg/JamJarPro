@@ -41,7 +41,7 @@ export function Header({ title, onMenuClick }: HeaderProps) {
   };
   
   return (
-    <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
+    <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
       <div className="flex justify-between items-center px-8 py-4">
         {/* Mobile menu & page title */}
         <div className="flex items-center">
