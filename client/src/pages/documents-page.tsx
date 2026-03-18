@@ -305,6 +305,7 @@ export default function DocumentsPage() {
     setEditingInvoice(invoice);
     form.reset({
       gigId: invoice.gigId,
+      paymentMethodId: invoice.paymentMethodId ?? null,
       clientName: invoice.clientName,
       clientEmail: invoice.clientEmail || "",
       clientAddress: invoice.clientAddress || "",
@@ -345,6 +346,7 @@ export default function DocumentsPage() {
       notes: "",
       status: "draft",
       gigId: null,
+      paymentMethodId: null,
     });
   };
 
@@ -794,6 +796,48 @@ export default function DocumentsPage() {
                   )}
                 />
               </div>
+
+              <FormField
+                control={form.control}
+                name="paymentMethodId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Payment Method</FormLabel>
+                    {!paymentMethods || paymentMethods.length === 0 ? (
+                      <div className="text-sm text-muted-foreground border rounded-md px-3 py-2 bg-muted/30">
+                        No payment methods saved.{" "}
+                        <a href="/profile?tab=payments" className="underline text-primary">
+                          Add one in Settings
+                        </a>
+                        .
+                      </div>
+                    ) : (
+                      <Select
+                        onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))}
+                        value={field.value?.toString() || "none"}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select payment method" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="none">No payment method</SelectItem>
+                          {paymentMethods.map((pm) => (
+                            <SelectItem key={pm.id} value={pm.id.toString()}>
+                              {pm.label}
+                              {pm.isDefault ? " (Default)" : ""}
+                              {" — "}
+                              {pm.type === "uk_bank" ? "UK Bank" : pm.type === "iban" ? "IBAN" : "PayPal"}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}
@@ -1410,6 +1454,48 @@ export default function DocumentsPage() {
                     )}
                   />
                 </div>
+
+                <FormField
+                  control={form.control}
+                  name="paymentMethodId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Payment Method</FormLabel>
+                      {!paymentMethods || paymentMethods.length === 0 ? (
+                        <div className="text-sm text-muted-foreground border rounded-md px-3 py-2 bg-muted/30">
+                          No payment methods saved.{" "}
+                          <a href="/profile?tab=payments" className="underline text-primary">
+                            Add one in Settings
+                          </a>
+                          .
+                        </div>
+                      ) : (
+                        <Select
+                          onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))}
+                          value={field.value?.toString() || "none"}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select payment method" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="none">No payment method</SelectItem>
+                            {paymentMethods.map((pm) => (
+                              <SelectItem key={pm.id} value={pm.id.toString()}>
+                                {pm.label}
+                                {pm.isDefault ? " (Default)" : ""}
+                                {" — "}
+                                {pm.type === "uk_bank" ? "UK Bank" : pm.type === "iban" ? "IBAN" : "PayPal"}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
