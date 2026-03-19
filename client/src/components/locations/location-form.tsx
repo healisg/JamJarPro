@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { GoogleMap } from "@/components/ui/google-map";
+import { LeafletMap } from "@/components/ui/leaflet-map";
 import { MapPinIcon, SaveIcon, XIcon } from "lucide-react";
 
 const locationFormSchema = z.object({
@@ -19,7 +19,7 @@ const locationFormSchema = z.object({
   what3words: z.string().optional(),
   parking: z.string().optional(),
   loadIn: z.string().optional(),
-  notes: z.string().optional(),
+  locationNotes: z.string().optional(),
   venueContact: z.string().optional(),
   venuePhone: z.string().optional(),
   venueEmail: z.string().email("Invalid email format").optional().or(z.literal("")),
@@ -48,7 +48,7 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
       what3words: initialData?.what3words || "",
       parking: initialData?.parking || "",
       loadIn: initialData?.loadIn || "",
-      notes: initialData?.notes || "",
+      locationNotes: initialData?.locationNotes || "",
       venueContact: initialData?.venueContact || "",
       venuePhone: initialData?.venuePhone || "",
       venueEmail: initialData?.venueEmail || "",
@@ -112,7 +112,7 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
                 <Label htmlFor="venueAddress">Address</Label>
                 <Textarea
                   id="venueAddress"
-                  {...form.register("venueAddress")}
+                  value={form.watch("venueAddress") || ""}
                   placeholder="Enter full address"
                   rows={2}
                   className="mt-1"
@@ -152,7 +152,7 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
               <CardTitle className="text-lg">Map Preview</CardTitle>
             </CardHeader>
             <CardContent>
-              <GoogleMap 
+              <LeafletMap 
                 address={form.watch("venueAddress")}
                 height="200px"
                 onLocationChange={(lat, lng) => setCoordinates({ lat, lng })}
@@ -205,11 +205,11 @@ export function LocationForm({ isOpen, onClose, onSubmit, initialData, isLoading
               </div>
 
               <div>
-                <Label htmlFor="notes">Notes</Label>
+                <Label htmlFor="locationNotes">Location Notes</Label>
                 <Textarea
-                  id="notes"
-                  {...form.register("notes")}
-                  placeholder="Additional notes about the venue"
+                  id="locationNotes"
+                  {...form.register("locationNotes")}
+                  placeholder="Additional notes about the venue location, access, etc."
                   rows={3}
                   className="mt-1"
                 />

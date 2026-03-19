@@ -2,7 +2,7 @@ import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
-import { createCheckoutSession, handleWebhook, createCustomerPortalSession } from "./stripe";
+import { createCheckoutSession, handleWebhook, createCustomerPortalSession, createInvoicePaymentSession, getInvoiceByToken, verifyInvoicePayment } from "./stripe";
 import { canCreateGig, getUserTier, TIER_LIMITS } from "./utils/subscription";
 import { 
   insertGigSchema, 
@@ -25,7 +25,7 @@ import Stripe from "stripe";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { generateICalFromGigs, processICalFile, saveICalToTempFile } from "./calendar";
+import { generateICalFromGigs, generateICalForSingleGig, processICalFile, saveICalToTempFile } from "./calendar";
 import {
   getAuthUrl,
   setCredentialsFromCode,
@@ -36,6 +36,15 @@ import {
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
 import { EmailService } from "./email-service";
+import { 
+  calculateUKTax, 
+  projectAnnualTax, 
+  getCurrentTaxYear, 
+  getAllTaxYears, 
+  getTaxYearDateRange,
+  isDateInTaxYear,
+  getTaxYearConfig
+} from "./utils/uk-tax";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -488,6 +497,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PATCH endpoint for partial gig updates (like setlistNotes)
+  app.patch("/api/gigs/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    const gig = await storage.getGigById(id);
+    if (!gig) return res.status(404).json({ error: "Gig not found" });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+    try {
+      // Allow partial updates without full validation
+      const allowedFields = ['setlistNotes', 'notes', 'status', 'paymentStatus'];
+      const updates: Record<string, any> = {};
+      
+      for (const field of allowedFields) {
+        if (field in req.body) {
+          updates[field] = req.body[field];
+        }
+      }
+
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ error: "No valid fields to update" });
+      }
+
+      const updatedGig = await storage.updateGig(id, updates);
+      res.json(updatedGig);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ error: message });
+    }
+  });
+
   app.delete("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -754,6 +797,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message });
     }
   });
+
+  // Setlist file upload storage
+  const setlistStorage = multer.diskStorage({
+    destination: function (req, file, cb) {
+      const uploadDir = path.join(process.cwd(), 'uploads/setlist');
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      cb(null, uploadDir);
+    },
+    filename: function (req, file, cb) {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    }
+  });
+
+  const setlistFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    const allowedFileTypes = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.doc', '.docx', '.txt'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (allowedFileTypes.includes(ext)) {
+      return cb(null, true);
+    }
+    cb(new Error(`File type ${ext} is not allowed. Please upload PDF, images, or documents.`));
+  };
+
+  const setlistUpload = multer({ 
+    storage: setlistStorage,
+    fileFilter: setlistFileFilter,
+    limits: { fileSize: 10 * 1024 * 1024 } // 10MB max
+  });
+
+  // Setlist file upload endpoint
+  app.post("/api/gigs/:id/setlist-files", setlistUpload.single('file'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      const fileUrl = `/uploads/setlist/${req.file.filename}`;
+      const fileTitle = req.body.title || req.file.originalname;
+      
+      res.json({ 
+        url: fileUrl, 
+        title: fileTitle,
+        originalName: req.file.originalname,
+        size: req.file.size
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Serve setlist uploads
+  app.use('/uploads/setlist', express.static(path.join(process.cwd(), 'uploads/setlist')));
 
   // Gig Messages endpoints
   app.get("/api/gigs/:id/messages", async (req, res) => {
@@ -1245,9 +1351,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const gigDate = new Date(gig.date);
           return gigDate.getMonth() === currentMonth && 
                  gigDate.getFullYear() === currentYear &&
-                 gig.status === 'completed';
+                 gig.status === 'confirmed';
         })
-        .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+        .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
 
       const monthlyExpenses = allExpenses
         .filter(expense => {
@@ -1265,16 +1371,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pendingPayments = allGigs
         .filter(gig => 
           gig.status === 'confirmed' && 
-          (!gig.paymentStatus || gig.paymentStatus === 'pending')
+          (!gig.paymentStatus || gig.paymentStatus === 'not_paid')
         )
-        .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+        .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
 
       res.json({
         monthlyIncome,
         monthlyExpenses,
         upcomingGigsCount: upcomingGigs.length,
         pendingPayments,
-        totalIncome: allGigs.reduce((sum, gig) => sum + Number(gig.payment || 0), 0),
+        totalIncome: allGigs.reduce((sum, gig) => sum + Number(gig.amount || 0), 0),
         totalExpenses: allExpenses.reduce((sum, expense) => sum + Number(expense.amount || 0), 0)
       });
     } catch (error) {
@@ -1284,58 +1390,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Tax endpoints
+  
+  // Get available tax years for the user
+  app.get("/api/taxes/years", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const currentTaxYear = getCurrentTaxYear();
+      const allTaxYears = getAllTaxYears();
+      
+      res.json({
+        currentTaxYear,
+        availableTaxYears: allTaxYears
+      });
+    } catch (error: any) {
+      console.error('Error fetching tax years:', error);
+      res.status(500).json({ error: 'Failed to fetch tax years' });
+    }
+  });
+  
   app.get("/api/taxes/summary", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const userId = req.user.id;
-    const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
+    // Accept UK tax year format (e.g., "2024-25") or fall back to current tax year
+    const taxYear = (req.query.taxYear as string) || getCurrentTaxYear();
+    const dateRange = getTaxYearDateRange(taxYear);
+    
+    if (!dateRange) {
+      return res.status(400).json({ error: 'Invalid tax year format. Use format like "2024-25"' });
+    }
 
     try {
       const allGigs = await storage.getGigsByUserId(userId);
       const allExpenses = await storage.getExpensesByUserId(userId);
       const allInvoices = await storage.getInvoicesByUserId(userId);
 
-      const yearlyIncome = [...allGigs.filter(gig => {
-        const gigDate = new Date(gig.date);
-        return gigDate.getFullYear() === year && gig.amount;
-      }).map(gig => Number(gig.amount || 0)),
-      ...allInvoices.filter(invoice => {
-        const invoiceDate = new Date(invoice.issueDate);
-        return invoiceDate.getFullYear() === year && invoice.status === 'paid';
-      }).map(invoice => Number(invoice.amount || 0))
+      // Filter by UK tax year date range (April 6 - April 5)
+      const yearlyIncome = [
+        ...allGigs.filter(gig => {
+          const gigDate = new Date(gig.date);
+          return gigDate >= dateRange.start && gigDate <= dateRange.end && gig.amount;
+        }).map(gig => Number(gig.amount || 0)),
+        ...allInvoices.filter(invoice => {
+          const invoiceDate = new Date(invoice.issueDate);
+          return invoiceDate >= dateRange.start && invoiceDate <= dateRange.end && invoice.status === 'paid';
+        }).map(invoice => Number(invoice.amount || 0))
       ].reduce((sum, amount) => sum + amount, 0);
 
-      const deductibleExpenses = allExpenses
-        .filter(expense => {
-          const expenseDate = new Date(expense.date);
-          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
-        })
+      const taxYearExpenses = allExpenses.filter(expense => {
+        const expenseDate = new Date(expense.date);
+        return expenseDate >= dateRange.start && expenseDate <= dateRange.end && expense.taxDeductible !== false;
+      });
+
+      const deductibleExpenses = taxYearExpenses
         .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
 
-      const expensesByCategory = allExpenses
-        .filter(expense => {
-          const expenseDate = new Date(expense.date);
-          return expenseDate.getFullYear() === year && expense.taxDeductible !== false;
-        })
+      const expensesByCategory = taxYearExpenses
         .reduce((acc, expense) => {
           const category = expense.category || 'other';
           acc[category] = (acc[category] || 0) + Number(expense.amount || 0);
           return acc;
         }, {} as Record<string, number>);
 
-      const netIncome = yearlyIncome - deductibleExpenses;
+      // Calculate proper UK tax using tax bands
+      const taxBreakdown = calculateUKTax(yearlyIncome, deductibleExpenses, taxYear);
+      const taxConfig = getTaxYearConfig(taxYear);
 
       res.json({
-        year,
+        taxYear,
+        taxYearStart: dateRange.start.toISOString().split('T')[0],
+        taxYearEnd: dateRange.end.toISOString().split('T')[0],
         totalIncome: yearlyIncome,
         deductibleExpenses,
-        netIncome,
+        netIncome: taxBreakdown.netIncome,
         expensesByCategory,
-        taxableIncome: netIncome,
-        expenseCount: allExpenses.filter(e => {
-          const d = new Date(e.date);
-          return d.getFullYear() === year && e.taxDeductible !== false;
-        }).length
+        expenseCount: taxYearExpenses.length,
+        
+        // UK Tax breakdown
+        personalAllowance: taxBreakdown.personalAllowance,
+        personalAllowanceUsed: taxBreakdown.personalAllowanceUsed,
+        taxableIncome: taxBreakdown.taxableIncome,
+        
+        // Income tax by band
+        basicRateAmount: taxBreakdown.basicRateAmount,
+        basicRateTax: taxBreakdown.basicRateTax,
+        higherRateAmount: taxBreakdown.higherRateAmount,
+        higherRateTax: taxBreakdown.higherRateTax,
+        additionalRateAmount: taxBreakdown.additionalRateAmount,
+        additionalRateTax: taxBreakdown.additionalRateTax,
+        totalIncomeTax: taxBreakdown.totalIncomeTax,
+        
+        // National Insurance
+        class2NI: taxBreakdown.class2NI,
+        class4NI: taxBreakdown.class4NI,
+        totalNI: taxBreakdown.totalNI,
+        
+        // Totals
+        totalTaxLiability: taxBreakdown.totalTaxLiability,
+        effectiveTaxRate: taxBreakdown.effectiveTaxRate,
+        takeHomePay: taxBreakdown.takeHomePay,
+        quarterlyPayment: taxBreakdown.quarterlyPayment,
+        
+        // Tax rates for display
+        taxRates: taxConfig ? {
+          basicRate: taxConfig.basicRate * 100,
+          higherRate: taxConfig.higherRate * 100,
+          additionalRate: taxConfig.additionalRate * 100,
+          niMainRate: taxConfig.niMainRate * 100,
+          niAdditionalRate: taxConfig.niAdditionalRate * 100
+        } : null
       });
     } catch (error: any) {
       console.error('Error fetching tax summary:', error);
@@ -1347,37 +1511,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const userId = req.user.id;
-    const estimatedTaxRate = 0.25;
+    const taxYear = (req.query.taxYear as string) || getCurrentTaxYear();
+    const dateRange = getTaxYearDateRange(taxYear);
+    
+    if (!dateRange) {
+      return res.status(400).json({ error: 'Invalid tax year format' });
+    }
 
     try {
       const allGigs = await storage.getGigsByUserId(userId);
       const allExpenses = await storage.getExpensesByUserId(userId);
-      const currentYear = new Date().getFullYear();
+      const now = new Date();
 
+      // Calculate year-to-date figures within the tax year
+      const effectiveEndDate = now < dateRange.end ? now : dateRange.end;
+      
       const yearToDateIncome = allGigs
         .filter(gig => {
           const gigDate = new Date(gig.date);
-          return gigDate.getFullYear() === currentYear && gig.amount;
+          return gigDate >= dateRange.start && gigDate <= effectiveEndDate && gig.amount;
         })
         .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
 
       const yearToDateExpenses = allExpenses
         .filter(expense => {
           const expenseDate = new Date(expense.date);
-          return expenseDate.getFullYear() === currentYear && expense.taxDeductible !== false;
+          return expenseDate >= dateRange.start && expenseDate <= effectiveEndDate && expense.taxDeductible !== false;
         })
         .reduce((sum, expense) => sum + Number(expense.amount || 0), 0);
 
-      const netIncome = yearToDateIncome - yearToDateExpenses;
-      const estimatedQuarterlyTax = (netIncome * estimatedTaxRate) / 4;
+      // Project annual tax using UK tax bands
+      const projection = projectAnnualTax(yearToDateIncome, yearToDateExpenses, taxYear, now);
+      const taxConfig = getTaxYearConfig(taxYear);
 
       res.json({
+        taxYear,
         yearToDateIncome,
         yearToDateExpenses,
-        netIncome,
-        estimatedTaxRate,
-        estimatedQuarterlyTax,
-        estimatedAnnualTax: netIncome * estimatedTaxRate
+        netIncome: yearToDateIncome - yearToDateExpenses,
+        
+        // Projected annual figures
+        projectedAnnualIncome: projection.projectedAnnualIncome,
+        projectedAnnualExpenses: projection.projectedAnnualExpenses,
+        projectedNetIncome: projection.netIncome,
+        
+        // Tax breakdown (projected)
+        personalAllowance: projection.personalAllowance,
+        taxableIncome: projection.taxableIncome,
+        
+        // Income tax breakdown
+        basicRateTax: projection.basicRateTax,
+        higherRateTax: projection.higherRateTax,
+        additionalRateTax: projection.additionalRateTax,
+        totalIncomeTax: projection.totalIncomeTax,
+        
+        // National Insurance
+        class2NI: projection.class2NI,
+        class4NI: projection.class4NI,
+        totalNI: projection.totalNI,
+        
+        // Totals
+        estimatedAnnualTax: projection.totalTaxLiability,
+        estimatedQuarterlyTax: projection.quarterlyPayment,
+        effectiveTaxRate: projection.effectiveTaxRate,
+        takeHomePay: projection.takeHomePay,
+        
+        // Progress through tax year
+        daysElapsed: projection.daysElapsed,
+        daysInYear: projection.daysInYear,
+        yearProgress: Math.round((projection.daysElapsed / projection.daysInYear) * 100),
+        
+        // Tax rates for display
+        taxRates: taxConfig ? {
+          basicRate: taxConfig.basicRate * 100,
+          higherRate: taxConfig.higherRate * 100,
+          niMainRate: taxConfig.niMainRate * 100
+        } : null
       });
     } catch (error: any) {
       console.error('Error calculating quarterly estimate:', error);
@@ -1471,7 +1680,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                      gigDate.getMonth() === p.month;
             }
           })
-          .reduce((sum, gig) => sum + Number(gig.payment || 0), 0);
+          .reduce((sum, gig) => sum + Number(gig.amount || 0), 0);
       });
 
       const expenses = periods.map(p => {
@@ -1542,12 +1751,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         try {
           const subscription = await stripe.subscriptions.retrieve(user.stripeSubscriptionId);
 
-          res.send({
+          const invoice = subscription.latest_invoice as any;
+        res.send({
             subscriptionId: subscription.id,
-            clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+            clientSecret: invoice?.payment_intent?.client_secret,
           });
-        } catch (error) {
-          return res.status(400).json({ error: { message: error.message } });
+        } catch (error: any) {
+          return res.status(400).json({ error: { message: error?.message || "Error retrieving subscription" } });
         }
         return;
       }
@@ -1580,15 +1790,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
           stripeCustomerId: customer.id,
           stripeSubscriptionId: subscription.id,
           subscriptionStatus: 'free_trial',
-          subscriptionEndDate: new Date(subscription.trial_end * 1000)
+          subscriptionEndDate: subscription.trial_end ? new Date(subscription.trial_end * 1000) : new Date()
         });
 
+        const invoice = subscription.latest_invoice as any;
         res.send({
           subscriptionId: subscription.id,
-          clientSecret: subscription.latest_invoice?.payment_intent?.client_secret,
+          clientSecret: invoice?.payment_intent?.client_secret,
         });
-      } catch (error) {
-        return res.status(400).json({ error: { message: error.message } });
+      } catch (error: any) {
+        return res.status(400).json({ error: { message: error?.message || "Error creating subscription" } });
       }
     });
 
@@ -1604,7 +1815,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       try {
-        const subscription = await stripe.subscriptions.del(user.stripeSubscriptionId);
+        const subscription = await (stripe.subscriptions.cancel as any)(user.stripeSubscriptionId);
 
         await storage.updateUserStripeInfo(user.id, {
           subscriptionStatus: 'cancelled',
@@ -1612,8 +1823,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
 
         res.json({ success: true, message: 'Subscription cancelled' });
-      } catch (error) {
-        return res.status(400).json({ error: { message: error.message } });
+      } catch (error: any) {
+        return res.status(400).json({ error: { message: error?.message || "Error cancelling subscription" } });
       }
     });
   }
@@ -1621,6 +1832,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // New Stripe Checkout Endpoints
   app.post('/api/stripe/create-checkout-session', createCheckoutSession);
   app.post('/api/stripe/create-portal-session', createCustomerPortalSession);
+  
+  // Public Invoice Payment Endpoints (no auth required)
+  app.get('/api/public/invoice/:token', getInvoiceByToken);
+  app.post('/api/public/invoice/:token/checkout', createInvoicePaymentSession);
+  app.post('/api/public/invoice/:token/verify', verifyInvoicePayment);
+  
+  // Generate payment link for an invoice (requires auth)
+  app.post('/api/invoices/:id/generate-payment-link', async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const invoiceId = parseInt(req.params.id);
+    
+    try {
+      const invoice = await storage.getInvoiceById(invoiceId);
+      
+      if (!invoice) {
+        return res.status(404).json({ error: 'Invoice not found' });
+      }
+      
+      if (invoice.userId !== req.user.id) {
+        return res.status(403).json({ error: 'Not authorized to access this invoice' });
+      }
+      
+      if (invoice.status === 'paid') {
+        return res.status(400).json({ error: 'Invoice has already been paid' });
+      }
+      
+      const token = await storage.generatePaymentToken(invoiceId);
+      
+      const baseUrl = process.env.REPL_SLUG 
+        ? `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}` 
+        : 'http://localhost:5000';
+      
+      const paymentLink = `${baseUrl}/pay/${token}`;
+      
+      res.json({ paymentLink, token });
+    } catch (error: any) {
+      console.error('Error generating payment link:', error);
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   // Calendar Sync Endpoints - iCal Integration
   app.get("/api/calendar/export", async (req, res) => {
@@ -1648,6 +1900,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error exporting calendar:", error);
       res.status(500).json({ error: error.message || "Failed to export calendar" });
+    }
+  });
+
+  // Export a single gig to iCal format
+  app.get("/api/gigs/:id/export-calendar", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const gigId = parseInt(req.params.id);
+      const gig = await storage.getGigById(gigId);
+      
+      if (!gig) {
+        return res.status(404).json({ error: "Gig not found" });
+      }
+      
+      if (gig.userId !== req.user.id) {
+        return res.status(403).json({ error: "Not authorized to export this gig" });
+      }
+
+      // Generate iCal content for this single gig
+      const icalContent = generateICalForSingleGig(gig);
+
+      // Set headers for file download
+      const safeTitle = gig.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+      res.setHeader('Content-Type', 'text/calendar');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeTitle}.ics"`);
+
+      // Send the calendar data
+      res.send(icalContent);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "exported",
+        entityType: "gig",
+        entityId: gigId,
+        details: `Exported gig "${gig.title}" to calendar`
+      });
+    } catch (error: any) {
+      console.error("Error exporting gig to calendar:", error);
+      res.status(500).json({ error: error.message || "Failed to export gig to calendar" });
     }
   });
 
@@ -1791,7 +2084,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateUser(req.user.id, {
         googleCalendarTokens: JSON.stringify(tokens),
         googleCalendarConnected: true
-      });
+      } as any);
 
       // Create activity
       await storage.createActivity({
@@ -1804,19 +2097,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Redirect to the calendar page
       res.redirect('/calendar?connected=true');
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error in Google callback:", error);
 
       // Better error handling with specific error types
       let errorCode = 'auth_failed';
 
-      if (error.message && error.message.includes('invalid_client')) {
+      if (error?.message && error.message.includes('invalid_client')) {
         errorCode = 'invalid_client';
         console.error("OAuth client credentials mismatch. Please check GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET");
-      } else if (error.message && error.message.includes('invalid_grant')) {
+      } else if (error?.message && error.message.includes('invalid_grant')) {
         errorCode = 'invalid_grant';
         console.error("Invalid authorization code or it was already used");
-      } else if (error.message && error.message.includes('redirect_uri_mismatch')) {
+      } else if (error?.message && error.message.includes('redirect_uri_mismatch')) {
         errorCode = 'redirect_uri_mismatch';
         console.error("Redirect URI doesn't match what's configured in Google Cloud Console");
       }
@@ -1834,7 +2127,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         googleCalendarTokens: null,
         googleCalendarConnected: false,
         googleCalendarSyncEnabled: false
-      });
+      } as any);
 
       // Create activity
       await storage.createActivity({
@@ -1876,7 +2169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (refreshedTokens && refreshedTokens !== tokens) {
         await storage.updateUser(user.id, {
           googleCalendarTokens: JSON.stringify(refreshedTokens)
-        });
+        } as any);
       }
 
       // Export gigs to Google Calendar
@@ -1922,7 +2215,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (refreshedTokens && refreshedTokens !== tokens) {
         await storage.updateUser(user.id, {
           googleCalendarTokens: JSON.stringify(refreshedTokens)
-        });
+        } as any);
       }
 
       // Import events from Google Calendar
@@ -1955,7 +2248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update user settings
       const user = await storage.updateUser(req.user.id, {
         googleCalendarSyncEnabled: enabled
-      });
+      } as any);
 
       // Create activity
       await storage.createActivity({
@@ -2114,6 +2407,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const updateData = insertInvoiceSchema.partial().parse(req.body);
       const updatedInvoice = await storage.updateInvoice(invoiceId, updateData);
 
+      // Sync payment status with linked gig when invoice status changes
+      if (updateData.status && existingInvoice.gigId) {
+        let gigPaymentStatus: string | null = null;
+        
+        if (updateData.status === 'paid') {
+          gigPaymentStatus = 'paid';
+        } else if (updateData.status === 'partial') {
+          gigPaymentStatus = 'partial';
+        } else if (updateData.status === 'sent' || updateData.status === 'overdue') {
+          gigPaymentStatus = 'invoiced';
+        } else if (updateData.status === 'draft') {
+          gigPaymentStatus = 'pending';
+        }
+
+        if (gigPaymentStatus) {
+          await storage.updateGig(existingInvoice.gigId, { paymentStatus: gigPaymentStatus });
+          console.log(`[INVOICE] Synced gig ${existingInvoice.gigId} payment status to '${gigPaymentStatus}' based on invoice status '${updateData.status}'`);
+        }
+      }
+
       // Create activity entry
       await storage.createActivity({
         userId: req.user.id,
@@ -2156,6 +2469,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error deleting invoice:", error);
       res.status(500).json({ error: error.message || "Failed to delete invoice" });
+    }
+  });
+
+  // Merge multiple invoices into one
+  app.post("/api/invoices/merge", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const { invoiceIds } = req.body;
+
+      if (!Array.isArray(invoiceIds) || invoiceIds.length < 2) {
+        return res.status(400).json({ error: "At least 2 invoice IDs are required to merge" });
+      }
+
+      // Fetch all invoices to merge
+      const invoicesToMerge = await Promise.all(
+        invoiceIds.map(id => storage.getInvoiceById(id))
+      );
+
+      // Validate all invoices exist and belong to user
+      for (const invoice of invoicesToMerge) {
+        if (!invoice || invoice.userId !== req.user.id) {
+          return res.status(404).json({ error: "One or more invoices not found" });
+        }
+        if (invoice.status === 'merged' || invoice.status === 'paid') {
+          return res.status(400).json({ error: "Cannot merge invoices that are already merged or paid" });
+        }
+      }
+
+      // Validate all invoices are for the same client
+      const clientNames = new Set(invoicesToMerge.map(inv => inv!.clientName));
+      if (clientNames.size > 1) {
+        return res.status(400).json({ error: "All invoices must be for the same client" });
+      }
+
+      // Calculate combined totals
+      const firstInvoice = invoicesToMerge[0]!;
+      const combinedAmount = invoicesToMerge.reduce((sum, inv) => sum + Number(inv!.amount || 0), 0);
+      const combinedTaxAmount = invoicesToMerge.reduce((sum, inv) => sum + Number(inv!.taxAmount || 0), 0);
+      const combinedTotalAmount = invoicesToMerge.reduce((sum, inv) => sum + Number(inv!.totalAmount || inv!.amount || 0), 0);
+
+      // Build combined notes with reference to original invoices
+      const invoiceRefs = invoicesToMerge.map(inv => `#${inv!.invoiceNumber}`).join(', ');
+      const combinedNotes = `Combined invoice (includes: ${invoiceRefs})\n\n${invoicesToMerge.map(inv => {
+        return `${inv!.invoiceNumber}: £${Number(inv!.totalAmount || inv!.amount).toFixed(2)}${inv!.notes ? ` - ${inv!.notes}` : ''}`;
+      }).join('\n')}`;
+
+      // Create new combined invoice
+      const newInvoice = await storage.createInvoice({
+        userId: req.user.id,
+        clientName: firstInvoice.clientName,
+        clientEmail: firstInvoice.clientEmail,
+        clientAddress: firstInvoice.clientAddress,
+        clientPhone: firstInvoice.clientPhone,
+        issueDate: new Date().toISOString().split('T')[0],
+        dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        amount: combinedAmount,
+        taxAmount: combinedTaxAmount,
+        paymentTerms: firstInvoice.paymentTerms,
+        notes: combinedNotes,
+        status: 'draft',
+        paymentMethodId: firstInvoice.paymentMethodId,
+        mergedFromInvoiceIds: invoiceIds.join(','),
+      });
+
+      // Mark original invoices as merged
+      for (const invoice of invoicesToMerge) {
+        await storage.updateInvoice(invoice!.id, {
+          status: 'merged',
+          mergedIntoInvoiceId: newInvoice.id,
+        });
+      }
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "merged",
+        entityType: "invoice",
+        entityId: newInvoice.id,
+        details: `Combined ${invoicesToMerge.length} invoices (${invoiceRefs}) into ${newInvoice.invoiceNumber}`
+      });
+
+      res.json(newInvoice);
+    } catch (error: any) {
+      console.error("Error merging invoices:", error);
+      res.status(500).json({ error: error.message || "Failed to merge invoices" });
     }
   });
 
@@ -2344,11 +2743,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     try {
       const gigServiceId = parseInt(req.params.id);
-      const existingGigService = await storage.getGigServicesByGigId(0); // We'll need to implement getGigServiceById
+      
+      // Get the gig service directly by ID
+      const gigService = await storage.getGigServiceById(gigServiceId);
+      
+      if (!gigService) {
+        return res.status(404).json({ error: "Gig service not found" });
+      }
 
-      // For now, we'll skip the ownership check and just update
+      // Verify the user owns the gig
+      const gig = await storage.getGigById(gigService.gigId);
+      if (!gig || gig.userId !== req.user.id) {
+        return res.status(403).json({ error: "Unauthorized" });
+      }
+
       const updateData = insertGigServiceSchema.partial().parse(req.body);
       const updatedGigService = await storage.updateGigService(gigServiceId, updateData);
+
+      // Create activity entry
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "updated",
+        entityType: "gig_service",
+        entityId: gigServiceId,
+        details: `Updated service in gig: ${gig.title}`
+      });
 
       res.json(updatedGigService);
     } catch (error: any) {
@@ -2559,6 +2978,173 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== PAYMENT METHOD ROUTES =====
+  // Get all payment methods for the authenticated user
+  app.get("/api/payment-methods", async (req, res) => {
+    console.log("[Payment Methods API] Request received, authenticated:", req.isAuthenticated());
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const paymentMethods = await storage.getPaymentMethodsByUserId(req.user.id);
+      console.log("[Payment Methods API] Found", paymentMethods.length, "payment methods for user", req.user.id);
+      res.json(paymentMethods);
+    } catch (error: any) {
+      console.error("[Payment Methods API] Error:", error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get a single payment method by ID
+  app.get("/api/payment-methods/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const paymentMethod = await storage.getPaymentMethodById(id);
+      if (!paymentMethod) return res.status(404).json({ error: "Payment method not found" });
+      if (paymentMethod.userId !== req.user.id) return res.sendStatus(403);
+      
+      res.json(paymentMethod);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get the default payment method
+  app.get("/api/payment-methods/default", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const paymentMethod = await storage.getDefaultPaymentMethod(req.user.id);
+      res.json(paymentMethod || null);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create a new payment method
+  app.post("/api/payment-methods", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const { type, label, isDefault, accountName, sortCode, accountNumber, iban, bic, paypalEmail } = req.body;
+      
+      if (!type || !label) {
+        return res.status(400).json({ error: "Type and label are required" });
+      }
+      
+      // Validate based on payment type
+      if (type === 'uk_bank' && (!sortCode || !accountNumber)) {
+        return res.status(400).json({ error: "UK bank transfer requires sort code and account number" });
+      }
+      if (type === 'iban' && !iban) {
+        return res.status(400).json({ error: "IBAN payment method requires IBAN" });
+      }
+      if (type === 'paypal' && !paypalEmail) {
+        return res.status(400).json({ error: "PayPal requires email address" });
+      }
+      
+      // If this is set as default, unset other defaults first
+      if (isDefault) {
+        const existingMethods = await storage.getPaymentMethodsByUserId(req.user.id);
+        for (const method of existingMethods) {
+          if (method.isDefault) {
+            await storage.updatePaymentMethod(method.id, { isDefault: false });
+          }
+        }
+      }
+      
+      const paymentMethod = await storage.createPaymentMethod({
+        userId: req.user.id,
+        type,
+        label,
+        isDefault: isDefault || false,
+        accountName: accountName || null,
+        sortCode: sortCode || null,
+        accountNumber: accountNumber || null,
+        iban: iban || null,
+        bic: bic || null,
+        paypalEmail: paypalEmail || null,
+      });
+      
+      res.status(201).json(paymentMethod);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update a payment method
+  app.patch("/api/payment-methods/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const existing = await storage.getPaymentMethodById(id);
+      if (!existing) return res.status(404).json({ error: "Payment method not found" });
+      if (existing.userId !== req.user.id) return res.sendStatus(403);
+      
+      const { isDefault, ...otherData } = req.body;
+      
+      // If setting as default, unset other defaults first
+      if (isDefault) {
+        await storage.setDefaultPaymentMethod(req.user.id, id);
+      }
+      
+      const paymentMethod = await storage.updatePaymentMethod(id, {
+        ...otherData,
+        isDefault: isDefault !== undefined ? isDefault : existing.isDefault,
+      });
+      
+      res.json(paymentMethod);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete a payment method
+  app.delete("/api/payment-methods/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const existing = await storage.getPaymentMethodById(id);
+      if (!existing) return res.status(404).json({ error: "Payment method not found" });
+      if (existing.userId !== req.user.id) return res.sendStatus(403);
+      
+      await storage.deletePaymentMethod(id);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Set a payment method as default
+  app.post("/api/payment-methods/:id/default", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid payment method ID" });
+    
+    try {
+      const existing = await storage.getPaymentMethodById(id);
+      if (!existing) return res.status(404).json({ error: "Payment method not found" });
+      if (existing.userId !== req.user.id) return res.sendStatus(403);
+      
+      await storage.setDefaultPaymentMethod(req.user.id, id);
+      
+      const updated = await storage.getPaymentMethodById(id);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // ===== CONTACT/SUPPORT ROUTES =====
   // Public endpoint for customer support contact
   app.post("/api/contact", async (req, res) => {
@@ -2604,6 +3190,345 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== MANAGER-ARTIST ROUTES =====
+  // Get all managed artists for the authenticated manager
+  app.get("/api/manager/artists", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      
+      // Enrich with artist details for accepted invitations
+      const enrichedArtists = await Promise.all(managedArtists.map(async (ma) => {
+        let artistDetails = null;
+        let artistStats = { totalGigs: 0, upcomingGigs: 0, monthlyRevenue: 0 };
+        
+        if (ma.artistId && ma.invitationStatus === 'accepted') {
+          artistDetails = await storage.getUser(ma.artistId);
+          
+          // Get artist stats
+          const gigs = await storage.getGigsByUserId(ma.artistId);
+          const now = new Date();
+          const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+          
+          artistStats.totalGigs = gigs.length;
+          artistStats.upcomingGigs = gigs.filter(g => new Date(g.date) >= now).length;
+          artistStats.monthlyRevenue = gigs
+            .filter(g => new Date(g.date) >= startOfMonth && g.paymentStatus === 'fully_paid')
+            .reduce((sum, g) => sum + (parseFloat(g.amount as string) || 0), 0);
+        }
+        
+        return {
+          ...ma,
+          artist: artistDetails ? {
+            id: artistDetails.id,
+            fullName: artistDetails.fullName || artistDetails.username,
+            email: artistDetails.email,
+            profileImage: artistDetails.profileImage,
+            genre: artistDetails.genre,
+          } : null,
+          stats: artistStats,
+        };
+      }));
+      
+      res.json(enrichedArtists);
+    } catch (error: any) {
+      console.error("[Manager API] Error fetching managed artists:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Invite an artist
+  app.post("/api/manager/artists/invite", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const { email, permissions, commissionRate } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ error: "Email is required" });
+      }
+      
+      // Check if already invited
+      const existingArtists = await storage.getManagedArtists(req.user.id);
+      const alreadyInvited = existingArtists.find(ma => ma.invitedEmail === email);
+      if (alreadyInvited) {
+        return res.status(409).json({ error: "This artist has already been invited" });
+      }
+      
+      const invitation = await storage.inviteArtist(req.user.id, {
+        invitedEmail: email,
+        permissions: permissions || 'edit',
+        commissionRate: commissionRate || '15',
+      });
+      
+      // TODO: Send invitation email via Resend
+      console.log(`[Manager API] Invitation sent to ${email} from manager ${req.user.id}`);
+      
+      res.status(201).json(invitation);
+    } catch (error: any) {
+      console.error("[Manager API] Error inviting artist:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Add manual artist (no invitation needed)
+  app.post("/api/manager/artists/manual", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const { artistName, email, genre, notes, permissions, commissionRate } = req.body;
+      
+      if (!artistName) {
+        return res.status(400).json({ error: "Artist name is required" });
+      }
+      
+      const manualArtist = await storage.addManualArtist(req.user.id, {
+        artistName,
+        email: email || undefined,
+        genre: genre || undefined,
+        notes: notes || undefined,
+        permissions: permissions || 'view',
+        commissionRate: commissionRate || '15',
+      });
+      
+      console.log(`[Manager API] Manual artist "${artistName}" added by manager ${req.user.id}`);
+      
+      res.status(201).json(manualArtist);
+    } catch (error: any) {
+      console.error("[Manager API] Error adding manual artist:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update managed artist (permissions, commission rate)
+  app.patch("/api/manager/artists/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const existing = await storage.getManagedArtistById(id);
+      if (!existing) return res.status(404).json({ error: "Not found" });
+      if (existing.managerId !== req.user.id) return res.sendStatus(403);
+      
+      const updated = await storage.updateManagedArtist(id, req.body);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Remove managed artist
+  app.delete("/api/manager/artists/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const existing = await storage.getManagedArtistById(id);
+      if (!existing) return res.status(404).json({ error: "Not found" });
+      if (existing.managerId !== req.user.id) return res.sendStatus(403);
+      
+      await storage.removeManagedArtist(id);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get pending invitations for the logged-in artist
+  app.get("/api/artist/invitations", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const invitations = await storage.getPendingInvitationsForEmail(req.user.email);
+      
+      // Enrich with manager details
+      const enrichedInvitations = await Promise.all(invitations.map(async (inv) => {
+        const manager = await storage.getUser(inv.managerId);
+        return {
+          ...inv,
+          manager: manager ? {
+            id: manager.id,
+            fullName: manager.fullName || manager.username,
+            email: manager.email,
+            profileImage: manager.profileImage,
+          } : null,
+        };
+      }));
+      
+      res.json(enrichedInvitations);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Accept invitation
+  app.post("/api/artist/invitations/:id/accept", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const invitation = await storage.getManagedArtistById(id);
+      if (!invitation) return res.status(404).json({ error: "Invitation not found" });
+      if (invitation.invitedEmail !== req.user.email) return res.sendStatus(403);
+      if (invitation.invitationStatus !== 'pending') {
+        return res.status(400).json({ error: "Invitation is no longer pending" });
+      }
+      
+      const updated = await storage.acceptInvitation(id, req.user.id);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Decline invitation
+  app.post("/api/artist/invitations/:id/decline", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    
+    try {
+      const invitation = await storage.getManagedArtistById(id);
+      if (!invitation) return res.status(404).json({ error: "Invitation not found" });
+      if (invitation.invitedEmail !== req.user.email) return res.sendStatus(403);
+      
+      const updated = await storage.declineInvitation(id);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get aggregated gigs for all managed artists (for manager calendar)
+  app.get("/api/manager/gigs", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      const acceptedArtists = managedArtists.filter(ma => ma.invitationStatus === 'accepted' && ma.artistId);
+      
+      const allGigs: any[] = [];
+      
+      for (const ma of acceptedArtists) {
+        if (ma.artistId) {
+          const artistGigs = await storage.getGigsByUserId(ma.artistId);
+          const artist = await storage.getUser(ma.artistId);
+          
+          artistGigs.forEach(gig => {
+            allGigs.push({
+              ...gig,
+              artistId: ma.artistId,
+              artistName: artist?.fullName || artist?.username || 'Unknown',
+              commissionRate: ma.commissionRate,
+            });
+          });
+        }
+      }
+      
+      // Sort by date
+      allGigs.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      
+      res.json(allGigs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get aggregated invoices for all managed artists
+  app.get("/api/manager/invoices", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      const acceptedArtists = managedArtists.filter(ma => ma.invitationStatus === 'accepted' && ma.artistId);
+      
+      const allInvoices: any[] = [];
+      
+      for (const ma of acceptedArtists) {
+        if (ma.artistId) {
+          const artistInvoices = await storage.getInvoicesByUserId(ma.artistId);
+          const artist = await storage.getUser(ma.artistId);
+          
+          artistInvoices.forEach(invoice => {
+            allInvoices.push({
+              ...invoice,
+              artistId: ma.artistId,
+              artistName: artist?.fullName || artist?.username || 'Unknown',
+              commissionRate: ma.commissionRate,
+            });
+          });
+        }
+      }
+      
+      // Sort by date (newest first)
+      allInvoices.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      
+      res.json(allInvoices);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Manager dashboard stats
+  app.get("/api/manager/stats", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    
+    try {
+      const managedArtists = await storage.getManagedArtists(req.user.id);
+      const acceptedArtists = managedArtists.filter(ma => ma.invitationStatus === 'accepted' && ma.artistId);
+      
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      
+      let totalGigs = 0;
+      let upcomingGigs = 0;
+      let monthlyRevenue = 0;
+      let totalCommission = 0;
+      let pendingPayouts = 0;
+      
+      for (const ma of acceptedArtists) {
+        if (ma.artistId) {
+          const gigs = await storage.getGigsByUserId(ma.artistId);
+          totalGigs += gigs.length;
+          upcomingGigs += gigs.filter(g => new Date(g.date) >= now).length;
+          
+          const commissionRate = parseFloat(ma.commissionRate as string) / 100;
+          
+          gigs.forEach(gig => {
+            const amount = parseFloat(gig.amount as string) || 0;
+            if (new Date(gig.date) >= startOfMonth && gig.paymentStatus === 'fully_paid') {
+              monthlyRevenue += amount;
+              totalCommission += amount * commissionRate;
+            }
+            if (gig.paymentStatus === 'fully_paid') {
+              // Simplified: assume all paid gigs need payout
+              pendingPayouts += amount * (1 - commissionRate);
+            }
+          });
+        }
+      }
+      
+      res.json({
+        managedArtistsCount: acceptedArtists.length,
+        pendingInvitations: managedArtists.filter(ma => ma.invitationStatus === 'pending').length,
+        totalGigs,
+        upcomingGigs,
+        monthlyRevenue,
+        totalCommission,
+        pendingPayouts,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

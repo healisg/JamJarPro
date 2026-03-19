@@ -96,8 +96,8 @@ export default function SubscriptionPage() {
   const [showPlans, setShowPlans] = useState(false);
   
   // Check if user is on trial - moved before subscription plans to fix initialization error
-  const isTrialActive = user?.subscriptionStatus === 'free_trial';
-  const isSubscribed = user?.subscriptionStatus === 'active';
+  const isTrialActive = user?.subscriptionStatus === 'free_trial' && user?.subscriptionTier !== 'pro';
+  const isSubscribed = user?.subscriptionStatus === 'active' || user?.subscriptionTier === 'pro';
   const isPastDue = user?.subscriptionStatus === 'past_due';
   const isCancelled = user?.subscriptionStatus === 'cancelled';
   

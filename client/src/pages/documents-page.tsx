@@ -15,17 +15,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema, type Gig, type User } from "@shared/schema";
+import { insertInvoiceSchema, type Gig, type User, type PaymentMethod } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck } from "lucide-react";
+import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square, Share2, Mail } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
-import jsPDF from "jspdf";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
+import { generateInvoicePDF } from "@/lib/generate-invoice-pdf";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { InvoicePreview } from "@/components/invoice-preview";
+import { InvoiceDetailModal } from "@/components/invoice-detail-modal";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
 
@@ -36,8 +37,12 @@ export default function DocumentsPage() {
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [detailInvoice, setDetailInvoice] = useState<Invoice | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState("created-invoices");
+  const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<number[]>([]);
+  const [isMergeDialogOpen, setIsMergeDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -50,6 +55,10 @@ export default function DocumentsPage() {
       setActiveTab(tabFromUrl);
     }
   }, [tabFromUrl]);
+
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
+  }, [queryClient]);
 
   const { data: invoices, isLoading: invoicesLoading, error: invoicesError, refetch: refetchInvoices } = useQuery({
     queryKey: ["/api/invoices"],
@@ -79,6 +88,48 @@ export default function DocumentsPage() {
     queryKey: ["/api/user"],
   });
 
+  const { data: paymentMethods = [], refetch: refetchPaymentMethods, isLoading: pmLoading, error: pmError, isSuccess: pmSuccess } = useQuery<PaymentMethod[]>({
+    queryKey: ["/api/payment-methods"],
+    queryFn: async () => {
+      console.log('[Payment Methods Query] Fetching payment methods...');
+      const response = await fetch("/api/payment-methods", { credentials: "include" });
+      console.log('[Payment Methods Query] Response status:', response.status);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('[Payment Methods Query] Error:', response.status, errorText);
+        throw new Error(`Failed to fetch payment methods: ${response.status}`);
+      }
+      const data = await response.json();
+      console.log('[Payment Methods Query] Success, got', data.length, 'methods:', data);
+      return data;
+    },
+    staleTime: 0,
+    refetchOnMount: "always",
+    gcTime: 0,
+    enabled: !!user,
+    retry: false,
+  });
+
+  useEffect(() => {
+    console.log('[Payment Methods Debug]', { 
+      user: !!user, 
+      paymentMethods, 
+      pmLoading, 
+      pmError, 
+      pmSuccess,
+      count: paymentMethods.length 
+    });
+  }, [user, paymentMethods, pmLoading, pmError, pmSuccess]);
+
+  useEffect(() => {
+    if (user && refetchPaymentMethods) {
+      console.log('[Payment Methods] User loaded, triggering refetch...');
+      refetchPaymentMethods();
+    }
+  }, [user, refetchPaymentMethods]);
+
+  const defaultPaymentMethod = paymentMethods.find(pm => pm.isDefault);
+
   const selectedGig = Array.isArray(gigs) ? gigs.find((gig: Gig) => gig.id.toString() === gigIdFromUrl) : undefined;
 
   const handlePreviewInvoice = (invoice: Invoice) => {
@@ -89,6 +140,16 @@ export default function DocumentsPage() {
   const handleClosePreview = () => {
     setIsPreviewOpen(false);
     setPreviewInvoice(null);
+  };
+
+  const handleOpenInvoiceDetail = (invoice: Invoice) => {
+    setDetailInvoice(invoice);
+    setIsDetailModalOpen(true);
+  };
+
+  const handleCloseInvoiceDetail = () => {
+    setIsDetailModalOpen(false);
+    setDetailInvoice(null);
   };
 
   const createMutation = useMutation({
@@ -172,6 +233,182 @@ export default function DocumentsPage() {
     },
   });
 
+  const [generatingPaymentLink, setGeneratingPaymentLink] = useState<number | null>(null);
+  
+  const generatePaymentLink = async (invoiceId: number) => {
+    setGeneratingPaymentLink(invoiceId);
+    try {
+      const response = await apiRequest("POST", `/api/invoices/${invoiceId}/generate-payment-link`);
+      const data = await response.json();
+      
+      await navigator.clipboard.writeText(data.paymentLink);
+      
+      toast({
+        title: "Payment link copied!",
+        description: "The payment link has been copied to your clipboard. Share it with your client.",
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to generate payment link",
+      });
+    } finally {
+      setGeneratingPaymentLink(null);
+    }
+  };
+
+  const shareInvoiceViaEmail = async (invoice: Invoice) => {
+    const totalAmount = Number(invoice.totalAmount || invoice.amount || 0);
+    const paymentToken = invoice.paymentToken;
+    
+    let paymentLink = '';
+    if (paymentToken) {
+      paymentLink = `${window.location.origin}/pay/${paymentToken}`;
+    } else {
+      try {
+        const response = await apiRequest("POST", `/api/invoices/${invoice.id}/generate-payment-link`);
+        const data = await response.json();
+        paymentLink = data.paymentLink;
+        queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to generate payment link. Please try again.",
+        });
+        return;
+      }
+    }
+
+    const subject = encodeURIComponent(`Invoice ${invoice.invoiceNumber} from ${user?.fullName || user?.username || 'JamJar Pro'}`);
+    
+    const body = encodeURIComponent(
+`Hi ${invoice.clientName},
+
+Please find attached your invoice for services rendered.
+
+Invoice Details:
+- Invoice Number: ${invoice.invoiceNumber}
+- Amount Due: £${totalAmount.toFixed(2)}
+- Due Date: ${invoice.dueDate ? format(new Date(invoice.dueDate), 'dd MMMM yyyy') : 'Upon receipt'}
+
+You can view and pay this invoice securely online using the link below:
+${paymentLink}
+
+If you have any questions about this invoice, please don't hesitate to get in touch.
+
+Thank you for your business!
+
+Best regards,
+${user?.fullName || user?.username || ''}
+`
+    );
+
+    const clientEmail = invoice.clientEmail || '';
+    const mailtoLink = `mailto:${clientEmail}?subject=${subject}&body=${body}`;
+    
+    window.location.href = mailtoLink;
+    
+    toast({
+      title: "Opening email client",
+      description: "Your email app should open with the invoice details pre-filled.",
+    });
+  };
+
+  const mergeMutation = useMutation({
+    mutationFn: (invoiceIds: number[]) => apiRequest("POST", "/api/invoices/merge", { invoiceIds }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.refetchQueries({ queryKey: ["/api/invoices"] });
+      setSelectedInvoiceIds([]);
+      setIsMergeDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Invoices combined successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to combine invoices",
+      });
+    },
+  });
+
+  const bulkUpdateStatusMutation = useMutation({
+    mutationFn: async ({ ids, status }: { ids: number[]; status: string }) => {
+      await Promise.all(ids.map(id => apiRequest("PATCH", `/api/invoices/${id}`, { status })));
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      setSelectedInvoiceIds([]);
+      toast({
+        title: "Success",
+        description: `${variables.ids.length} invoice(s) marked as ${variables.status}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to update invoices",
+      });
+    },
+  });
+
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: number[]) => {
+      await Promise.all(ids.map(id => apiRequest("DELETE", `/api/invoices/${id}`)));
+    },
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      setSelectedInvoiceIds([]);
+      toast({
+        title: "Success",
+        description: `${ids.length} invoice(s) deleted`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "Failed to delete invoices",
+      });
+    },
+  });
+
+  const handleToggleSelectInvoice = (invoiceId: number) => {
+    setSelectedInvoiceIds(prev => 
+      prev.includes(invoiceId) 
+        ? prev.filter(id => id !== invoiceId)
+        : [...prev, invoiceId]
+    );
+  };
+
+  const handleSelectAllInvoices = (invoiceList: Invoice[]) => {
+    const selectableInvoices = invoiceList.filter(inv => inv.status !== 'merged' && inv.status !== 'paid');
+    if (selectedInvoiceIds.length === selectableInvoices.length) {
+      setSelectedInvoiceIds([]);
+    } else {
+      setSelectedInvoiceIds(selectableInvoices.map(inv => inv.id));
+    }
+  };
+
+  const selectedInvoices = Array.isArray(invoices) 
+    ? invoices.filter((inv: Invoice) => selectedInvoiceIds.includes(inv.id))
+    : [];
+
+  const canMergeInvoices = selectedInvoices.length >= 2 && 
+    new Set(selectedInvoices.map((inv: Invoice) => inv.clientName)).size === 1;
+
+  const selectedClientName = selectedInvoices.length > 0 ? selectedInvoices[0].clientName : '';
+  const selectedTotalAmount = selectedInvoices.reduce((sum: number, inv: Invoice) => sum + Number(inv.totalAmount || inv.amount), 0);
+
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
     defaultValues: {
@@ -187,6 +424,7 @@ export default function DocumentsPage() {
       notes: selectedGig ? `Invoice for performance: ${selectedGig.title}` : "",
       status: "draft",
       gigId: selectedGig?.id || null,
+      paymentMethodId: defaultPaymentMethod?.id || null,
     },
   });
 
@@ -211,6 +449,7 @@ export default function DocumentsPage() {
       }
 
       setTimeout(() => {
+        const defaultPm = paymentMethods.find(pm => pm.isDefault);
         const formData = {
           gigId: selectedGig.id,
           clientName: selectedGig.venueName || "",
@@ -224,13 +463,14 @@ export default function DocumentsPage() {
           paymentTerms: "Net 30",
           notes: `Invoice for performance: ${selectedGig.title}`,
           status: "draft" as const,
+          paymentMethodId: defaultPm?.id || null,
         };
 
         console.log('Pre-filling invoice form with gig data:', formData);
         form.reset(formData);
       }, 100);
     }
-  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading]);
+  }, [gigIdFromUrl, selectedGig, gigs, gigsLoading, paymentMethods]);
 
   const quickInvoiceTemplates = [
     {
@@ -264,6 +504,8 @@ export default function DocumentsPage() {
   ];
 
   const handleQuickInvoice = (template: typeof quickInvoiceTemplates[0]) => {
+    refetchPaymentMethods();
+    const defaultPm = paymentMethods.find(pm => pm.isDefault);
     form.reset({
       clientName: "",
       clientEmail: "",
@@ -277,6 +519,7 @@ export default function DocumentsPage() {
       notes: `Invoice for ${template.name.toLowerCase()}`,
       status: "draft",
       gigId: null,
+      paymentMethodId: defaultPm?.id || null,
     });
     setIsQuickAddOpen(true);
   };
@@ -294,6 +537,7 @@ export default function DocumentsPage() {
 
   const handleEdit = (invoice: Invoice) => {
     setEditingInvoice(invoice);
+    refetchPaymentMethods();
     form.reset({
       gigId: invoice.gigId,
       clientName: invoice.clientName,
@@ -307,6 +551,7 @@ export default function DocumentsPage() {
       paymentTerms: invoice.paymentTerms,
       notes: invoice.notes || "",
       status: invoice.status,
+      paymentMethodId: invoice.paymentMethodId || null,
     });
     if (isMobile) {
       setIsQuickAddOpen(true);
@@ -323,6 +568,7 @@ export default function DocumentsPage() {
 
   const resetForm = () => {
     setEditingInvoice(null);
+    const defaultPm = paymentMethods.find(pm => pm.isDefault);
     form.reset({
       clientName: "",
       clientEmail: "",
@@ -336,187 +582,12 @@ export default function DocumentsPage() {
       notes: "",
       status: "draft",
       gigId: null,
+      paymentMethodId: defaultPm?.id || null,
     });
   };
 
   const generatePDF = (invoice: Invoice) => {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.width;
-    const pageHeight = doc.internal.pageSize.height;
-
-    const primaryColor = { r: 64, g: 64, b: 64 };
-    const secondaryColor = { r: 128, g: 128, b: 128 };
-    const accentColor = { r: 34, g: 197, b: 94 };
-
-    doc.setFillColor(250, 250, 250);
-    doc.rect(0, 0, pageWidth, 35, 'F');
-
-    doc.setFontSize(24);
-    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-    doc.setFont('helvetica', 'bold');
-    doc.text('JamJar Pro', 20, 25);
-
-    doc.setFontSize(14);
-    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
-    doc.setFont('helvetica', 'normal');
-    doc.text('INVOICE', pageWidth - 20, 20, { align: 'right' });
-    doc.text(`#${invoice.invoiceNumber}`, pageWidth - 20, 28, { align: 'right' });
-
-    let yPos = 55;
-    doc.setFontSize(16);
-    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Bill To:', 20, yPos);
-
-    yPos += 10;
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'normal');
-    doc.text(invoice.clientName, 20, yPos);
-
-    if (invoice.clientEmail) {
-      yPos += 6;
-      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
-      doc.text(invoice.clientEmail, 20, yPos);
-    }
-
-    if (invoice.clientAddress) {
-      yPos += 6;
-      const addressLines = invoice.clientAddress.split('\n');
-      addressLines.forEach(line => {
-        doc.text(line, 20, yPos);
-        yPos += 6;
-      });
-    }
-
-    if (invoice.clientPhone) {
-      yPos += 6;
-      doc.text(invoice.clientPhone, 20, yPos);
-    }
-
-    let rightYPos = 55;
-    doc.setFontSize(12);
-    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Invoice Date:', pageWidth - 80, rightYPos);
-    doc.setFont('helvetica', 'normal');
-    doc.text(format(new Date(invoice.issueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
-
-    rightYPos += 8;
-    doc.setFont('helvetica', 'bold');
-    doc.text('Due Date:', pageWidth - 80, rightYPos);
-    doc.setFont('helvetica', 'normal');
-    doc.text(format(new Date(invoice.dueDate), 'MMM dd, yyyy'), pageWidth - 20, rightYPos, { align: 'right' });
-
-    if (invoice.gigId) {
-      rightYPos += 8;
-      doc.setFont('helvetica', 'bold');
-      doc.text('Gig Reference:', pageWidth - 80, rightYPos);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`#${invoice.gigId}`, pageWidth - 20, rightYPos, { align: 'right' });
-    }
-
-    yPos = Math.max(yPos, rightYPos) + 25;
-
-    doc.setFillColor(248, 248, 248);
-    doc.rect(20, yPos - 5, pageWidth - 40, 12, 'F');
-
-    doc.setFontSize(10);
-    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-    doc.setFont('helvetica', 'bold');
-    doc.text('DESCRIPTION', 25, yPos + 3);
-    doc.text('AMOUNT', pageWidth - 25, yPos + 3, { align: 'right' });
-
-    yPos += 15;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(11);
-
-    const description = invoice.notes || 'Professional Music Services';
-    const serviceAmount = Number(invoice.amount || 0);
-
-    doc.text(description, 25, yPos);
-    doc.text(`$${serviceAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-
-    yPos += 20;
-    const subtotal = serviceAmount;
-    const taxAmount = Number(invoice.taxAmount || 0);
-    const totalAmount = subtotal + taxAmount;
-
-    doc.setDrawColor(220, 220, 220);
-    doc.line(20, yPos, pageWidth - 20, yPos);
-    yPos += 15;
-
-    doc.setFontSize(11);
-    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
-    doc.text('Subtotal:', pageWidth - 80, yPos);
-    doc.text(`$${subtotal.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-
-    if (taxAmount > 0) {
-      yPos += 8;
-      doc.text('Tax:', pageWidth - 80, yPos);
-      doc.text(`$${taxAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-    }
-
-    yPos += 12;
-    doc.setFontSize(14);
-    doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Total:', pageWidth - 80, yPos);
-    doc.text(`$${totalAmount.toFixed(2)}`, pageWidth - 25, yPos, { align: 'right' });
-
-    if (invoice.paymentTerms) {
-      yPos += 25;
-      doc.setFontSize(12);
-      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Payment Terms:', 20, yPos);
-
-      yPos += 8;
-      doc.setFontSize(10);
-      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
-      doc.setFont('helvetica', 'normal');
-
-      const terms = invoice.paymentTerms.split('\n');
-      terms.forEach(term => {
-        doc.text(term, 20, yPos);
-        yPos += 6;
-      });
-    }
-
-    if (invoice.notes) {
-      yPos += 15;
-      doc.setFontSize(12);
-      doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Notes:', 20, yPos);
-
-      yPos += 8;
-      doc.setFontSize(10);
-      doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
-      doc.setFont('helvetica', 'normal');
-
-      const notes = invoice.notes.split('\n');
-      notes.forEach(note => {
-        doc.text(note, 20, yPos);
-        yPos += 6;
-      });
-    }
-
-    const footerY = pageHeight - 30;
-    doc.setFontSize(8);
-    doc.setTextColor(secondaryColor.r, secondaryColor.g, secondaryColor.b);
-    doc.text('Thank you for your business!', 20, footerY);
-    doc.text('JamJar Pro - Professional Music Services', pageWidth - 20, footerY, { align: 'right' });
-
-    if (invoice.status === 'paid') {
-      doc.setFillColor(accentColor.r, accentColor.g, accentColor.b);
-      doc.roundedRect(pageWidth - 60, 40, 35, 10, 2, 2, 'F');
-      doc.setFontSize(8);
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.text('PAID', pageWidth - 42.5, 46.5, { align: 'center' });
-    }
-
-    doc.save(`invoice-${invoice.invoiceNumber}.pdf`);
+    generateInvoicePDF(invoice, paymentMethods);
   };
 
   const gigsWithInvoices = Array.isArray(gigs) ? gigs.filter((gig: any) => gig.invoice) : [];
@@ -697,6 +768,7 @@ export default function DocumentsPage() {
               <Button 
                 onClick={() => {
                   resetForm();
+                  refetchPaymentMethods();
                   if (isMobile) {
                     setIsQuickAddOpen(true);
                   } else {
@@ -742,7 +814,84 @@ export default function DocumentsPage() {
                         Invoices you've created in JamJar Pro
                       </CardDescription>
                     </div>
+                    {selectedInvoiceIds.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-gray-600">
+                          {selectedInvoiceIds.length} selected
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedInvoiceIds([])}
+                          data-testid="button-clear-selection"
+                        >
+                          Clear
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => bulkUpdateStatusMutation.mutate({ ids: selectedInvoiceIds, status: 'paid' })}
+                          disabled={bulkUpdateStatusMutation.isPending}
+                          className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                          data-testid="button-bulk-paid"
+                        >
+                          Mark Paid
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => bulkUpdateStatusMutation.mutate({ ids: selectedInvoiceIds, status: 'sent' })}
+                          disabled={bulkUpdateStatusMutation.isPending}
+                          className="border-blue-300 text-blue-700 hover:bg-blue-50"
+                          data-testid="button-bulk-sent"
+                        >
+                          Mark Sent
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => bulkUpdateStatusMutation.mutate({ ids: selectedInvoiceIds, status: 'overdue' })}
+                          disabled={bulkUpdateStatusMutation.isPending}
+                          className="border-amber-300 text-amber-700 hover:bg-amber-50"
+                          data-testid="button-bulk-overdue"
+                        >
+                          Mark Overdue
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => setIsMergeDialogOpen(true)}
+                          disabled={!canMergeInvoices}
+                          className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+                          data-testid="button-combine-invoices"
+                        >
+                          <Merge className="h-4 w-4 mr-2" />
+                          Combine
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            if (confirm(`Delete ${selectedInvoiceIds.length} invoice(s)? This cannot be undone.`)) {
+                              bulkDeleteMutation.mutate(selectedInvoiceIds);
+                            }
+                          }}
+                          disabled={bulkDeleteMutation.isPending}
+                          className="border-red-300 text-red-700 hover:bg-red-50"
+                          data-testid="button-bulk-delete"
+                        >
+                          <Trash className="h-4 w-4 mr-1" />
+                          Delete
+                        </Button>
+                      </div>
+                    )}
                   </div>
+                  {selectedInvoiceIds.length >= 2 && !canMergeInvoices && (
+                    <Alert className="mt-2 bg-amber-50 border-amber-200">
+                      <AlertDescription className="text-amber-800 text-sm">
+                        Selected invoices must be for the same client to combine them.
+                      </AlertDescription>
+                    </Alert>
+                  )}
                 </CardHeader>
                 <CardContent className="pt-4">
                   {invoicesLoading ? (
@@ -760,6 +909,7 @@ export default function DocumentsPage() {
                       <Button 
                         onClick={() => {
                           resetForm();
+                          refetchPaymentMethods();
                           if (isMobile) {
                             setIsQuickAddOpen(true);
                           } else {
@@ -774,23 +924,33 @@ export default function DocumentsPage() {
                       </Button>
                     </div>
                   ) : isMobile ? (
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {invoices.map((invoice: Invoice) => (
-                        <Card key={invoice.id} className="p-4 border-gray-200">
-                          <div className="flex justify-between items-start mb-3">
-                            <div>
-                              <p className="font-medium text-gray-900">#{invoice.invoiceNumber}</p>
-                              <p className="text-sm text-gray-600">{invoice.clientName}</p>
-                              <p className="text-xs text-gray-500 mt-1">{formatDate(invoice.issueDate)}</p>
+                        <Card 
+                          key={invoice.id} 
+                          className={`p-4 border-gray-200 cursor-pointer hover:border-violet-300 hover:shadow-md transition-all ${invoice.status === 'merged' ? 'opacity-50' : ''}`}
+                          onClick={() => handleOpenInvoiceDetail(invoice)}
+                          data-testid={`card-invoice-${invoice.id}`}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <p className="font-semibold text-gray-900 truncate">{invoice.clientName}</p>
+                                {invoice.mergedFromInvoiceIds && (
+                                  <Badge variant="secondary" className="text-xs shrink-0">Combined</Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-gray-500">#{invoice.invoiceNumber} • {formatDate(invoice.issueDate)}</p>
                             </div>
-                            <div className="text-right">
-                              <p className="text-sm font-semibold text-gray-900">
-                                ${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
+                            <div className="text-right ml-3">
+                              <p className="text-sm font-bold text-gray-900">
+                                £{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
                               </p>
-                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium mt-1 ${
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mt-1 ${
                                 invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
                                 invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
                                 invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
+                                invoice.status === 'merged' ? 'bg-purple-100 text-purple-800' :
                                 invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
                                 'bg-gray-100 text-gray-800'
                               }`}>
@@ -798,43 +958,65 @@ export default function DocumentsPage() {
                               </span>
                             </div>
                           </div>
-                          <div className="flex gap-2">
+                          {/* Quick action buttons - stop propagation to prevent card click */}
+                          <div className="flex gap-2 mt-3 pt-3 border-t">
                             <Button 
                               variant="outline" 
                               size="sm" 
-                              onClick={() => handlePreviewInvoice(invoice)}
-                              className="flex-1"
-                              data-testid={`button-preview-${invoice.id}`}
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => generatePDF(invoice)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                generatePDF(invoice);
+                              }}
                               className="flex-1"
                               data-testid={`button-download-${invoice.id}`}
                             >
-                              <Download className="h-4 w-4" />
+                              <Download className="h-4 w-4 mr-1" />
+                              PDF
                             </Button>
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => handleEdit(invoice)}
-                              className="flex-1"
-                              data-testid={`button-edit-${invoice.id}`}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
+                            {invoice.status !== 'paid' && invoice.status !== 'merged' && (
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  generatePaymentLink(invoice.id);
+                                }}
+                                className="flex-1 text-violet-600 border-violet-200 hover:bg-violet-50"
+                                disabled={generatingPaymentLink === invoice.id}
+                                data-testid={`button-payment-link-${invoice.id}`}
+                              >
+                                {generatingPaymentLink === invoice.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <>
+                                    <CreditCard className="h-4 w-4 mr-1" />
+                                    Pay Link
+                                  </>
+                                )}
+                              </Button>
+                            )}
                           </div>
                         </Card>
                       ))}
                     </div>
                   ) : (
                     <Table>
-                      <TableCaption>A list of all your created invoices.</TableCaption>
+                      <TableCaption>A list of all your created invoices. Select multiple invoices for the same client to combine them.</TableCaption>
                       <TableHeader>
                         <TableRow>
+                          <TableHead className="w-12">
+                            <button
+                              onClick={() => handleSelectAllInvoices(invoices)}
+                              className="p-1 hover:bg-gray-100 rounded"
+                              data-testid="checkbox-select-all"
+                            >
+                              {selectedInvoiceIds.length > 0 && selectedInvoiceIds.length === invoices.filter((inv: Invoice) => inv.status !== 'merged' && inv.status !== 'paid').length ? (
+                                <CheckSquare className="h-4 w-4 text-violet-600" />
+                              ) : (
+                                <Square className="h-4 w-4 text-gray-400" />
+                              )}
+                            </button>
+                          </TableHead>
                           <TableHead>Invoice #</TableHead>
                           <TableHead>Client</TableHead>
                           <TableHead>Amount</TableHead>
@@ -845,15 +1027,48 @@ export default function DocumentsPage() {
                       </TableHeader>
                       <TableBody>
                         {invoices.map((invoice: Invoice) => (
-                          <TableRow key={invoice.id}>
-                            <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
-                            <TableCell>{invoice.clientName}</TableCell>
-                            <TableCell>${Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
+                          <TableRow key={invoice.id} className={invoice.status === 'merged' ? 'opacity-50' : ''}>
+                            <TableCell>
+                              {invoice.status !== 'merged' && invoice.status !== 'paid' ? (
+                                <button
+                                  onClick={() => handleToggleSelectInvoice(invoice.id)}
+                                  className="p-1 hover:bg-gray-100 rounded"
+                                  data-testid={`checkbox-invoice-${invoice.id}`}
+                                >
+                                  {selectedInvoiceIds.includes(invoice.id) ? (
+                                    <CheckSquare className="h-4 w-4 text-violet-600" />
+                                  ) : (
+                                    <Square className="h-4 w-4 text-gray-400" />
+                                  )}
+                                </button>
+                              ) : (
+                                <span className="p-1 block">
+                                  <Square className="h-4 w-4 text-gray-200" />
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {invoice.invoiceNumber}
+                              {invoice.mergedFromInvoiceIds && (
+                                <Badge variant="secondary" className="ml-2 text-xs">Combined</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <button
+                                onClick={() => handleOpenInvoiceDetail(invoice)}
+                                className="text-left hover:text-violet-600 transition-colors font-medium cursor-pointer"
+                                data-testid={`link-invoice-${invoice.id}`}
+                              >
+                                {invoice.clientName}
+                              </button>
+                            </TableCell>
+                            <TableCell>£{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}</TableCell>
                             <TableCell>
                               <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
                                 invoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800' :
                                 invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
                                 invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
+                                invoice.status === 'merged' ? 'bg-purple-100 text-purple-800' :
                                 invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
                                 'bg-gray-100 text-gray-800'
                               }`}>
@@ -862,16 +1077,7 @@ export default function DocumentsPage() {
                             </TableCell>
                             <TableCell>{formatDate(invoice.issueDate)}</TableCell>
                             <TableCell className="text-right">
-                              <div className="flex justify-end space-x-2">
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  onClick={() => handlePreviewInvoice(invoice)}
-                                  title="Preview Invoice"
-                                  data-testid={`button-preview-${invoice.id}`}
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
+                              <div className="flex justify-end space-x-1">
                                 <Button 
                                   variant="ghost" 
                                   size="sm" 
@@ -881,23 +1087,23 @@ export default function DocumentsPage() {
                                 >
                                   <Download className="h-4 w-4" />
                                 </Button>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  onClick={() => handleEdit(invoice)}
-                                  data-testid={`button-edit-${invoice.id}`}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button 
-                                  variant="ghost" 
-                                  size="sm" 
-                                  onClick={() => handleDelete(invoice.id)}
-                                  className="text-red-600 hover:text-red-800"
-                                  data-testid={`button-delete-${invoice.id}`}
-                                >
-                                  <Trash className="h-4 w-4" />
-                                </Button>
+                                {invoice.status !== 'paid' && invoice.status !== 'merged' && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    onClick={() => generatePaymentLink(invoice.id)}
+                                    title="Copy Payment Link"
+                                    className="text-violet-600 hover:text-violet-800 hover:bg-violet-50"
+                                    disabled={generatingPaymentLink === invoice.id}
+                                    data-testid={`button-payment-link-${invoice.id}`}
+                                  >
+                                    {generatingPaymentLink === invoice.id ? (
+                                      <Loader2 className="h-4 w-4 animate-spin" />
+                                    ) : (
+                                      <CreditCard className="h-4 w-4" />
+                                    )}
+                                  </Button>
+                                )}
                               </div>
                             </TableCell>
                           </TableRow>
@@ -1399,6 +1605,43 @@ export default function DocumentsPage() {
 
                 <FormField
                   control={form.control}
+                  name="paymentMethodId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Payment Method</FormLabel>
+                      <Select 
+                        onValueChange={(value) => field.onChange(value ? parseInt(value) : null)} 
+                        value={field.value?.toString() || ""}
+                      >
+                        <FormControl>
+                          <SelectTrigger data-testid="select-payment-method">
+                            <SelectValue placeholder="Select payment method (optional)" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {paymentMethods.length === 0 ? (
+                            <SelectItem value="none" disabled>No payment methods added yet</SelectItem>
+                          ) : (
+                            paymentMethods.map((pm) => (
+                              <SelectItem key={pm.id} value={pm.id.toString()}>
+                                {pm.label} {pm.isDefault && "(Default)"}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                      {paymentMethods.length === 0 && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Add payment methods in Profile Settings to display on invoices.
+                        </p>
+                      )}
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="notes"
                   render={({ field }) => (
                     <FormItem>
@@ -1430,6 +1673,93 @@ export default function DocumentsPage() {
         isOpen={isPreviewOpen}
         onClose={handleClosePreview}
         userInfo={user}
+      />
+
+      {/* Merge Invoices Dialog */}
+      <Dialog open={isMergeDialogOpen} onOpenChange={setIsMergeDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Merge className="h-5 w-5 text-violet-600" />
+              Combine Invoices
+            </DialogTitle>
+            <DialogDescription>
+              Create a new combined invoice from the selected invoices. The original invoices will be marked as merged.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="bg-gray-50 p-4 rounded-lg space-y-3">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Client:</span>
+                <span className="font-medium">{selectedClientName}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Invoices to combine:</span>
+                <span className="font-medium">{selectedInvoiceIds.length}</span>
+              </div>
+              <div className="border-t pt-3">
+                <div className="space-y-2">
+                  {selectedInvoices.map((inv: Invoice) => (
+                    <div key={inv.id} className="flex justify-between text-sm">
+                      <span className="text-gray-600">#{inv.invoiceNumber}</span>
+                      <span>£{Number(inv.totalAmount || inv.amount).toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="border-t pt-3 flex justify-between">
+                <span className="font-semibold">Combined Total:</span>
+                <span className="font-bold text-lg text-violet-600">£{selectedTotalAmount.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <Alert className="bg-blue-50 border-blue-200">
+              <Info className="h-4 w-4 text-blue-600" />
+              <AlertDescription className="text-blue-800 text-sm ml-2">
+                A new invoice will be created with the combined total. Original invoices will be marked as "Merged" and can no longer be sent for payment.
+              </AlertDescription>
+            </Alert>
+          </div>
+
+          <div className="flex gap-3 justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setIsMergeDialogOpen(false)}
+              data-testid="button-cancel-merge"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => mergeMutation.mutate(selectedInvoiceIds)}
+              disabled={mergeMutation.isPending}
+              className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+              data-testid="button-confirm-merge"
+            >
+              {mergeMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Combining...
+                </>
+              ) : (
+                <>
+                  <Merge className="h-4 w-4 mr-2" />
+                  Combine Invoices
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Invoice Detail Modal */}
+      <InvoiceDetailModal
+        invoice={detailInvoice}
+        isOpen={isDetailModalOpen}
+        onClose={handleCloseInvoiceDetail}
+        onInvoiceUpdated={() => refetchInvoices()}
+        gigs={Array.isArray(gigs) ? gigs : []}
+        user={user}
       />
     </DashboardLayout>
   );

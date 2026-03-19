@@ -15,64 +15,8 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 34259
-externalPort = 8008
-
-[[ports]]
-localPort = 34403
-externalPort = 8000
-
-[[ports]]
-localPort = 35207
-externalPort = 4200
-
-[[ports]]
-localPort = 35543
+localPort = 5904
 externalPort = 3000
-
-[[ports]]
-localPort = 36007
-externalPort = 5173
-
-[[ports]]
-localPort = 37305
-externalPort = 8080
-
-[[ports]]
-localPort = 38947
-externalPort = 3001
-
-[[ports]]
-localPort = 39405
-externalPort = 8099
-
-[[ports]]
-localPort = 39603
-externalPort = 6000
-
-[[ports]]
-localPort = 40141
-externalPort = 3002
-
-[[ports]]
-localPort = 40835
-externalPort = 9000
-
-[[ports]]
-localPort = 41771
-externalPort = 8081
-
-[[ports]]
-localPort = 42081
-externalPort = 3003
-
-[[ports]]
-localPort = 42345
-externalPort = 6800
-
-[[ports]]
-localPort = 46097
-externalPort = 5000
 
 [workflows]
 runButton = "Project"
@@ -97,3 +41,9 @@ waitForPort = 5000
 
 [agent]
 integrations = ["javascript_stripe:1.0.0", "resend:1.0.0", "github:1.0.0"]
+
+[userenv]
+
+[userenv.shared]
+TESTING_VITE_STRIPE_PUBLIC_KEY = "pk_test_51RHugGPRTBZlVdNMsjcmxrUt0fcDXZ9BCpz4wRyG6nLhZcpkpe8NwOUWfVVe5KAJCvhsjHMQMhfbY4kJutCXrfA600iZZlPHLR"
+TESTING_STRIPE_SECRET_KEY = "sk_test_51RHugGPRTBZlVdNMgT2rPRVY9fhckONU5c9HlTeMgImS26M8iL0Ppq1LGSwGNazRNHy1mTq0l42uTwh0DfTLw3kG00XT4G89QJ"

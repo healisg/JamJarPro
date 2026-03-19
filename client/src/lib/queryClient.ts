@@ -60,9 +60,12 @@ export const getQueryFn: <T>(options: {
   async ({ queryKey }) => {
     let url = queryKey[0] as string;
     
-    // Handle array query keys for resources with IDs
-    if (queryKey.length > 1 && queryKey[1] !== undefined) {
-      url = `${url}/${queryKey[1]}`;
+    // Handle array query keys for resources with IDs and nested paths
+    // e.g., ['/api/gigs', 86, 'gear'] -> '/api/gigs/86/gear'
+    for (let i = 1; i < queryKey.length; i++) {
+      if (queryKey[i] !== undefined) {
+        url = `${url}/${queryKey[i]}`;
+      }
     }
     
     const res = await fetch(url, {
