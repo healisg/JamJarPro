@@ -361,128 +361,95 @@ export default function LandingPage() {
         </div>
 
       {/* Hero */}
-      <section className="relative w-full sm:px-6 md:px-10 max-w-7xl mt-12 mr-auto mb-12 ml-auto pr-4 pl-4">
-        <div className="relative -mt-2 w-full shadow-[0_30px_80px_-30px_rgba(0,0,0,0.25)] bg-white/90 border-neutral-200/70 rounded-[40px] border-t backdrop-blur-xl">
-          <div className="sm:px-6 md:px-10 pt-8 pr-4 pb-10 pl-4">
+      <section className="relative w-full sm:px-4 md:px-6 max-w-6xl mt-8 mr-auto mb-0 ml-auto px-4">
+        <div className="relative w-full rounded-[32px] overflow-hidden">
+          {/* Concert background */}
+          <div
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: `url(${concertStageImage})` }}
+          />
+          {/* Dark overlay */}
+          <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.68)' }} />
+
+          {/* Content */}
+          <div className="relative z-10 px-6 sm:px-10 md:px-14 pt-8 pb-16">
             {/* Nav */}
-            <header className="flex gap-4 w-full mb-8 items-center justify-between">
+            <header className="flex gap-4 w-full mb-16 items-center justify-between">
               <div className="flex items-center">
-                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-10 w-auto" />
+                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-8 w-auto brightness-0 invert" />
               </div>
-              <nav className="hidden md:flex items-center gap-6 text-sm text-neutral-700">
-                <a href="#features" className="hover:text-black transition-colors font-medium">Features</a>
-                <a href="#preview" className="hover:text-black transition-colors font-medium">Preview</a>
-                <a href="#painpoints" className="hover:text-black transition-colors font-medium">Why JamJar</a>
+              <nav className="hidden md:flex items-center gap-7 text-sm text-white/70">
+                <a href="#painpoints" className="hover:text-white transition-colors">Why JamJar</a>
+                <a href="#preview" className="hover:text-white transition-colors">Preview</a>
+                <a href="#features" className="hover:text-white transition-colors">Features</a>
               </nav>
               <div className="flex items-center gap-3">
-                <button className="md:hidden inline-flex items-center justify-center h-10 w-10 rounded-lg ring-1 ring-black/20 bg-black text-white hover:bg-neutral-800 transition-colors" aria-label="Menu">
+                <button className="md:hidden text-white" aria-label="Menu">
                   <Menu className="h-5 w-5" />
                 </button>
-                <Button 
+                <Button
                   onClick={handleGetStarted}
-                  className="inline-flex items-center justify-center text-sm font-medium text-white bg-gradient-to-r from-neutral-800 to-neutral-900 rounded-full px-6 py-2.5 shadow-sm ring-1 ring-black/10 hover:from-neutral-700 hover:to-neutral-800 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-black/20"
-                >Join Waitlist</Button>
+                  className="bg-white text-black hover:bg-white/90 rounded-full px-5 py-2 text-sm font-medium h-auto"
+                >
+                  Join Waitlist
+                </Button>
               </div>
             </header>
 
-            {/* Headline */}
-            <h1 className="max-w-3xl sm:text-5xl md:text-6xl lg:text-7xl leading-[1.05] text-4xl transition ease-in text-neutral-900 tracking-tighter text-left mt-7 transform duration-500 hover:-translate-y-1">
-              Your music, your money, one clear picture.
-            </h1>
+            {/* Hero content */}
+            <div className="text-center max-w-3xl mx-auto">
+              <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-[1.05] tracking-tight">
+                Stop chasing payments.<br />Start playing music.
+              </h1>
+              <p className="mt-6 text-base sm:text-lg text-white/65 max-w-xl mx-auto leading-relaxed">
+                JamJar Pro handles the gig admin that keeps you up at night — invoices, receipts, tax, and expenses — so you can focus on the music.
+              </p>
 
-            {/* Subcopy */}
-            <p className="sm:text-lg max-w-[85ch] text-base text-neutral-600 mt-6">
-              Track gigs, manage expenses, and see real-time insights to grow your career. Built for musicians who want to professionalize their careers, whether you're flying solo or working with a team.
-            </p>
+              {/* Email form */}
+              <form onSubmit={handleHeroWaitlistSubmit} className="flex items-center gap-2 max-w-sm mx-auto mt-8">
+                <input
+                  type="email"
+                  placeholder="you@email.com"
+                  value={heroEmail}
+                  onChange={(e) => setHeroEmail(e.target.value)}
+                  className="flex-1 px-5 py-3 rounded-full bg-white/10 border border-white/25 text-white placeholder:text-white/40 text-sm focus:outline-none focus:ring-1 focus:ring-white/40 backdrop-blur-sm"
+                  required
+                  disabled={isSubmitting}
+                />
+                <Button
+                  type="submit"
+                  data-testid="demo-join-waitlist-cta"
+                  disabled={isSubmitting || !heroConsent}
+                  className="bg-zinc-700/80 hover:bg-zinc-600/80 text-white rounded-full px-5 py-3 text-sm font-medium h-auto whitespace-nowrap border border-white/10 backdrop-blur-sm disabled:opacity-40"
+                >
+                  {isSubmitting ? 'Joining...' : 'Get early access →'}
+                </Button>
+              </form>
 
-            {/* Feature badges */}
-            <div className="flex flex-wrap justify-center gap-2.5 text-center mt-6 mx-auto w-fit">
-              <span className="inline-flex items-center gap-2 rounded-full bg-neutral-100 text-neutral-800 text-xs px-3 py-1.5 ring-1 ring-neutral-200">
-                <CalendarCheck2 className="w-3.5 h-3.5 text-neutral-600" />
-                Gig tracking
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-neutral-100 text-neutral-800 text-xs px-3 py-1.5 ring-1 ring-neutral-200">
-                <ReceiptText className="w-3.5 h-3.5 text-neutral-600" />
-                Smart expenses
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-neutral-100 text-neutral-800 text-xs px-3 py-1.5 ring-1 ring-neutral-200">
-                <LineChart className="w-3.5 h-3.5 text-neutral-600" />
-                Real-time analytics
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-neutral-100 text-neutral-800 text-xs px-3 py-1.5 ring-1 ring-neutral-200">
-                <Users className="w-3.5 h-3.5 text-neutral-600" />
-                Team collaboration
-              </span>
+              {/* Privacy consent */}
+              <div className="flex items-start gap-2.5 max-w-xs mx-auto mt-4 text-left">
+                <input
+                  type="checkbox"
+                  id="hero-consent"
+                  checked={heroConsent}
+                  onChange={(e) => setHeroConsent(e.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-white/30 accent-white"
+                  disabled={isSubmitting}
+                />
+                <label htmlFor="hero-consent" className="text-xs text-white/50 leading-relaxed">
+                  I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-white/70 underline hover:text-white">Privacy Policy</a> and consent to receiving JamJar Pro updates.
+                </label>
+              </div>
+              {error && <p className="text-xs text-red-400 mt-2">{error}</p>}
+              <p className="text-xs text-white/35 mt-3">No spam, unsubscribe anytime</p>
             </div>
+          </div>
+        </div>
+      </section>
 
-            {/* Waitlist form */}
-            <form onSubmit={handleHeroWaitlistSubmit} className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-xl mt-8 mx-auto">
-              <input
-                type="email"
-                placeholder="you@email.com"
-                value={heroEmail}
-                onChange={(e) => setHeroEmail(e.target.value)}
-                className="flex-1 px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
-                required
-                disabled={isSubmitting}
-              />
-              <Select value={heroRole} onValueChange={setHeroRole} disabled={isSubmitting}>
-                <SelectTrigger className="px-4 py-3 rounded-full border border-neutral-200 bg-white text-sm text-neutral-700 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="artist">Artist</SelectItem>
-                  <SelectItem value="band">Band</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="producer">Producer</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                type="submit"
-                data-testid="demo-join-waitlist-cta"
-                disabled={isSubmitting || !heroConsent}
-                className="inline-flex gap-2 shadow-neutral-900/20 ring-1 ring-black/10 transition duration-150 ease-out hover:-translate-y-0.5 text-sm font-medium text-white bg-gradient-to-tr from-neutral-900 to-neutral-800 rounded-full pt-3 pr-6 pb-3 pl-6 shadow-lg items-center justify-center whitespace-nowrap disabled:opacity-50"
-              >
-                {isSubmitting ? 'Joining...' : 'Join the waitlist'}
-                {!isSubmitting && <ArrowRight className="w-4 h-4 text-white" />}
-              </Button>
-            </form>
-            
-            {/* Privacy consent */}
-            <div className="flex items-start gap-3 max-w-xl mx-auto mt-4">
-              <input
-                type="checkbox"
-                id="hero-consent"
-                checked={heroConsent}
-                onChange={(e) => setHeroConsent(e.target.checked)}
-                className="mt-1 h-4 w-4 text-neutral-900 focus:ring-neutral-900 border-neutral-300 rounded"
-                disabled={isSubmitting}
-              />
-              <label htmlFor="hero-consent" className="text-xs text-neutral-500 leading-relaxed">
-                I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-neutral-700 underline hover:text-neutral-900">Privacy Policy</a> and consent to my email being stored and used to notify me about JamJar Pro updates and early access.
-              </label>
-            </div>
-            {error && (
-              <p className="text-xs text-red-500 text-center mt-2">{error}</p>
-            )}
-            {!error && (
-              <p className="text-xs text-neutral-500 text-center mt-2">Early access rolling out soon • No spam, unsubscribe anytime</p>
-            )}
-            
-            {/* Live demo link */}
-            <div className="text-center mt-4">
-              <button
-                onClick={handleTryDashboard}
-                data-testid="hero-live-demo-link"
-                className="text-sm text-neutral-600 hover:text-neutral-900 transition-colors duration-200 font-medium underline underline-offset-4 hover:underline-offset-2"
-              >
-                Live demo
-              </button>
-            </div>
-
-            {/* Dark preview panel */}
-            <section id="preview" className="sm:p-8 relative overflow-hidden bg-zinc-900 border-zinc-800 border rounded-3xl mt-8 pt-6 pr-6 pb-6 pl-6">
+      {/* Preview Panel */}
+      <section id="preview" className="relative w-full sm:px-4 md:px-6 max-w-6xl mt-4 mr-auto mb-0 ml-auto px-4">
+        <div className="sm:p-8 relative overflow-hidden bg-zinc-900 border-zinc-800 border rounded-3xl pt-6 pr-6 pb-6 pl-6">
               {/* Background dividers */}
               <div className="absolute inset-0 opacity-10 pointer-events-none">
                 <div className="absolute top-1/4 left-0 right-0 h-px bg-gradient-to-r from-transparent via-zinc-600 to-transparent"></div>
@@ -712,9 +679,7 @@ export default function LandingPage() {
                   </article>
                 </div>
               </div>
-            </section>
-          </div>
-        </div>
+            </div>
       </section>
 
       {/* Pain Points Section */}
