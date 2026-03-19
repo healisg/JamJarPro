@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -29,9 +30,21 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { User } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Loader2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { PaymentMethodsManager } from "@/components/payment-methods-manager";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 // Profile schema
 const profileSchema = z.object({
@@ -84,7 +97,9 @@ type NotificationFormValues = z.infer<typeof notificationSchema>;
 
 export default function ProfilePage() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("personal");
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
   // Fetch current user data
   const { data: user, isLoading: userLoading, isError: userError } = useQuery<User>({
@@ -209,6 +224,34 @@ export default function ProfilePage() {
       notificationPreferences: JSON.stringify(data),
     });
   };
+
+  // Delete account mutation
+  const deleteAccountMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", "/api/user");
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.clear();
+      toast({
+        title: "Account deleted",
+        description: "Your account has been permanently deleted.",
+      });
+      setLocation("/");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete account. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteAccount = () => {
+    deleteAccountMutation.mutate();
+    setShowDeleteDialog(false);
+  };
   
   // Loading state
   if (userLoading) {
@@ -239,6 +282,31 @@ export default function ProfilePage() {
   return (
     <DashboardLayout title="Profile">
       <div className="max-w-5xl mx-auto">
+        {/* Subscription Tier Card */}
+        <Card className="mb-8 border-2 border-purple-200 bg-gradient-to-r from-purple-50 to-indigo-50">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Current Plan</p>
+                <h2 className="text-2xl font-bold text-gray-900 capitalize">
+                  {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
+                </h2>
+                {user?.subscriptionTier === 'pro' ? (
+                  <p className="text-sm text-gray-600 mt-1">✓ Unlimited gigs • ✓ Advanced features</p>
+                ) : (
+                  <p className="text-sm text-gray-600 mt-1">Limited to 5 gigs • Upgrade for unlimited</p>
+                )}
+              </div>
+              <Button 
+                variant={user?.subscriptionTier === 'pro' ? "outline" : "default"}
+                onClick={() => window.location.href = '/subscription'}
+              >
+                {user?.subscriptionTier === 'pro' ? 'Manage Plan' : 'Upgrade Now'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="mb-8">
           <h1 className="text-2xl font-bold">Profile Settings</h1>
           <p className="text-muted-foreground">
@@ -606,6 +674,9 @@ export default function ProfilePage() {
                 </Form>
               </CardContent>
             </Card>
+            
+            {/* Payment Methods Section */}
+            <PaymentMethodsManager />
           </TabsContent>
           
           {/* Notifications Tab */}
@@ -744,6 +815,62 @@ export default function ProfilePage() {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {/* Danger Zone */}
+        <Card className="mt-8 border-red-200">
+          <CardHeader>
+            <CardTitle className="text-red-600">Danger Zone</CardTitle>
+            <CardDescription>
+              Irreversible actions that affect your account
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="font-medium text-gray-900">Delete Account</h4>
+                <p className="text-sm text-gray-500">
+                  Permanently delete your account and all associated data. This action cannot be undone.
+                </p>
+              </div>
+              <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm">
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete Account
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                    <AlertDialogDescription className="space-y-2">
+                      <p>
+                        Your account will be scheduled for deletion. You'll have <strong>30 days</strong> to 
+                        change your mind and restore your account.
+                      </p>
+                      <p className="text-sm">
+                        After 30 days, your account and all data (gigs, expenses, invoices, settings) 
+                        will be permanently deleted and cannot be recovered.
+                      </p>
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDeleteAccount}
+                      className="bg-red-600 hover:bg-red-700"
+                      disabled={deleteAccountMutation.isPending}
+                    >
+                      {deleteAccountMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      ) : null}
+                      Yes, delete my account
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </DashboardLayout>
   );

@@ -32,6 +32,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DemoDashboard } from "@/components/demo-dashboard";
+import concertStageImage from "@assets/stock_images/concert_stage_live_m_bf7e4d9c.jpg";
 
 
 export default function LandingPage() {
@@ -365,11 +366,8 @@ export default function LandingPage() {
           <div className="sm:px-6 md:px-10 pt-8 pr-4 pb-10 pl-4">
             {/* Nav */}
             <header className="flex gap-4 w-full mb-8 items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-neutral-900 text-white ring-1 ring-black/10">
-                  <Music4 className="h-5 w-5" />
-                </span>
-                <span className="text-xl font-semibold text-black tracking-tight">JamJar Pro</span>
+              <div className="flex items-center">
+                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-10 w-auto" />
               </div>
               <nav className="hidden md:flex items-center gap-6 text-sm text-neutral-700">
                 <a href="#features" className="hover:text-black transition-colors font-medium">Features</a>
@@ -508,7 +506,7 @@ export default function LandingPage() {
                       <div className="hidden sm:grid grid-cols-3 gap-6 text-zinc-600 bg-zinc-900 px-4 relative">
                         <div className="flex items-center gap-2">
                           <Wallet className="w-[16px] h-[16px] text-gray-400" />
-                          <span className="text-sm font-normal text-gray-400">Multi-currency</span>
+                          <span className="text-sm font-normal text-gray-400">Online payments</span>
                         </div>
                         <div className="flex gap-2 items-center">
                           <Percent className="w-[16px] h-[16px] text-gray-400" />
@@ -522,25 +520,87 @@ export default function LandingPage() {
                     </div>
                   </div>
 
-                  <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-8">
-                    <div>
-                      <p className="text-sm text-zinc-100 font-medium tracking-tight">Experience the clarity</p>
-                      <p className="mt-1 text-sm text-zinc-400">Income, expenses, and profit update as you log gigs and receipts — no spreadsheets required.</p>
-                      <Button 
-                        onClick={handleTryDashboard}
-                        data-testid="preview-live-demo-button"
-                        className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 text-zinc-900 text-sm font-normal hover:bg-zinc-200 transition"
-                      >
-                        Live demo
-                        <span className="inline-flex h-2 w-2 rounded-full bg-zinc-900"></span>
-                      </Button>
-                    </div>
-                    <div className="relative">
-                      <div className="absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-zinc-700 to-transparent sm:block hidden"></div>
-                      <p className="leading-relaxed sm:text-right sm:pl-8 text-sm text-zinc-300">
-                        JamJar Pro is designed with touring life in mind — quick actions, offline-friendly notes, and permissions for your whole team.
-                      </p>
-                    </div>
+                  <div className="mt-12 relative">
+                    <svg viewBox="0 0 700 320" className="w-full h-auto">
+                      <defs>
+                        <filter id="dotGlow">
+                          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                          <feMerge>
+                            <feMergeNode in="coloredBlur"/>
+                            <feMergeNode in="SourceGraphic"/>
+                          </feMerge>
+                        </filter>
+                      </defs>
+
+                      {/* Guitar strings - horizontal lines */}
+                      <line x1="0" y1="80" x2="700" y2="80" stroke="#52525b" strokeWidth="1" />
+                      <line x1="0" y1="120" x2="700" y2="120" stroke="#52525b" strokeWidth="1" />
+                      <line x1="0" y1="160" x2="700" y2="160" stroke="#71717a" strokeWidth="1.5" />
+                      <line x1="0" y1="200" x2="700" y2="200" stroke="#71717a" strokeWidth="1.5" />
+                      <line x1="0" y1="240" x2="700" y2="240" stroke="#52525b" strokeWidth="1" />
+
+                      {/* Frets - vertical lines */}
+                      <line x1="80" y1="60" x2="80" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="200" y1="60" x2="200" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="320" y1="60" x2="320" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="440" y1="60" x2="440" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="560" y1="60" x2="560" y2="260" stroke="#3f3f46" strokeWidth="1" />
+                      <line x1="680" y1="60" x2="680" y2="260" stroke="#3f3f46" strokeWidth="1" />
+
+                      {/* Flowing connection path - curves up and down between strings */}
+                      <path 
+                        d="M 80 240 
+                           C 120 240, 140 200, 200 200 
+                           C 260 200, 280 120, 320 120 
+                           C 360 120, 380 160, 440 160 
+                           C 500 160, 520 80, 560 80"
+                        stroke="#fafafa" 
+                        strokeWidth="2.5" 
+                        fill="none"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Step 1 - Log your gig (bottom string) */}
+                      <circle cx="80" cy="240" r="6" fill="#3f3f46" stroke="#52525b" strokeWidth="1" />
+                      <circle cx="80" cy="240" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 2 - Track expenses */}
+                      <circle cx="200" cy="200" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 3 - Send invoice (center emphasis) */}
+                      <circle cx="320" cy="120" r="12" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 4 - Get paid online */}
+                      <circle cx="440" cy="160" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Step 5 - View insights (top string) */}
+                      <circle cx="560" cy="80" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
+
+                      {/* Labels - positioned above or below dots */}
+                      <text x="80" y="275" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Log your gig</text>
+                      <text x="80" y="290" textAnchor="middle" fontSize="10" fill="#a1a1aa">Venue, date, rate</text>
+
+                      <text x="200" y="230" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Track expenses</text>
+                      <text x="200" y="245" textAnchor="middle" fontSize="10" fill="#a1a1aa">Snap, categorize</text>
+
+                      <text x="320" y="90" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Send invoice</text>
+                      <text x="320" y="105" textAnchor="middle" fontSize="10" fill="#a1a1aa">One-click send</text>
+
+                      <text x="440" y="190" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Get paid online</text>
+                      <text x="440" y="205" textAnchor="middle" fontSize="10" fill="#a1a1aa">Stripe payment</text>
+
+                      <text x="560" y="55" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">View insights</text>
+                      <text x="560" y="70" textAnchor="middle" fontSize="10" fill="#a1a1aa">Income & taxes</text>
+                    </svg>
+
+                    <Button 
+                      onClick={handleTryDashboard}
+                      data-testid="preview-live-demo-button"
+                      className="mt-6 inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 text-zinc-900 text-sm font-normal hover:bg-zinc-200 transition"
+                    >
+                      Live demo
+                      <span className="inline-flex h-2 w-2 rounded-full bg-zinc-900"></span>
+                    </Button>
                   </div>
                 </div>
 
@@ -564,7 +624,10 @@ export default function LandingPage() {
                     </article>
 
                     <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://hoirqrkdgbmvpwutwuwj-all.supabase.co/storage/v1/object/public/assets/assets/505c271d-dcff-4180-9d38-3016188e3a95_800w.jpg')] bg-cover"></div>
+                      <div 
+                        className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-cover"
+                        style={{ backgroundImage: `url(${concertStageImage})` }}
+                      ></div>
                       <div className="absolute top-3 left-3">
                         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
                           <Ticket className="h-3.5 w-3.5" />

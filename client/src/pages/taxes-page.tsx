@@ -1,9 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/use-auth";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { format } from "date-fns";
 import { 
   AlertCircle, 
   TrendingUp, 
@@ -12,32 +17,99 @@ import {
   Calculator,
   CheckCircle,
   DollarSign,
-  PieChart as PieChartIcon
+  PieChart as PieChartIcon,
+  Calendar,
+  Percent,
+  Building2,
+  Banknote
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils/currency-utils";
 import { analytics } from "@/lib/analytics";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+
+interface TaxYearsResponse {
+  currentTaxYear: string;
+  availableTaxYears: string[];
+}
 
 interface TaxSummary {
-  year: number;
+  taxYear: string;
+  taxYearStart: string;
+  taxYearEnd: string;
   totalIncome: number;
   deductibleExpenses: number;
   netIncome: number;
-  taxableIncome: number;
   expensesByCategory: Record<string, number>;
   expenseCount: number;
+  
+  personalAllowance: number;
+  personalAllowanceUsed: number;
+  taxableIncome: number;
+  
+  basicRateAmount: number;
+  basicRateTax: number;
+  higherRateAmount: number;
+  higherRateTax: number;
+  additionalRateAmount: number;
+  additionalRateTax: number;
+  totalIncomeTax: number;
+  
+  class2NI: number;
+  class4NI: number;
+  totalNI: number;
+  
+  totalTaxLiability: number;
+  effectiveTaxRate: number;
+  takeHomePay: number;
+  quarterlyPayment: number;
+  
+  taxRates?: {
+    basicRate: number;
+    higherRate: number;
+    additionalRate: number;
+    niMainRate: number;
+    niAdditionalRate: number;
+  };
 }
 
 interface QuarterlyEstimate {
+  taxYear: string;
   yearToDateIncome: number;
   yearToDateExpenses: number;
   netIncome: number;
-  estimatedTaxRate: number;
-  estimatedQuarterlyTax: number;
+  
+  projectedAnnualIncome: number;
+  projectedAnnualExpenses: number;
+  projectedNetIncome: number;
+  
+  personalAllowance: number;
+  taxableIncome: number;
+  
+  basicRateTax: number;
+  higherRateTax: number;
+  additionalRateTax: number;
+  totalIncomeTax: number;
+  
+  class2NI: number;
+  class4NI: number;
+  totalNI: number;
+  
   estimatedAnnualTax: number;
+  estimatedQuarterlyTax: number;
+  effectiveTaxRate: number;
+  takeHomePay: number;
+  
+  daysElapsed: number;
+  daysInYear: number;
+  yearProgress: number;
+  
+  taxRates?: {
+    basicRate: number;
+    higherRate: number;
+    niMainRate: number;
+  };
 }
 
-// Category colors matching expense categories
 const CATEGORY_COLORS: Record<string, string> = {
   travel: '#3b82f6',
   equipment: '#f59e0b',
@@ -61,69 +133,68 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function TaxesPage() {
-  const currentYear = new Date().getFullYear();
+  const { user } = useAuth();
+  const [selectedTaxYear, setSelectedTaxYear] = useState<string>("");
 
-  // Track page view
   useEffect(() => {
     analytics.pageView('taxes', 'JamJar Pro - Tax Dashboard');
   }, []);
 
-  // Fetch tax summary
+  const { data: taxYears } = useQuery<TaxYearsResponse>({
+    queryKey: ["/api/taxes/years"],
+    queryFn: async () => {
+      const res = await fetch("/api/taxes/years", { credentials: "include" });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      return res.json();
+    },
+  });
+
+  useEffect(() => {
+    if (taxYears?.currentTaxYear && !selectedTaxYear) {
+      setSelectedTaxYear(taxYears.currentTaxYear);
+    }
+  }, [taxYears, selectedTaxYear]);
+
   const { data: taxSummary, isLoading: summaryLoading, isError: summaryError } = useQuery<TaxSummary>({
-    queryKey: ["/api/taxes/summary", currentYear],
+    queryKey: ["/api/taxes/summary", selectedTaxYear],
     queryFn: async () => {
-      const res = await fetch(`/api/taxes/summary?year=${currentYear}`, {
+      const res = await fetch(`/api/taxes/summary?taxYear=${selectedTaxYear}`, {
         credentials: "include",
       });
-      
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-      
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res.json();
     },
+    enabled: !!selectedTaxYear,
   });
 
-  // Fetch quarterly estimate
   const { data: quarterlyEstimate, isLoading: estimateLoading } = useQuery<QuarterlyEstimate>({
-    queryKey: ["/api/taxes/quarterly-estimate"],
+    queryKey: ["/api/taxes/quarterly-estimate", selectedTaxYear],
     queryFn: async () => {
-      const res = await fetch("/api/taxes/quarterly-estimate", {
+      const res = await fetch(`/api/taxes/quarterly-estimate?taxYear=${selectedTaxYear}`, {
         credentials: "include",
       });
-      
-      if (!res.ok) {
-        throw new Error(`HTTP error! status: ${res.status}`);
-      }
-      
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       return res.json();
     },
+    enabled: !!selectedTaxYear,
   });
 
-  // Transform expense data for pie chart
   const chartData = taxSummary ? Object.entries(taxSummary.expensesByCategory).map(([category, amount]) => ({
     name: CATEGORY_LABELS[category] || category,
     value: Number(amount),
     color: CATEGORY_COLORS[category] || '#6b7280'
   })) : [];
 
-  // Calculate tax health score (0-100)
   const getTaxHealthScore = () => {
     if (!taxSummary) return 0;
-    
-    let score = 50; // Base score
-    
-    // Bonus for having expenses tracked
+    let score = 50;
     if (taxSummary.expenseCount > 0) score += 20;
     if (taxSummary.expenseCount > 10) score += 10;
-    
-    // Bonus for expense-to-income ratio (good record keeping)
     const expenseRatio = taxSummary.totalIncome > 0 
       ? (taxSummary.deductibleExpenses / taxSummary.totalIncome) 
       : 0;
     if (expenseRatio > 0.1) score += 10;
     if (expenseRatio > 0.2) score += 10;
-    
     return Math.min(score, 100);
   };
 
@@ -133,26 +204,66 @@ export default function TaxesPage() {
 
   return (
     <DashboardLayout title="Tax Dashboard">
-      {/* Header with Tax Health Indicator */}
+      {user?.subscriptionTier !== 'pro' && (
+        <Alert className="mb-6 bg-blue-50 border-blue-200">
+          <AlertCircle className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-blue-900">
+            💡 <strong>Pro Feature:</strong> Advanced tax calculations and multi-year tracking are available with JamJar Pro. <a href="/subscription" className="underline font-semibold">Upgrade now</a> to unlock all features.
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="mb-6 bg-gradient-to-r from-violet-600 to-fuchsia-600 rounded-2xl p-6 text-white shadow-lg">
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-2xl font-bold mb-1">Tax Year {currentYear}</h1>
-            <p className="text-violet-100">Your tax preparation at a glance</p>
-          </div>
-          <div className={`flex items-center gap-3 px-4 py-3 rounded-xl ${healthBg} bg-opacity-20 backdrop-blur-sm`}>
-            <div className={`${healthColor}`}>
-              {healthScore >= 80 ? <CheckCircle className="h-8 w-8" /> : <AlertCircle className="h-8 w-8" />}
-            </div>
+          <div className="flex items-center gap-4">
             <div>
-              <p className="text-sm text-violet-100">Tax Health</p>
-              <p className={`text-2xl font-bold ${healthColor}`}>{healthScore}%</p>
+              <div className="flex items-center gap-2 mb-1">
+                <h1 className="text-2xl font-bold">UK Tax Dashboard</h1>
+                <Badge className="bg-white/20 text-white border-0">Pro Feature</Badge>
+              </div>
+              <p className="text-violet-100">Self-employment tax calculations</p>
+            </div>
+            <Select value={selectedTaxYear} onValueChange={setSelectedTaxYear}>
+              <SelectTrigger className="w-[140px] bg-white/20 border-white/30 text-white" data-testid="select-tax-year">
+                <Calendar className="h-4 w-4 mr-2" />
+                <SelectValue placeholder="Tax Year" />
+              </SelectTrigger>
+              <SelectContent>
+                {taxYears?.availableTaxYears.map((year) => (
+                  <SelectItem key={year} value={year} data-testid={`tax-year-${year}`}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-4 px-6 py-4 rounded-2xl bg-white/95 shadow-xl border border-white/50 backdrop-blur-sm">
+            <div className={`flex items-center justify-center h-20 w-20 rounded-full ${healthScore >= 80 ? 'bg-emerald-100' : healthScore >= 50 ? 'bg-amber-100' : 'bg-red-100'} ring-4 ${healthScore >= 80 ? 'ring-emerald-300' : healthScore >= 50 ? 'ring-amber-300' : 'ring-red-300'}`}>
+              <div className="flex flex-col items-center">
+                <span className={`text-2xl font-bold ${healthColor}`}>{healthScore}</span>
+                <span className="text-xs font-semibold text-gray-600">/ 100</span>
+              </div>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">Tax Health Score</p>
+              <p className={`text-lg font-semibold ${healthColor} mt-1`}>
+                {healthScore >= 80 ? '✓ Excellent' : healthScore >= 50 ? '⚠ Good' : '✗ Needs Attention'}
+              </p>
+              <p className="text-xs text-gray-500 mt-2">
+                {healthScore >= 80 ? 'Great record-keeping and expense tracking!' : healthScore >= 50 ? 'Track more expenses to improve your score' : 'Start tracking expenses to optimize your tax position'}
+              </p>
             </div>
           </div>
         </div>
+        {taxSummary && (
+          <div className="mt-4 flex items-center gap-2 text-white/90">
+            <Calendar className="h-4 w-4" />
+            <p className="text-sm font-medium">
+              Tax year: {format(new Date(taxSummary.taxYearStart), 'd MMMM yyyy')} to {format(new Date(taxSummary.taxYearEnd), 'd MMMM yyyy')}
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* Error State */}
       {summaryError && (
         <Alert variant="destructive" className="mb-6">
           <AlertCircle className="h-4 w-4" />
@@ -162,9 +273,7 @@ export default function TaxesPage() {
         </Alert>
       )}
 
-      {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        {/* Total Income */}
         <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-emerald-50 to-emerald-100">
           <CardContent className="p-6">
             {summaryLoading ? (
@@ -186,7 +295,6 @@ export default function TaxesPage() {
           </CardContent>
         </Card>
 
-        {/* Deductible Expenses */}
         <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-red-50 to-red-100">
           <CardContent className="p-6">
             {summaryLoading ? (
@@ -209,7 +317,6 @@ export default function TaxesPage() {
           </CardContent>
         </Card>
 
-        {/* Net Income */}
         <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-blue-50 to-blue-100">
           <CardContent className="p-6">
             {summaryLoading ? (
@@ -223,19 +330,18 @@ export default function TaxesPage() {
                   <div className="p-2 bg-blue-200 rounded-lg">
                     <DollarSign className="h-4 w-4 text-blue-700" />
                   </div>
-                  <p className="text-sm text-blue-700 font-medium">Net Income</p>
+                  <p className="text-sm text-blue-700 font-medium">Net Profit</p>
                 </div>
                 <p className="text-3xl font-bold text-blue-900">{formatCurrency(taxSummary?.netIncome || 0)}</p>
-                <p className="text-xs text-blue-600 mt-1">Taxable amount</p>
+                <p className="text-xs text-blue-600 mt-1">Before tax</p>
               </>
             )}
           </CardContent>
         </Card>
 
-        {/* Estimated Tax */}
         <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-purple-50 to-purple-100">
           <CardContent className="p-6">
-            {estimateLoading ? (
+            {summaryLoading ? (
               <>
                 <Skeleton className="h-4 w-24 mb-2" />
                 <Skeleton className="h-8 w-32" />
@@ -246,10 +352,12 @@ export default function TaxesPage() {
                   <div className="p-2 bg-purple-200 rounded-lg">
                     <Calculator className="h-4 w-4 text-purple-700" />
                   </div>
-                  <p className="text-sm text-purple-700 font-medium">Est. Annual Tax</p>
+                  <p className="text-sm text-purple-700 font-medium">Total Tax Due</p>
                 </div>
-                <p className="text-3xl font-bold text-purple-900">{formatCurrency(quarterlyEstimate?.estimatedAnnualTax || 0)}</p>
-                <p className="text-xs text-purple-600 mt-1">@ {((quarterlyEstimate?.estimatedTaxRate || 0) * 100).toFixed(0)}% rate</p>
+                <p className="text-3xl font-bold text-purple-900">{formatCurrency(taxSummary?.totalTaxLiability || 0)}</p>
+                <p className="text-xs text-purple-600 mt-1">
+                  {taxSummary?.effectiveTaxRate?.toFixed(1) || 0}% effective rate
+                </p>
               </>
             )}
           </CardContent>
@@ -257,7 +365,126 @@ export default function TaxesPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* Quarterly Estimate */}
+        <Card className="rounded-2xl shadow-lg border-0">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <div className="p-2 bg-indigo-100 rounded-lg">
+                <Banknote className="h-5 w-5 text-indigo-600" />
+              </div>
+              Income Tax Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {summaryLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-4 bg-green-50 rounded-xl border border-green-200">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-sm text-green-700">Personal Allowance (tax-free)</span>
+                    <span className="font-semibold text-green-800">{formatCurrency(taxSummary?.personalAllowanceUsed || 0)}</span>
+                  </div>
+                  <p className="text-xs text-green-600">of {formatCurrency(taxSummary?.personalAllowance || 12570)} allowance</p>
+                </div>
+                
+                {(taxSummary?.basicRateAmount || 0) > 0 && (
+                  <div className="p-4 bg-blue-50 rounded-xl border border-blue-200">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm text-blue-700">Basic Rate ({taxSummary?.taxRates?.basicRate || 20}%)</span>
+                      <span className="font-semibold text-blue-800">{formatCurrency(taxSummary?.basicRateTax || 0)}</span>
+                    </div>
+                    <p className="text-xs text-blue-600">on {formatCurrency(taxSummary?.basicRateAmount || 0)}</p>
+                  </div>
+                )}
+                
+                {(taxSummary?.higherRateAmount || 0) > 0 && (
+                  <div className="p-4 bg-orange-50 rounded-xl border border-orange-200">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm text-orange-700">Higher Rate ({taxSummary?.taxRates?.higherRate || 40}%)</span>
+                      <span className="font-semibold text-orange-800">{formatCurrency(taxSummary?.higherRateTax || 0)}</span>
+                    </div>
+                    <p className="text-xs text-orange-600">on {formatCurrency(taxSummary?.higherRateAmount || 0)}</p>
+                  </div>
+                )}
+                
+                {(taxSummary?.additionalRateAmount || 0) > 0 && (
+                  <div className="p-4 bg-red-50 rounded-xl border border-red-200">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-sm text-red-700">Additional Rate ({taxSummary?.taxRates?.additionalRate || 45}%)</span>
+                      <span className="font-semibold text-red-800">{formatCurrency(taxSummary?.additionalRateTax || 0)}</span>
+                    </div>
+                    <p className="text-xs text-red-600">on {formatCurrency(taxSummary?.additionalRateAmount || 0)}</p>
+                  </div>
+                )}
+                
+                <div className="p-4 bg-gray-100 rounded-xl border border-gray-300">
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium text-gray-800">Total Income Tax</span>
+                    <span className="text-xl font-bold text-gray-900">{formatCurrency(taxSummary?.totalIncomeTax || 0)}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl shadow-lg border-0">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <div className="p-2 bg-teal-100 rounded-lg">
+                <Building2 className="h-5 w-5 text-teal-600" />
+              </div>
+              National Insurance
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {summaryLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-16 w-full" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-4 bg-teal-50 rounded-xl border border-teal-200">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-sm text-teal-700">Class 2 NI</span>
+                    <span className="font-semibold text-teal-800">{formatCurrency(taxSummary?.class2NI || 0)}</span>
+                  </div>
+                  <p className="text-xs text-teal-600">Fixed weekly contribution</p>
+                </div>
+                
+                <div className="p-4 bg-cyan-50 rounded-xl border border-cyan-200">
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-sm text-cyan-700">Class 4 NI ({taxSummary?.taxRates?.niMainRate || 6}%)</span>
+                    <span className="font-semibold text-cyan-800">{formatCurrency(taxSummary?.class4NI || 0)}</span>
+                  </div>
+                  <p className="text-xs text-cyan-600">On profits above threshold</p>
+                </div>
+                
+                <div className="p-4 bg-gray-100 rounded-xl border border-gray-300">
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium text-gray-800">Total National Insurance</span>
+                    <span className="text-xl font-bold text-gray-900">{formatCurrency(taxSummary?.totalNI || 0)}</span>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-violet-100 rounded-xl border border-violet-300 mt-4">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="font-semibold text-violet-800">Take-Home Pay</span>
+                    <span className="text-2xl font-bold text-violet-900">{formatCurrency(taxSummary?.takeHomePay || 0)}</span>
+                  </div>
+                  <p className="text-xs text-violet-600">After all taxes and NI</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
         <Card className="rounded-2xl shadow-lg border-0">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -275,6 +502,19 @@ export default function TaxesPage() {
               </div>
             ) : (
               <div className="space-y-4">
+                {quarterlyEstimate && (
+                  <div className="mb-4">
+                    <div className="flex justify-between text-sm mb-1">
+                      <span className="text-gray-600">Tax Year Progress</span>
+                      <span className="font-medium">{quarterlyEstimate.yearProgress}%</span>
+                    </div>
+                    <Progress value={quarterlyEstimate.yearProgress} className="h-2" />
+                    <p className="text-xs text-gray-500 mt-1">
+                      {quarterlyEstimate.daysElapsed} of {quarterlyEstimate.daysInYear} days
+                    </p>
+                  </div>
+                )}
+                
                 <div className="p-4 bg-violet-50 rounded-xl">
                   <p className="text-sm text-violet-700 mb-1">Estimated Quarterly Payment</p>
                   <p className="text-3xl font-bold text-violet-900">{formatCurrency(quarterlyEstimate?.estimatedQuarterlyTax || 0)}</p>
@@ -291,10 +531,19 @@ export default function TaxesPage() {
                   </div>
                 </div>
 
+                <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Percent className="h-4 w-4 text-amber-600" />
+                    <p className="text-sm font-medium text-amber-800">Projected Annual Tax</p>
+                  </div>
+                  <p className="text-xl font-bold text-amber-900">{formatCurrency(quarterlyEstimate?.estimatedAnnualTax || 0)}</p>
+                  <p className="text-xs text-amber-600">Based on current trajectory</p>
+                </div>
+
                 <Alert className="border-violet-200 bg-violet-50">
                   <FileText className="h-4 w-4 text-violet-600" />
                   <AlertDescription className="text-sm text-violet-800">
-                    Based on current year-to-date income and expenses. Actual tax liability may vary.
+                    Estimates based on current year-to-date income projected to full year. Use HMRC guidelines for official payments.
                   </AlertDescription>
                 </Alert>
               </div>
@@ -302,7 +551,6 @@ export default function TaxesPage() {
           </CardContent>
         </Card>
 
-        {/* Expense Breakdown */}
         <Card className="rounded-2xl shadow-lg border-0">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -339,35 +587,35 @@ export default function TaxesPage() {
               <div className="flex flex-col items-center justify-center h-64 text-gray-500">
                 <FileText className="h-12 w-12 mb-2 text-gray-400" />
                 <p className="text-sm">No expense data available</p>
+                <p className="text-xs text-gray-400 mt-1">Track expenses to see deductions breakdown</p>
               </div>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Tax Tips */}
       <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-indigo-50 to-blue-50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <div className="p-2 bg-indigo-200 rounded-lg">
               <CheckCircle className="h-5 w-5 text-indigo-700" />
             </div>
-            Tax Preparation Tips
+            UK Self-Employment Tax Tips
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 bg-white rounded-xl">
-              <h4 className="font-semibold text-indigo-900 mb-2">Track Everything</h4>
-              <p className="text-sm text-gray-600">Upload receipts for all business expenses to maximize deductions.</p>
+              <h4 className="font-semibold text-indigo-900 mb-2">Personal Allowance</h4>
+              <p className="text-sm text-gray-600">The first £12,570 of your income is tax-free. Track all income accurately.</p>
             </div>
             <div className="p-4 bg-white rounded-xl">
-              <h4 className="font-semibold text-indigo-900 mb-2">Quarterly Payments</h4>
-              <p className="text-sm text-gray-600">Pay estimated taxes quarterly to avoid penalties at year-end.</p>
+              <h4 className="font-semibold text-indigo-900 mb-2">Payment on Account</h4>
+              <p className="text-sm text-gray-600">HMRC may require advance payments (31 Jan & 31 Jul) if your tax bill exceeds £1,000.</p>
             </div>
             <div className="p-4 bg-white rounded-xl">
-              <h4 className="font-semibold text-indigo-900 mb-2">Consult a Pro</h4>
-              <p className="text-sm text-gray-600">Work with a tax professional for musician-specific deductions.</p>
+              <h4 className="font-semibold text-indigo-900 mb-2">Allowable Expenses</h4>
+              <p className="text-sm text-gray-600">Claim travel, equipment, and music-related costs to reduce your tax bill.</p>
             </div>
           </div>
         </CardContent>
