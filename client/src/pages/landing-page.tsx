@@ -9,6 +9,7 @@ import {
   CalendarCheck2,
   ReceiptText,
   LineChart,
+  TrendingUp,
   Users,
   Mic2,
   Receipt,
@@ -662,6 +663,79 @@ export default function LandingPage() {
                   <ArrowRight className="w-4 h-4" />
                   Live demo
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section className="w-full bg-gray-50 py-20 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-12">
+            <span className="text-xs font-semibold tracking-widest uppercase text-violet-600">How It Works</span>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">Built around how you actually work.</h2>
+            <p className="mt-4 text-gray-500 text-base max-w-xl mx-auto">Four tools that replace the spreadsheet, the shoebox, and the midnight panic.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            {/* Card 1: Gig Pipeline */}
+            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-violet-100 text-violet-600">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">Gig Pipeline</h3>
+                <p className="mt-1 text-gray-500 text-sm">Never double-book again</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-medium">Calendar sync</span>
+                <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-medium">Venue history</span>
+                <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-medium">Set lists</span>
+              </div>
+            </div>
+            {/* Card 2: Expense Tracking */}
+            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-pink-100 text-pink-600">
+                <Receipt className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">Expense Tracking</h3>
+                <p className="mt-1 text-gray-500 text-sm">Snap it, sort it, claim it</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-medium">OCR scanning</span>
+                <span className="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-medium">Auto-categorise</span>
+                <span className="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-medium">Tax-ready</span>
+              </div>
+            </div>
+            {/* Card 3: Financial Insights */}
+            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-blue-100 text-blue-600">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">Financial Insights</h3>
+                <p className="mt-1 text-gray-500 text-sm">Know your numbers</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Live dashboard</span>
+                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Tax estimates</span>
+                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Trends</span>
+              </div>
+            </div>
+            {/* Card 4: Team & Band */}
+            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-amber-100 text-amber-600">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">Team &amp; Band</h3>
+                <p className="mt-1 text-gray-500 text-sm">Everyone on the same page</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Shared access</span>
+                <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Payment splits</span>
+                <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Roles</span>
               </div>
             </div>
           </div>
