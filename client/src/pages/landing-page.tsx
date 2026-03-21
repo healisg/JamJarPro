@@ -860,7 +860,7 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-8">
             <a href="/privacy" className="text-sm text-gray-400 hover:text-white transition-colors">Privacy</a>
-            <span className="text-sm text-gray-400">© 2025 JamJar Pro</span>
+            <span className="text-sm text-gray-400">© 2026 JamJar Pro</span>
           </div>
         </div>
       </footer>
