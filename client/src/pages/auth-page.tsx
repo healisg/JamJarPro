@@ -147,11 +147,11 @@ export default function AuthPage() {
               transition={{ duration: 0.5, delay: 0.35, ease: "easeOut" }}
             >
               <h2 className="text-3xl md:text-4xl font-bold text-white leading-tight tracking-tight">
-                Your music,<br />your money,<br />
-                <span className="text-slate-400">one clear picture.</span>
+                Stop chasing payments.<br />
+                <span className="text-slate-400">Start playing music.</span>
               </h2>
               <p className="mt-4 text-slate-400 text-sm leading-relaxed">
-                The end-to-end back office for gigging musicians — gig management, expenses, invoicing, and insights in one place.
+                JamJar handles the gig admin — invoices, expenses, and tax — so you can focus on the music.
               </p>
             </motion.div>
           </div>
