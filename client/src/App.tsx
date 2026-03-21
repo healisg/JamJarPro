@@ -32,6 +32,7 @@ import ContactPage from "@/pages/contact-page";
 import HelpPage from "@/pages/help-page";
 import PayInvoicePage from "@/pages/pay-invoice-page";
 import ResetPasswordPage from "@/pages/reset-password-page";
+import SidebarMockups from "@/pages/sidebar-mockups";
 
 const queryClient = new QueryClient();
 
@@ -127,6 +128,7 @@ function Router() {
       <Route path="/help" component={HelpPage} />
       <Route path="/pay/:token" component={PayInvoicePage} />
       <Route path="/reset-password" component={ResetPasswordPage} />
+      <Route path="/sidebar-mockups" component={SidebarMockups} />
       <Route component={NotFoundPage} />
     </Switch>
   );
