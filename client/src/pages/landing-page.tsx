@@ -386,22 +386,24 @@ export default function LandingPage() {
         </div>
 
       {/* Hero */}
-      <section className="relative w-full sm:px-4 md:px-6 max-w-6xl mt-8 mr-auto mb-0 ml-auto px-4">
-        <div className="relative w-full rounded-[32px] overflow-hidden">
-          {/* Concert background */}
-          <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${concertStageImage})` }}
-          />
-          {/* Dark overlay */}
-          <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.68)' }} />
+      <section className="relative w-full min-h-[90vh] flex flex-col overflow-hidden">
+        {/* Concert full-bleed background */}
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: `url(${concertStageImage})` }}
+        />
+        {/* Dark overlay — ~35% so photo breathes */}
+        <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.35)' }} />
+        {/* Bottom gradient fade into white Pain Points section */}
+        <div className="absolute bottom-0 inset-x-0 h-[15%] bg-gradient-to-b from-transparent to-white pointer-events-none" />
 
-          {/* Content */}
-          <div className="relative z-10 px-6 sm:px-10 md:px-14 pt-8 pb-16">
+        {/* Frosted glass content panel */}
+        <div className="relative z-10 flex flex-col flex-1 w-full px-4 py-8 sm:py-10 md:py-12 max-w-4xl mx-auto">
+          <div className="w-full rounded-2xl backdrop-blur-md bg-black/25 border border-white/15 px-6 sm:px-10 md:px-14 pt-8 pb-14">
             {/* Nav */}
             <header className="flex gap-4 w-full mb-16 items-center justify-between">
               <div className="flex items-center">
-                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-8 w-auto brightness-0 invert" />
+                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-10 w-auto brightness-0 invert" />
               </div>
               <nav className="hidden md:flex items-center gap-7 text-sm text-white/70">
                 <a href="#painpoints" className="hover:text-white transition-colors">Why JamJar</a>

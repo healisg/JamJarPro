@@ -95,6 +95,59 @@ export class EmailService {
     return this.sendEmail(template);
   }
 
+  static async sendPasswordResetEmail(email: string, resetUrl: string): Promise<boolean> {
+    const template: EmailTemplate = {
+      to: email,
+      subject: 'Reset your JamJar Pro password',
+      text: `You requested a password reset. Click the link below to set a new password (valid for 1 hour):\n\n${resetUrl}\n\nIf you didn't request this, you can safely ignore this email.\n\n---\nJamJar Pro - Built for musicians, by musicians`,
+      html: `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset your JamJar Pro password</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
+        .container { max-width: 600px; margin: 0 auto; background: white; }
+        .header { background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 40px 30px; text-align: center; }
+        .logo { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+        .content { padding: 40px 30px; }
+        .button { display: inline-block; background: #1f2937; color: white !important; padding: 14px 28px; text-decoration: none; border-radius: 8px; margin: 24px 0; font-weight: 600; font-size: 15px; }
+        .footer { background: #f3f4f6; padding: 30px; text-align: center; font-size: 14px; color: #6b7280; }
+        .note { background: #f9fafb; border-left: 4px solid #d1d5db; padding: 12px 16px; margin-top: 24px; border-radius: 4px; font-size: 13px; color: #6b7280; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🎵 JamJar Pro</div>
+            <h1 style="margin: 0; font-size: 24px;">Password Reset</h1>
+        </div>
+        <div class="content">
+            <p><strong>Hi there!</strong></p>
+            <p>We received a request to reset the password for your JamJar Pro account. Click the button below to choose a new password:</p>
+            <div style="text-align: center; margin: 32px 0;">
+                <a href="${resetUrl}" class="button">Reset my password</a>
+            </div>
+            <p>This link will expire in <strong>1 hour</strong>.</p>
+            <div class="note">
+                If you didn't request a password reset, you can safely ignore this email — your account remains secure.
+            </div>
+        </div>
+        <div class="footer">
+            <p><strong>JamJar Pro</strong> - Built for musicians, by musicians</p>
+            <p>Website: <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
+        </div>
+    </div>
+</body>
+</html>
+      `.trim()
+    };
+
+    return this.sendEmail(template);
+  }
+
   static async sendSupportAcknowledgment(email: string, subject: string): Promise<boolean> {
     const template: EmailTemplate = {
       to: email,
