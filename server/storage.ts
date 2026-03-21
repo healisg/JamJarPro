@@ -37,6 +37,8 @@ export interface IStorage {
   deleteUser(id: number): Promise<void>;
   softDeleteUser(id: number): Promise<User>;
   restoreUser(id: number): Promise<User>;
+  getUserByPasswordResetToken(token: string): Promise<User | undefined>;
+  setPasswordResetToken(id: number, token: string | null, expires: Date | null): Promise<User>;
 
   // Gig methods
   getGigById(id: number): Promise<Gig | undefined>;
@@ -285,6 +287,20 @@ export class MemStorage implements IStorage {
     const user = await this.getUser(id);
     if (!user) throw new Error('User not found');
     const updatedUser = { ...user, deletedAt: null };
+    this.users.set(id, updatedUser);
+    return updatedUser;
+  }
+
+  async getUserByPasswordResetToken(token: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      user => (user as any).passwordResetToken === token
+    );
+  }
+
+  async setPasswordResetToken(id: number, token: string | null, expires: Date | null): Promise<User> {
+    const user = await this.getUser(id);
+    if (!user) throw new Error('User not found');
+    const updatedUser = { ...user, passwordResetToken: token, passwordResetExpires: expires } as User;
     this.users.set(id, updatedUser);
     return updatedUser;
   }
@@ -943,6 +959,24 @@ export class DatabaseStorage implements IStorage {
     return withDatabaseRetry(async () => {
       const [user] = await db.update(users)
         .set({ deletedAt: null })
+        .where(eq(users.id, id))
+        .returning();
+      return user;
+    });
+  }
+
+  async getUserByPasswordResetToken(token: string): Promise<User | undefined> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select().from(users)
+        .where(eq(users.passwordResetToken, token));
+      return user;
+    });
+  }
+
+  async setPasswordResetToken(id: number, token: string | null, expires: Date | null): Promise<User> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.update(users)
+        .set({ passwordResetToken: token, passwordResetExpires: expires })
         .where(eq(users.id, id))
         .returning();
       return user;

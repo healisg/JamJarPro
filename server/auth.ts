@@ -8,6 +8,7 @@ import { promisify } from "util";
 import { storage } from "./storage";
 import { User as UserType, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
+import { EmailService } from "./email-service";
 
 declare global {
   namespace Express {
@@ -532,6 +533,83 @@ export function setupAuth(app: Express) {
     } catch (error) {
       console.error('[Auth] Account restoration error:', error);
       res.status(500).json({ error: "Failed to restore account" });
+    }
+  });
+
+  // Forgot password - request a reset email
+  app.post("/api/auth/forgot-password", async (req, res) => {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: "Email is required" });
+    }
+
+    try {
+      const user = await storage.getUserByEmail(email);
+
+      // Always respond with success to avoid email enumeration
+      if (!user) {
+        return res.json({ message: "If an account exists for that email, a reset link has been sent." });
+      }
+
+      const token = randomBytes(32).toString("hex");
+      const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+      await storage.setPasswordResetToken(user.id, token, expires);
+
+      const baseUrl = process.env.CUSTOM_DOMAIN
+        ? `https://${process.env.CUSTOM_DOMAIN}`
+        : process.env.REPLIT_DOMAINS
+        ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}`
+        : 'http://localhost:5000';
+
+      const resetUrl = `${baseUrl}/reset-password?token=${token}`;
+
+      // Send email non-blocking
+      setImmediate(() => {
+        EmailService.sendPasswordResetEmail(user.email, resetUrl).catch(console.error);
+      });
+
+      console.log(`[Auth] Password reset requested for user ${user.id}`);
+      res.json({ message: "If an account exists for that email, a reset link has been sent." });
+    } catch (error) {
+      console.error('[Auth] Forgot password error:', error);
+      res.status(500).json({ error: "Failed to process request" });
+    }
+  });
+
+  // Reset password - set a new password using a valid token
+  app.post("/api/auth/reset-password", async (req, res) => {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({ error: "Token and password are required" });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters" });
+    }
+
+    try {
+      const user = await storage.getUserByPasswordResetToken(token);
+
+      if (!user) {
+        return res.status(400).json({ error: "Invalid or expired reset token" });
+      }
+
+      const expires = user.passwordResetExpires ? new Date(user.passwordResetExpires) : null;
+      if (!expires || expires < new Date()) {
+        return res.status(400).json({ error: "Reset token has expired" });
+      }
+
+      const hashed = await hashPassword(password);
+      await storage.updateUser(user.id, { password: hashed });
+      await storage.setPasswordResetToken(user.id, null, null);
+
+      console.log(`[Auth] Password reset successful for user ${user.id}`);
+      res.json({ message: "Password reset successfully" });
+    } catch (error) {
+      console.error('[Auth] Reset password error:', error);
+      res.status(500).json({ error: "Failed to reset password" });
     }
   });
 }

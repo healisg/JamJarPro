@@ -59,7 +59,10 @@ export const users = pgTable("users", {
   notificationPreferences: text("notification_preferences"),
   createdAt: timestamp("created_at").defaultNow(),
   // Soft delete - when set, account is pending deletion
-  deletedAt: timestamp("deleted_at"),
+  deletedAt: timestamp("deletion_scheduled_at"),
+  // Password reset
+  passwordResetToken: text("password_reset_token").unique(),
+  passwordResetExpires: timestamp("password_reset_expires"),
 });
 
 // Locations table - for reusable venue information

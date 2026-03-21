@@ -12,10 +12,16 @@ import { Loader2, CalendarCheck2, ReceiptText, PieChart } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { Separator } from "@/components/ui/separator";
 import { analytics } from "@/lib/analytics";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
 });
 
 const registerSchema = z.object({
@@ -31,12 +37,29 @@ const registerSchema = z.object({
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
   const [, navigate] = useLocation();
   const { user, isLoading, loginMutation, registerMutation } = useAuth();
+
+  const forgotPasswordMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof forgotPasswordSchema>) => {
+      const res = await apiRequest("POST", "/api/auth/forgot-password", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      setForgotPasswordSent(true);
+    },
+  });
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: { username: "", password: "" },
+  });
+
+  const forgotPasswordForm = useForm<z.infer<typeof forgotPasswordSchema>>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: "" },
   });
 
   const registerForm = useForm<z.infer<typeof registerSchema>>({
@@ -65,14 +88,28 @@ export default function AuthPage() {
     );
   }
 
+  const onForgotPasswordSubmit = (data: z.infer<typeof forgotPasswordSchema>) => {
+    forgotPasswordMutation.mutate(data);
+  };
+
   const switchToRegister = () => {
     setIsLogin(false);
+    setIsForgotPassword(false);
+    setForgotPasswordSent(false);
     analytics.track("auth_tab_switch", { category: "user_interaction", tab: "register" });
   };
 
   const switchToLogin = () => {
     setIsLogin(true);
+    setIsForgotPassword(false);
+    setForgotPasswordSent(false);
     analytics.track("auth_tab_switch", { category: "user_interaction", tab: "login" });
+  };
+
+  const showForgotPassword = () => {
+    setIsForgotPassword(true);
+    setForgotPasswordSent(false);
+    forgotPasswordForm.reset();
   };
 
   return (
@@ -154,7 +191,7 @@ export default function AuthPage() {
 
         {/* Right panel */}
         <div className="flex-1 flex flex-col justify-center px-8 md:px-12 py-10">
-          {isLogin ? (
+          {isLogin && !isForgotPassword ? (
             <>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome back</h1>
               <p className="mt-1 text-sm text-slate-500">Sign in to your JamJar Pro account.</p>
@@ -216,6 +253,15 @@ export default function AuthPage() {
                             />
                           </FormControl>
                           <FormMessage />
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={showForgotPassword}
+                              className="text-xs text-slate-500 hover:text-slate-800 hover:underline"
+                            >
+                              Forgot password?
+                            </button>
+                          </div>
                         </FormItem>
                       )}
                     />
@@ -234,6 +280,64 @@ export default function AuthPage() {
                   Need an account?{" "}
                   <button onClick={switchToRegister} className="font-semibold text-slate-900 hover:underline">
                     Register
+                  </button>
+                </p>
+              </div>
+            </>
+          ) : isLogin && isForgotPassword ? (
+            <>
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Reset your password</h1>
+              <p className="mt-1 text-sm text-slate-500">
+                Enter your email and we'll send you a link to reset your password.
+              </p>
+
+              <div className="mt-8 space-y-4">
+                {forgotPasswordSent ? (
+                  <div className="rounded-xl bg-green-50 border border-green-200 p-5 text-center">
+                    <p className="text-sm font-medium text-green-800">Check your inbox</p>
+                    <p className="mt-1 text-sm text-green-700">
+                      If an account exists for that email, a reset link has been sent. It expires in 1 hour.
+                    </p>
+                  </div>
+                ) : (
+                  <Form {...forgotPasswordForm}>
+                    <form onSubmit={forgotPasswordForm.handleSubmit(onForgotPasswordSubmit)} className="space-y-4">
+                      <FormField
+                        control={forgotPasswordForm.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm text-slate-700">Email address</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="email"
+                                placeholder="you@email.com"
+                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      {forgotPasswordMutation.isError && (
+                        <p className="text-sm text-red-600">Something went wrong. Please try again.</p>
+                      )}
+                      <Button
+                        type="submit"
+                        className="w-full h-11 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-medium text-sm transition-colors"
+                        disabled={forgotPasswordMutation.isPending}
+                      >
+                        {forgotPasswordMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                        Send reset link
+                      </Button>
+                    </form>
+                  </Form>
+                )}
+
+                <p className="text-center text-sm text-slate-500">
+                  <button onClick={switchToLogin} className="font-semibold text-slate-900 hover:underline">
+                    Back to sign in
                   </button>
                 </p>
               </div>
