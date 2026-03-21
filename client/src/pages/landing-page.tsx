@@ -25,6 +25,7 @@ import {
   Send,
   Clock,
   DollarSign,
+  PoundSterling,
   AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -744,48 +745,109 @@ export default function LandingPage() {
       {/* Features Section */}
       <section id="features" className="py-20 bg-neutral-50">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              Everything You Need to Succeed
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Built by musicians, for musicians. Every feature solves a real problem you face.
-            </p>
-          </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
-              <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
-                <CalendarCheck2 className="h-6 w-6" />
+          {/* Stat Cards Row */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+            {/* Stat 1 */}
+            <div className="bg-white rounded-2xl p-8 shadow-sm">
+              <div className="flex items-start gap-4 mb-3">
+                <div className="bg-violet-100 p-2 rounded-lg flex-shrink-0">
+                  <DollarSign className="h-5 w-5 text-violet-500" />
+                </div>
+                <span className="text-5xl font-extrabold text-gray-900">75%</span>
               </div>
-              <h3 className="text-lg font-semibold mb-2">Smart Gig Management</h3>
-              <p className="text-gray-600">Never double-book again. Track venues, payments, and performance notes in one place.</p>
+              <p className="text-gray-700 font-medium mb-1">of self-employed musicians don't use accounting software</p>
+              <p className="text-gray-400 text-sm">Pirate.com, 2024</p>
             </div>
 
-            <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
-              <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
-                <ReceiptText className="h-6 w-6" />
+            {/* Stat 2 */}
+            <div className="bg-white rounded-2xl p-8 shadow-sm">
+              <div className="flex items-start gap-4 mb-3">
+                <div className="bg-violet-100 p-2 rounded-lg flex-shrink-0">
+                  <PoundSterling className="h-5 w-5 text-violet-500" />
+                </div>
+                <span className="text-5xl font-extrabold text-gray-900">50%</span>
               </div>
-              <h3 className="text-lg font-semibold mb-2">Expense Tracking</h3>
-              <p className="text-gray-600">Snap photos of receipts, categorize expenses, and maximize your tax deductions.</p>
+              <p className="text-gray-700 font-medium mb-1">of music artists overpay tax due to unclaimed deductions</p>
+              <p className="text-gray-400 text-sm">Pirate.com, 2024</p>
             </div>
 
-            <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
-              <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
-                <LineChart className="h-6 w-6" />
+            {/* Stat 3 */}
+            <div className="bg-white rounded-2xl p-8 shadow-sm">
+              <div className="flex items-start gap-4 mb-3">
+                <div className="bg-orange-100 p-2 rounded-lg flex-shrink-0">
+                  <Clock className="h-5 w-5 text-orange-400" />
+                </div>
+                <span className="text-5xl font-extrabold text-gray-900">48%</span>
               </div>
-              <h3 className="text-lg font-semibold mb-2">Financial Insights</h3>
-              <p className="text-gray-600">Understand your earning patterns and make data-driven decisions about your career.</p>
-            </div>
-
-            <div className="text-center p-6 rounded-lg hover:shadow-lg transition-shadow bg-white">
-              <div className="bg-primary/10 p-3 rounded-full w-fit mx-auto mb-4">
-                <Users className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-semibold mb-2">Team Collaboration</h3>
-              <p className="text-gray-600">Share access with band members and managers for seamless collaboration.</p>
+              <p className="text-gray-700 font-medium mb-1">of musicians say expenses are their biggest tax return hurdle</p>
+              <p className="text-gray-400 text-sm">Encore Musicians, 2024</p>
             </div>
           </div>
+
+          {/* Two-column "The Fix" block */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            {/* Left: Mock financial summary card */}
+            <div className="rounded-3xl p-8" style={{ background: "linear-gradient(135deg, #e0faf4 0%, #f8fffe 60%, #ffffff 100%)" }}>
+              <div className="bg-white rounded-2xl p-6 shadow-sm max-w-sm mx-auto">
+                <div className="flex items-center justify-between mb-5">
+                  <span className="font-semibold text-gray-900">This month</span>
+                  <span className="text-green-500 text-sm font-medium">+12% vs last month</span>
+                </div>
+
+                {/* Gig income row */}
+                <div className="mb-4">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-gray-600 text-sm">Gig income</span>
+                    <span className="font-semibold text-gray-900 text-sm">£2,340</span>
+                  </div>
+                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-violet-500 rounded-full" style={{ width: "78%" }} />
+                  </div>
+                </div>
+
+                {/* Expenses tracked row */}
+                <div className="mb-4">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-gray-600 text-sm">Expenses tracked</span>
+                    <span className="font-semibold text-gray-900 text-sm">£680</span>
+                  </div>
+                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-green-400 rounded-full" style={{ width: "45%" }} />
+                  </div>
+                </div>
+
+                {/* Tax set aside row */}
+                <div>
+                  <div className="flex justify-between mb-1">
+                    <span className="text-gray-600 text-sm">Tax set aside</span>
+                    <span className="font-semibold text-gray-900 text-sm">£468</span>
+                  </div>
+                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-blue-400 rounded-full" style={{ width: "32%" }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Headline + CTA */}
+            <div>
+              <p className="text-green-600 text-sm font-semibold uppercase tracking-wider mb-3">THE FIX</p>
+              <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-5">
+                One app. Total clarity. Zero stress.
+              </h2>
+              <p className="text-gray-600 text-lg mb-8">
+                JamJar tracks your gigs, invoices, receipts, and tax — automatically. So you always know what you've earned, what you're owed, and what to set aside.
+              </p>
+              <Button
+                onClick={() => setIsModalOpen(true)}
+                className="inline-flex items-center gap-2 bg-gray-900 text-white px-7 py-3 rounded-full font-semibold hover:bg-gray-800 transition-colors"
+              >
+                Join the waitlist <ArrowRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
         </div>
       </section>
 
