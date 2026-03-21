@@ -851,15 +851,16 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-gray-900 text-white py-12">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between">
-            <div className="flex items-center mb-4 md:mb-0">
-              <span className="text-lg font-bold">JamJar Pro</span>
-            </div>
-            <div className="text-sm text-gray-400">
-              © 2025 JamJar Pro. Built for musicians, by musicians.
-            </div>
+      <footer className="bg-[#0a0a0f] text-white py-8 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <span className="text-base font-semibold">JamJar Pro</span>
+            <div className="h-4 w-px bg-white/20"></div>
+            <span className="text-sm text-gray-400">Built for musicians, by musicians.</span>
+          </div>
+          <div className="flex items-center gap-8">
+            <a href="/privacy" className="text-sm text-gray-400 hover:text-white transition-colors">Privacy</a>
+            <span className="text-sm text-gray-400">© 2025 JamJar Pro</span>
           </div>
         </div>
       </footer>
