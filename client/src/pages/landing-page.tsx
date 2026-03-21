@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { JamJarLogo } from "@/components/ui/jamjar-logo";
-import { WaitlistForm } from "@/components/waitlist-form";
 import { SuccessNotification } from "@/components/ui/success-notification";
 import { analytics } from "@/lib/analytics";
 import { 
@@ -48,6 +47,13 @@ export default function LandingPage() {
   
   // Dashboard preview modal state
   const [isDashboardPreviewOpen, setIsDashboardPreviewOpen] = useState(false);
+
+  // CTA section inline form states
+  const [ctaEmail, setCtaEmail] = useState('');
+  const [ctaRole, setCtaRole] = useState('artist');
+  const [ctaConsent, setCtaConsent] = useState(false);
+  const [isCtaSubmitting, setIsCtaSubmitting] = useState(false);
+  const [ctaError, setCtaError] = useState('');
   
   // Performance and accessibility states
   const [splineLoaded, setSplineLoaded] = useState(false);
@@ -172,6 +178,47 @@ export default function LandingPage() {
 
   const handleWaitlistSubmit = () => {
     setShowNotification(true);
+  };
+
+  const handleCtaWaitlistSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsCtaSubmitting(true);
+    setCtaError('');
+
+    if (!ctaConsent) {
+      setCtaError('Please agree to the privacy policy to continue');
+      setIsCtaSubmitting(false);
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: ctaEmail, role: ctaRole, source: 'cta_section' }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          setCtaError(data.message || "You're already on our waitlist!");
+        } else {
+          setCtaError(data.error || 'Failed to join waitlist');
+        }
+        return;
+      }
+
+      analytics.trackWaitlistSignup('cta_section', ctaRole);
+      handleWaitlistSubmit();
+      setCtaEmail('');
+      setCtaRole('artist');
+      setCtaConsent(false);
+    } catch (err) {
+      setCtaError('Network error. Please try again.');
+    } finally {
+      setIsCtaSubmitting(false);
+    }
   };
 
   const handleCloseNotification = () => {
@@ -743,12 +790,63 @@ export default function LandingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-neutral-800 to-neutral-900 text-white">
-        <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Still Using Spreadsheets? There's a Better Way</h2>
-          <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">Professional musicians deserve professional tools. See why artists are ditching Excel for purpose-built gig management.</p>
-          {/* This WaitlistForm needs to be updated to call handleWaitlistSubmit */}
-          <WaitlistForm onSubmit={handleWaitlistSubmit} />
+      <section className="py-24 bg-[#0a0a0f] text-white">
+        <div className="container mx-auto px-4 text-center max-w-3xl">
+          <p className="text-xs font-semibold tracking-[0.25em] uppercase text-violet-400 mb-4">Early Access</p>
+          <h2 className="text-3xl md:text-5xl font-bold mb-5 leading-tight">
+            Your music career deserves better than a spreadsheet.
+          </h2>
+          <p className="text-base md:text-lg text-gray-400 mb-10 max-w-xl mx-auto">
+            Join the waitlist and be first in line when JamJar launches. No spam — just early access and a head start.
+          </p>
+          <form onSubmit={handleCtaWaitlistSubmit} noValidate>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-4">
+              <input
+                type="email"
+                required
+                placeholder="you@artistmail.com"
+                value={ctaEmail}
+                onChange={(e) => setCtaEmail(e.target.value)}
+                className="flex-1 min-w-0 max-w-xs rounded-lg bg-[#1a1a2e] border border-gray-700 text-white placeholder-gray-500 px-4 py-3 text-sm focus:outline-none focus:border-violet-500"
+              />
+              <select
+                value={ctaRole}
+                onChange={(e) => setCtaRole(e.target.value)}
+                className="rounded-lg bg-[#1a1a2e] border border-gray-700 text-white px-4 py-3 text-sm focus:outline-none focus:border-violet-500"
+              >
+                <option value="artist">Artist</option>
+                <option value="manager">Manager</option>
+                <option value="venue">Venue</option>
+                <option value="agent">Agent</option>
+                <option value="other">Other</option>
+              </select>
+              <button
+                type="submit"
+                disabled={isCtaSubmitting}
+                className="rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-semibold px-6 py-3 text-sm whitespace-nowrap transition-colors"
+              >
+                {isCtaSubmitting ? 'Joining...' : 'Join the waitlist →'}
+              </button>
+            </div>
+            <div className="flex items-start justify-center gap-2 mb-3">
+              <input
+                type="checkbox"
+                id="cta-consent"
+                checked={ctaConsent}
+                onChange={(e) => setCtaConsent(e.target.checked)}
+                className="mt-0.5 accent-violet-500 cursor-pointer"
+              />
+              <label htmlFor="cta-consent" className="text-xs text-gray-400 text-left cursor-pointer">
+                I agree to the{' '}
+                <a href="/privacy" className="underline hover:text-gray-200">privacy policy</a>
+                {' '}and consent to receiving product updates.
+              </label>
+            </div>
+            {ctaError && (
+              <p className="text-red-400 text-xs mb-2">{ctaError}</p>
+            )}
+            <p className="text-xs text-gray-600">Early access rolling out soon • No spam, unsubscribe anytime</p>
+          </form>
         </div>
       </section>
 
