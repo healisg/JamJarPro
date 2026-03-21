@@ -10,19 +10,11 @@ import {
   ReceiptText,
   LineChart,
   Users,
-  CreditCard,
-  Ticket,
-  Scan,
-  MessagesSquare,
   Mic2,
-  ScanLine,
   Receipt,
   Calendar,
   ArrowRight,
   Menu,
-  Wallet,
-  Percent,
-  Send,
   Clock,
   DollarSign,
   PoundSterling,
@@ -432,241 +424,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Preview Panel */}
-      <section id="preview" className="relative w-full sm:px-4 md:px-6 max-w-6xl mt-4 mr-auto mb-0 ml-auto px-4">
-        <div className="sm:p-8 relative overflow-hidden bg-zinc-900 border-zinc-800 border rounded-3xl pt-6 pr-6 pb-6 pl-6">
-              {/* Background dividers */}
-              <div className="absolute inset-0 opacity-10 pointer-events-none">
-                <div className="absolute top-1/4 left-0 right-0 h-px bg-gradient-to-r from-transparent via-zinc-600 to-transparent"></div>
-                <div className="absolute top-3/4 left-0 right-0 h-px bg-gradient-to-r from-transparent via-zinc-600 to-transparent"></div>
-                <div className="absolute top-0 bottom-0 left-1/3 w-px bg-gradient-to-b from-transparent via-zinc-600 to-transparent"></div>
-                <div className="absolute top-0 bottom-0 right-1/3 w-px bg-gradient-to-b from-transparent via-zinc-600 to-transparent"></div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-10 relative z-10 items-start">
-                {/* Left: Heading + copy */}
-                <div className="flex flex-col min-h-full justify-start">
-                  <div className="items-center justify-center">
-                    <span className="text-sm font-normal text-zinc-500">Real-time overview</span>
-                    <h2 className="text-[44px] sm:text-6xl lg:text-7xl leading-[0.9] font-medium text-zinc-100 tracking-tighter mt-2">Finance built for the road.</h2>
-
-                    {/* markers with divider */}
-                    <div className="mt-8 relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <div className="w-full h-px bg-gradient-to-r from-zinc-800 via-zinc-700 to-zinc-800"></div>
-                      </div>
-                      <div className="hidden sm:grid grid-cols-3 gap-6 text-zinc-600 bg-zinc-900 px-4 relative">
-                        <div className="flex items-center gap-2">
-                          <Wallet className="w-[16px] h-[16px] text-gray-400" />
-                          <span className="text-sm font-normal text-gray-400">Online payments</span>
-                        </div>
-                        <div className="flex gap-2 items-center">
-                          <Percent className="w-[16px] h-[16px] text-gray-400" />
-                          <span className="text-sm font-normal text-gray-400">Tax-ready</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Send className="w-[16px] h-[16px] text-gray-400" />
-                          <span className="text-sm font-normal text-gray-400">Fast payouts</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-12 relative">
-                    <svg viewBox="0 0 700 320" className="w-full h-auto">
-                      <defs>
-                        <filter id="dotGlow">
-                          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
-                          <feMerge>
-                            <feMergeNode in="coloredBlur"/>
-                            <feMergeNode in="SourceGraphic"/>
-                          </feMerge>
-                        </filter>
-                      </defs>
-
-                      {/* Guitar strings - horizontal lines */}
-                      <line x1="0" y1="80" x2="700" y2="80" stroke="#52525b" strokeWidth="1" />
-                      <line x1="0" y1="120" x2="700" y2="120" stroke="#52525b" strokeWidth="1" />
-                      <line x1="0" y1="160" x2="700" y2="160" stroke="#71717a" strokeWidth="1.5" />
-                      <line x1="0" y1="200" x2="700" y2="200" stroke="#71717a" strokeWidth="1.5" />
-                      <line x1="0" y1="240" x2="700" y2="240" stroke="#52525b" strokeWidth="1" />
-
-                      {/* Frets - vertical lines */}
-                      <line x1="80" y1="60" x2="80" y2="260" stroke="#3f3f46" strokeWidth="1" />
-                      <line x1="200" y1="60" x2="200" y2="260" stroke="#3f3f46" strokeWidth="1" />
-                      <line x1="320" y1="60" x2="320" y2="260" stroke="#3f3f46" strokeWidth="1" />
-                      <line x1="440" y1="60" x2="440" y2="260" stroke="#3f3f46" strokeWidth="1" />
-                      <line x1="560" y1="60" x2="560" y2="260" stroke="#3f3f46" strokeWidth="1" />
-                      <line x1="680" y1="60" x2="680" y2="260" stroke="#3f3f46" strokeWidth="1" />
-
-                      {/* Flowing connection path - curves up and down between strings */}
-                      <path 
-                        d="M 80 240 
-                           C 120 240, 140 200, 200 200 
-                           C 260 200, 280 120, 320 120 
-                           C 360 120, 380 160, 440 160 
-                           C 500 160, 520 80, 560 80"
-                        stroke="#fafafa" 
-                        strokeWidth="2.5" 
-                        fill="none"
-                        strokeLinecap="round"
-                      />
-
-                      {/* Step 1 - Log your gig (bottom string) */}
-                      <circle cx="80" cy="240" r="6" fill="#3f3f46" stroke="#52525b" strokeWidth="1" />
-                      <circle cx="80" cy="240" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
-
-                      {/* Step 2 - Track expenses */}
-                      <circle cx="200" cy="200" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
-
-                      {/* Step 3 - Send invoice (center emphasis) */}
-                      <circle cx="320" cy="120" r="12" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
-
-                      {/* Step 4 - Get paid online */}
-                      <circle cx="440" cy="160" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
-
-                      {/* Step 5 - View insights (top string) */}
-                      <circle cx="560" cy="80" r="10" fill="hsl(var(--primary))" filter="url(#dotGlow)" />
-
-                      {/* Labels - positioned above or below dots */}
-                      <text x="80" y="275" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Log your gig</text>
-                      <text x="80" y="290" textAnchor="middle" fontSize="10" fill="#a1a1aa">Venue, date, rate</text>
-
-                      <text x="200" y="230" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Track expenses</text>
-                      <text x="200" y="245" textAnchor="middle" fontSize="10" fill="#a1a1aa">Snap, categorize</text>
-
-                      <text x="320" y="90" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Send invoice</text>
-                      <text x="320" y="105" textAnchor="middle" fontSize="10" fill="#a1a1aa">One-click send</text>
-
-                      <text x="440" y="190" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">Get paid online</text>
-                      <text x="440" y="205" textAnchor="middle" fontSize="10" fill="#a1a1aa">Stripe payment</text>
-
-                      <text x="560" y="55" textAnchor="middle" fontSize="12" fontWeight="600" fill="#fafafa">View insights</text>
-                      <text x="560" y="70" textAnchor="middle" fontSize="10" fill="#a1a1aa">Income & taxes</text>
-                    </svg>
-
-                    <Button 
-                      onClick={handleTryDashboard}
-                      data-testid="preview-live-demo-button"
-                      className="mt-6 inline-flex items-center gap-2 h-10 px-4 rounded-full bg-zinc-100 text-zinc-900 text-sm font-normal hover:bg-zinc-200 transition"
-                    >
-                      Live demo
-                      <span className="inline-flex h-2 w-2 rounded-full bg-zinc-900"></span>
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Right: Live snapshot card */}
-                <div className="grid grid-cols-1 gap-4">
-                  {/* Modules */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1526478806334-5fd488fcaabc?w=800&q=80')] bg-cover"></div>
-                      <div className="absolute top-3 left-3">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                          <CreditCard className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                      <div className="absolute top-3 right-3">
-                        <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">Payouts</span>
-                      </div>
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <p className="text-white text-lg font-medium tracking-tight leading-tight">Invoicing</p>
-                      </div>
-                    </article>
-
-                    <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div 
-                        className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-cover"
-                        style={{ backgroundImage: `url(${concertStageImage})` }}
-                      ></div>
-                      <div className="absolute top-3 left-3">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                          <Ticket className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                      <div className="absolute top-3 right-3">
-                        <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">Pipeline</span>
-                      </div>
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <p className="text-white text-lg font-medium tracking-tight leading-tight">Gig manager</p>
-                      </div>
-                    </article>
-
-                    <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1648823161626-0e839927401b?w=800&q=80')] bg-cover"></div>
-                      <div className="absolute top-3 left-3">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                          <Scan className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                      <div className="absolute top-3 right-3">
-                        <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">OCR</span>
-                      </div>
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <p className="text-white text-lg font-medium tracking-tight leading-tight">Expense Tracking</p>
-                      </div>
-                    </article>
-
-                    <article className="relative overflow-hidden h-[160px] bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-800 rounded-2xl">
-                      <div className="absolute inset-0 bg-center hover:scale-105 transition-transform duration-500 bg-[url('https://images.unsplash.com/photo-1520942559232-80c4daf60325?w=800&q=80')] bg-cover"></div>
-                      <div className="absolute top-3 left-3">
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-zinc-100/90 text-zinc-900 border border-zinc-700">
-                          <MessagesSquare className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                      <div className="absolute top-3 right-3">
-                        <span className="px-2 py-1 rounded-md bg-zinc-900/60 backdrop-blur text-[11px] text-zinc-300 font-normal border border-zinc-800">Shared</span>
-                      </div>
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <p className="leading-tight text-lg font-medium text-white tracking-tight">Team Collaboration</p>
-                      </div>
-                    </article>
-                  </div>
-
-                  {/* Secure Demo Dashboard Preview */}
-                  <article className="relative overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 border-zinc-800 border rounded-2xl">
-                    <div className="absolute top-3 left-4 z-10">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex h-7 px-2 items-center rounded-md bg-green-900/60 backdrop-blur text-[11px] text-green-300 font-normal border border-green-800">DEMO</span>
-                        <p className="text-white text-lg font-medium tracking-tight">Dashboard Preview</p>
-                      </div>
-                    </div>
-                    <div className="absolute top-3 right-4 z-10">
-                      <div className="inline-flex items-center gap-2 text-[11px] text-zinc-400">
-                        <Calendar className="h-3.5 w-3.5" />
-                        Sample Data
-                      </div>
-                    </div>
-
-                    {/* Real Dashboard Preview Screenshot */}
-                    <div className="mt-12 relative overflow-hidden rounded-lg">
-                      <img 
-                        src="/demo-dashboard-glimpse.png" 
-                        alt="JamJar Pro Dashboard - Quick overview of gigs, income, and expenses"
-                        className="w-full h-auto rounded-lg shadow-lg"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/30 to-transparent pointer-events-none"></div>
-                    </div>
-
-                    {/* Call to action overlay */}
-                    <div className="absolute bottom-3 left-4 right-4 z-10">
-                      <button 
-                        onClick={handleTryDashboard}
-                        data-testid="card-live-demo-button"
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 hover:bg-white transition-all duration-300 ease-out hover:scale-105 bg-[#4d648d] text-[#ffffff]"
-                      >
-                        <ArrowRight className="w-4 h-4" />
-                        Live demo
-                      </button>
-                    </div>
-                  </article>
-                </div>
-              </div>
-            </div>
-      </section>
-
       {/* Pain Points Section */}
       <section id="painpoints" className="py-20 bg-white pt-[60px] pb-[60px]">
         <div className="container mx-auto px-4">
@@ -848,6 +605,66 @@ export default function LandingPage() {
             </div>
           </div>
 
+        </div>
+      </section>
+
+      {/* Preview Panel */}
+      <section id="preview" className="w-full bg-black py-16 px-4 sm:px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+            {/* Left: Copy column */}
+            <div className="flex flex-col gap-6">
+              <span className="text-xs font-semibold tracking-widest uppercase text-violet-400">See it in action</span>
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium text-white leading-tight tracking-tight">Finance built for the road.</h2>
+              <p className="text-zinc-400 text-base leading-relaxed">
+                Income, expenses, and profit update as you log gigs and receipts. Quick actions, offline-friendly, and built for life on tour.
+              </p>
+              <div>
+                <button
+                  onClick={handleTryDashboard}
+                  data-testid="preview-live-demo-button"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-zinc-600 text-zinc-200 text-sm font-normal hover:border-zinc-400 hover:text-white transition-colors"
+                >
+                  Try the live demo <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Dashboard preview card */}
+            <div className="relative overflow-hidden bg-zinc-900 border border-zinc-800 rounded-2xl">
+              <div className="flex items-center justify-between px-4 pt-4 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-6 px-2 items-center rounded-md bg-green-900/60 text-[11px] text-green-300 font-normal border border-green-800">DEMO</span>
+                  <span className="text-white text-sm font-medium tracking-tight">Dashboard Preview</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Sample Data
+                </div>
+              </div>
+
+              <div className="relative overflow-hidden">
+                <img
+                  src="/demo-dashboard-glimpse.png"
+                  alt="JamJar Pro Dashboard - Quick overview of gigs, income, and expenses"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/40 to-transparent pointer-events-none"></div>
+              </div>
+
+              <div className="px-4 pb-4 pt-3">
+                <button
+                  onClick={handleTryDashboard}
+                  data-testid="card-live-demo-button"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 bg-zinc-800 text-zinc-100 hover:bg-zinc-700 transition-colors"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                  Live demo
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
