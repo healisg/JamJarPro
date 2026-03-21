@@ -398,7 +398,7 @@ export default function LandingPage() {
 
             {/* Hero content */}
             <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-[1.05] tracking-tight">
+              <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-[1.05] tracking-tight transition-transform duration-300 hover:translate-y-[-3px] cursor-pointer">
                 Stop chasing payments.<br />Start playing music.
               </h1>
               <p className="mt-6 text-base sm:text-lg text-white/65 max-w-xl mx-auto leading-relaxed">
