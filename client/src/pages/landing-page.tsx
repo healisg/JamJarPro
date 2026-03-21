@@ -24,8 +24,8 @@ import {
   Percent,
   Send,
   Clock,
-  FileText,
-  DollarSign
+  DollarSign,
+  AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -277,23 +277,7 @@ export default function LandingPage() {
     setSplineLoaded(false);
   };
 
-  const painPoints = [
-    {
-      icon: <Clock className="h-6 w-6 text-red-500" />,
-      title: "Late nights, racing thoughts",
-      description: "Staring at the ceiling, replaying receipts tumbling from your gig bag, wondering if you remembered to chase that £70 payment."
-    },
-    {
-      icon: <FileText className="h-6 w-6 text-orange-500" />,
-      title: "Crumpled paper chaos",
-      description: "Stuffing bits of paper into your wallet, hoping they'll magically organize themselves into a coherent tax return."
-    },
-    {
-      icon: <DollarSign className="h-6 w-6 text-yellow-500" />,
-      title: "Financial fog",
-      description: "Piecing together what you actually earned last month versus what you spent, feeling like you're always behind."
-    }
-  ];
+
 
   // Determine if we should show 3D background
   const should3DLoad = !prefersReducedMotion && !isMobile && !splineError;
@@ -685,28 +669,74 @@ export default function LandingPage() {
       {/* Pain Points Section */}
       <section id="painpoints" className="py-20 bg-white pt-[60px] pb-[60px]">
         <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">
-              Does This Sound Familiar?
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              You're not alone. Every musician faces these challenges...
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {painPoints.map((point, index) => (
-              <div
-                key={index}
-                className="bg-gray-50 p-6 rounded-lg shadow-sm border"
-              >
-                <div className="flex items-center mb-4">
-                  {point.icon}
-                  <h3 className="text-lg font-semibold ml-3">{point.title}</h3>
-                </div>
-                <p className="text-gray-600">{point.description}</p>
+          <div className="flex flex-col md:flex-row items-center gap-12 md:gap-16">
+            {/* Left: Copy Column */}
+            <div className="flex-1 min-w-0">
+              <span className="inline-block text-xs font-semibold tracking-widest uppercase text-violet-600 mb-4">
+                The Problem
+              </span>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-5 leading-tight">
+                Musicians shouldn't need an accountant to get paid.
+              </h2>
+              <p className="text-lg text-gray-600 mb-8">
+                You're brilliant at your craft — but keeping track of gig money, invoices, and tax is a full-time job you never signed up for.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-violet-50 text-violet-700 text-sm font-medium">
+                  <Receipt className="h-4 w-4" />
+                  Receipts everywhere
+                </span>
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 text-amber-700 text-sm font-medium">
+                  <Clock className="h-4 w-4" />
+                  Late payments
+                </span>
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 text-red-700 text-sm font-medium">
+                  <AlertTriangle className="h-4 w-4" />
+                  Tax panic
+                </span>
               </div>
-            ))}
+            </div>
+
+            {/* Right: Gradient Visual Card */}
+            <div className="flex-1 min-w-0 flex justify-center">
+              <div
+                className="w-full max-w-sm rounded-3xl p-8 flex flex-col gap-4"
+                style={{ background: "linear-gradient(135deg, #ede9fe 0%, #fce7f3 50%, #fef3c7 100%)" }}
+              >
+                {/* Floating card 1 */}
+                <div className="bg-white rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
+                    <Receipt className="h-5 w-5 text-red-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">Receipt from last gig</p>
+                    <p className="text-xs text-gray-400">Untracked · £45.00</p>
+                  </div>
+                </div>
+
+                {/* Floating card 2 */}
+                <div className="bg-white rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
+                    <Clock className="h-5 w-5 text-amber-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">Invoice overdue — 23 days</p>
+                    <p className="text-xs text-gray-400">The Jazz Lounge · £200.00</p>
+                  </div>
+                </div>
+
+                {/* Floating card 3 */}
+                <div className="bg-white rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
+                    <DollarSign className="h-5 w-5 text-blue-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">What did I earn in March?</p>
+                    <p className="text-xs text-gray-400">No idea · Check your notes?</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
