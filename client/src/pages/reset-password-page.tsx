@@ -69,7 +69,7 @@ export default function ResetPasswordPage() {
         className="w-full max-w-md bg-white rounded-3xl shadow-2xl shadow-slate-200/80 overflow-hidden"
       >
         <div className="bg-[#0f1c2e] px-8 py-6 text-center">
-          <div className="text-white font-bold text-xl">🎵 JamJar Pro</div>
+          <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-8 mx-auto brightness-0 invert" />
           <h1 className="mt-2 text-white text-lg font-semibold">Set a new password</h1>
         </div>
 
