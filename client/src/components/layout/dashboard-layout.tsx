@@ -1,18 +1,31 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { Footer } from "./footer";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface DashboardLayoutProps {
   children: ReactNode;
   title: string;
 }
 
+const SIDEBAR_COLLAPSED_KEY = "jjp-sidebar-collapsed";
+
 export function DashboardLayout({ children, title }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+    }
+    return false;
+  });
   const { isLoading } = useAuth();
+
+  useEffect(() => {
+    localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
 
   if (isLoading) {
     return (
@@ -24,14 +37,21 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
 
   return (
     <div className="min-h-screen flex bg-white text-gray-800 font-sans">
-      {/* Sidebar */}
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(prev => !prev)}
+      />
       
-      {/* Main Content - Wise-inspired clean layout */}
-      <main className="flex-1 flex flex-col w-full lg:ml-[280px] transition-all duration-300">
+      <main
+        className={cn(
+          "flex-1 flex flex-col w-full transition-all duration-300",
+          sidebarCollapsed ? "lg:ml-[72px]" : "lg:ml-[260px]"
+        )}
+      >
         <Header title={title} onMenuClick={() => setSidebarOpen(true)} />
         
-        {/* Content - increased padding for better readability */}
         <div className="flex-1 px-8 py-6">
           {children}
         </div>
@@ -39,7 +59,6 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
         <Footer />
       </main>
       
-      {/* Mobile sidebar toggle - simplified */}
       <div className="fixed bottom-6 right-6 z-40 lg:hidden">
         <button
           onClick={() => setSidebarOpen(true)}

@@ -1,5 +1,5 @@
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -9,9 +9,6 @@ import {
   CalendarDays, 
   DollarSign, 
   FileText, 
-  Users, 
-  Settings,
-  PieChart,
   PiggyBank,
   CreditCard,
   Calendar,
@@ -19,85 +16,97 @@ import {
   LogOut,
   TrendingUp,
   Calculator,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  Sparkles,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+interface NavGroup {
+  label: string;
+  items: {
+    title: string;
+    href: string;
+    icon: React.ReactNode;
+  }[];
+}
+
+export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarProps) {
   const [location, navigate] = useLocation();
   const { user, logoutMutation } = useAuth();
+  const [isMobile, setIsMobile] = useState(false);
 
-  const isSubscriptionTrial = user?.subscriptionStatus === 'free_trial';
-  const trialDaysRemaining = user?.subscriptionEndDate 
-    ? Math.max(0, Math.floor((new Date(user.subscriptionEndDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))
-    : 30;
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 1023px)");
+    const handler = (e: MediaQueryListEvent | MediaQueryList) => setIsMobile(e.matches);
+    handler(mql);
+    mql.addEventListener("change", handler as (e: MediaQueryListEvent) => void);
+    return () => mql.removeEventListener("change", handler as (e: MediaQueryListEvent) => void);
+  }, []);
+
+  const isCollapsed = collapsed && !isMobile;
 
   const handleLogout = () => {
     logoutMutation.mutate();
   };
 
-  // Navigation items - matching the dashboard sidebar
-  const navItems = [
+  const navGroups: NavGroup[] = [
     {
-      title: "Dashboard",
-      href: "/app",
-      icon: <LayoutDashboard className="h-5 w-5" />,
+      label: "OVERVIEW",
+      items: [
+        { title: "Dashboard", href: "/app", icon: <LayoutDashboard className="h-5 w-5" /> },
+      ],
     },
     {
-      title: "Gigs",
-      href: "/gigs",
-      icon: <Calendar className="h-5 w-5" />,
+      label: "FINANCES",
+      items: [
+        { title: "Expenses", href: "/expenses", icon: <DollarSign className="h-5 w-5" /> },
+        { title: "Income", href: "/income", icon: <TrendingUp className="h-5 w-5" /> },
+        { title: "Budget", href: "/budget", icon: <PiggyBank className="h-5 w-5" /> },
+      ],
     },
     {
-      title: "Expenses",
-      href: "/expenses",
-      icon: <DollarSign className="h-5 w-5" />,
+      label: "BUSINESS",
+      items: [
+        { title: "Gigs", href: "/gigs", icon: <Calendar className="h-5 w-5" /> },
+        { title: "Reports", href: "/reports", icon: <BarChart className="h-5 w-5" /> },
+        { title: "Taxes", href: "/taxes", icon: <Calculator className="h-5 w-5" /> },
+      ],
     },
     {
-      title: "Income",
-      href: "/income",
-      icon: <TrendingUp className="h-5 w-5" />,
+      label: "TOOLS",
+      items: [
+        { title: "Calendar", href: "/calendar", icon: <CalendarDays className="h-5 w-5" /> },
+        { title: "Documents", href: "/documents", icon: <FileText className="h-5 w-5" /> },
+      ],
     },
     {
-      title: "Budget",
-      href: "/budget",
-      icon: <PiggyBank className="h-5 w-5" />,
-    },
-    {
-      title: "Reports",
-      href: "/reports",
-      icon: <BarChart className="h-5 w-5" />,
-    },
-    {
-      title: "Taxes",
-      href: "/taxes",
-      icon: <Calculator className="h-5 w-5" />,
-    },
-    {
-      title: "Calendar",
-      href: "/calendar",
-      icon: <CalendarDays className="h-5 w-5" />,
-    },
-    {
-      title: "Documents",
-      href: "/documents",
-      icon: <FileText className="h-5 w-5" />,
-    },
-    {
-      title: "Pricing",
-      href: "/pricing",
-      icon: <CreditCard className="h-5 w-5" />,
+      label: "ACCOUNT",
+      items: [
+        { title: "Pricing", href: "/pricing", icon: <CreditCard className="h-5 w-5" /> },
+      ],
     },
   ];
 
+  const userInitial = (user?.fullName || user?.username || "U").charAt(0).toUpperCase();
+
   return (
-    <>
-      {/* Mobile overlay with blur effect */}
+    <TooltipProvider delayDuration={0}>
+      {/* Mobile overlay */}
       <div 
         className={cn(
           "fixed inset-0 z-40 bg-black/20 backdrop-blur-sm transition-opacity lg:hidden",
@@ -108,78 +117,231 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
       {/* Sidebar */}
       <aside className={cn(
-        "bg-white text-gray-800 flex flex-col w-[280px] h-full fixed z-50 transition-all duration-300 border-r border-gray-100",
-        open ? "left-0" : "-left-[280px] lg:left-0"
+        "bg-white text-gray-800 flex flex-col h-full fixed z-50 transition-all duration-300 border-r border-gray-100",
+        isCollapsed ? "w-[72px]" : "w-[260px]",
+        open ? "left-0" : isCollapsed ? "-left-[72px] lg:left-0" : "-left-[260px] lg:left-0"
       )}>
-        {/* Logo and close button */}
-        <div className="p-5 flex justify-between items-center border-b border-gray-100">
-          <Link href="/" className="flex items-center">
-            <span className="text-xl font-bold text-primary">JamJar Pro</span>
-          </Link>
+        {/* Header */}
+        <div className={cn(
+          "flex items-center border-b border-gray-100 h-16 flex-shrink-0",
+          isCollapsed ? "justify-center px-2" : "justify-between px-5"
+        )}>
+          {!isCollapsed && (
+            <Link href="/" className="flex items-center">
+              <img src="/jjp-logo-horizontal.png" alt="JamJar Pro" className="h-6 object-contain" />
+            </Link>
+          )}
           <button 
             onClick={onClose} 
             className="text-gray-400 hover:text-gray-600 transition-colors lg:hidden"
           >
             <XIcon className="h-5 w-5" />
           </button>
+          <button
+            onClick={onToggleCollapse}
+            className={cn(
+              "hidden lg:flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors",
+              isCollapsed && "mx-auto"
+            )}
+          >
+            {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
         </div>
 
         {/* Navigation */}
-        <nav className="py-4 flex-1 overflow-y-auto">
-          <ul className="space-y-1">
-            {navItems.map((item, index) => (
-              <li key={index} className="px-4">
-                <Link 
-                  href={item.href} 
-                  className={cn(
-                    "flex items-center px-3 py-3 text-gray-700 hover:text-primary rounded-lg transition-colors font-medium",
-                    location === item.href && "text-primary font-medium bg-primary/10"
-                  )}
-                  onClick={onClose}
-                >
-                  <span className="flex-shrink-0 mr-3">{item.icon}</span>
-                  <span className="text-sm">{item.title}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <nav className="py-3 flex-1 overflow-y-auto">
+          {navGroups.map((group, groupIndex) => (
+            <div key={groupIndex} className={cn("mb-2", groupIndex > 0 && "mt-1")}>
+              {!isCollapsed && (
+                <div className="px-5 py-2">
+                  <span className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
+                    {group.label}
+                  </span>
+                </div>
+              )}
+              {isCollapsed && groupIndex > 0 && (
+                <div className="mx-4 my-2 border-t border-gray-100" />
+              )}
+              <ul className="space-y-0.5">
+                {group.items.map((item, itemIndex) => {
+                  const isActive = location === item.href;
+                  const linkContent = (
+                    <Link 
+                      href={item.href} 
+                      className={cn(
+                        "flex items-center rounded-lg transition-colors font-medium",
+                        isCollapsed ? "justify-center mx-2 px-0 py-3" : "mx-3 px-3 py-2.5",
+                        isActive 
+                          ? "text-primary bg-primary/10" 
+                          : "text-gray-600 hover:text-primary hover:bg-gray-50"
+                      )}
+                      onClick={onClose}
+                    >
+                      <span className="flex-shrink-0">{item.icon}</span>
+                      {!isCollapsed && <span className="text-sm ml-3">{item.title}</span>}
+                    </Link>
+                  );
+
+                  if (isCollapsed) {
+                    return (
+                      <li key={itemIndex}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            {linkContent}
+                          </TooltipTrigger>
+                          <TooltipContent side="right" sideOffset={8}>
+                            {item.title}
+                          </TooltipContent>
+                        </Tooltip>
+                      </li>
+                    );
+                  }
+
+                  return <li key={itemIndex}>{linkContent}</li>;
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
 
-        {/* Subscription Status */}
-        <div className="px-4 py-4 border-t border-gray-100 mb-6">
-          <div className={user?.subscriptionTier === 'pro' ? "bg-purple-100 rounded-lg p-4" : "bg-primary/10 rounded-lg p-4"}>
-            <div className="flex items-center justify-between mb-3">
-              <p className={`text-sm font-medium ${user?.subscriptionTier === 'pro' ? 'text-purple-700' : 'text-primary'}`}>
-                {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
-              </p>
-            </div>
-            <Button 
-              variant={user?.subscriptionTier === 'pro' ? "outline" : "default"}
-              className="w-full text-sm" 
-              size="sm"
-              onClick={() => {
-                onClose();
-                navigate('/subscription');
-              }}
-            >
-              {user?.subscriptionTier === 'pro' ? 'Manage Plan' : 'Upgrade Now'}
-            </Button>
+        {/* Bottom section */}
+        <div className="flex-shrink-0 border-t border-gray-100">
+          {/* Profile Section */}
+          <div className={cn("px-3 pt-3", isCollapsed && "px-2")}>
+            {isCollapsed ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/profile"
+                    onClick={onClose}
+                    className="flex items-center justify-center w-full"
+                  >
+                    {user?.profileImage ? (
+                      <img
+                        src={user.profileImage}
+                        alt={user.fullName || user.username || "Profile"}
+                        className="w-9 h-9 rounded-full object-cover border-2 border-gray-200 hover:border-primary transition-colors"
+                      />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold border-2 border-gray-200 hover:border-primary transition-colors">
+                        {userInitial}
+                      </div>
+                    )}
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8}>
+                  {user?.fullName || user?.username || "Profile"}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Link
+                href="/profile"
+                onClick={onClose}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 transition-colors group"
+              >
+                {user?.profileImage ? (
+                  <img
+                    src={user.profileImage}
+                    alt={user.fullName || user.username || "Profile"}
+                    className="w-9 h-9 rounded-full object-cover border-2 border-gray-200 group-hover:border-primary transition-colors flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold border-2 border-gray-200 group-hover:border-primary transition-colors flex-shrink-0">
+                    {userInitial}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gray-800 truncate">
+                    {user?.fullName || user?.username || "User"}
+                  </p>
+                  <p className="text-xs text-gray-400 truncate">View profile</p>
+                </div>
+              </Link>
+            )}
+          </div>
+
+          {/* Subscription Status */}
+          <div className={cn("px-3 pt-3", isCollapsed && "px-2")}>
+            {isCollapsed ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={() => { onClose(); navigate('/subscription'); }}
+                    className={cn(
+                      "w-full flex items-center justify-center rounded-lg p-3",
+                      user?.subscriptionTier === 'pro' 
+                        ? "bg-purple-100 text-purple-700" 
+                        : "bg-primary/10 text-primary"
+                    )}
+                  >
+                    {user?.subscriptionTier === 'pro' 
+                      ? <Crown className="h-5 w-5" /> 
+                      : <Sparkles className="h-5 w-5" />
+                    }
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8}>
+                  {user?.subscriptionTier === 'pro' ? 'JamJar Pro — Manage Plan' : 'Free Tier — Upgrade'}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <div className={cn(
+                "rounded-lg p-3",
+                user?.subscriptionTier === 'pro' ? "bg-purple-100" : "bg-primary/10"
+              )}>
+                <div className="flex items-center justify-between mb-2">
+                  <p className={cn(
+                    "text-xs font-medium",
+                    user?.subscriptionTier === 'pro' ? "text-purple-700" : "text-primary"
+                  )}>
+                    {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
+                  </p>
+                </div>
+                <Button 
+                  variant={user?.subscriptionTier === 'pro' ? "outline" : "default"}
+                  className="w-full text-xs" 
+                  size="sm"
+                  onClick={() => { onClose(); navigate('/subscription'); }}
+                >
+                  {user?.subscriptionTier === 'pro' ? 'Manage Plan' : 'Upgrade Now'}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Logout */}
+          <div className={cn("px-3 pb-4 pt-2", isCollapsed && "px-2")}>
+            {isCollapsed ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="w-full text-muted-foreground hover:text-destructive"
+                    onClick={handleLogout}
+                    disabled={logoutMutation.isPending}
+                  >
+                    <LogOut className="h-5 w-5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8}>
+                  {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-muted-foreground hover:text-destructive"
+                onClick={handleLogout}
+                disabled={logoutMutation.isPending}
+              >
+                <LogOut className="h-5 w-5 mr-2" />
+                {logoutMutation.isPending ? "Logging out..." : "Logout"}
+              </Button>
+            )}
           </div>
         </div>
-
-        {/* Logout button */}
-        <div className="px-4 pb-6 border-t border-gray-100">
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-muted-foreground hover:text-destructive mt-4"
-            onClick={handleLogout}
-            disabled={logoutMutation.isPending}
-          >
-            <LogOut className="h-5 w-5 mr-2" />
-            {logoutMutation.isPending ? "Logging out..." : "Logout"}
-          </Button>
-        </div>
       </aside>
-    </>
+    </TooltipProvider>
   );
 }
