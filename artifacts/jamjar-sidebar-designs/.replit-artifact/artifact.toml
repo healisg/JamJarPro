@@ -1,0 +1,22 @@
+kind = "design"
+previewPath = "/"
+title = "JamJar Sidebar Design Alternatives"
+version = "1.0.0"
+id = "artifacts/jamjar-sidebar-designs"
+router = "path"
+
+[[integratedSkills]]
+name = "mockup-sandbox"
+version = "1.0.0"
+
+[[services]]
+name = "Component Preview Server"
+paths = [ "/" ]
+localPort = 23988
+
+[services.development]
+run = "npm run dev"
+
+[services.env]
+PORT = "23988"
+BASE_PATH = "/"
