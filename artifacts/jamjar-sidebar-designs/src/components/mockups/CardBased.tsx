@@ -258,24 +258,43 @@ export default function CardBased() {
           ) : (
             <>
               <div style={{
-                background: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)",
+                background: "white",
+                border: "1px solid #e2e8f0",
                 borderRadius: 12,
-                padding: "14px 14px",
+                padding: "12px 14px",
                 marginBottom: 8,
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-                  <span style={{ fontSize: 14 }}>👑</span>
+                  <div style={{
+                    width: 28,
+                    height: 28,
+                    background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
+                    borderRadius: 8,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "white",
+                    flexShrink: 0,
+                  }}>
+                    <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                      <path d="M2 20h20M5 20l-2-10 5 5 4-8 4 8 5-5-2 10z"/>
+                    </svg>
+                  </div>
                   <div>
-                    <div style={{ color: "white", fontSize: 12, fontWeight: 700 }}>JamJar Pro</div>
-                    <div style={{ color: "rgba(255,255,255,0.7)", fontSize: 10 }}>Active subscription</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>JamJar Pro</div>
+                    <div style={{ fontSize: 10, color: "#6366f1", fontWeight: 500 }}>Active Plan</div>
                   </div>
                 </div>
                 <button style={{
-                  width: "100%", padding: "7px 0",
+                  width: "100%",
+                  padding: "6px 0",
                   borderRadius: 7,
-                  background: "rgba(255,255,255,0.2)",
-                  border: "1px solid rgba(255,255,255,0.3)",
-                  color: "white", fontSize: 12, fontWeight: 600, cursor: "pointer",
+                  background: "#eef2ff",
+                  border: "1px solid #c7d2fe",
+                  color: "#4f46e5",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: "pointer",
                 }}>
                   Manage Plan
                 </button>
