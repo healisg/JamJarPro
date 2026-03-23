@@ -1,6 +1,5 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 import { mockupPreviewPlugin } from "./mockupPreviewPlugin";
@@ -32,7 +31,6 @@ export default defineConfig({
   plugins: [
     mockupPreviewPlugin(),
     react(),
-    tailwindcss(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
@@ -49,6 +47,11 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
     },
+    modules: [
+      path.resolve(import.meta.dirname, "node_modules"),
+      path.resolve(import.meta.dirname, "../../node_modules"),
+      "node_modules",
+    ],
   },
   root: path.resolve(import.meta.dirname),
   build: {
@@ -60,7 +63,11 @@ export default defineConfig({
     host: "0.0.0.0",
     allowedHosts: true,
     fs: {
-      strict: true,
+      strict: false,
+      allow: [
+        path.resolve(import.meta.dirname),
+        path.resolve(import.meta.dirname, "../../node_modules"),
+      ],
       deny: ["**/.*"],
     },
   },
