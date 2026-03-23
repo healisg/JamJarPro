@@ -285,19 +285,21 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
               </div>
             ) : (
               <div className="p-3">
-                <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl p-3.5 mb-2">
+                <div className="bg-white border border-gray-200 rounded-xl p-3 mb-2">
                   <div className="flex items-center gap-2 mb-2.5">
-                    <span className="text-sm">👑</span>
+                    <div className="w-7 h-7 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center shrink-0">
+                      <Crown className="h-3.5 w-3.5 text-white" />
+                    </div>
                     <div>
-                      <div className="text-white text-xs font-bold">JamJar Pro</div>
-                      <div className="text-white/70 text-[10px]">
-                        {user?.subscriptionTier === "pro" ? "Active subscription" : "Free Tier"}
+                      <div className="text-xs font-bold text-gray-900">JamJar Pro</div>
+                      <div className="text-[10px] text-indigo-500 font-medium">
+                        {user?.subscriptionTier === "pro" ? "Active Plan" : "Free Tier"}
                       </div>
                     </div>
                   </div>
                   <Button
-                    variant="secondary"
-                    className="w-full text-xs h-7 bg-white/20 hover:bg-white/30 border border-white/30 text-white"
+                    variant="outline"
+                    className="w-full text-xs h-7 bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-700"
                     size="sm"
                     onClick={() => {
                       onClose();
