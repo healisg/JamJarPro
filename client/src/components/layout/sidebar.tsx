@@ -72,19 +72,19 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
       ],
     },
     {
-      label: "FINANCES",
-      items: [
-        { title: "Expenses", href: "/expenses", icon: <DollarSign className="h-5 w-5" /> },
-        { title: "Income", href: "/income", icon: <TrendingUp className="h-5 w-5" /> },
-        { title: "Budget", href: "/budget", icon: <PiggyBank className="h-5 w-5" /> },
-      ],
-    },
-    {
       label: "BUSINESS",
       items: [
         { title: "Gigs", href: "/gigs", icon: <Calendar className="h-5 w-5" /> },
         { title: "Reports", href: "/reports", icon: <BarChart className="h-5 w-5" /> },
         { title: "Taxes", href: "/taxes", icon: <Calculator className="h-5 w-5" /> },
+      ],
+    },
+    {
+      label: "FINANCES",
+      items: [
+        { title: "Expenses", href: "/expenses", icon: <DollarSign className="h-5 w-5" /> },
+        { title: "Income", href: "/income", icon: <TrendingUp className="h-5 w-5" /> },
+        { title: "Budget", href: "/budget", icon: <PiggyBank className="h-5 w-5" /> },
       ],
     },
     {
