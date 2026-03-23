@@ -12,7 +12,6 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children, title }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { isLoading } = useAuth();
 
   if (isLoading) {
@@ -23,27 +22,24 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
     );
   }
 
-  const marginClass = sidebarCollapsed ? "lg:ml-[68px]" : "lg:ml-[270px]";
-
   return (
     <div className="min-h-screen flex bg-white text-gray-800 font-sans">
-      <Sidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-      />
-
-      <main className={`flex-1 flex flex-col w-full ${marginClass} transition-all duration-300`}>
+      {/* Sidebar */}
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      
+      {/* Main Content - Wise-inspired clean layout */}
+      <main className="flex-1 flex flex-col w-full lg:ml-[280px] transition-all duration-300">
         <Header title={title} onMenuClick={() => setSidebarOpen(true)} />
-
+        
+        {/* Content - increased padding for better readability */}
         <div className="flex-1 px-8 py-6">
           {children}
         </div>
-
+        
         <Footer />
       </main>
-
+      
+      {/* Mobile sidebar toggle - simplified */}
       <div className="fixed bottom-6 right-6 z-40 lg:hidden">
         <button
           onClick={() => setSidebarOpen(true)}
