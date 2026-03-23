@@ -114,6 +114,7 @@ export default function CalendarView() {
   };
   
   return (
+    <>
     <Card className="w-full">
       <CardHeader className="flex flex-row justify-between items-center pb-3">
         <CardTitle className="text-xl flex items-center gap-2">
@@ -253,5 +254,6 @@ export default function CalendarView() {
         }}
       />
     )}
+    </>
   );
 }
