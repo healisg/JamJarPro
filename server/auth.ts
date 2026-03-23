@@ -272,8 +272,6 @@ export function setupAuth(app: Express) {
         password: hashedPassword
       };
       
-      console.log('Creating user with final data:', userData);
-      
       try {
         const user = await storage.createUser(userData);
         console.log('User created successfully:', user);
