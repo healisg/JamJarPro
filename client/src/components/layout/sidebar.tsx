@@ -128,7 +128,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
         )}>
           {!isCollapsed && (
             <Link href="/" className="flex items-center">
-              <span className="text-xl font-bold text-primary">JamJar Pro</span>
+              <img src="/jjp-logo-horizontal.png" alt="JamJar Pro" className="h-6 object-contain" />
             </Link>
           )}
           <button 
