@@ -391,6 +391,24 @@ export const paymentMethods = pgTable("payment_methods", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Mileage Logs table
+export const mileagePurposeEnum = pgEnum('mileage_purpose', ['gig_travel', 'equipment_collection', 'rehearsal', 'meeting', 'other']);
+
+export const mileageLogs = pgTable("mileage_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  gigId: integer("gig_id").references(() => gigs.id),
+  date: date("date").notNull(),
+  origin: text("origin").notNull(),
+  destination: text("destination").notNull(),
+  distanceMiles: numeric("distance_miles").notNull(),
+  purpose: mileagePurposeEnum("purpose").default('gig_travel'),
+  notes: text("notes"),
+  allowanceAmount: numeric("allowance_amount").notNull(),
+  expenseId: integer("expense_id").references(() => expenses.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Schemas for API validation
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
@@ -761,4 +779,28 @@ export const insertTaxProfileSchema = createInsertSchema(taxProfiles).pick({
 });
 
 export type TaxProfile = typeof taxProfiles.$inferSelect;
+
+// Mileage log schema
+export const insertMileageLogSchema = createInsertSchema(mileageLogs).omit({
+  id: true,
+  userId: true,
+  allowanceAmount: true,
+  expenseId: true,
+  createdAt: true,
+}).extend({
+  distanceMiles: z.union([
+    z.number().positive("Distance must be positive"),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0 : parsed;
+    }),
+  ]),
+  gigId: z.number().nullable().optional(),
+  notes: z.string().optional().nullable(),
+});
+
+// Mileage log types
+export type MileageLog = typeof mileageLogs.$inferSelect;
+export type InsertMileageLog = z.infer<typeof insertMileageLogSchema>;
+
 export type InsertTaxProfile = z.infer<typeof insertTaxProfileSchema>;
