@@ -21,6 +21,7 @@ export interface IStorage {
   // User methods
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByUsernameSlug(slug: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserByUsernameOrEmail(identifier: string): Promise<User | undefined>;
   getUserByGoogleId(googleId: string): Promise<User | undefined>;
@@ -215,6 +216,13 @@ export class MemStorage implements IStorage {
   async getUserByUsername(username: string): Promise<User | undefined> {
     return Array.from(this.users.values()).find(
       user => user.username === username
+    );
+  }
+
+  async getUserByUsernameSlug(slug: string): Promise<User | undefined> {
+    const spaced = slug.replace(/-/g, " ");
+    return Array.from(this.users.values()).find(
+      user => user.username === slug || user.username.toLowerCase() === spaced.toLowerCase()
     );
   }
 
@@ -915,14 +923,23 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByUsername(username: string): Promise<User | undefined> {
     return withDatabaseRetry(async () => {
-      // Try exact match first
       const [user] = await db.select().from(users).where(eq(users.username, username));
-      if (user) return user;
-      // Fall back to slug-based match: "gordon-healis" matches "Gordon Healis"
-      const [slugUser] = await db.select().from(users).where(
-        sql`lower(replace(${users.username}, ' ', '-')) = ${username.toLowerCase()}`
+      return user;
+    });
+  }
+
+  async getUserByUsernameSlug(slug: string): Promise<User | undefined> {
+    return withDatabaseRetry(async () => {
+      // Exact match first
+      const [exact] = await db.select().from(users).where(eq(users.username, slug));
+      if (exact) return exact;
+      // Convert slug to spaced version: "gordon-healis" -> "gordon healis"
+      const spaced = slug.replace(/-/g, " ");
+      // Case-insensitive match against spaced form
+      const [bySpace] = await db.select().from(users).where(
+        sql`lower(${users.username}) = ${spaced.toLowerCase()}`
       );
-      return slugUser;
+      return bySpace;
     });
   }
 
