@@ -18,7 +18,13 @@ import {
   Clock,
   DollarSign,
   PoundSterling,
-  AlertTriangle
+  AlertTriangle,
+  Car,
+  Home,
+  Guitar,
+  Wifi,
+  BadgePoundSterling,
+  Building2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -426,10 +432,11 @@ export default function LandingPage() {
             {/* Hero content */}
             <div className="text-center max-w-3xl mx-auto">
               <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-[1.05] tracking-tight transition-transform duration-300 hover:translate-y-[-3px] cursor-pointer">
-                Stop chasing payments.<br />Start playing music.
+                Half of UK musicians overpay their taxes.<br />
+                <span className="text-amber-300">Make sure you're not one of them.</span>
               </h1>
               <p className="mt-6 text-base sm:text-lg text-white/65 max-w-xl mx-auto leading-relaxed">
-                JamJar Pro handles the gig admin that keeps you up at night — invoices, receipts, tax, and expenses — so you can focus on the music.
+                JamJar Pro tracks your gigs, invoices, and expenses — and makes sure every deduction you're entitled to is claimed at tax time.
               </p>
 
               {/* Email form */}
@@ -449,7 +456,7 @@ export default function LandingPage() {
                   disabled={isSubmitting || !heroConsent}
                   className="bg-zinc-700/80 hover:bg-zinc-600/80 text-white rounded-full px-5 py-3 text-sm font-medium h-auto whitespace-nowrap border border-white/10 backdrop-blur-sm disabled:opacity-40"
                 >
-                  {isSubmitting ? 'Joining...' : 'Get early access →'}
+                  {isSubmitting ? 'Joining...' : 'Stop leaving money on the table →'}
                 </Button>
               </form>
 
@@ -470,6 +477,91 @@ export default function LandingPage() {
               {error && <p className="text-xs text-red-400 mt-2">{error}</p>}
               <p className="text-xs text-white/35 mt-3">No spam, unsubscribe anytime</p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Tax Stat Callout — promoted above the fold */}
+      <section className="bg-white py-10 px-4">
+        <div className="max-w-4xl mx-auto">
+          {/* Bold stat banner */}
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 flex flex-col md:flex-row items-center gap-6 px-8 py-7">
+            <div className="flex-shrink-0 flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 border border-amber-300">
+              <PoundSterling className="h-8 w-8 text-amber-600" />
+            </div>
+            <div className="text-center md:text-left flex-1">
+              <p className="text-4xl font-extrabold text-gray-900 leading-none">
+                1 in 2 musicians <span className="text-amber-600">overpays tax</span> every year.
+              </p>
+              <p className="mt-2 text-gray-600 text-base">
+                Not through bad luck — through missed deductions. Most of them are simple to claim if you know what to look for.
+              </p>
+              <p className="text-xs text-gray-400 mt-1">Source: Pirate.com, 2024</p>
+            </div>
+          </div>
+
+          {/* Deduction breakdown */}
+          <div className="mt-8">
+            <p className="text-center text-sm font-semibold uppercase tracking-widest text-gray-400 mb-5">Commonly missed deductions musicians leave on the table</p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center">
+                  <Car className="h-4 w-4 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Mileage</p>
+                  <p className="text-xs text-gray-500">Travel to gigs, rehearsals & studios</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-violet-100 flex items-center justify-center">
+                  <Home className="h-4 w-4 text-violet-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Home studio</p>
+                  <p className="text-xs text-gray-500">Use-of-home allowance for practice space</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-pink-100 flex items-center justify-center">
+                  <Guitar className="h-4 w-4 text-pink-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Instruments</p>
+                  <p className="text-xs text-gray-500">Purchase, repair & depreciation</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-green-100 flex items-center justify-center">
+                  <Wifi className="h-4 w-4 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Broadband</p>
+                  <p className="text-xs text-gray-500">Business portion of your internet bill</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-amber-100 flex items-center justify-center">
+                  <BadgePoundSterling className="h-4 w-4 text-amber-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Union fees</p>
+                  <p className="text-xs text-gray-500">MU or other professional memberships</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-orange-100 flex items-center justify-center">
+                  <Building2 className="h-4 w-4 text-orange-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">Practice space</p>
+                  <p className="text-xs text-gray-500">Studio hire and rehearsal rooms</p>
+                </div>
+              </div>
+            </div>
+            <p className="text-center text-sm text-gray-500 mt-6">
+              JamJar Pro tracks all of these automatically — so nothing gets missed when self-assessment rolls around.
+            </p>
           </div>
         </div>
       </section>
@@ -650,7 +742,7 @@ export default function LandingPage() {
                 onClick={() => setIsModalOpen(true)}
                 className="inline-flex items-center gap-2 bg-gray-900 text-white px-7 py-3 rounded-full font-semibold hover:bg-gray-800 transition-colors"
               >
-                Join the waitlist <ArrowRight className="h-4 w-4" />
+                Get early access and stop overpaying <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -796,10 +888,10 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 text-center max-w-3xl">
           <p className="text-xs font-semibold tracking-[0.25em] uppercase text-violet-400 mb-4">Early Access</p>
           <h2 className="text-3xl md:text-5xl font-bold mb-5 leading-tight">
-            Your music career deserves better than a spreadsheet.
+            Stop leaving money on the table every tax year.
           </h2>
           <p className="text-base md:text-lg text-gray-400 mb-10 max-w-xl mx-auto">
-            Join the waitlist and be first in line when JamJar launches. No spam — just early access and a head start.
+            Get early access and make sure you're claiming every deduction you're owed — mileage, instruments, home studio, and more.
           </p>
           <form onSubmit={handleCtaWaitlistSubmit} noValidate>
             <div className="flex flex-col sm:flex-row gap-3 justify-center mb-4">
@@ -827,7 +919,7 @@ export default function LandingPage() {
                 disabled={isCtaSubmitting}
                 className="rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-semibold px-6 py-3 text-sm whitespace-nowrap transition-colors"
               >
-                {isCtaSubmitting ? 'Joining...' : 'Join the waitlist →'}
+                {isCtaSubmitting ? 'Joining...' : 'Get early access →'}
               </button>
             </div>
             <div className="flex items-start justify-center gap-2 mb-3">
