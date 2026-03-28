@@ -915,8 +915,14 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByUsername(username: string): Promise<User | undefined> {
     return withDatabaseRetry(async () => {
+      // Try exact match first
       const [user] = await db.select().from(users).where(eq(users.username, username));
-      return user;
+      if (user) return user;
+      // Fall back to slug-based match: "gordon-healis" matches "Gordon Healis"
+      const [slugUser] = await db.select().from(users).where(
+        sql`lower(replace(${users.username}, ' ', '-')) = ${username.toLowerCase()}`
+      );
+      return slugUser;
     });
   }
 

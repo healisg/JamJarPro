@@ -30,10 +30,12 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { User } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Loader2, Trash2, Copy, Check, ExternalLink } from "lucide-react";
+import { Loader2, Trash2, Copy, Check, ExternalLink, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+
 import { PaymentMethodsManager } from "@/components/payment-methods-manager";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,6 +47,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+
+const toBookingSlug = (username: string) =>
+  username.toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-_]/g, "");
 
 // Booking form schema
 const bookingSettingsSchema = z.object({
@@ -279,7 +284,9 @@ export default function ProfilePage() {
     updateBookingSettingsMutation.mutate(data);
   };
 
-  const bookingLink = `${window.location.origin}/book/${user?.username || ""}`;
+  const bookingSlug = toBookingSlug(user?.username || "");
+  const bookingLink = `${window.location.origin}/book/${bookingSlug}`;
+  const usernameHasSpaces = (user?.username || "").includes(" ");
 
   const copyBookingLink = () => {
     navigator.clipboard.writeText(bookingLink).then(() => {
@@ -753,6 +760,17 @@ export default function ProfilePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
+                {/* Warning if username contains spaces */}
+                {usernameHasSpaces && (
+                  <Alert variant="destructive" className="border-amber-200 bg-amber-50 text-amber-900">
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                    <AlertTitle className="text-amber-800">Your username contains spaces</AlertTitle>
+                    <AlertDescription className="text-amber-700">
+                      Your username <strong>"{user?.username}"</strong> has been converted to <strong>"{bookingSlug}"</strong> for your booking link. To avoid this, update your username in the <strong>Profile</strong> tab to use hyphens instead of spaces (e.g. <em>gordon-healis</em>).
+                    </AlertDescription>
+                  </Alert>
+                )}
+
                 {/* Your booking link preview */}
                 <div className="bg-muted/50 rounded-lg p-4 border">
                   <p className="text-sm font-medium text-muted-foreground mb-2">Your booking link</p>
