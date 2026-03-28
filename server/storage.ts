@@ -130,6 +130,14 @@ export interface IStorage {
   deletePaymentMethod(id: number): Promise<void>;
   setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void>;
 
+  // Waitlist methods
+  createWaitlistEntry(waitlistData: InsertWaitlist): Promise<Waitlist>;
+  getWaitlistEntries(): Promise<Waitlist[]>;
+  getWaitlistByEmail(email: string): Promise<Waitlist | null>;
+  getWaitlistByReferralCode(code: string): Promise<Waitlist | null>;
+  incrementReferralCount(id: number): Promise<Waitlist>;
+  deleteWaitlistEntry(id: number): Promise<void>;
+
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
   getManagedArtistById(id: number): Promise<ManagerArtist | undefined>;
@@ -831,6 +839,17 @@ export class MemStorage implements IStorage {
       }
     }
   }
+
+  async createWaitlistEntry(waitlistData: InsertWaitlist): Promise<Waitlist> {
+    throw new Error("MemStorage: use DatabaseStorage for waitlist");
+  }
+  async getWaitlistEntries(): Promise<Waitlist[]> { return []; }
+  async getWaitlistByEmail(email: string): Promise<Waitlist | null> { return null; }
+  async getWaitlistByReferralCode(code: string): Promise<Waitlist | null> { return null; }
+  async incrementReferralCount(id: number): Promise<Waitlist> {
+    throw new Error("MemStorage: use DatabaseStorage for waitlist");
+  }
+  async deleteWaitlistEntry(id: number): Promise<void> {}
 }
 
 // Database Storage Implementation
@@ -1574,6 +1593,24 @@ export class DatabaseStorage implements IStorage {
     return withDatabaseRetry(async () => {
       const [entry] = await db.select().from(waitlist).where(eq(waitlist.email, email));
       return entry || null;
+    });
+  }
+
+  async getWaitlistByReferralCode(code: string): Promise<Waitlist | null> {
+    return withDatabaseRetry(async () => {
+      const [entry] = await db.select().from(waitlist).where(eq(waitlist.referralCode, code));
+      return entry || null;
+    });
+  }
+
+  async incrementReferralCount(id: number): Promise<Waitlist> {
+    return withDatabaseRetry(async () => {
+      const [updated] = await db
+        .update(waitlist)
+        .set({ referralCount: sql`${waitlist.referralCount} + 1` })
+        .where(eq(waitlist.id, id))
+        .returning();
+      return updated;
     });
   }
 

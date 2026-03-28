@@ -107,6 +107,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Serve static files from uploads directory
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
+  // Serve downloads (Tax Checklist PDF etc.)
+  app.use('/downloads', express.static(path.join(process.cwd(), 'uploads', 'downloads')));
+
   // Add user endpoint for Supabase auth
   app.get("/api/user", (req, res) => {
     if (!req.user) {
@@ -2930,6 +2933,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ===== WAITLIST ROUTES =====
+
+  // Public endpoint to look up a waitlist entry by referral code (for confirmation page)
+  app.get("/api/waitlist/by-code/:code", async (req, res) => {
+    try {
+      const entry = await storage.getWaitlistByReferralCode(req.params.code);
+      if (!entry) {
+        return res.status(404).json({ error: "Not found" });
+      }
+      // Return safe subset: referralCode, referralCount, email (masked), role
+      const maskedEmail = entry.email.replace(/(.{2})(.*)(@.*)/, (_, a, b, c) => a + '*'.repeat(Math.max(1, b.length)) + c);
+      res.json({
+        referralCode: entry.referralCode,
+        referralCount: entry.referralCount,
+        maskedEmail,
+        role: entry.role,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Public endpoint to join waitlist (no authentication required)
   app.post("/api/waitlist", async (req, res) => {
     try {
@@ -2940,31 +2964,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (existingEntry) {
         return res.status(409).json({ 
           error: "Email already exists in waitlist",
-          message: "You're already on our waitlist! We'll notify you when early access is available."
+          message: "You're already on our waitlist! We'll notify you when early access is available.",
+          referralCode: existingEntry.referralCode,
         });
       }
 
-      const waitlistEntry = await storage.createWaitlistEntry(waitlistData);
+      // Resolve referrer from refCode
+      let referredById: number | undefined;
+      if (waitlistData.refCode) {
+        const referrer = await storage.getWaitlistByReferralCode(waitlistData.refCode);
+        if (referrer) {
+          referredById = referrer.id;
+        }
+      }
 
-      console.log(`[WAITLIST] New signup: ${waitlistEntry.email} as ${waitlistEntry.role}`);
+      // Generate unique referral code (8 char alphanumeric)
+      const referralCode = Math.random().toString(36).substring(2, 6).toUpperCase() +
+        Math.random().toString(36).substring(2, 6).toUpperCase();
 
-      // Send welcome email (don't block the response on email sending)
-      EmailService.sendWelcomeEmail(waitlistEntry.email, waitlistEntry.role)
+      // Strip refCode from insert data (not a real column)
+      const { refCode: _refCode, ...insertData } = waitlistData;
+
+      const waitlistEntry = await storage.createWaitlistEntry({
+        ...insertData,
+        referralCode,
+        referredBy: referredById ?? null,
+        referralCount: 0,
+      } as any);
+
+      console.log(`[WAITLIST] New signup: ${waitlistEntry.email} as ${waitlistEntry.role}, ref code: ${referralCode}`);
+
+      // Increment referrer count and potentially send milestone email
+      if (referredById) {
+        storage.incrementReferralCount(referredById)
+          .then(async (updatedReferrer) => {
+            console.log(`[WAITLIST] Referrer ${referredById} now has ${updatedReferrer.referralCount} referrals`);
+            if (updatedReferrer.referralCount === 3) {
+              const proCode = 'JAMJAR-PRO-6M-' + updatedReferrer.referralCode;
+              EmailService.sendReferralMilestoneEmail(updatedReferrer.email, proCode)
+                .then(() => console.log(`[WAITLIST] Milestone email sent to ${updatedReferrer.email}`))
+                .catch((err: any) => console.error(`[WAITLIST] Milestone email error:`, err));
+            }
+          })
+          .catch((err: any) => console.error(`[WAITLIST] Failed to increment referral count:`, err));
+      }
+
+      // Send referral confirmation email (don't block response)
+      const appBaseUrl = process.env.APP_BASE_URL || `https://${req.get('host')}`;
+      EmailService.sendReferralConfirmationEmail(waitlistEntry.email, waitlistEntry.role, referralCode, appBaseUrl)
         .then((sent) => {
           if (sent) {
-            console.log(`[WAITLIST] Welcome email sent to ${waitlistEntry.email}`);
+            console.log(`[WAITLIST] Referral confirmation email sent to ${waitlistEntry.email}`);
           } else {
-            console.log(`[WAITLIST] Failed to send welcome email to ${waitlistEntry.email}`);
+            console.log(`[WAITLIST] Failed to send referral confirmation email to ${waitlistEntry.email}`);
           }
         })
         .catch((error) => {
-          console.error(`[WAITLIST] Error sending welcome email to ${waitlistEntry.email}:`, error);
+          console.error(`[WAITLIST] Error sending referral confirmation email to ${waitlistEntry.email}:`, error);
         });
 
       res.status(201).json({
         success: true,
         message: "Successfully joined the waitlist!",
-        entry: waitlistEntry
+        entry: waitlistEntry,
+        referralCode,
       });
     } catch (error: any) {
       console.error("Error creating waitlist entry:", error);

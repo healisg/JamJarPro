@@ -67,6 +67,9 @@ export default function LandingPage() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
+  // Referral code from URL
+  const refCode = new URLSearchParams(window.location.search).get('ref') || '';
+
   const handleGetStarted = () => {
     analytics.trackHeroCTA('get_started');
     setIsModalOpen(true);
@@ -75,6 +78,16 @@ export default function LandingPage() {
   const handleTryDashboard = () => {
     analytics.trackHeroCTA('try_dashboard');
     setIsDashboardPreviewOpen(true);
+  };
+
+  const submitWaitlist = async (email: string, role: string, source: string) => {
+    const response = await fetch('/api/waitlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, role, source, ...(refCode ? { refCode } : {}) }),
+    });
+    const data = await response.json();
+    return { response, data };
   };
 
   const handleHeroWaitlistSubmit = async (e: React.FormEvent) => {
@@ -89,38 +102,29 @@ export default function LandingPage() {
     }
     
     try {
-      const response = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: heroEmail,
-          role: heroRole,
-          source: 'hero_section'
-        }),
-      });
-
-      const data = await response.json();
+      const { response, data } = await submitWaitlist(heroEmail, heroRole, 'hero_section');
 
       if (!response.ok) {
         if (response.status === 409) {
           setError(data.message || "You're already on our waitlist!");
+          if (data.referralCode) {
+            setTimeout(() => setLocation(`/waitlist/confirmed?code=${data.referralCode}`), 1500);
+          }
         } else {
           setError(data.error || 'Failed to join waitlist');
         }
         return;
       }
 
-      // Success - Track conversion
       analytics.trackWaitlistSignup('hero_section', heroRole);
-      
-      setShowNotification(true);
       setHeroEmail('');
       setHeroRole('artist');
       setHeroConsent(false);
-
-      console.log('Hero waitlist signup successful:', data);
+      if (data.referralCode) {
+        setLocation(`/waitlist/confirmed?code=${data.referralCode}`);
+      } else {
+        setShowNotification(true);
+      }
     } catch (error) {
       console.error('Hero waitlist signup failed:', error);
       setError('Network error. Please try again.');
@@ -141,37 +145,30 @@ export default function LandingPage() {
     }
     
     try {
-      const response = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: modalEmail,
-          role: modalRole,
-          source: 'nav_button'
-        }),
-      });
-
-      const data = await response.json();
+      const { response, data } = await submitWaitlist(modalEmail, modalRole, 'nav_button');
 
       if (!response.ok) {
         if (response.status === 409) {
           setModalError(data.message || "You're already on our waitlist!");
+          if (data.referralCode) {
+            setTimeout(() => setLocation(`/waitlist/confirmed?code=${data.referralCode}`), 1500);
+          }
         } else {
           setModalError(data.error || 'Failed to join waitlist');
         }
         return;
       }
 
-      // Success - Track conversion
       analytics.trackWaitlistSignup('nav_button', modalRole);
-      
-      setShowNotification(true);
       setModalEmail('');
       setModalRole('artist');
       setModalConsent(false);
       setIsModalOpen(false);
+      if (data.referralCode) {
+        setLocation(`/waitlist/confirmed?code=${data.referralCode}`);
+      } else {
+        setShowNotification(true);
+      }
 
       console.log('Modal waitlist signup successful:', data);
     } catch (error) {
@@ -198,17 +195,14 @@ export default function LandingPage() {
     }
 
     try {
-      const response = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: ctaEmail, role: ctaRole, source: 'cta_section' }),
-      });
-
-      const data = await response.json();
+      const { response, data } = await submitWaitlist(ctaEmail, ctaRole, 'cta_section');
 
       if (!response.ok) {
         if (response.status === 409) {
           setCtaError(data.message || "You're already on our waitlist!");
+          if (data.referralCode) {
+            setTimeout(() => setLocation(`/waitlist/confirmed?code=${data.referralCode}`), 1500);
+          }
         } else {
           setCtaError(data.error || 'Failed to join waitlist');
         }
@@ -216,10 +210,14 @@ export default function LandingPage() {
       }
 
       analytics.trackWaitlistSignup('cta_section', ctaRole);
-      handleWaitlistSubmit();
       setCtaEmail('');
       setCtaRole('artist');
       setCtaConsent(false);
+      if (data.referralCode) {
+        setLocation(`/waitlist/confirmed?code=${data.referralCode}`);
+      } else {
+        handleWaitlistSubmit();
+      }
     } catch (err) {
       setCtaError('Network error. Please try again.');
     } finally {
@@ -439,8 +437,18 @@ export default function LandingPage() {
                 JamJar Pro tracks your gigs, invoices, and expenses — and makes sure every deduction you're entitled to is claimed at tax time.
               </p>
 
+              {/* Incentives */}
+              <div className="flex flex-wrap justify-center gap-3 mt-5">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-medium backdrop-blur-sm">
+                  🎁 Free Tax Deduction Checklist on signup
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-medium backdrop-blur-sm">
+                  🎸 Refer 3 musicians → 6 months Pro free
+                </span>
+              </div>
+
               {/* Email form */}
-              <form onSubmit={handleHeroWaitlistSubmit} className="flex items-center gap-2 max-w-sm mx-auto mt-8">
+              <form onSubmit={handleHeroWaitlistSubmit} className="flex items-center gap-2 max-w-sm mx-auto mt-6">
                 <input
                   type="email"
                   placeholder="you@email.com"
@@ -893,6 +901,15 @@ export default function LandingPage() {
           <p className="text-base md:text-lg text-gray-400 mb-10 max-w-xl mx-auto">
             Get early access and make sure you're claiming every deduction you're owed — mileage, instruments, home studio, and more.
           </p>
+          {/* Incentive callouts */}
+          <div className="flex flex-wrap justify-center gap-3 mb-8">
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-violet-700/50 bg-violet-900/30 text-violet-300 text-sm font-medium">
+              🎁 Free Musician's Tax Deduction Checklist PDF — yours instantly on signup
+            </span>
+            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-violet-700/50 bg-violet-900/30 text-violet-300 text-sm font-medium">
+              🎸 Refer 3 musicians → 6 months of Pro free
+            </span>
+          </div>
           <form onSubmit={handleCtaWaitlistSubmit} noValidate>
             <div className="flex flex-col sm:flex-row gap-3 justify-center mb-4">
               <input
@@ -973,6 +990,24 @@ export default function LandingPage() {
             <DialogTitle>Join the Waitlist</DialogTitle>
           </DialogHeader>
           
+          {/* Incentives */}
+          <div className="space-y-2 pb-1">
+            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-green-50 border border-green-100">
+              <span className="text-base flex-shrink-0">🎁</span>
+              <div>
+                <p className="text-xs font-semibold text-green-800">Free on signup</p>
+                <p className="text-xs text-green-700">Musician's Tax Deduction Checklist PDF — sent to your inbox instantly</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-violet-50 border border-violet-100">
+              <span className="text-base flex-shrink-0">🎸</span>
+              <div>
+                <p className="text-xs font-semibold text-violet-800">Refer 3 musicians</p>
+                <p className="text-xs text-violet-700">Get 6 months of JamJar Pro free when 3 friends sign up using your link</p>
+              </div>
+            </div>
+          </div>
+
           <form onSubmit={handleModalWaitlistSubmit} className="space-y-4">
             <div>
               <Input

@@ -95,6 +95,166 @@ export class EmailService {
     return this.sendEmail(template);
   }
 
+  static async sendReferralConfirmationEmail(email: string, role: string, referralCode: string, appBaseUrl: string): Promise<boolean> {
+    const roleLabel = this.getRoleLabel(role);
+    const referralLink = `${appBaseUrl}/waitlist?ref=${referralCode}`;
+    const confirmationLink = `${appBaseUrl}/waitlist/confirmed?code=${referralCode}`;
+    const checklistUrl = `${appBaseUrl}/downloads/musicians-tax-deduction-checklist.pdf`;
+
+    const template: EmailTemplate = {
+      to: email,
+      subject: "You're on the JamJar Pro waitlist — here's your free checklist",
+      text: [
+        `Hi there,`,
+        ``,
+        `Thanks for joining the JamJar Pro waitlist as a ${roleLabel}! We're building the go-to finance app for UK musicians.`,
+        ``,
+        `🎁 YOUR FREE GIFT`,
+        `Download the Musicians' Tax Deduction Checklist (PDF):`,
+        checklistUrl,
+        ``,
+        `🔗 YOUR REFERRAL LINK`,
+        `Share this link with fellow musicians. For every 3 people you refer, you'll get 6 months of JamJar Pro free:`,
+        referralLink,
+        ``,
+        `Track your referrals here: ${confirmationLink}`,
+        ``,
+        `See you at launch,`,
+        `The JamJar Pro Team`,
+      ].join('\n'),
+      html: `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to JamJar Pro</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
+    .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; }
+    .header { background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 40px 30px; text-align: center; }
+    .logo { font-size: 24px; font-weight: bold; margin-bottom: 6px; }
+    .content { padding: 36px 30px; }
+    .gift-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 20px 24px; margin: 24px 0; }
+    .gift-box h3 { margin: 0 0 8px 0; color: #15803d; font-size: 16px; }
+    .referral-box { background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; padding: 20px 24px; margin: 24px 0; }
+    .referral-box h3 { margin: 0 0 8px 0; color: #7c3aed; font-size: 16px; }
+    .button { display: inline-block; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .btn-green { background: #16a34a; color: white !important; }
+    .btn-purple { background: #7c3aed; color: white !important; }
+    .referral-link { word-break: break-all; font-family: monospace; font-size: 13px; background: #f3f4f6; border-radius: 6px; padding: 8px 12px; display: block; margin-top: 10px; color: #4b5563; }
+    .progress-info { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .footer { background: #f3f4f6; padding: 24px 30px; text-align: center; font-size: 13px; color: #6b7280; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">🎵 JamJar Pro</div>
+      <p style="margin:0;opacity:0.8;font-size:15px;">You're on the waitlist!</p>
+    </div>
+    <div class="content">
+      <p>Hi there,</p>
+      <p>Thanks for joining the JamJar Pro waitlist as a <strong>${roleLabel}</strong>! We're building the go-to finance app for UK musicians — gigs, invoices, expenses, and tax all in one place.</p>
+
+      <div class="gift-box">
+        <h3>🎁 Your Free Gift</h3>
+        <p style="margin:0 0 14px 0;font-size:14px;color:#166534;">Download the <strong>Musicians' Tax Deduction Checklist</strong> — the most commonly missed UK deductions for self-employed musicians.</p>
+        <a href="${checklistUrl}" class="button btn-green">Download Checklist (PDF)</a>
+      </div>
+
+      <div class="referral-box">
+        <h3>🎸 Refer 3 Musicians = 6 Months Pro Free</h3>
+        <p style="margin:0 0 10px 0;font-size:14px;color:#4c1d95;">Share JamJar Pro with your bandmates and fellow musicians. When 3 people sign up using your link, you'll unlock 6 months of Pro for free when we launch.</p>
+        <p style="margin:0 0 6px 0;font-size:13px;font-weight:600;color:#6b21a8;">Your unique referral link:</p>
+        <span class="referral-link">${referralLink}</span>
+        <div style="margin-top:14px;">
+          <a href="${confirmationLink}" class="button btn-purple">Track My Referrals</a>
+        </div>
+      </div>
+
+      <p style="color:#6b7280;font-size:14px;">We'll be in touch as soon as early access opens. In the meantime, share the love!</p>
+      <p>— The JamJar Pro Team</p>
+    </div>
+    <div class="footer">
+      <p><strong>JamJar Pro</strong> — Built for musicians, by musicians</p>
+      <p style="margin:4px 0 0;">hello@jamjarpro.com | <a href="https://www.jamjarpro.com" style="color:#1f2937;">jamjarpro.com</a></p>
+    </div>
+  </div>
+</body>
+</html>`.trim(),
+    };
+
+    return this.sendEmail(template);
+  }
+
+  static async sendReferralMilestoneEmail(email: string, proCode: string): Promise<boolean> {
+    const template: EmailTemplate = {
+      to: email,
+      subject: "You did it! 6 months of JamJar Pro is yours 🎉",
+      text: [
+        `Congratulations!`,
+        ``,
+        `You've referred 3 musicians to JamJar Pro and unlocked 6 months of Pro free.`,
+        ``,
+        `YOUR PRO UNLOCK CODE`,
+        proCode,
+        ``,
+        `Keep this safe. When JamJar Pro launches, enter this code to activate your 6-month Pro subscription.`,
+        ``,
+        `Thank you for spreading the word — you're helping build a better future for musicians.`,
+        ``,
+        `— The JamJar Pro Team`,
+      ].join('\n'),
+      html: `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>You unlocked 6 months Pro!</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
+    .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; }
+    .header { background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); color: white; padding: 40px 30px; text-align: center; }
+    .logo { font-size: 24px; font-weight: bold; margin-bottom: 6px; }
+    .content { padding: 36px 30px; }
+    .code-box { background: #faf5ff; border: 2px dashed #a855f7; border-radius: 10px; padding: 20px 24px; margin: 24px 0; text-align: center; }
+    .code-box .code { font-size: 20px; font-weight: bold; font-family: monospace; color: #7c3aed; letter-spacing: 2px; }
+    .footer { background: #f3f4f6; padding: 24px 30px; text-align: center; font-size: 13px; color: #6b7280; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="logo">🎉 JamJar Pro</div>
+      <p style="margin:0;opacity:0.9;font-size:18px;font-weight:600;">You've unlocked 6 months Pro free!</p>
+    </div>
+    <div class="content">
+      <p>Wow — you've referred <strong>3 musicians</strong> to JamJar Pro. That's incredible, and we want to reward you for it.</p>
+      <p>Here's your exclusive Pro unlock code, redeemable when JamJar Pro launches:</p>
+
+      <div class="code-box">
+        <p style="margin:0 0 6px;font-size:13px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Your 6-Month Pro Code</p>
+        <div class="code">${proCode}</div>
+      </div>
+
+      <p>Keep this email safe. When we launch, head to the subscription page, enter your code, and enjoy 6 months of JamJar Pro on us — gig management, invoicing, expense tracking, and tax tools all included.</p>
+      <p>Thank you for helping us grow the JamJar community. You're a legend.</p>
+      <p>— The JamJar Pro Team</p>
+    </div>
+    <div class="footer">
+      <p><strong>JamJar Pro</strong> — Built for musicians, by musicians</p>
+      <p style="margin:4px 0 0;">hello@jamjarpro.com | <a href="https://www.jamjarpro.com" style="color:#1f2937;">jamjarpro.com</a></p>
+    </div>
+  </div>
+</body>
+</html>`.trim(),
+    };
+
+    return this.sendEmail(template);
+  }
+
   static async sendPasswordResetEmail(email: string, resetUrl: string): Promise<boolean> {
     const template: EmailTemplate = {
       to: email,

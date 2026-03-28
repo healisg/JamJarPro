@@ -369,6 +369,9 @@ export const waitlist = pgTable("waitlist", {
   role: varchar("role", { length: 50 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   source: varchar("source", { length: 50 }).default("landing_page"),
+  referralCode: varchar("referral_code", { length: 16 }).unique(),
+  referredBy: integer("referred_by"),
+  referralCount: integer("referral_count").default(0).notNull(),
 });
 
 // Payment Methods table - for storing bank details, IBAN, PayPal for invoices
@@ -716,6 +719,8 @@ export const insertWaitlistSchema = createInsertSchema(waitlist).pick({
   email: true,
   role: true,
   source: true,
+}).extend({
+  refCode: z.string().optional(),
 });
 
 // Booking enquiry schema (public form submission)
