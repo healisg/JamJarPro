@@ -63,6 +63,9 @@ export const users = pgTable("users", {
   // Password reset
   passwordResetToken: text("password_reset_token").unique(),
   passwordResetExpires: timestamp("password_reset_expires"),
+  // Booking form
+  bookingFormEnabled: boolean("booking_form_enabled").default(false),
+  bookingFormMessage: text("booking_form_message"),
 });
 
 // Locations table - for reusable venue information
@@ -714,6 +717,20 @@ export const insertWaitlistSchema = createInsertSchema(waitlist).pick({
   role: true,
   source: true,
 });
+
+// Booking enquiry schema (public form submission)
+export const insertBookingEnquirySchema = z.object({
+  clientName: z.string().min(2, "Name must be at least 2 characters"),
+  clientEmail: z.string().email("Please enter a valid email"),
+  clientPhone: z.string().optional(),
+  eventType: z.string().min(1, "Event type is required"),
+  preferredDate: z.string().min(1, "Preferred date is required"),
+  venue: z.string().optional(),
+  estimatedBudget: z.string().optional(),
+  message: z.string().optional(),
+});
+
+export type BookingEnquiry = z.infer<typeof insertBookingEnquirySchema>;
 
 // Tax Profile schema
 export const insertTaxProfileSchema = createInsertSchema(taxProfiles).pick({

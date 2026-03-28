@@ -13,6 +13,7 @@ import {
   insertGigServiceSchema,
   insertWaitlistSchema,
   insertLocationSchema,
+  insertBookingEnquirySchema,
   Gig,
   Expense,
   Activity,
@@ -133,10 +134,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
 
     try {
-      // Use updateUserProfileSchema to validate the data if needed
-
       // Remove password field if present in the request
       const { password, ...updateData } = req.body;
+
+      // If username is being changed, validate URL-safety
+      if (updateData.username !== undefined) {
+        const urlSafeUsernameRegex = /^[a-z0-9_-]+$/;
+        if (!urlSafeUsernameRegex.test(updateData.username)) {
+          return res.status(400).json({ error: "Username may only contain lowercase letters, numbers, hyphens, and underscores" });
+        }
+      }
 
       // Update the user
       const updatedUser = await storage.updateUser(req.user.id, updateData);
@@ -3526,6 +3533,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
         pendingPayouts,
       });
     } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Public booking form routes (no auth required)
+  // GET /api/book/:username - check if user accepts bookings
+  app.get("/api/book/:username", async (req, res) => {
+    try {
+      const user = await storage.getUserByUsername(req.params.username);
+      if (!user) {
+        return res.status(404).json({ error: "Musician not found" });
+      }
+      if (!user.bookingFormEnabled) {
+        return res.status(403).json({ error: "not_accepting_bookings" });
+      }
+      res.json({
+        musicianName: user.fullName || user.username,
+        username: user.username,
+        bookingFormMessage: user.bookingFormMessage || null,
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST /api/book/:username - submit booking enquiry
+  app.post("/api/book/:username", async (req, res) => {
+    try {
+      const user = await storage.getUserByUsername(req.params.username);
+      if (!user) {
+        return res.status(404).json({ error: "Musician not found" });
+      }
+      if (!user.bookingFormEnabled) {
+        return res.status(403).json({ error: "not_accepting_bookings" });
+      }
+
+      const validated = insertBookingEnquirySchema.parse(req.body);
+
+      // Build gig title
+      const gigTitle = `Enquiry: ${validated.eventType} - ${validated.clientName}`;
+
+      // Create a gig with status "enquiry"
+      const gig = await storage.createGig({
+        userId: user.id,
+        title: gigTitle,
+        venueName: validated.venue || "TBC",
+        venueAddress: null,
+        city: null,
+        country: null,
+        what3words: null,
+        parking: null,
+        loadIn: null,
+        venueContact: validated.clientName,
+        venuePhone: validated.clientPhone || null,
+        venueEmail: validated.clientEmail,
+        latitude: null,
+        longitude: null,
+        locationId: null,
+        date: validated.preferredDate,
+        time: null,
+        amount: validated.estimatedBudget ? parseFloat(validated.estimatedBudget.replace(/[^0-9.]/g, "")) || null : null,
+        status: "enquiry",
+        paymentStatus: "not_paid",
+        invoice: null,
+        notes: [
+          validated.message ? `Client message: ${validated.message}` : null,
+          `Client: ${validated.clientName}`,
+          `Email: ${validated.clientEmail}`,
+          validated.clientPhone ? `Phone: ${validated.clientPhone}` : null,
+          `Event type: ${validated.eventType}`,
+          validated.estimatedBudget ? `Budget: ${validated.estimatedBudget}` : null,
+        ].filter(Boolean).join("\n"),
+      });
+
+      // Send confirmation email to client
+      try {
+        await EmailService.sendEmail({
+          to: validated.clientEmail,
+          subject: `Booking enquiry received - ${user.fullName || user.username}`,
+          text: `Hi ${validated.clientName},\n\nThank you for your booking enquiry! ${user.fullName || user.username} has received your request and will be in touch soon.\n\nEnquiry details:\n- Event type: ${validated.eventType}\n- Preferred date: ${validated.preferredDate}\n- Venue: ${validated.venue || "TBC"}\n- Budget: ${validated.estimatedBudget || "Not specified"}\n\nWe look forward to working with you!\n\n---\nPowered by JamJar Pro | www.jamjarpro.com`,
+          html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:'Segoe UI',sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background:#f8f9fa}.container{max-width:600px;margin:0 auto;background:#fff}.header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:40px 30px;text-align:center}.content{padding:40px 30px}.detail{background:#f9fafb;border-left:4px solid #6366f1;padding:12px 16px;margin:8px 0;border-radius:4px}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:13px;color:#6b7280}</style></head><body><div class="container"><div class="header"><div style="font-size:24px;font-weight:bold;margin-bottom:8px">🎵 JamJar Pro</div><h1 style="margin:0;font-size:22px">Booking Enquiry Received!</h1></div><div class="content"><p>Hi <strong>${validated.clientName}</strong>,</p><p>Thank you for your booking enquiry! <strong>${user.fullName || user.username}</strong> has received your request and will be in touch soon.</p><h3 style="color:#1f2937">Your enquiry details:</h3><div class="detail"><strong>Event type:</strong> ${validated.eventType}</div><div class="detail"><strong>Preferred date:</strong> ${validated.preferredDate}</div><div class="detail"><strong>Venue:</strong> ${validated.venue || "TBC"}</div><div class="detail"><strong>Budget:</strong> ${validated.estimatedBudget || "Not specified"}</div>${validated.message ? `<div class="detail"><strong>Your message:</strong> ${validated.message}</div>` : ""}</div><div class="footer"><p>Powered by <a href="https://www.jamjarpro.com" style="color:#6366f1">JamJar Pro</a> — the musician's back office</p></div></div></body></html>`
+        });
+      } catch (emailErr) {
+        console.error("[BOOKING] Failed to send client confirmation email:", emailErr);
+      }
+
+      // Send notification email to musician
+      try {
+        if (user.email) {
+          await EmailService.sendEmail({
+            to: user.email,
+            subject: `New booking enquiry from ${validated.clientName}`,
+            text: `Hi ${user.fullName || user.username},\n\nYou have a new booking enquiry!\n\nFrom: ${validated.clientName}\nEmail: ${validated.clientEmail}\nPhone: ${validated.clientPhone || "Not provided"}\nEvent type: ${validated.eventType}\nPreferred date: ${validated.preferredDate}\nVenue: ${validated.venue || "TBC"}\nBudget: ${validated.estimatedBudget || "Not specified"}\n\nMessage:\n${validated.message || "(No message)"}\n\nLog in to JamJar Pro to view and manage this enquiry.\n\n---\nJamJar Pro | www.jamjarpro.com`,
+            html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:'Segoe UI',sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background:#f8f9fa}.container{max-width:600px;margin:0 auto;background:#fff}.header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:40px 30px;text-align:center}.content{padding:40px 30px}.detail{background:#f9fafb;border-left:4px solid #6366f1;padding:12px 16px;margin:8px 0;border-radius:4px}.btn{display:inline-block;background:#6366f1;color:#fff!important;padding:14px 28px;text-decoration:none;border-radius:8px;margin:24px 0;font-weight:600}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:13px;color:#6b7280}</style></head><body><div class="container"><div class="header"><div style="font-size:24px;font-weight:bold;margin-bottom:8px">🎵 JamJar Pro</div><h1 style="margin:0;font-size:22px">New Booking Enquiry!</h1></div><div class="content"><p>Hi <strong>${user.fullName || user.username}</strong>,</p><p>You have a new booking enquiry from <strong>${validated.clientName}</strong>.</p><h3 style="color:#1f2937">Enquiry details:</h3><div class="detail"><strong>From:</strong> ${validated.clientName}</div><div class="detail"><strong>Email:</strong> ${validated.clientEmail}</div><div class="detail"><strong>Phone:</strong> ${validated.clientPhone || "Not provided"}</div><div class="detail"><strong>Event type:</strong> ${validated.eventType}</div><div class="detail"><strong>Preferred date:</strong> ${validated.preferredDate}</div><div class="detail"><strong>Venue:</strong> ${validated.venue || "TBC"}</div><div class="detail"><strong>Budget:</strong> ${validated.estimatedBudget || "Not specified"}</div>${validated.message ? `<div class="detail"><strong>Message:</strong> ${validated.message}</div>` : ""}<div style="text-align:center"><a href="https://www.jamjarpro.com/gigs" class="btn">View in JamJar Pro</a></div></div><div class="footer"><p><strong>JamJar Pro</strong> — Built for musicians, by musicians</p></div></div></body></html>`
+          });
+        }
+      } catch (emailErr) {
+        console.error("[BOOKING] Failed to send musician notification email:", emailErr);
+      }
+
+      res.status(201).json({ success: true, gigId: gig.id });
+    } catch (error: any) {
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
       res.status(500).json({ error: error.message });
     }
   });

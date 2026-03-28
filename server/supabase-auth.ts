@@ -60,10 +60,13 @@ export async function verifySupabaseToken(req: Request, res: Response, next: Nex
     let dbUser = await storage.getUserByEmail(user.email!);
     
     if (!dbUser) {
+      // Generate a URL-safe username (only lowercase letters, numbers, hyphens, underscores)
+      const rawUsername = user.user_metadata.username || user.email!.split('@')[0];
+      const safeUsername = rawUsername.toLowerCase().replace(/[^a-z0-9_-]/g, '_').substring(0, 50);
       // Create user in our database
       dbUser = await storage.createUser({
         email: user.email!,
-        username: user.user_metadata.username || user.email!.split('@')[0],
+        username: safeUsername,
         fullName: user.user_metadata.full_name || null,
         password: '', // Not using passwords with Supabase auth
         profileImage: user.user_metadata.avatar_url || null,

@@ -30,7 +30,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { User } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2, Copy, Check, ExternalLink } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { PaymentMethodsManager } from "@/components/payment-methods-manager";
@@ -46,9 +46,19 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+// Booking form schema
+const bookingSettingsSchema = z.object({
+  bookingFormEnabled: z.boolean().default(false),
+  bookingFormMessage: z.string().max(500, "Message must be less than 500 characters").optional(),
+});
+
+type BookingSettingsFormValues = z.infer<typeof bookingSettingsSchema>;
+
 // Profile schema
 const profileSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: z.string()
+    .min(2, "Name must be at least 2 characters")
+    .regex(/^[a-z0-9_-]+$/, "Username may only contain lowercase letters, numbers, hyphens, and underscores"),
   email: z.string().email("Please enter a valid email"),
   phone: z.string().optional(),
   bio: z.string().max(500, "Bio must be less than 500 characters").optional(),
@@ -100,6 +110,7 @@ export default function ProfilePage() {
   const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState("personal");
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   
   // Fetch current user data
   const { data: user, isLoading: userLoading, isError: userError } = useQuery<User>({
@@ -138,6 +149,15 @@ export default function ProfilePage() {
       marketingEmails: false,
     },
   });
+
+  // Set up booking settings form
+  const bookingSettingsForm = useForm<BookingSettingsFormValues>({
+    resolver: zodResolver(bookingSettingsSchema),
+    defaultValues: {
+      bookingFormEnabled: false,
+      bookingFormMessage: "",
+    },
+  });
   
   // Update form values when user data is loaded
   useEffect(() => {
@@ -173,8 +193,13 @@ export default function ProfilePage() {
           console.error("Failed to parse notification preferences", e);
         }
       }
+
+      bookingSettingsForm.reset({
+        bookingFormEnabled: user.bookingFormEnabled ?? false,
+        bookingFormMessage: user.bookingFormMessage ?? "",
+      });
     }
-  }, [user, profileForm, notificationForm]);
+  }, [user, profileForm, notificationForm, bookingSettingsForm]);
   
   // Update profile mutation
   const updateProfileMutation = useMutation({
@@ -222,6 +247,44 @@ export default function ProfilePage() {
   const onNotificationSubmit = (data: NotificationFormValues) => {
     updateProfileMutation.mutate({
       notificationPreferences: JSON.stringify(data),
+    });
+  };
+
+  // Booking settings mutation
+  const updateBookingSettingsMutation = useMutation({
+    mutationFn: async (data: BookingSettingsFormValues) => {
+      const res = await apiRequest("PUT", "/api/user", {
+        bookingFormEnabled: data.bookingFormEnabled,
+        bookingFormMessage: data.bookingFormMessage || null,
+      });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      toast({
+        title: "Booking page updated",
+        description: "Your booking page settings have been saved.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update booking settings.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onBookingSettingsSubmit = (data: BookingSettingsFormValues) => {
+    updateBookingSettingsMutation.mutate(data);
+  };
+
+  const bookingLink = `${window.location.origin}/book/${user?.username || ""}`;
+
+  const copyBookingLink = () => {
+    navigator.clipboard.writeText(bookingLink).then(() => {
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
     });
   };
 
@@ -315,11 +378,12 @@ export default function ProfilePage() {
         </div>
         
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 mb-4">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 mb-4">
             <TabsTrigger value="personal">Personal Info</TabsTrigger>
             <TabsTrigger value="professional">Professional Info</TabsTrigger>
             <TabsTrigger value="payments">Payment Details</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            <TabsTrigger value="booking">Booking Page</TabsTrigger>
           </TabsList>
           
           {/* Personal Info Tab */}
@@ -679,6 +743,99 @@ export default function ProfilePage() {
             <PaymentMethodsManager />
           </TabsContent>
           
+          {/* Booking Page Tab */}
+          <TabsContent value="booking">
+            <Card>
+              <CardHeader>
+                <CardTitle>Booking Page</CardTitle>
+                <CardDescription>
+                  Let clients and promoters send you booking enquiries directly through your personal link
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Your booking link preview */}
+                <div className="bg-muted/50 rounded-lg p-4 border">
+                  <p className="text-sm font-medium text-muted-foreground mb-2">Your booking link</p>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 text-sm bg-background border rounded px-3 py-2 font-mono truncate text-foreground">
+                      {bookingLink}
+                    </code>
+                    <Button variant="outline" size="sm" onClick={copyBookingLink} className="shrink-0">
+                      {linkCopied ? (
+                        <><Check className="h-4 w-4 mr-1.5 text-green-600" />Copied!</>
+                      ) : (
+                        <><Copy className="h-4 w-4 mr-1.5" />Copy</>
+                      )}
+                    </Button>
+                    <Button variant="outline" size="sm" asChild className="shrink-0">
+                      <a href={bookingLink} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-4 w-4 mr-1.5" />Preview
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+
+                <Form {...bookingSettingsForm}>
+                  <form onSubmit={bookingSettingsForm.handleSubmit(onBookingSettingsSubmit)} className="space-y-6">
+                    <FormField
+                      control={bookingSettingsForm.control}
+                      name="bookingFormEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">Accept Booking Enquiries</FormLabel>
+                            <FormDescription>
+                              When enabled, clients can find your page and submit enquiries via your link
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={bookingSettingsForm.control}
+                      name="bookingFormMessage"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Welcome Message</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="e.g. Thanks for your interest! I'm available for weddings, corporate events, and private parties. Fill in the form below and I'll get back to you within 48 hours."
+                              className="resize-none min-h-[120px]"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Optional message shown at the top of your booking page
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="flex justify-end">
+                      <Button
+                        type="submit"
+                        disabled={updateBookingSettingsMutation.isPending}
+                      >
+                        {updateBookingSettingsMutation.isPending && (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        )}
+                        Save Settings
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* Notifications Tab */}
           <TabsContent value="notifications">
             <Card>
