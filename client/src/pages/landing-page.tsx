@@ -448,13 +448,13 @@ export default function LandingPage() {
               </div>
 
               {/* Email form */}
-              <form onSubmit={handleHeroWaitlistSubmit} className="flex items-center gap-2 max-w-sm mx-auto mt-6">
+              <form onSubmit={handleHeroWaitlistSubmit} className="flex flex-col sm:flex-row items-center justify-center gap-2 max-w-sm mx-auto mt-6 w-full px-4">
                 <input
                   type="email"
                   placeholder="you@email.com"
                   value={heroEmail}
                   onChange={(e) => setHeroEmail(e.target.value)}
-                  className="flex-1 px-5 py-3 rounded-full bg-white/10 border border-white/25 text-white placeholder:text-white/40 text-sm focus:outline-none focus:ring-1 focus:ring-white/40 backdrop-blur-sm"
+                  className="w-full sm:flex-1 px-5 py-3 rounded-full bg-white/10 border border-white/25 text-white placeholder:text-white/40 text-sm focus:outline-none focus:ring-1 focus:ring-white/40 backdrop-blur-sm"
                   required
                   disabled={isSubmitting}
                 />
@@ -462,7 +462,7 @@ export default function LandingPage() {
                   type="submit"
                   data-testid="demo-join-waitlist-cta"
                   disabled={isSubmitting || !heroConsent}
-                  className="bg-zinc-700/80 hover:bg-zinc-600/80 text-white rounded-full px-5 py-3 text-sm font-medium h-auto whitespace-nowrap border border-white/10 backdrop-blur-sm disabled:opacity-40"
+                  className="w-full sm:w-auto bg-zinc-700/80 hover:bg-zinc-600/80 text-white rounded-full px-5 py-3 text-sm font-medium h-auto whitespace-nowrap border border-white/10 backdrop-blur-sm disabled:opacity-40"
                 >
                   {isSubmitting ? 'Joining...' : 'Stop leaving money on the table →'}
                 </Button>
