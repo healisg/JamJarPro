@@ -1,10 +1,10 @@
 import { 
-  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists,
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
   type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
-  type PaymentMethod, type InsertPaymentMethod, type ManagerArtist
+  type PaymentMethod, type InsertPaymentMethod, type ManagerArtist, type MileageLog, type InsertMileageLog
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -129,6 +129,23 @@ export interface IStorage {
   updatePaymentMethod(id: number, data: Partial<InsertPaymentMethod>): Promise<PaymentMethod>;
   deletePaymentMethod(id: number): Promise<void>;
   setDefaultPaymentMethod(userId: number, paymentMethodId: number): Promise<void>;
+
+  // Waitlist methods
+  createWaitlistEntry(waitlistData: InsertWaitlist): Promise<Waitlist>;
+  getWaitlistEntries(): Promise<Waitlist[]>;
+  getWaitlistByEmail(email: string): Promise<Waitlist | null>;
+  getWaitlistByReferralCode(code: string): Promise<Waitlist | null>;
+  incrementReferralCount(id: number): Promise<Waitlist>;
+  deleteWaitlistEntry(id: number): Promise<void>;
+
+  // Mileage Log methods
+  getMileageLogsByUserId(userId: number): Promise<MileageLog[]>;
+  getMileageLogById(id: number): Promise<MileageLog | undefined>;
+  getMileageLogsByGigId(gigId: number): Promise<MileageLog[]>;
+  createMileageLog(log: InsertMileageLog & { userId: number; allowanceAmount: number; expenseId?: number }): Promise<MileageLog>;
+  updateMileageLog(id: number, data: Partial<InsertMileageLog>): Promise<MileageLog>;
+  deleteMileageLog(id: number): Promise<void>;
+  getTotalMilesByUserId(userId: number, taxYear?: string): Promise<number>;
 
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
@@ -830,6 +847,45 @@ export class MemStorage implements IStorage {
         pm.isDefault = id === paymentMethodId;
       }
     }
+  }
+
+  async createWaitlistEntry(waitlistData: InsertWaitlist): Promise<Waitlist> {
+    throw new Error("MemStorage: use DatabaseStorage for waitlist");
+  }
+  async getWaitlistEntries(): Promise<Waitlist[]> { return []; }
+  async getWaitlistByEmail(email: string): Promise<Waitlist | null> { return null; }
+  async getWaitlistByReferralCode(code: string): Promise<Waitlist | null> { return null; }
+  async incrementReferralCount(id: number): Promise<Waitlist> {
+    throw new Error("MemStorage: use DatabaseStorage for waitlist");
+  }
+  async deleteWaitlistEntry(id: number): Promise<void> {}
+
+  async getMileageLogsByUserId(userId: number): Promise<MileageLog[]> {
+    return [] as MileageLog[];
+  }
+
+  async getMileageLogById(id: number): Promise<MileageLog | undefined> {
+    return undefined;
+  }
+
+  async getMileageLogsByGigId(gigId: number): Promise<MileageLog[]> {
+    return [] as MileageLog[];
+  }
+
+  async createMileageLog(log: InsertMileageLog & { userId: number; allowanceAmount: number; expenseId?: number }): Promise<MileageLog> {
+    throw new Error("MemStorage: createMileageLog not implemented");
+  }
+
+  async updateMileageLog(id: number, data: Partial<InsertMileageLog>): Promise<MileageLog> {
+    throw new Error("MemStorage: updateMileageLog not implemented");
+  }
+
+  async deleteMileageLog(id: number): Promise<void> {
+    return;
+  }
+
+  async getTotalMilesByUserId(userId: number, taxYear?: string): Promise<number> {
+    return 0;
   }
 }
 
@@ -1577,6 +1633,24 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
+  async getWaitlistByReferralCode(code: string): Promise<Waitlist | null> {
+    return withDatabaseRetry(async () => {
+      const [entry] = await db.select().from(waitlist).where(eq(waitlist.referralCode, code));
+      return entry || null;
+    });
+  }
+
+  async incrementReferralCount(id: number): Promise<Waitlist> {
+    return withDatabaseRetry(async () => {
+      const [updated] = await db
+        .update(waitlist)
+        .set({ referralCount: sql`${waitlist.referralCount} + 1` })
+        .where(eq(waitlist.id, id))
+        .returning();
+      return updated;
+    });
+  }
+
   async deleteWaitlistEntry(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(waitlist).where(eq(waitlist.id, id));
@@ -1785,6 +1859,83 @@ export class DatabaseStorage implements IStorage {
   async removeManagedArtist(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(managerArtists).where(eq(managerArtists.id, id));
+    });
+  }
+
+  async getMileageLogsByUserId(userId: number): Promise<MileageLog[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(mileageLogs)
+        .where(eq(mileageLogs.userId, userId))
+        .orderBy(desc(mileageLogs.date));
+    });
+  }
+
+  async getMileageLogById(id: number): Promise<MileageLog | undefined> {
+    return withDatabaseRetry(async () => {
+      const [log] = await db.select().from(mileageLogs).where(eq(mileageLogs.id, id));
+      return log;
+    });
+  }
+
+  async getMileageLogsByGigId(gigId: number): Promise<MileageLog[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(mileageLogs)
+        .where(eq(mileageLogs.gigId, gigId))
+        .orderBy(desc(mileageLogs.date));
+    });
+  }
+
+  async createMileageLog(log: InsertMileageLog & { userId: number; allowanceAmount: number; expenseId?: number }): Promise<MileageLog> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.insert(mileageLogs).values({
+        userId: log.userId,
+        gigId: log.gigId ?? null,
+        date: log.date,
+        origin: log.origin,
+        destination: log.destination,
+        distanceMiles: String(log.distanceMiles),
+        purpose: log.purpose ?? 'gig_travel',
+        notes: log.notes ?? null,
+        allowanceAmount: String(log.allowanceAmount),
+        expenseId: log.expenseId ?? null,
+      }).returning();
+      return result;
+    });
+  }
+
+  async updateMileageLog(id: number, data: Partial<InsertMileageLog>): Promise<MileageLog> {
+    return withDatabaseRetry(async () => {
+      const updateData: any = {};
+      if (data.date !== undefined) updateData.date = data.date;
+      if (data.origin !== undefined) updateData.origin = data.origin;
+      if (data.destination !== undefined) updateData.destination = data.destination;
+      if (data.distanceMiles !== undefined) updateData.distanceMiles = String(data.distanceMiles);
+      if (data.purpose !== undefined) updateData.purpose = data.purpose;
+      if (data.notes !== undefined) updateData.notes = data.notes;
+      if (data.gigId !== undefined) updateData.gigId = data.gigId;
+
+      const [result] = await db.update(mileageLogs)
+        .set(updateData)
+        .where(eq(mileageLogs.id, id))
+        .returning();
+      return result;
+    });
+  }
+
+  async deleteMileageLog(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(mileageLogs).where(eq(mileageLogs.id, id));
+    });
+  }
+
+  async getTotalMilesByUserId(userId: number, taxYear?: string): Promise<number> {
+    return withDatabaseRetry(async () => {
+      let query = db.select({
+        total: sql<number>`COALESCE(SUM(${mileageLogs.distanceMiles}), 0)`
+      }).from(mileageLogs).where(eq(mileageLogs.userId, userId));
+
+      const results = await query;
+      return Number(results[0]?.total ?? 0);
     });
   }
 }

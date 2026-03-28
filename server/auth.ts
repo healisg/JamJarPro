@@ -163,8 +163,9 @@ export function setupAuth(app: Express) {
               }
             }
 
-            // Create new user with Google info
-            const username = email?.split('@')[0] + '_' + Date.now().toString(36);
+            // Create new user with Google info — ensure URL-safe username
+            const rawUsername = (email?.split('@')[0] || googleId) + '_' + Date.now().toString(36);
+            const username = rawUsername.toLowerCase().replace(/[^a-z0-9_-]/g, '_').substring(0, 50);
             const randomPassword = randomBytes(32).toString('hex');
             const hashedPassword = await hashPassword(randomPassword);
 
@@ -224,6 +225,12 @@ export function setupAuth(app: Express) {
     // Super strict validation to ensure nothing is missing
     if (!username) {
       return res.status(400).json({ error: "Username is required" });
+    }
+
+    // Enforce URL-safe username: only lowercase letters, numbers, hyphens and underscores
+    const urlSafeUsernameRegex = /^[a-z0-9_-]+$/;
+    if (!urlSafeUsernameRegex.test(username)) {
+      return res.status(400).json({ error: "Username may only contain lowercase letters, numbers, hyphens, and underscores" });
     }
     
     if (!email) {

@@ -19,8 +19,10 @@ import {
   Download,
   CheckCircle,
   Clock,
-  AlertCircle
+  AlertCircle,
+  Car
 } from 'lucide-react';
+import { MileageLogForm } from '@/components/mileage/mileage-log-form';
 import { Gig, Expense, Invoice } from '@shared/schema';
 import { useLocation } from 'wouter';
 import { queryClient, apiRequest } from '@/lib/queryClient';
@@ -41,6 +43,7 @@ interface GigOverviewTabProps {
 
 export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOverviewTabProps) {
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
+  const [isMileageFormOpen, setIsMileageFormOpen] = useState(false);
   const { toast } = useToast();
 
   // Fetch gig-related expenses
@@ -484,9 +487,42 @@ Thank you for your business!`
 
 
 
+        {/* Mileage Prompt */}
+        <Card className="border-blue-100 bg-blue-50/50">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2 text-blue-700">
+              <Car className="h-4 w-4" />
+              Log Mileage for This Gig
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground mb-3">
+              Claim HMRC mileage allowance (£0.45/mile) for travel to this gig. A travel expense is created automatically.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full border-blue-200 text-blue-700 hover:bg-blue-100 text-xs"
+              onClick={() => setIsMileageFormOpen(true)}
+            >
+              <Car className="h-3.5 w-3.5 mr-1.5" />
+              Log Trip to Gig
+            </Button>
+          </CardContent>
+        </Card>
+
         {/* Services Section */}
         <GigServicesSection gigId={gigId} />
       </div>
+
+      <MileageLogForm
+        open={isMileageFormOpen}
+        onOpenChange={setIsMileageFormOpen}
+        defaultGigId={gigId}
+        defaultDestination={[gig.venueName, gig.city].filter(Boolean).join(', ')}
+        defaultDate={gig.date}
+      />
+
       <MobileExpenseForm 
         open={isQuickAddExpenseOpen} 
         onOpenChange={setIsQuickAddExpenseOpen}

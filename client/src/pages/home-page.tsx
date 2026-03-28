@@ -7,6 +7,7 @@ import { ActionCards } from "@/components/dashboard/action-cards";
 import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
 import AvailabilityChecker from "@/components/availability-checker";
+import { MileageSummaryCard } from "@/components/mileage/mileage-summary-card";
 import { useState, useEffect } from "react";
 import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -296,6 +297,16 @@ export default function HomePage() {
         >
           <ExpenseCategoryChart />
         </motion.div>
+      </motion.div>
+
+      {/* Mileage Summary Card */}
+      <motion.div
+        className="mt-6"
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6, duration: 0.5 }}
+      >
+        <MileageSummaryCard />
       </motion.div>
       
       {/* Add Gig Modal */}

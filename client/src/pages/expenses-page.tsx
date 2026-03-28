@@ -9,8 +9,9 @@ import {
   Plus, DollarSign, Filter, Search, Download, ChevronDown,
   Receipt, Calendar, Tag, Trash2, Edit, FileText, AlertCircle,
   Loader2, Camera, PlusCircle, TrendingDown, Clock, ArrowRight,
-  BadgeCheck
+  BadgeCheck, Car
 } from "lucide-react";
+import { MileageTab } from "@/components/mileage/mileage-tab";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -471,8 +472,28 @@ export default function ExpensesPage() {
   // Calculate total expenses
   const totalExpenses = filteredExpenses?.reduce((sum, expense) => sum + Number(expense.amount), 0) || 0;
 
+  const [activeTab, setActiveTab] = useState("expenses");
+
   return (
     <DashboardLayout title="Expenses">
+      {/* Tab Navigation */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-0">
+        <TabsList className="mb-4 w-full sm:w-auto">
+          <TabsTrigger value="expenses" className="flex items-center gap-1.5">
+            <Receipt className="h-4 w-4" />
+            Expenses
+          </TabsTrigger>
+          <TabsTrigger value="mileage" className="flex items-center gap-1.5">
+            <Car className="h-4 w-4" />
+            Mileage
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="mileage" className="mt-0">
+          <MileageTab />
+        </TabsContent>
+
+        <TabsContent value="expenses" className="mt-0">
       {/* Mobile-First Header with Value Display */}
       <div className="space-y-4 mb-6">
         <div className="text-center md:text-left">
@@ -853,6 +874,8 @@ export default function ExpensesPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+        </TabsContent>
+      </Tabs>
     </DashboardLayout>
   );
 }

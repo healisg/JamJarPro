@@ -63,6 +63,9 @@ export const users = pgTable("users", {
   // Password reset
   passwordResetToken: text("password_reset_token").unique(),
   passwordResetExpires: timestamp("password_reset_expires"),
+  // Booking form
+  bookingFormEnabled: boolean("booking_form_enabled").default(false),
+  bookingFormMessage: text("booking_form_message"),
 });
 
 // Locations table - for reusable venue information
@@ -366,6 +369,9 @@ export const waitlist = pgTable("waitlist", {
   role: varchar("role", { length: 50 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   source: varchar("source", { length: 50 }).default("landing_page"),
+  referralCode: varchar("referral_code", { length: 16 }).unique(),
+  referredBy: integer("referred_by"),
+  referralCount: integer("referral_count").default(0).notNull(),
 });
 
 // Payment Methods table - for storing bank details, IBAN, PayPal for invoices
@@ -383,6 +389,24 @@ export const paymentMethods = pgTable("payment_methods", {
   paypalEmail: text("paypal_email"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Mileage Logs table
+export const mileagePurposeEnum = pgEnum('mileage_purpose', ['gig_travel', 'equipment_collection', 'rehearsal', 'meeting', 'other']);
+
+export const mileageLogs = pgTable("mileage_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  gigId: integer("gig_id").references(() => gigs.id),
+  date: date("date").notNull(),
+  origin: text("origin").notNull(),
+  destination: text("destination").notNull(),
+  distanceMiles: numeric("distance_miles").notNull(),
+  purpose: mileagePurposeEnum("purpose").default('gig_travel'),
+  notes: text("notes"),
+  allowanceAmount: numeric("allowance_amount").notNull(),
+  expenseId: integer("expense_id").references(() => expenses.id),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Schemas for API validation
@@ -713,7 +737,23 @@ export const insertWaitlistSchema = createInsertSchema(waitlist).pick({
   email: true,
   role: true,
   source: true,
+}).extend({
+  refCode: z.string().optional(),
 });
+
+// Booking enquiry schema (public form submission)
+export const insertBookingEnquirySchema = z.object({
+  clientName: z.string().min(2, "Name must be at least 2 characters"),
+  clientEmail: z.string().email("Please enter a valid email"),
+  clientPhone: z.string().optional(),
+  eventType: z.string().min(1, "Event type is required"),
+  preferredDate: z.string().min(1, "Preferred date is required"),
+  venue: z.string().optional(),
+  estimatedBudget: z.string().optional(),
+  message: z.string().optional(),
+});
+
+export type BookingEnquiry = z.infer<typeof insertBookingEnquirySchema>;
 
 // Tax Profile schema
 export const insertTaxProfileSchema = createInsertSchema(taxProfiles).pick({
@@ -739,4 +779,28 @@ export const insertTaxProfileSchema = createInsertSchema(taxProfiles).pick({
 });
 
 export type TaxProfile = typeof taxProfiles.$inferSelect;
+
+// Mileage log schema
+export const insertMileageLogSchema = createInsertSchema(mileageLogs).omit({
+  id: true,
+  userId: true,
+  allowanceAmount: true,
+  expenseId: true,
+  createdAt: true,
+}).extend({
+  distanceMiles: z.union([
+    z.number().positive("Distance must be positive"),
+    z.string().transform((val) => {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? 0 : parsed;
+    }),
+  ]),
+  gigId: z.number().nullable().optional(),
+  notes: z.string().optional().nullable(),
+});
+
+// Mileage log types
+export type MileageLog = typeof mileageLogs.$inferSelect;
+export type InsertMileageLog = z.infer<typeof insertMileageLogSchema>;
+
 export type InsertTaxProfile = z.infer<typeof insertTaxProfileSchema>;
