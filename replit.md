@@ -8,6 +8,8 @@ JamJar Pro is a comprehensive gig and financial management platform for freelanc
 
 Preferred communication style: Simple, everyday language.
 
+After completing any medium-to-large feature build, always follow up with a short "How to test this" section covering: where to find the new feature, the key steps to trigger and verify it works, and what a successful result looks like.
+
 ## System Architecture
 
 ### Frontend Architecture
