@@ -2285,7 +2285,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // GET /api/book/:username - check if user accepts bookings
   app.get("/api/book/:username", async (req, res) => {
     try {
-      const user = await storage.getUserByUsername(req.params.username);
+      const user = await storage.getUserByUsernameSlug(req.params.username);
       if (!user) {
         return res.status(404).json({ error: "Musician not found" });
       }
@@ -2305,7 +2305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // POST /api/book/:username - submit booking enquiry
   app.post("/api/book/:username", async (req, res) => {
     try {
-      const user = await storage.getUserByUsername(req.params.username);
+      const user = await storage.getUserByUsernameSlug(req.params.username);
       if (!user) {
         return res.status(404).json({ error: "Musician not found" });
       }
