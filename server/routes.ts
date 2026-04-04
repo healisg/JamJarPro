@@ -141,11 +141,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Remove password field if present in the request
       const { password, ...updateData } = req.body;
 
-      // If username is being changed, validate URL-safety
+      // Validate username: allow letters, numbers, spaces, hyphens, underscores, and apostrophes
       if (updateData.username !== undefined) {
-        const urlSafeUsernameRegex = /^[a-z0-9_-]+$/;
-        if (!urlSafeUsernameRegex.test(updateData.username)) {
-          return res.status(400).json({ error: "Username may only contain lowercase letters, numbers, hyphens, and underscores" });
+        const nameRegex = /^[a-zA-Z0-9 '_-]+$/;
+        if (!nameRegex.test(updateData.username)) {
+          return res.status(400).json({ error: "Name may only contain letters, numbers, spaces, hyphens, underscores, and apostrophes" });
         }
       }
 

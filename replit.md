@@ -114,6 +114,13 @@ Users can register and log in using their Google account via OAuth 2.0.
 
 **Implementation**: `server/auth.ts` - Google Strategy with passport-google-oauth20
 
+### Public Booking Page
+
+**Route**: `/book/:username-slug` (public, no auth required)
+**Slug Logic**: Username "Gordon Healis" → slug "gordon-healis". Server normalizes both the slug and stored usernames (strips non-alphanumeric chars, case-insensitive) for reliable matching.
+**API**: `GET /api/book/:username` returns musician info; `POST /api/book/:username` submits a booking enquiry and sends confirmation emails via Resend.
+**Name Validation**: Usernames allow spaces, uppercase, hyphens, underscores, and apostrophes. The booking slug is derived automatically.
+
 ### Booking Conflict Detection
 
 **Rules**: Hard conflicts (same date and exact time) prevent booking. Soft conflicts (gigs within 2 hours) show a warning but allow booking. Server-side validation handles these checks.

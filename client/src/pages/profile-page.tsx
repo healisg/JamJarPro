@@ -62,8 +62,7 @@ type BookingSettingsFormValues = z.infer<typeof bookingSettingsSchema>;
 // Profile schema
 const profileSchema = z.object({
   name: z.string()
-    .min(2, "Name must be at least 2 characters")
-    .regex(/^[a-z0-9_-]+$/, "Username may only contain lowercase letters, numbers, hyphens, and underscores"),
+    .min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email"),
   phone: z.string().optional(),
   bio: z.string().max(500, "Bio must be less than 500 characters").optional(),
@@ -286,7 +285,6 @@ export default function ProfilePage() {
 
   const bookingSlug = toBookingSlug(user?.username || "");
   const bookingLink = `${window.location.origin}/book/${bookingSlug}`;
-  const usernameHasSpaces = (user?.username || "").includes(" ");
 
   const copyBookingLink = () => {
     navigator.clipboard.writeText(bookingLink).then(() => {
@@ -760,17 +758,6 @@ export default function ProfilePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Warning if username contains spaces */}
-                {usernameHasSpaces && (
-                  <Alert variant="destructive" className="border-amber-200 bg-amber-50 text-amber-900">
-                    <AlertTriangle className="h-4 w-4 text-amber-600" />
-                    <AlertTitle className="text-amber-800">Your username contains spaces</AlertTitle>
-                    <AlertDescription className="text-amber-700">
-                      Your username <strong>"{user?.username}"</strong> has been converted to <strong>"{bookingSlug}"</strong> for your booking link. To avoid this, update your username in the <strong>Profile</strong> tab to use hyphens instead of spaces (e.g. <em>gordon-healis</em>).
-                    </AlertDescription>
-                  </Alert>
-                )}
-
                 {/* Your booking link preview */}
                 <div className="bg-muted/50 rounded-lg p-4 border">
                   <p className="text-sm font-medium text-muted-foreground mb-2">Your booking link</p>

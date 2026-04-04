@@ -227,10 +227,9 @@ export function setupAuth(app: Express) {
       return res.status(400).json({ error: "Username is required" });
     }
 
-    // Enforce URL-safe username: only lowercase letters, numbers, hyphens and underscores
-    const urlSafeUsernameRegex = /^[a-z0-9_-]+$/;
-    if (!urlSafeUsernameRegex.test(username)) {
-      return res.status(400).json({ error: "Username may only contain lowercase letters, numbers, hyphens, and underscores" });
+    const nameRegex = /^[a-zA-Z0-9 '_-]+$/;
+    if (!nameRegex.test(username)) {
+      return res.status(400).json({ error: "Name may only contain letters, numbers, spaces, hyphens, underscores, and apostrophes" });
     }
     
     if (!email) {
