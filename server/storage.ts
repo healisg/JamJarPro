@@ -930,16 +930,15 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByUsernameSlug(slug: string): Promise<User | undefined> {
     return withDatabaseRetry(async () => {
-      // Exact match first
       const [exact] = await db.select().from(users).where(eq(users.username, slug));
       if (exact) return exact;
-      // Convert slug to spaced version: "gordon-healis" -> "gordon healis"
-      const spaced = slug.replace(/-/g, " ");
-      // Case-insensitive match against spaced form
-      const [bySpace] = await db.select().from(users).where(
-        sql`lower(${users.username}) = ${spaced.toLowerCase()}`
-      );
-      return bySpace;
+      const normalized = slug.toLowerCase().replace(/[^a-z0-9]/g, " ").replace(/\s+/g, " ").trim();
+      const allUsers = await db.select().from(users);
+      const match = allUsers.find(u => {
+        const uNorm = (u.username || "").toLowerCase().replace(/[^a-z0-9]/g, " ").replace(/\s+/g, " ").trim();
+        return uNorm === normalized;
+      });
+      return match;
     });
   }
 

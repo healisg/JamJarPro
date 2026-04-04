@@ -32,7 +32,15 @@ export default function BookPage() {
   const [submitted, setSubmitted] = useState(false);
 
   const { data: musicianInfo, isLoading, isError, error } = useQuery<MusicianInfo>({
-    queryKey: [`/api/book/${username}`],
+    queryKey: ['/api/book', username],
+    queryFn: async () => {
+      const res = await fetch(`/api/book/${username}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `${res.status}: ${res.statusText}`);
+      }
+      return res.json();
+    },
     retry: false,
   });
 
