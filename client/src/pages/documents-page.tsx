@@ -1760,7 +1760,7 @@ ${user?.fullName || user?.username || ''}
                                 <Copy className="h-3 w-3 mr-1" />Link
                               </Button>
                             )}
-                            {(quote.status === 'accepted') && (
+                            {(['draft', 'sent', 'accepted'].includes(quote.status) && !quote.convertedInvoiceId) && (
                               <Button size="sm" variant="outline" onClick={() => convertQuoteMutation.mutate(quote.id)} disabled={convertQuoteMutation.isPending} className="flex-1 border-violet-200 text-violet-700 hover:bg-violet-50">
                                 <RefreshCw className="h-3 w-3 mr-1" />To Invoice
                               </Button>
@@ -1818,7 +1818,7 @@ ${user?.fullName || user?.username || ''}
                                     <Copy className="h-4 w-4" />
                                   </Button>
                                 )}
-                                {quote.status === 'accepted' && (
+                                {(['draft', 'sent', 'accepted'].includes(quote.status) && !quote.convertedInvoiceId) && (
                                   <Button variant="ghost" size="icon" className="h-8 w-8 text-violet-600 hover:text-violet-700" onClick={() => convertQuoteMutation.mutate(quote.id)} disabled={convertQuoteMutation.isPending} title="Convert to invoice">
                                     <RefreshCw className="h-4 w-4" />
                                   </Button>
