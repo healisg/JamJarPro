@@ -943,6 +943,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const gig = await storage.getGigById(gigId);
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
+      const payment = await storage.getGigMemberPaymentById(paymentId);
+      if (!payment) return res.status(404).json({ error: "Payment not found" });
+      if (payment.gigId !== gigId) return res.sendStatus(403);
       const updated = await storage.updateGigMemberPayment(paymentId, req.body);
       res.json(updated);
     } catch (error: any) {
@@ -960,6 +963,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const gig = await storage.getGigById(gigId);
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
+      const payment = await storage.getGigMemberPaymentById(paymentId);
+      if (!payment) return res.status(404).json({ error: "Payment not found" });
+      if (payment.gigId !== gigId) return res.sendStatus(403);
       await storage.deleteGigMemberPayment(paymentId);
       res.sendStatus(204);
     } catch (error: any) {
@@ -973,9 +979,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userGigs = await storage.getGigsByUserId(req.user.id);
       const allPayments = await Promise.all(
-        userGigs.map((g) => storage.getGigMemberPayments(g.id).then(payments =>
-          payments.map(p => ({ ...p, gigTitle: g.title, gigDate: g.date }))
-        ))
+        userGigs.map(async (g) => {
+          const payments = await storage.getGigMemberPayments(g.id);
+          const gigFee = Number(g.amount ?? 0);
+          return payments.map(p => {
+            const agreedFee = Number(p.agreedFee);
+            const computedAmount = p.feeType === 'percentage'
+              ? (gigFee * agreedFee) / 100
+              : agreedFee;
+            return { ...p, gigTitle: g.title, gigDate: g.date, computedAmount };
+          });
+        })
       );
       res.json(allPayments.flat());
     } catch (error: any) {

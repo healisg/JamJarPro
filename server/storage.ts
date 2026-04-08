@@ -179,6 +179,7 @@ export interface IStorage {
 
   // Gig Member Payments methods
   getGigMemberPayments(gigId: number): Promise<GigMemberPayment[]>;
+  getGigMemberPaymentById(id: number): Promise<GigMemberPayment | undefined>;
   createGigMemberPayment(gigId: number, data: Omit<InsertGigMemberPayment, 'id' | 'gigId' | 'createdAt'>): Promise<GigMemberPayment>;
   updateGigMemberPayment(id: number, data: Partial<Omit<GigMemberPayment, 'id' | 'gigId' | 'createdAt'>>): Promise<GigMemberPayment>;
   deleteGigMemberPayment(id: number): Promise<void>;
@@ -1019,6 +1020,7 @@ export class MemStorage implements IStorage {
 
   // Gig member payment stubs
   async getGigMemberPayments(_gigId: number): Promise<GigMemberPayment[]> { return []; }
+  async getGigMemberPaymentById(_id: number): Promise<GigMemberPayment | undefined> { return undefined; }
   async createGigMemberPayment(_gigId: number, _data: Omit<InsertGigMemberPayment, 'id' | 'gigId' | 'createdAt'>): Promise<GigMemberPayment> {
     throw new Error("MemStorage: use DatabaseStorage for gig member payments");
   }
@@ -2400,6 +2402,13 @@ export class DatabaseStorage implements IStorage {
   async getGigMemberPayments(gigId: number): Promise<GigMemberPayment[]> {
     return withDatabaseRetry(async () => {
       return db.select().from(gigMemberPayments).where(eq(gigMemberPayments.gigId, gigId)).orderBy(asc(gigMemberPayments.createdAt));
+    });
+  }
+
+  async getGigMemberPaymentById(id: number): Promise<GigMemberPayment | undefined> {
+    return withDatabaseRetry(async () => {
+      const [payment] = await db.select().from(gigMemberPayments).where(eq(gigMemberPayments.id, id));
+      return payment;
     });
   }
 

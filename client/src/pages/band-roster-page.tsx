@@ -81,8 +81,9 @@ export default function BandRosterPage() {
       await apiRequest('DELETE', `/api/band-members/${id}`);
       queryClient.invalidateQueries({ queryKey: ['/api/band-members'] });
       toast({ title: 'Removed', description: `${name} removed from roster.` });
-    } catch (e: any) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Unknown error';
+      toast({ title: 'Error', description: msg, variant: 'destructive' });
     }
   };
 
