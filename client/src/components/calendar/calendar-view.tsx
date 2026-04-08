@@ -161,16 +161,10 @@ export default function CalendarView() {
                   <div 
                     key={i}
                     className={`min-h-24 p-1 border rounded-sm ${
-                      isCurrentMonth ? 'bg-white dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/80' : 'bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500'
+                      isCurrentMonth ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500'
                     } ${
                       isCurrentDay ? 'border-primary' : 'border-gray-200 dark:border-gray-800'
                     }`}
-                    onClick={() => {
-                      if (isCurrentMonth) {
-                        setSelectedDate(day);
-                        setGigFormOpen(true);
-                      }
-                    }}
                   >
                     <div className="text-right mb-1 flex justify-between items-center">
                       <span className={`text-xs ${isCurrentMonth ? 'opacity-50' : 'opacity-30'}`}>
