@@ -3071,6 +3071,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const data = insertQuoteSchema.parse(req.body);
 
+      // Validate gigId and clientId belong to the authenticated user
+      if (data.gigId) {
+        const gig = await storage.getGigById(data.gigId);
+        if (!gig || gig.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid gigId" });
+        }
+      }
+      if (data.clientId) {
+        const client = await storage.getClientById(data.clientId);
+        if (!client || client.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid clientId" });
+        }
+      }
+
       // Generate quote number QT-YYYYMMDD-XXXXXX
       const now = new Date();
       const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
@@ -3098,6 +3112,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!validation.success) {
         return res.status(400).json({ error: validation.error.errors[0]?.message || "Invalid quote data" });
       }
+
+      // Validate gigId/clientId ownership if they are being changed
+      if (validation.data.gigId !== undefined && validation.data.gigId !== null) {
+        const gig = await storage.getGigById(validation.data.gigId);
+        if (!gig || gig.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid gigId" });
+        }
+      }
+      if (validation.data.clientId !== undefined && validation.data.clientId !== null) {
+        const client = await storage.getClientById(validation.data.clientId);
+        if (!client || client.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid clientId" });
+        }
+      }
+
       const updated = await storage.updateQuote(id, validation.data);
       res.json(updated);
     } catch (error: any) {
@@ -3374,9 +3403,13 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         }
 
         // Confirm the linked gig (non-fatal, outside transaction)
+        // Verify gig belongs to quote owner before mutating (prevents cross-tenant IDOR)
         if (quote.gigId) {
           try {
-            await storage.updateGig(quote.gigId, { status: "confirmed" });
+            const gig = await storage.getGigById(quote.gigId);
+            if (gig && gig.userId === quote.userId) {
+              await storage.updateGig(quote.gigId, { status: "confirmed" });
+            }
           } catch (gigErr) {
             console.warn("[QUOTE] Gig confirmation failed (non-fatal):", gigErr);
           }
