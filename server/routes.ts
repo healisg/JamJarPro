@@ -15,6 +15,7 @@ import {
   insertLocationSchema,
   insertBookingEnquirySchema,
   insertMileageLogSchema,
+  insertQuoteSchema,
   Gig,
   Expense,
   Activity,
@@ -3090,7 +3091,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const quote = await storage.getQuoteById(id);
       if (!quote) return res.status(404).json({ error: "Quote not found" });
       if (quote.userId !== req.user.id) return res.sendStatus(403);
-      const updated = await storage.updateQuote(id, req.body);
+
+      const validation = insertQuoteSchema.partial().safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: validation.error.errors[0]?.message || "Invalid quote data" });
+      }
+      const updated = await storage.updateQuote(id, validation.data);
       res.json(updated);
     } catch (error: any) {
       res.status(400).json({ error: error.message });
@@ -3195,8 +3201,8 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       const quote = await storage.getQuoteById(id);
       if (!quote) return res.status(404).json({ error: "Quote not found" });
       if (quote.userId !== req.user.id) return res.sendStatus(403);
-      if (quote.status !== "accepted") {
-        return res.status(400).json({ error: "Only accepted quotes can be converted to an invoice." });
+      if (quote.status === "converted" || quote.status === "declined" || quote.status === "expired") {
+        return res.status(400).json({ error: "This quote cannot be converted. Status: " + quote.status });
       }
       if (quote.convertedInvoiceId) {
         return res.status(409).json({ error: "This quote has already been converted to an invoice." });
@@ -3299,7 +3305,36 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       const now = new Date();
 
       if (action === 'accepted') {
-        // Mark as accepted; confirm linked gig so musician can see it's confirmed
+        // Auto-create draft invoice from quote line items
+        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const invoiceNumber = `INV-${dateStr}-${rand}`;
+        interface QLI { description: string; quantity: number; unitPrice: number; total: number; }
+        const lineItems: QLI[] = (() => {
+          try { return JSON.parse(quote.lineItems || '[]') as QLI[]; } catch { return []; }
+        })();
+        const notesFromItems = lineItems.map(li => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
+
+        const invoice = await storage.createInvoice({
+          userId: quote.userId,
+          invoiceNumber,
+          gigId: quote.gigId ?? null,
+          clientId: quote.clientId ?? null,
+          clientName: quote.clientName,
+          clientEmail: quote.clientEmail ?? null,
+          clientPhone: quote.clientPhone ?? null,
+          clientAddress: quote.clientAddress ?? null,
+          issueDate: now.toISOString().slice(0, 10),
+          dueDate: new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10),
+          amount: Number(quote.subtotal),
+          taxAmount: Number(quote.taxAmount),
+          totalAmount: Number(quote.totalAmount),
+          paymentTerms: "Net 30",
+          notes: notesFromItems || quote.notes || null,
+          status: "draft",
+        } as Parameters<typeof storage.createInvoice>[0]);
+
+        // Confirm the linked gig
         if (quote.gigId) {
           try {
             await storage.updateGig(quote.gigId, { status: "confirmed" });
@@ -3307,11 +3342,14 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
             console.warn("[QUOTE] Gig confirmation failed (non-fatal):", gigErr);
           }
         }
+
+        // Set quote to converted with reference to the auto-created invoice
         const updated = await storage.updateQuote(quote.id, {
-          status: "accepted",
+          status: "converted",
           respondedDate: now,
+          convertedInvoiceId: invoice.id,
         });
-        return res.json({ status: updated.status });
+        return res.json({ status: updated.status, invoiceCreated: true });
       }
 
       // Declined
