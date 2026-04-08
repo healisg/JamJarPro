@@ -572,7 +572,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Send a payment reminder email for a gig
   app.post("/api/gigs/:id/send-reminder", async (req, res) => {
-    if (!req.user) return res.sendStatus(401);
+    if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
@@ -599,21 +599,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Look up any invoice for this gig to get a payment link
     const gigInvoices = await storage.getInvoicesByGigId(id);
     const payableInvoice = gigInvoices.find(inv => inv.paymentToken && inv.status !== 'paid' && inv.status !== 'cancelled');
-    const paymentUrl = payableInvoice
-      ? `https://www.jamjarpro.com/pay/${payableInvoice.paymentToken}`
-      : null;
+    // If invoice has a payment token use the online pay page; otherwise generate a token for the first unpaid invoice; else fall back to invoices page
+    let paymentUrl: string;
+    if (payableInvoice?.paymentToken) {
+      paymentUrl = `https://www.jamjarpro.com/pay/${payableInvoice.paymentToken}`;
+    } else if (payableInvoice) {
+      const token = await storage.generatePaymentToken(payableInvoice.id);
+      paymentUrl = `https://www.jamjarpro.com/pay/${token}`;
+    } else {
+      // No invoice yet — link to a mailto as a direct contact fallback
+      const contactEmail = req.user.email || '';
+      paymentUrl = `mailto:${contactEmail}?subject=${encodeURIComponent(`Re: Payment for ${gig.title}`)}&body=${encodeURIComponent(`Hi ${req.user.fullName || req.user.username},\n\nI'm writing regarding the outstanding payment for ${gig.title}.`)}`;
+    }
 
     const subject = `Payment Reminder: ${gig.title} – ${gigDate}`;
 
-    const paymentButtonHtml = paymentUrl
-      ? `<div style="text-align: center; margin: 24px 0;">
-          <a href="${paymentUrl}" style="display: inline-block; background: #6d28d9; color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 16px; font-weight: bold;">Pay Now — £${amount.toFixed(2)}</a>
-        </div>`
-      : '';
+    const isMailto = paymentUrl.startsWith('mailto:');
+    const paymentButtonLabel = isMailto ? 'Reply to Discuss Payment' : `Pay Now — £${amount.toFixed(2)}`;
 
-    const paymentTextLine = paymentUrl
-      ? `\n\nPay online: ${paymentUrl}\n`
-      : '';
+    const paymentButtonHtml = `<div style="text-align: center; margin: 24px 0;">
+      <a href="${paymentUrl}" style="display: inline-block; background: #6d28d9; color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 16px; font-weight: bold;">${paymentButtonLabel}</a>
+    </div>`;
+
+    const paymentTextLine = isMailto
+      ? `\n\nTo discuss payment please reply to this email or contact ${musicianName} directly.\n`
+      : `\n\nPay online: ${paymentUrl}\n`;
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
@@ -2720,14 +2730,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Look up invoice for payment link
         const autoGigInvoices = await storage.getInvoicesByGigId(gig.id);
         const autoPayableInvoice = autoGigInvoices.find(inv => inv.paymentToken && inv.status !== 'paid' && inv.status !== 'cancelled');
-        const autoPaymentUrl = autoPayableInvoice
-          ? `https://www.jamjarpro.com/pay/${autoPayableInvoice.paymentToken}`
-          : null;
-
-        const autoPaymentBtnHtml = autoPaymentUrl
-          ? `<div style="text-align: center; margin: 24px 0;"><a href="${autoPaymentUrl}" style="display: inline-block; background: #6d28d9; color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 16px; font-weight: bold;">Pay Now — £${amount.toFixed(2)}</a></div>`
-          : '';
-        const autoPaymentTextLine = autoPaymentUrl ? `\nPay online: ${autoPaymentUrl}\n` : '';
+        let autoPaymentUrl: string;
+        if (autoPayableInvoice?.paymentToken) {
+          autoPaymentUrl = `https://www.jamjarpro.com/pay/${autoPayableInvoice.paymentToken}`;
+        } else if (autoPayableInvoice) {
+          const token = await storage.generatePaymentToken(autoPayableInvoice.id);
+          autoPaymentUrl = `https://www.jamjarpro.com/pay/${token}`;
+        } else {
+          autoPaymentUrl = `mailto:${user.email}?subject=${encodeURIComponent(`Re: Payment for ${gig.title}`)}&body=${encodeURIComponent(`Hi ${musicianName},\n\nI'm writing regarding the outstanding payment for ${gig.title}.`)}`;
+        }
+        const autoIsMailto = autoPaymentUrl.startsWith('mailto:');
+        const autoPaymentBtnLabel = autoIsMailto ? 'Reply to Discuss Payment' : `Pay Now — £${amount.toFixed(2)}`;
+        const autoPaymentBtnHtml = `<div style="text-align: center; margin: 24px 0;"><a href="${autoPaymentUrl}" style="display: inline-block; background: #6d28d9; color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 16px; font-weight: bold;">${autoPaymentBtnLabel}</a></div>`;
+        const autoPaymentTextLine = autoIsMailto
+          ? `\nTo discuss payment please contact ${musicianName} directly.\n`
+          : `\nPay online: ${autoPaymentUrl}\n`;
 
         const html = `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
