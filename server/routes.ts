@@ -96,6 +96,34 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // SEO: robots.txt
+  app.get('/robots.txt', (_req, res) => {
+    res.type('text/plain');
+    res.send([
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /app',
+      'Disallow: /api/',
+      '',
+      'Sitemap: https://www.jamjarpro.com/sitemap.xml',
+    ].join('\n'));
+  });
+
+  // SEO: sitemap.xml
+  app.get('/sitemap.xml', (_req, res) => {
+    const base = 'https://www.jamjarpro.com';
+    const pages = [
+      { loc: '/', priority: '1.0', changefreq: 'weekly' },
+      { loc: '/pricing', priority: '0.8', changefreq: 'monthly' },
+      { loc: '/privacy', priority: '0.3', changefreq: 'yearly' },
+    ];
+    const items = pages.map(p =>
+      `  <url><loc>${base}${p.loc}</loc><changefreq>${p.changefreq}</changefreq><priority>${p.priority}</priority></url>`
+    ).join('\n');
+    res.type('application/xml');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>`);
+  });
+
   // Set up authentication routes (keeping for backwards compatibility)
   setupAuth(app);
 
