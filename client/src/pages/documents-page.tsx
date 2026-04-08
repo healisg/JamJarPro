@@ -598,8 +598,9 @@ ${user?.fullName || user?.username || ''}
       toast({ variant: "destructive", title: "Client name required" }); return;
     }
     const { subtotal, taxAmount, totalAmount } = computeQuoteTotals(quoteLineItems, quoteFormData.taxAmount);
-    const payload = {
+    const payload: QuotePayload = {
       ...quoteFormData,
+      validUntil: quoteFormData.validUntil || null,
       lineItems: JSON.stringify(quoteLineItems),
       subtotal,
       taxAmount,

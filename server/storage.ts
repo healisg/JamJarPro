@@ -2128,6 +2128,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createQuote(data: InsertQuote & { userId: number; quoteNumber: string }): Promise<Quote> {
+    type QuoteStatus = "draft" | "sent" | "accepted" | "declined" | "expired" | "converted";
+    const validStatuses: QuoteStatus[] = ["draft", "sent", "accepted", "declined", "expired", "converted"];
+    const rawStatus = data.status as string | null | undefined;
+    const status: QuoteStatus = (rawStatus && validStatuses.includes(rawStatus as QuoteStatus))
+      ? (rawStatus as QuoteStatus)
+      : "draft";
+
     return withDatabaseRetry(async () => {
       const [quote] = await db.insert(quotes).values({
         userId: data.userId,
@@ -2144,20 +2151,54 @@ export class DatabaseStorage implements IStorage {
         taxAmount: String(data.taxAmount ?? 0),
         totalAmount: String(data.totalAmount ?? 0),
         notes: data.notes ?? null,
-        validUntil: data.validUntil ?? null,
-        status: (data.status as any) ?? 'draft',
+        validUntil: (data.validUntil && data.validUntil !== '') ? data.validUntil : null,
+        status,
       }).returning();
       return quote;
     });
   }
 
   async updateQuote(id: number, data: Partial<Quote>): Promise<Quote> {
+    type QuoteUpdateFields = {
+      gigId?: number | null;
+      clientId?: number | null;
+      clientName?: string;
+      clientEmail?: string | null;
+      clientPhone?: string | null;
+      clientAddress?: string | null;
+      title?: string;
+      lineItems?: string;
+      subtotal?: string;
+      taxAmount?: string;
+      totalAmount?: string;
+      notes?: string | null;
+      validUntil?: string | null;
+      status?: "draft" | "sent" | "accepted" | "declined" | "expired" | "converted";
+      sentDate?: Date | null;
+      respondedDate?: Date | null;
+      convertedInvoiceId?: number | null;
+      publicToken?: string | null;
+    };
     return withDatabaseRetry(async () => {
-      const updateData: any = { updatedAt: new Date() };
-      const fields = ['gigId','clientId','clientName','clientEmail','clientPhone','clientAddress','title','lineItems','subtotal','taxAmount','totalAmount','notes','validUntil','status','sentDate','respondedDate','convertedInvoiceId','publicToken'] as const;
-      for (const f of fields) {
-        if (data[f] !== undefined) updateData[f] = data[f];
-      }
+      const updateData: QuoteUpdateFields = {};
+      if (data.gigId !== undefined) updateData.gigId = data.gigId;
+      if (data.clientId !== undefined) updateData.clientId = data.clientId;
+      if (data.clientName !== undefined) updateData.clientName = data.clientName;
+      if (data.clientEmail !== undefined) updateData.clientEmail = data.clientEmail;
+      if (data.clientPhone !== undefined) updateData.clientPhone = data.clientPhone;
+      if (data.clientAddress !== undefined) updateData.clientAddress = data.clientAddress;
+      if (data.title !== undefined) updateData.title = data.title;
+      if (data.lineItems !== undefined) updateData.lineItems = data.lineItems;
+      if (data.subtotal !== undefined) updateData.subtotal = data.subtotal;
+      if (data.taxAmount !== undefined) updateData.taxAmount = data.taxAmount;
+      if (data.totalAmount !== undefined) updateData.totalAmount = data.totalAmount;
+      if (data.notes !== undefined) updateData.notes = data.notes;
+      if (data.validUntil !== undefined) updateData.validUntil = (data.validUntil && data.validUntil !== '') ? data.validUntil : null;
+      if (data.status !== undefined) updateData.status = data.status as QuoteUpdateFields['status'];
+      if (data.sentDate !== undefined) updateData.sentDate = data.sentDate;
+      if (data.respondedDate !== undefined) updateData.respondedDate = data.respondedDate;
+      if (data.convertedInvoiceId !== undefined) updateData.convertedInvoiceId = data.convertedInvoiceId;
+      if (data.publicToken !== undefined) updateData.publicToken = data.publicToken;
       const [quote] = await db.update(quotes).set(updateData).where(eq(quotes.id, id)).returning();
       return quote;
     });

@@ -3299,35 +3299,7 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       const now = new Date();
 
       if (action === 'accepted') {
-        // Auto-create draft invoice
-        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
-        const rand = Math.floor(1000 + Math.random() * 9000);
-        const invoiceNumber = `INV-${dateStr}-${rand}`;
-        const lineItems: { description: string; quantity: number; unitPrice: number; total: number }[] = (() => {
-          try { return JSON.parse(quote.lineItems || '[]'); } catch { return []; }
-        })();
-        const notesFromItems = lineItems.map(li => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
-
-        const invoice = await storage.createInvoice({
-          userId: quote.userId,
-          invoiceNumber,
-          gigId: quote.gigId ?? null,
-          clientId: quote.clientId ?? null,
-          clientName: quote.clientName,
-          clientEmail: quote.clientEmail ?? null,
-          clientPhone: quote.clientPhone ?? null,
-          clientAddress: quote.clientAddress ?? null,
-          issueDate: now.toISOString().slice(0, 10),
-          dueDate: new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10),
-          amount: Number(quote.subtotal),
-          taxAmount: Number(quote.taxAmount),
-          totalAmount: Number(quote.totalAmount),
-          paymentTerms: "Net 30",
-          notes: notesFromItems || quote.notes || null,
-          status: "draft",
-        } as Parameters<typeof storage.createInvoice>[0]);
-
-        // Confirm linked gig
+        // Mark as accepted; confirm linked gig so musician can see it's confirmed
         if (quote.gigId) {
           try {
             await storage.updateGig(quote.gigId, { status: "confirmed" });
@@ -3335,14 +3307,11 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
             console.warn("[QUOTE] Gig confirmation failed (non-fatal):", gigErr);
           }
         }
-
-        // Mark quote as converted (invoice auto-created atomically on acceptance)
         const updated = await storage.updateQuote(quote.id, {
-          status: "converted",
+          status: "accepted",
           respondedDate: now,
-          convertedInvoiceId: invoice.id,
         });
-        return res.json({ status: updated.status, invoiceCreated: true });
+        return res.json({ status: updated.status });
       }
 
       // Declined
