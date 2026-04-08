@@ -38,6 +38,9 @@ import {
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
 import { EmailService } from "./email-service";
+import { db } from "./db";
+import { invoices, clients } from "@shared/schema";
+import { eq, isNull, and, sql as sqlExpr } from "drizzle-orm";
 import { 
   calculateUKTax, 
   projectAnnualTax, 
@@ -50,6 +53,78 @@ import {
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
+}
+
+// ─── One-time startup migration: backfill clients from historic invoice data ───
+async function migrateClientsFromInvoices() {
+  try {
+    // Fetch invoices that have a clientName but no clientId
+    const unlinked = await db
+      .select({
+        id: invoices.id,
+        userId: invoices.userId,
+        clientName: invoices.clientName,
+        clientEmail: invoices.clientEmail,
+        clientPhone: invoices.clientPhone,
+        clientAddress: invoices.clientAddress,
+      })
+      .from(invoices)
+      .where(isNull(invoices.clientId))
+      .then(rows => rows.filter(r => r.clientName && r.clientName.trim() !== ""));
+
+    if (unlinked.length === 0) return;
+
+    // Group by (userId, clientName)
+    const grouped = new Map<string, typeof unlinked[0]>();
+    for (const inv of unlinked) {
+      const key = `${inv.userId}::${inv.clientName.trim().toLowerCase()}`;
+      if (!grouped.has(key)) grouped.set(key, inv);
+    }
+
+    let created = 0;
+    let linked = 0;
+
+    for (const [, inv] of grouped) {
+      const name = inv.clientName.trim();
+      // Check if client already exists for this user
+      const allUserClients = await db
+        .select({ id: clients.id, name: clients.name })
+        .from(clients)
+        .where(eq(clients.userId, inv.userId!));
+      const existing = allUserClients.filter(c => c.name.trim().toLowerCase() === name.toLowerCase());
+
+      let clientId: number;
+      if (existing.length > 0) {
+        clientId = existing[0].id;
+      } else {
+        const [newClient] = await db
+          .insert(clients)
+          .values({
+            userId: inv.userId!,
+            name,
+            email: inv.clientEmail ?? null,
+            phone: inv.clientPhone ?? null,
+            address: inv.clientAddress ?? null,
+          })
+          .returning({ id: clients.id });
+        clientId = newClient.id;
+        created++;
+      }
+
+      // Update all matching invoices for this user+name
+      const matchingIds = unlinked
+        .filter(u => u.userId === inv.userId && u.clientName.trim().toLowerCase() === name.toLowerCase())
+        .map(u => u.id);
+      for (const invId of matchingIds) {
+        await db.update(invoices).set({ clientId }).where(eq(invoices.id, invId));
+      }
+      linked++;
+    }
+
+    console.log(`[MIGRATION] Clients backfill complete: ${created} new clients created, ${linked} invoice groups linked.`);
+  } catch (err) {
+    console.error("[MIGRATION] Client backfill failed (non-fatal):", err);
+  }
 }
 
 // Initialize Stripe with API key if available
@@ -360,8 +435,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Auto-create or link a client record when venueName is provided
+      let resolvedGigClientId = validatedData.clientId ?? null;
+      if (!resolvedGigClientId && validatedData.venueName?.trim()) {
+        try {
+          const clientList = await storage.getClientsByUserId(req.user.id);
+          const existingClient = clientList.find(
+            (c) => c.name.trim().toLowerCase() === validatedData.venueName!.trim().toLowerCase()
+          );
+          if (existingClient) {
+            resolvedGigClientId = existingClient.id;
+          }
+          // Note: We don't auto-create a client from a gig alone — venue ≠ contact
+        } catch (clientErr) {
+          console.warn("[GIG] Client lookup failed (non-fatal):", clientErr);
+        }
+      }
+
       // No conflicts, proceed with creating the gig
-      const gig = await storage.createGig({ ...validatedData, userId: req.user.id });
+      const gig = await storage.createGig({ ...validatedData, clientId: resolvedGigClientId, userId: req.user.id });
 
       // Create activity entry
       await storage.createActivity({
@@ -1686,8 +1778,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[INVOICE] Final invoice data - Amount: £${finalAmount}, Notes length: ${invoiceNotes.length}`);
 
+      // Auto-create a client record if clientId is not set but clientName is provided
+      let resolvedClientId = invoiceData.clientId ?? null;
+      if (!resolvedClientId && invoiceData.clientName?.trim()) {
+        try {
+          const clientList = await storage.getClientsByUserId(req.user.id);
+          const existingClient = clientList.find(
+            (c) => c.name.trim().toLowerCase() === invoiceData.clientName.trim().toLowerCase()
+          );
+          if (existingClient) {
+            resolvedClientId = existingClient.id;
+          } else {
+            const newClient = await storage.createClient({
+              userId: req.user.id,
+              name: invoiceData.clientName.trim(),
+              email: invoiceData.clientEmail ?? null,
+              phone: invoiceData.clientPhone ?? null,
+              address: invoiceData.clientAddress ?? null,
+            });
+            resolvedClientId = newClient.id;
+          }
+        } catch (clientErr) {
+          console.warn("[INVOICE] Auto-create client failed (non-fatal):", clientErr);
+        }
+      }
+
       const invoice = await storage.createInvoice({
         ...invoiceData,
+        clientId: resolvedClientId,
         amount: finalAmount,
         notes: invoiceNotes,
         userId: req.user.id
@@ -2876,6 +2994,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message });
     }
   });
+
+  // Run client backfill migration at startup (non-blocking)
+  migrateClientsFromInvoices();
 
   const httpServer = createServer(app);
   return httpServer;

@@ -418,6 +418,7 @@ ${user?.fullName || user?.username || ''}
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(insertInvoiceSchema),
     defaultValues: {
+      clientId: null,
       clientName: selectedGig?.venueName || "",
       clientEmail: "",
       clientAddress: selectedGig?.venueAddress || "",
@@ -458,6 +459,7 @@ ${user?.fullName || user?.username || ''}
         const defaultPm = paymentMethods.find(pm => pm.isDefault);
         const formData = {
           gigId: selectedGig.id,
+          clientId: selectedGig.clientId ?? null,
           clientName: selectedGig.venueName || "",
           clientEmail: "",
           clientAddress: selectedGig.venueAddress || "",
@@ -513,6 +515,7 @@ ${user?.fullName || user?.username || ''}
     refetchPaymentMethods();
     const defaultPm = paymentMethods.find(pm => pm.isDefault);
     form.reset({
+      clientId: null,
       clientName: "",
       clientEmail: "",
       clientAddress: "",
@@ -535,6 +538,7 @@ ${user?.fullName || user?.username || ''}
     form.setValue("clientEmail", client.email ?? "");
     form.setValue("clientAddress", client.address ?? "");
     form.setValue("clientPhone", client.phone ?? "");
+    form.setValue("clientId", client.id);
     setContactSearch("");
   };
 
@@ -551,9 +555,11 @@ ${user?.fullName || user?.username || ''}
 
   const handleEdit = (invoice: Invoice) => {
     setEditingInvoice(invoice);
+    setContactSearch("");
     refetchPaymentMethods();
     form.reset({
       gigId: invoice.gigId,
+      clientId: invoice.clientId ?? null,
       clientName: invoice.clientName,
       clientEmail: invoice.clientEmail || "",
       clientAddress: invoice.clientAddress || "",
@@ -582,8 +588,10 @@ ${user?.fullName || user?.username || ''}
 
   const resetForm = () => {
     setEditingInvoice(null);
+    setContactSearch("");
     const defaultPm = paymentMethods.find(pm => pm.isDefault);
     form.reset({
+      clientId: null,
       clientName: "",
       clientEmail: "",
       clientAddress: "",

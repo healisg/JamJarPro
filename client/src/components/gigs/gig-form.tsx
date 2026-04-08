@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2, AlertCircle } from "lucide-react";
-import { insertGigSchema, Gig } from "@shared/schema";
+import { insertGigSchema, Gig, type Client } from "@shared/schema";
 import { useState, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDateForInput } from "@/lib/utils/date-utils";
@@ -28,7 +28,7 @@ const gigFormSchema = z.object({
   }),
   endDate: z.string().optional(),
   time: z.string().optional(),
-  endTime: z.string().optional(), // Added endTime field
+  endTime: z.string().optional(),
   amount: z.string().optional(),
   status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"], {
     errorMap: () => ({ message: "Please select a gig status" })
@@ -38,6 +38,7 @@ const gigFormSchema = z.object({
   }),
   notes: z.string().optional(),
   referralSource: z.string().optional(),
+  clientId: z.number().nullable().optional(),
 });
 
 type GigFormValues = z.infer<typeof gigFormSchema>;
@@ -54,6 +55,9 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
   const [showGigLimitDialog, setShowGigLimitDialog] = useState(false);
   const [createdGigData, setCreatedGigData] = useState<any>(null);
+  const [contactSearch, setContactSearch] = useState("");
+
+  const { data: contacts = [] } = useQuery<Client[]>({ queryKey: ["/api/clients"] });
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
@@ -80,6 +84,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     paymentStatus: gig?.paymentStatus || "not_paid",
     notes: gig?.notes || "",
     referralSource: gig?.referralSource || "",
+    clientId: gig?.clientId ?? null,
   };
 
   // Initialize the form
@@ -165,6 +170,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         time: data.time || null,
         endTime: data.endTime || undefined,
         notes: data.notes || null,
+        clientId: data.clientId ?? null,
       };
 
       const res = await apiRequest("POST", "/api/gigs", gigData);
@@ -237,6 +243,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         paymentStatus: data.paymentStatus,
         notes: data.notes || null,
         referralSource: data.referralSource || null,
+        clientId: data.clientId ?? null,
       };
 
       const res = await apiRequest("PUT", `/api/gigs/${gig.id}`, gigData);
@@ -446,6 +453,61 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
           </div>
 
           <div className="md:col-span-2">
+            {/* Contact Selector */}
+            <div className="mb-3">
+              <label className="text-sm font-medium">Link to Contact (Optional)</label>
+              <div className="relative mt-1.5">
+                <Input
+                  placeholder="Search contacts to auto-fill venue details..."
+                  value={contactSearch}
+                  onChange={(e) => setContactSearch(e.target.value)}
+                />
+                {contactSearch.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-background border rounded-md shadow-lg max-h-40 overflow-y-auto">
+                    {contacts
+                      .filter((c) =>
+                        c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
+                        (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
+                      )
+                      .map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-muted"
+                          onClick={() => {
+                            form.setValue("clientId", c.id);
+                            form.setValue("venueName", c.name);
+                            setContactSearch("");
+                          }}
+                        >
+                          <span className="font-medium">{c.name}</span>
+                          {c.email && <span className="text-muted-foreground ml-2 text-xs">{c.email}</span>}
+                        </button>
+                      ))}
+                    {contacts.filter((c) =>
+                      c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
+                      (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
+                    ).length === 0 && (
+                      <div className="px-3 py-2 text-sm text-muted-foreground">No contacts found</div>
+                    )}
+                  </div>
+                )}
+                {form.watch("clientId") && (
+                  <div className="flex items-center gap-1 mt-1">
+                    <span className="text-xs text-muted-foreground">
+                      Linked to: <strong>{contacts.find((c) => c.id === form.watch("clientId"))?.name}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      className="text-xs text-muted-foreground hover:text-foreground ml-1"
+                      onClick={() => form.setValue("clientId", null)}
+                    >
+                      ✕ clear
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
             <FormField
               control={form.control}
               name="venueName"
