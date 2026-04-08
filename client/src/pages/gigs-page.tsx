@@ -35,6 +35,21 @@ export default function GigsPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width: 768px)");
 
+  // Fetch all member payments for "members owed" indicator
+  const { data: allBandPayments = [] } = useQuery<{ id: number; gigId: number; isPaid: boolean; computedAmount: number }[]>({
+    queryKey: ["/api/band-member-payments"],
+  });
+
+  // Build per-gig map of unpaid member count + total owed
+  const unpaidByGig = allBandPayments.reduce<Record<number, { count: number; total: number }>>((acc, p) => {
+    if (!p.isPaid) {
+      if (!acc[p.gigId]) acc[p.gigId] = { count: 0, total: 0 };
+      acc[p.gigId].count += 1;
+      acc[p.gigId].total += p.computedAmount ?? 0;
+    }
+    return acc;
+  }, {});
+
   // Fetch gigs with explicit queryFn
   const { data: gigs, isLoading, isError, error, refetch } = useQuery<Gig[]>({
     queryKey: ["/api/gigs"],
@@ -359,6 +374,13 @@ export default function GigsPage() {
           <div className="text-xs text-gray-500 max-w-[200px] truncate">
             {gig.venueName}
           </div>
+          {unpaidByGig[gig.id] && (
+            <div className="mt-1">
+              <span className="inline-flex items-center text-xs bg-orange-100 text-orange-700 border border-orange-300 rounded-full px-2 py-0.5">
+                {unpaidByGig[gig.id].count} member{unpaidByGig[gig.id].count !== 1 ? 's' : ''} owed
+              </span>
+            </div>
+          )}
         </TableCell>
         <TableCell>
           <div className="text-sm text-gray-900">
@@ -471,6 +493,11 @@ export default function GigsPage() {
               <p className="text-sm text-gray-600 mt-1 truncate">
                 {gig.venueName}
               </p>
+              {unpaidByGig[gig.id] && (
+                <span className="inline-flex items-center mt-1 text-xs bg-orange-100 text-orange-700 border border-orange-300 rounded-full px-2 py-0.5">
+                  {unpaidByGig[gig.id].count} member{unpaidByGig[gig.id].count !== 1 ? 's' : ''} owed
+                </span>
+              )}
             </div>
 
             <div className="dropdown-menu-area ml-2">

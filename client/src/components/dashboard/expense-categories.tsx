@@ -22,7 +22,8 @@ const CATEGORY_COLORS = [
 
 const BAND_PAYOUT_COLOR = "#f97316";
 
-const CustomTooltip = ({ active, payload }: any) => {
+interface TooltipPayload { name: string; value: number; }
+const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-card p-2 border border-border rounded-md shadow-sm">
@@ -40,6 +41,7 @@ interface BandPaymentEntry {
   feeType: string;
   isPaid: boolean;
   gigDate?: string;
+  computedAmount: number;
 }
 
 export function ExpenseCategories() {
@@ -84,7 +86,7 @@ export function ExpenseCategories() {
       categoryMap[cat] = (categoryMap[cat] || 0) + Number(e.amount);
     });
 
-    const bandTotal = filteredBandPayments.reduce((sum, p) => sum + Number(p.agreedFee), 0);
+    const bandTotal = filteredBandPayments.reduce((sum, p) => sum + (p.computedAmount ?? Number(p.agreedFee)), 0);
     if (bandTotal > 0) {
       categoryMap['band_payout'] = (categoryMap['band_payout'] || 0) + bandTotal;
     }
