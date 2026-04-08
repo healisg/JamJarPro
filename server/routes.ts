@@ -3132,7 +3132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updated = await storage.updateQuote(id, {
         publicToken: token,
-        status: "sent" as any,
+        status: "sent",
         sentDate: new Date(),
       });
 
@@ -3173,7 +3173,7 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         try {
           const gig = await storage.getGigById(quote.gigId);
           if (gig && gig.userId === req.user.id) {
-            await storage.updateGig(quote.gigId, { status: "quote_sent" as any });
+            await storage.updateGig(quote.gigId, { status: "quote_sent" });
           }
         } catch (gigErr) {
           console.warn("[QUOTE] Gig status update failed (non-fatal):", gigErr);
@@ -3221,10 +3221,10 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         paymentTerms: "Net 30",
         notes: notesFromItems || quote.notes || null,
         status: "draft",
-      } as any);
+      } as Parameters<typeof storage.createInvoice>[0]);
 
       await storage.updateQuote(id, {
-        status: "converted" as any,
+        status: "converted",
         convertedInvoiceId: invoice.id,
       });
 
@@ -3277,11 +3277,70 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         return res.status(409).json({ error: "Quote has already been responded to" });
       }
 
-      const updated = await storage.updateQuote(quote.id, {
-        status: action as any,
-        respondedDate: new Date(),
-      });
+      // Check expiry
+      if (quote.validUntil) {
+        const expiry = new Date(quote.validUntil);
+        expiry.setHours(23, 59, 59, 999);
+        if (expiry < new Date()) {
+          await storage.updateQuote(quote.id, { status: "expired" });
+          return res.status(410).json({ error: "This quote has expired and can no longer be accepted." });
+        }
+      }
 
+      const now = new Date();
+
+      if (action === 'accepted') {
+        // Auto-create draft invoice
+        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const invoiceNumber = `INV-${dateStr}-${rand}`;
+        const lineItems: { description: string; quantity: number; unitPrice: number; total: number }[] = (() => {
+          try { return JSON.parse(quote.lineItems || '[]'); } catch { return []; }
+        })();
+        const notesFromItems = lineItems.map(li => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
+
+        const invoice = await storage.createInvoice({
+          userId: quote.userId,
+          invoiceNumber,
+          gigId: quote.gigId ?? null,
+          clientId: quote.clientId ?? null,
+          clientName: quote.clientName,
+          clientEmail: quote.clientEmail ?? null,
+          clientPhone: quote.clientPhone ?? null,
+          clientAddress: quote.clientAddress ?? null,
+          issueDate: now.toISOString().slice(0, 10),
+          dueDate: new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10),
+          amount: Number(quote.subtotal),
+          taxAmount: Number(quote.taxAmount),
+          totalAmount: Number(quote.totalAmount),
+          paymentTerms: "Net 30",
+          notes: notesFromItems || quote.notes || null,
+          status: "draft",
+        } as Parameters<typeof storage.createInvoice>[0]);
+
+        // Confirm linked gig
+        if (quote.gigId) {
+          try {
+            await storage.updateGig(quote.gigId, { status: "confirmed" });
+          } catch (gigErr) {
+            console.warn("[QUOTE] Gig confirmation failed (non-fatal):", gigErr);
+          }
+        }
+
+        // Mark quote as accepted and store the auto-created invoice reference
+        const updated = await storage.updateQuote(quote.id, {
+          status: "accepted",
+          respondedDate: now,
+          convertedInvoiceId: invoice.id,
+        });
+        return res.json({ status: updated.status, invoiceCreated: true });
+      }
+
+      // Declined
+      const updated = await storage.updateQuote(quote.id, {
+        status: "declined",
+        respondedDate: now,
+      });
       res.json({ status: updated.status });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
