@@ -166,6 +166,7 @@ export interface IStorage {
   updateQuote(id: number, data: Partial<Quote>): Promise<Quote>;
   deleteQuote(id: number): Promise<void>;
   acceptQuoteAtomically(quoteId: number, now: Date, invoiceData: InsertInvoice & { userId: number; invoiceNumber: string }): Promise<{ quote: Quote; invoiceId: number }>;
+  markExpiredQuotes(userId: number): Promise<void>;
 
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
@@ -2208,6 +2209,21 @@ export class DatabaseStorage implements IStorage {
   async deleteQuote(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(quotes).where(eq(quotes.id, id));
+    });
+  }
+
+  async markExpiredQuotes(userId: number): Promise<void> {
+    const today = new Date().toISOString().slice(0, 10);
+    return withDatabaseRetry(async () => {
+      await db.update(quotes)
+        .set({ status: "expired" })
+        .where(
+          and(
+            eq(quotes.userId, userId),
+            eq(quotes.status, "sent"),
+            sql`${quotes.validUntil} IS NOT NULL AND ${quotes.validUntil} < ${today}`
+          )
+        );
     });
   }
 

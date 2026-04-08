@@ -3041,6 +3041,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/quotes", async (req, res) => {
     if (!req.user) return res.sendStatus(401);
     try {
+      // Mark any sent quotes past validUntil as expired before returning
+      await storage.markExpiredQuotes(req.user.id);
       const userQuotes = await storage.getQuotesByUserId(req.user.id);
       res.json(userQuotes);
     } catch (error: any) {

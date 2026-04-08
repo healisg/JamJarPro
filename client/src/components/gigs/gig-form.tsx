@@ -606,6 +606,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="enquiry">Enquiry</SelectItem>
+                      <SelectItem value="quote_sent">Quote Sent</SelectItem>
                       <SelectItem value="offer_made">Offer Made</SelectItem>
                       <SelectItem value="offer_accepted">Offer Accepted</SelectItem>
                       <SelectItem value="pending_confirmation">Pending Confirmation</SelectItem>
@@ -613,7 +614,6 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                       <SelectItem value="awaiting_confirmation">Awaiting Confirmation</SelectItem>
                       <SelectItem value="confirmed">Confirmed</SelectItem>
                       <SelectItem value="cancelled">Cancelled</SelectItem>
-                      <SelectItem value="quote_sent">Quote Sent</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
