@@ -596,7 +596,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const reminderCount = (gig.reminderCount || 0) + 1;
     const ordinal = reminderCount === 1 ? '1st' : reminderCount === 2 ? '2nd' : reminderCount === 3 ? '3rd' : `${reminderCount}th`;
 
+    // Look up any invoice for this gig to get a payment link
+    const gigInvoices = await storage.getInvoicesByGigId(id);
+    const payableInvoice = gigInvoices.find(inv => inv.paymentToken && inv.status !== 'paid' && inv.status !== 'cancelled');
+    const paymentUrl = payableInvoice
+      ? `https://www.jamjarpro.com/pay/${payableInvoice.paymentToken}`
+      : null;
+
     const subject = `Payment Reminder: ${gig.title} – ${gigDate}`;
+
+    const paymentButtonHtml = paymentUrl
+      ? `<div style="text-align: center; margin: 24px 0;">
+          <a href="${paymentUrl}" style="display: inline-block; background: #6d28d9; color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 16px; font-weight: bold;">Pay Now — £${amount.toFixed(2)}</a>
+        </div>`
+      : '';
+
+    const paymentTextLine = paymentUrl
+      ? `\n\nPay online: ${paymentUrl}\n`
+      : '';
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
@@ -625,6 +642,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             </tr>
             ${gig.paymentStatus === 'deposit_paid' ? '<tr style="background: #f9fafb;"><td style="padding: 10px 14px; font-weight: bold; border: 1px solid #e5e7eb;">Status</td><td style="padding: 10px 14px; border: 1px solid #e5e7eb;">Deposit paid — balance outstanding</td></tr>' : ''}
           </table>
+          ${paymentButtonHtml}
           <p>If you have already made payment, please disregard this message and accept my thanks.</p>
           <p>If you have any questions or need to discuss payment arrangements, please don't hesitate to get in touch.</p>
           <p>Kind regards,<br/><strong>${musicianName}</strong></p>
@@ -633,7 +651,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       </div>
     `;
 
-    const text = `Payment Reminder: ${gig.title}\n\nDear ${gig.venueContact || 'there'},\n\nThis is a friendly ${ordinal} reminder regarding the outstanding payment for ${gig.title} on ${gigDate} at ${gig.venueName}.\n\nAmount due: £${amount.toFixed(2)}${gig.paymentStatus === 'deposit_paid' ? ' (balance after deposit)' : ''}\n\nIf you have any questions, please get in touch.\n\nKind regards,\n${musicianName}\n\nSent via JamJar Pro`;
+    const text = `Payment Reminder: ${gig.title}\n\nDear ${gig.venueContact || 'there'},\n\nThis is a friendly ${ordinal} reminder regarding the outstanding payment for ${gig.title} on ${gigDate} at ${gig.venueName}.\n\nAmount due: £${amount.toFixed(2)}${gig.paymentStatus === 'deposit_paid' ? ' (balance after deposit)' : ''}${paymentTextLine}\nIf you have any questions, please get in touch.\n\nKind regards,\n${musicianName}\n\nSent via JamJar Pro`;
 
     try {
       const sent = await EmailService.sendEmail({ to: recipientEmail, subject, html, text });
@@ -2699,6 +2717,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const ordinal = reminderCount === 1 ? '1st' : reminderCount === 2 ? '2nd' : reminderCount === 3 ? '3rd' : `${reminderCount}th`;
         const subject = `Payment Reminder: ${gig.title} – ${gigDateStr}`;
 
+        // Look up invoice for payment link
+        const autoGigInvoices = await storage.getInvoicesByGigId(gig.id);
+        const autoPayableInvoice = autoGigInvoices.find(inv => inv.paymentToken && inv.status !== 'paid' && inv.status !== 'cancelled');
+        const autoPaymentUrl = autoPayableInvoice
+          ? `https://www.jamjarpro.com/pay/${autoPayableInvoice.paymentToken}`
+          : null;
+
+        const autoPaymentBtnHtml = autoPaymentUrl
+          ? `<div style="text-align: center; margin: 24px 0;"><a href="${autoPaymentUrl}" style="display: inline-block; background: #6d28d9; color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 16px; font-weight: bold;">Pay Now — £${amount.toFixed(2)}</a></div>`
+          : '';
+        const autoPaymentTextLine = autoPaymentUrl ? `\nPay online: ${autoPaymentUrl}\n` : '';
+
         const html = `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
             <div style="background: #6d28d9; padding: 24px; border-radius: 8px 8px 0 0;">
@@ -2708,6 +2738,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               <p>Dear ${gig.venueContact || 'there'},</p>
               <p>This is a friendly ${ordinal} reminder (${daysOverdue} days overdue) regarding the outstanding payment for ${gig.title} on ${gigDateStr} at ${gig.venueName}.</p>
               <p style="font-size: 20px; color: #6d28d9; font-weight: bold;">Amount due: £${amount.toFixed(2)}</p>
+              ${autoPaymentBtnHtml}
               <p>If you have any questions, please contact ${musicianName} directly.</p>
               <p>Kind regards,<br/><strong>${musicianName}</strong></p>
             </div>
@@ -2715,7 +2746,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           </div>
         `;
 
-        const text = `Payment Reminder: ${gig.title}\n\nThis is a ${ordinal} reminder (${daysOverdue} days overdue). Amount due: £${amount.toFixed(2)}\n\nPlease contact ${musicianName} if you have any questions.`;
+        const text = `Payment Reminder: ${gig.title}\n\nThis is a ${ordinal} reminder (${daysOverdue} days overdue). Amount due: £${amount.toFixed(2)}${autoPaymentTextLine}\nPlease contact ${musicianName} if you have any questions.`;
 
         try {
           const sent = await EmailService.sendEmail({ to: gig.venueEmail, subject, html, text });
