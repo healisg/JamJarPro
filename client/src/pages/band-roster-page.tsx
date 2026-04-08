@@ -13,8 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Users, Plus, Trash2, Pencil, Mail, Phone, DollarSign, Percent } from 'lucide-react';
 import type { BandMember } from '@shared/schema';
-import Sidebar from '@/components/layout/sidebar';
-import MobileNav from '@/components/layout/mobile-nav';
+import { DashboardLayout } from '@/components/layout/dashboard-layout';
 
 interface MemberForm {
   name: string;
@@ -130,12 +129,8 @@ export default function BandRosterPage() {
   };
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <MobileNav />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
-          <div className="max-w-3xl mx-auto space-y-6">
+    <DashboardLayout title="Band Roster">
+      <div className="max-w-3xl mx-auto space-y-6">
             {/* Header */}
             <div className="flex items-center justify-between">
               <div>
@@ -239,8 +234,6 @@ export default function BandRosterPage() {
               </div>
             )}
           </div>
-        </main>
-      </div>
 
       {/* Add/Edit dialog */}
       <Dialog open={isDialogOpen} onOpenChange={(o) => { setIsDialogOpen(o); if (!o) { setEditingId(null); setForm(EMPTY_FORM); } }}>
@@ -372,6 +365,6 @@ export default function BandRosterPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </DashboardLayout>
   );
 }
