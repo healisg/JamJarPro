@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Crown,
   Sparkles,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,6 +93,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
       items: [
         { title: "Calendar", href: "/calendar", icon: <CalendarDays className="h-5 w-5" /> },
         { title: "Documents", href: "/documents", icon: <FileText className="h-5 w-5" /> },
+        { title: "Contacts", href: "/contacts", icon: <Users className="h-5 w-5" /> },
       ],
     },
     {

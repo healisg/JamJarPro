@@ -2784,6 +2784,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
   setTimeout(() => runAutoReminderJob(), 60 * 1000);
   setInterval(() => runAutoReminderJob(), 60 * 60 * 1000);
 
+  // ── Client / Contacts CRM routes ──────────────────────────────────────────
+
+  app.get("/api/clients", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const allClients = await storage.getClientsByUserId(req.user.id);
+      res.json(allClients);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/clients/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid client ID" });
+    try {
+      const client = await storage.getClientById(id);
+      if (!client) return res.status(404).json({ error: "Client not found" });
+      if (client.userId !== req.user.id) return res.sendStatus(403);
+      res.json(client);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/clients/:id/history", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid client ID" });
+    try {
+      const client = await storage.getClientById(id);
+      if (!client) return res.status(404).json({ error: "Client not found" });
+      if (client.userId !== req.user.id) return res.sendStatus(403);
+
+      const [allGigs, allInvoices] = await Promise.all([
+        storage.getGigsByUserId(req.user.id),
+        storage.getInvoicesByUserId(req.user.id),
+      ]);
+
+      const clientGigs = allGigs.filter(g => g.clientId === id);
+      const clientInvoices = allInvoices.filter(inv => inv.clientId === id);
+
+      res.json({ client, gigs: clientGigs, invoices: clientInvoices });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/clients", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const { insertClientSchema } = await import("@shared/schema");
+      const data = insertClientSchema.parse(req.body);
+      const client = await storage.createClient({ ...data, userId: req.user.id });
+      res.status(201).json(client);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/clients/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid client ID" });
+    try {
+      const client = await storage.getClientById(id);
+      if (!client) return res.status(404).json({ error: "Client not found" });
+      if (client.userId !== req.user.id) return res.sendStatus(403);
+      const { insertClientSchema } = await import("@shared/schema");
+      const data = insertClientSchema.partial().parse(req.body);
+      const updated = await storage.updateClient(id, data);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/clients/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid client ID" });
+    try {
+      const client = await storage.getClientById(id);
+      if (!client) return res.status(404).json({ error: "Client not found" });
+      if (client.userId !== req.user.id) return res.sendStatus(403);
+      await storage.deleteClient(id);
+      res.status(204).end();
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

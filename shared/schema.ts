@@ -89,10 +89,24 @@ export const locations = pgTable("locations", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Clients table
+export const clients = pgTable("clients", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  address: text("address"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Gigs table
 export const gigs = pgTable("gigs", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
+  clientId: integer("client_id").references(() => clients.id),
   locationId: integer("location_id").references(() => locations.id), // Reference to reusable location
   title: text("title").notNull(),
   venueName: text("venue_name").notNull(),
@@ -169,6 +183,7 @@ export const invoices = pgTable("invoices", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => users.id),
   gigId: integer("gig_id").references(() => gigs.id),
+  clientId: integer("client_id").references(() => clients.id),
   paymentMethodId: integer("payment_method_id"),
   invoiceNumber: text("invoice_number").notNull().unique(),
 
@@ -806,3 +821,14 @@ export type MileageLog = typeof mileageLogs.$inferSelect;
 export type InsertMileageLog = z.infer<typeof insertMileageLogSchema>;
 
 export type InsertTaxProfile = z.infer<typeof insertTaxProfileSchema>;
+
+// Client schema and types
+export const insertClientSchema = createInsertSchema(clients).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type Client = typeof clients.$inferSelect;
+export type InsertClient = z.infer<typeof insertClientSchema>;

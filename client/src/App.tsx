@@ -34,6 +34,7 @@ import PayInvoicePage from "@/pages/pay-invoice-page";
 import ResetPasswordPage from "@/pages/reset-password-page";
 import BookPage from "@/pages/book-page";
 import WaitlistConfirmed from "@/pages/waitlist-confirmed";
+import ContactsPage from "@/pages/contacts-page";
 
 const queryClient = new QueryClient();
 
@@ -130,6 +131,11 @@ function Router() {
       <Route path="/pay/:token" component={PayInvoicePage} />
       <Route path="/reset-password" component={ResetPasswordPage} />
       <Route path="/book/:username" component={BookPage} />
+      <Route path="/contacts">
+        <ProtectedRoute>
+          <ContactsPage />
+        </ProtectedRoute>
+      </Route>
       <Route path="/waitlist" component={LandingPage} />
       <Route path="/waitlist/confirmed" component={WaitlistConfirmed} />
       <Route component={NotFoundPage} />
