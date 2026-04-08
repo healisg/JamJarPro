@@ -30,7 +30,7 @@ const gigFormSchema = z.object({
   time: z.string().optional(),
   endTime: z.string().optional(),
   amount: z.string().optional(),
-  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"], {
+  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled", "quote_sent"], {
     errorMap: () => ({ message: "Please select a gig status" })
   }),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"], {
@@ -613,6 +613,7 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                       <SelectItem value="awaiting_confirmation">Awaiting Confirmation</SelectItem>
                       <SelectItem value="confirmed">Confirmed</SelectItem>
                       <SelectItem value="cancelled">Cancelled</SelectItem>
+                      <SelectItem value="quote_sent">Quote Sent</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

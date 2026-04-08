@@ -3,7 +3,8 @@ import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Enums
-export const gigStatusEnum = pgEnum('gig_status', ['enquiry', 'offer_made', 'offer_accepted', 'pending_confirmation', 'pending_members', 'awaiting_confirmation', 'confirmed', 'cancelled']);
+export const gigStatusEnum = pgEnum('gig_status', ['enquiry', 'offer_made', 'offer_accepted', 'pending_confirmation', 'pending_members', 'awaiting_confirmation', 'confirmed', 'cancelled', 'quote_sent']);
+export const quoteStatusEnum = pgEnum('quote_status', ['draft', 'sent', 'accepted', 'declined', 'expired', 'converted']);
 export const expenseCategoryEnum = pgEnum('expense_category', [
   'travel', 'equipment', 'lodging', 'food', 'marketing', 'transportation', 'merchandise', 'other'
 ]);
@@ -222,6 +223,33 @@ export const invoices = pgTable("invoices", {
   // File storage
   pdfPath: text("pdf_path"), // Path to generated PDF
 
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Quotes table
+export const quotes = pgTable("quotes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  gigId: integer("gig_id").references(() => gigs.id),
+  clientId: integer("client_id").references(() => clients.id),
+  quoteNumber: text("quote_number").notNull().unique(),
+  publicToken: text("public_token").unique(),
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email"),
+  clientPhone: text("client_phone"),
+  clientAddress: text("client_address"),
+  title: text("title").notNull(),
+  lineItems: text("line_items").notNull().default('[]'),
+  subtotal: numeric("subtotal").notNull().default('0'),
+  taxAmount: numeric("tax_amount").notNull().default('0'),
+  totalAmount: numeric("total_amount").notNull().default('0'),
+  notes: text("notes"),
+  validUntil: date("valid_until"),
+  status: quoteStatusEnum("status").default('draft'),
+  sentDate: timestamp("sent_date"),
+  respondedDate: timestamp("responded_date"),
+  convertedInvoiceId: integer("converted_invoice_id"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -834,3 +862,34 @@ export const insertClientSchema = createInsertSchema(clients).omit({
 
 export type Client = typeof clients.$inferSelect;
 export type InsertClient = z.infer<typeof insertClientSchema>;
+
+// Quote line item type
+export interface QuoteLineItem {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+}
+
+// Quote schema and types
+export const insertQuoteSchema = createInsertSchema(quotes).omit({
+  id: true,
+  userId: true,
+  quoteNumber: true,
+  publicToken: true,
+  sentDate: true,
+  respondedDate: true,
+  convertedInvoiceId: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  subtotal: z.union([z.number(), z.string().transform(v => parseFloat(v) || 0)]).optional().default(0),
+  taxAmount: z.union([z.number(), z.string().transform(v => parseFloat(v) || 0)]).optional().default(0),
+  totalAmount: z.union([z.number(), z.string().transform(v => parseFloat(v) || 0)]).optional().default(0),
+  gigId: z.number().nullable().optional(),
+  clientId: z.number().nullable().optional(),
+  validUntil: z.string().nullable().optional(),
+});
+
+export type Quote = typeof quotes.$inferSelect;
+export type InsertQuote = z.infer<typeof insertQuoteSchema>;

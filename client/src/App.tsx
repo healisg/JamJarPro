@@ -35,6 +35,7 @@ import ResetPasswordPage from "@/pages/reset-password-page";
 import BookPage from "@/pages/book-page";
 import WaitlistConfirmed from "@/pages/waitlist-confirmed";
 import ContactsPage from "@/pages/contacts-page";
+import ViewQuotePage from "@/pages/view-quote-page";
 
 const queryClient = new QueryClient();
 
@@ -129,6 +130,7 @@ function Router() {
       <Route path="/contact" component={ContactPage} />
       <Route path="/help" component={HelpPage} />
       <Route path="/pay/:token" component={PayInvoicePage} />
+      <Route path="/quote/:token" component={ViewQuotePage} />
       <Route path="/reset-password" component={ResetPasswordPage} />
       <Route path="/book/:username" component={BookPage} />
       <Route path="/contacts">

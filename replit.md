@@ -44,9 +44,34 @@ After completing any medium-to-large feature build, always follow up with a shor
 
 ### Database Schema
 
-**Core Tables**: `users`, `gigs`, `expenses`, `invoices`, `services`, `gig_services`, `activities`, `waitlist`, `payment_methods`.
+**Core Tables**: `users`, `gigs`, `expenses`, `invoices`, `services`, `gig_services`, `activities`, `waitlist`, `payment_methods`, `clients`, `quotes`.
 **Extended Gig Features**: `gig_members`, `gig_gear`, `gig_playlist`, `gig_messages`.
 **Design Patterns**: Enum types for status fields, foreign keys for referential integrity, and timestamps for tracking. Hard deletes are used for simplicity.
+
+### Quotes & Proposals
+
+**Added: April 2026**
+
+Musicians can create and send price quotes to clients before confirming a booking:
+- **Quote lifecycle**: draft → sent → accepted/declined → (converted to invoice)
+- **Line items**: Multiple line items with description, quantity, unit price, auto-calculated totals; VAT/tax field
+- **Public view**: Shareable `/quote/:token` page where client can Accept or Decline without logging in
+- **Email**: Sending a quote emails the client with line item breakdown and a link to the public page
+- **Convert to Invoice**: Accepted quotes can be converted to a draft invoice in one click
+- **Gig integration**: Sending a quote auto-updates the linked gig status to `quote_sent`
+- **Database**: `quotes` table; `quote_status` enum; `quote_sent` added to `gig_status` enum
+- **API Endpoints**: `GET/POST /api/quotes`, `PATCH/DELETE /api/quotes/:id`, `POST /api/quotes/:id/send`, `POST /api/quotes/:id/convert`, `GET /api/public/quote/:token`, `POST /api/public/quote/:token/respond`
+- **UI Location**: Documents page → Quotes tab
+
+### Client CRM (Contacts)
+
+**Added: 2026**
+
+Full client relationship management:
+- `clients` table with userId FK; linked to gigs and invoices via `clientId`
+- `/contacts` page with list + detail view; sidebar nav entry
+- Invoice/gig forms with contact typeahead auto-filling all venue fields
+- Client deletion safely nulls FK refs
 
 ### Payment Methods
 

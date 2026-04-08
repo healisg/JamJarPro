@@ -1,11 +1,11 @@
 import { 
-  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs, clients,
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs, clients, quotes,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
   type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
   type PaymentMethod, type InsertPaymentMethod, type ManagerArtist, type MileageLog, type InsertMileageLog,
-  type Client, type InsertClient
+  type Client, type InsertClient, type Quote, type InsertQuote
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -157,6 +157,14 @@ export interface IStorage {
   createClient(client: InsertClient & { userId: number }): Promise<Client>;
   updateClient(id: number, data: Partial<InsertClient>): Promise<Client>;
   deleteClient(id: number): Promise<void>;
+
+  // Quote methods
+  getQuotesByUserId(userId: number): Promise<Quote[]>;
+  getQuoteById(id: number): Promise<Quote | undefined>;
+  getQuoteByToken(token: string): Promise<Quote | undefined>;
+  createQuote(quote: InsertQuote & { userId: number; quoteNumber: string }): Promise<Quote>;
+  updateQuote(id: number, data: Partial<Quote>): Promise<Quote>;
+  deleteQuote(id: number): Promise<void>;
 
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
@@ -2096,6 +2104,68 @@ export class DatabaseStorage implements IStorage {
   async deleteClient(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(clients).where(eq(clients.id, id));
+    });
+  }
+
+  async getQuotesByUserId(userId: number): Promise<Quote[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(quotes).where(eq(quotes.userId, userId)).orderBy(desc(quotes.createdAt));
+    });
+  }
+
+  async getQuoteById(id: number): Promise<Quote | undefined> {
+    return withDatabaseRetry(async () => {
+      const [quote] = await db.select().from(quotes).where(eq(quotes.id, id));
+      return quote;
+    });
+  }
+
+  async getQuoteByToken(token: string): Promise<Quote | undefined> {
+    return withDatabaseRetry(async () => {
+      const [quote] = await db.select().from(quotes).where(eq(quotes.publicToken, token));
+      return quote;
+    });
+  }
+
+  async createQuote(data: InsertQuote & { userId: number; quoteNumber: string }): Promise<Quote> {
+    return withDatabaseRetry(async () => {
+      const [quote] = await db.insert(quotes).values({
+        userId: data.userId,
+        quoteNumber: data.quoteNumber,
+        gigId: data.gigId ?? null,
+        clientId: data.clientId ?? null,
+        clientName: data.clientName,
+        clientEmail: data.clientEmail ?? null,
+        clientPhone: data.clientPhone ?? null,
+        clientAddress: data.clientAddress ?? null,
+        title: data.title,
+        lineItems: data.lineItems ?? '[]',
+        subtotal: String(data.subtotal ?? 0),
+        taxAmount: String(data.taxAmount ?? 0),
+        totalAmount: String(data.totalAmount ?? 0),
+        notes: data.notes ?? null,
+        validUntil: data.validUntil ?? null,
+        status: (data.status as any) ?? 'draft',
+      }).returning();
+      return quote;
+    });
+  }
+
+  async updateQuote(id: number, data: Partial<Quote>): Promise<Quote> {
+    return withDatabaseRetry(async () => {
+      const updateData: any = { updatedAt: new Date() };
+      const fields = ['gigId','clientId','clientName','clientEmail','clientPhone','clientAddress','title','lineItems','subtotal','taxAmount','totalAmount','notes','validUntil','status','sentDate','respondedDate','convertedInvoiceId','publicToken'] as const;
+      for (const f of fields) {
+        if (data[f] !== undefined) updateData[f] = data[f];
+      }
+      const [quote] = await db.update(quotes).set(updateData).where(eq(quotes.id, id)).returning();
+      return quote;
+    });
+  }
+
+  async deleteQuote(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(quotes).where(eq(quotes.id, id));
     });
   }
 }
