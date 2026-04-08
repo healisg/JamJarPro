@@ -3186,7 +3186,7 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
     }
   });
 
-  // POST convert quote to invoice
+  // POST convert quote to invoice (requires accepted status, no prior conversion)
   app.post("/api/quotes/:id/convert", async (req, res) => {
     if (!req.user) return res.sendStatus(401);
     const id = parseInt(req.params.id);
@@ -3195,14 +3195,23 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       const quote = await storage.getQuoteById(id);
       if (!quote) return res.status(404).json({ error: "Quote not found" });
       if (quote.userId !== req.user.id) return res.sendStatus(403);
+      if (quote.status !== "accepted") {
+        return res.status(400).json({ error: "Only accepted quotes can be converted to an invoice." });
+      }
+      if (quote.convertedInvoiceId) {
+        return res.status(409).json({ error: "This quote has already been converted to an invoice." });
+      }
 
       const now = new Date();
       const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
       const rand = Math.floor(1000 + Math.random() * 9000);
       const invoiceNumber = `INV-${dateStr}-${rand}`;
 
-      const lineItems: any[] = (() => { try { return JSON.parse(quote.lineItems || '[]'); } catch { return []; } })();
-      const notesFromItems = lineItems.map((li: any) => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
+      interface QuoteLineItem { description: string; quantity: number; unitPrice: number; total: number; }
+      const lineItems: QuoteLineItem[] = (() => {
+        try { return JSON.parse(quote.lineItems || '[]') as QuoteLineItem[]; } catch { return []; }
+      })();
+      const notesFromItems = lineItems.map(li => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
 
       const invoice = await storage.createInvoice({
         userId: req.user.id,
@@ -3327,9 +3336,9 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
           }
         }
 
-        // Mark quote as accepted and store the auto-created invoice reference
+        // Mark quote as converted (invoice auto-created atomically on acceptance)
         const updated = await storage.updateQuote(quote.id, {
-          status: "accepted",
+          status: "converted",
           respondedDate: now,
           convertedInvoiceId: invoice.id,
         });

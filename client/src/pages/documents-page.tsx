@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema, type Gig, type User, type PaymentMethod, type Client, type Quote, type QuoteLineItem } from "@shared/schema";
+import { insertInvoiceSchema, type Gig, type User, type PaymentMethod, type Client, type Quote, type QuoteLineItem, type InsertQuote } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square, Share2, Mail, ClipboardList, Send, CheckCheck, X as XIcon, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
@@ -29,6 +29,12 @@ import { InvoicePreview } from "@/components/invoice-preview";
 import { InvoiceDetailModal } from "@/components/invoice-detail-modal";
 
 type InvoiceFormData = z.infer<typeof insertInvoiceSchema>;
+type QuotePayload = Omit<InsertQuote, 'userId' | 'quoteNumber' | 'publicToken' | 'sentDate' | 'respondedDate' | 'convertedInvoiceId' | 'status'> & {
+  lineItems: string;
+  subtotal: number;
+  taxAmount: number;
+  totalAmount: number;
+};
 
 export default function DocumentsPage() {
   const isMobile = useIsMobile();
@@ -496,7 +502,7 @@ ${user?.fullName || user?.username || ''}
   };
 
   const createQuoteMutation = useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: QuotePayload) => {
       const res = await apiRequest("POST", "/api/quotes", data);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -514,7 +520,7 @@ ${user?.fullName || user?.username || ''}
   });
 
   const updateQuoteMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: any }) => {
+    mutationFn: async ({ id, data }: { id: number; data: QuotePayload }) => {
       const res = await apiRequest("PATCH", `/api/quotes/${id}`, data);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
