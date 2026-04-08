@@ -109,8 +109,14 @@ export default function DocumentsPage() {
     queryKey: ["/api/clients"],
   });
 
-  const { data: quotes = [], isLoading: quotesLoading } = useQuery<Quote[]>({
+  const { data: quotes = [], isLoading: quotesLoading, refetch: refetchQuotes } = useQuery<Quote[]>({
     queryKey: ["/api/quotes"],
+    queryFn: async () => {
+      const res = await fetch("/api/quotes", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch quotes");
+      return res.json();
+    },
+    retry: false,
   });
 
   const { data: user } = useQuery<User>({
@@ -467,9 +473,17 @@ ${user?.fullName || user?.username || ''}
   };
 
   const createQuoteMutation = useMutation({
-    mutationFn: (data: any) => apiRequest("POST", "/api/quotes", data),
+    mutationFn: async (data: any) => {
+      const res = await apiRequest("POST", "/api/quotes", data);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to create quote");
+      }
+      return res.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      refetchQuotes();
       setIsQuoteFormOpen(false);
       toast({ title: "Quote created" });
     },
@@ -477,9 +491,17 @@ ${user?.fullName || user?.username || ''}
   });
 
   const updateQuoteMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest("PATCH", `/api/quotes/${id}`, data),
+    mutationFn: async ({ id, data }: { id: number; data: any }) => {
+      const res = await apiRequest("PATCH", `/api/quotes/${id}`, data);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to update quote");
+      }
+      return res.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      refetchQuotes();
       setIsQuoteFormOpen(false);
       setEditingQuote(null);
       toast({ title: "Quote updated" });
@@ -488,29 +510,52 @@ ${user?.fullName || user?.username || ''}
   });
 
   const deleteQuoteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest("DELETE", `/api/quotes/${id}`),
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("DELETE", `/api/quotes/${id}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to delete quote");
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      refetchQuotes();
       toast({ title: "Quote deleted" });
     },
     onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
   });
 
   const sendQuoteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest("POST", `/api/quotes/${id}/send`),
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("POST", `/api/quotes/${id}/send`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to send quote");
+      }
+      return res.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      refetchQuotes();
       toast({ title: "Quote sent!", description: "The client has been notified by email." });
     },
     onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
   });
 
   const convertQuoteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest("POST", `/api/quotes/${id}/convert`),
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("POST", `/api/quotes/${id}/convert`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to convert quote");
+      }
+      return res.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      refetchQuotes();
       toast({ title: "Quote converted to invoice!", description: "Find it in My Invoices." });
     },
     onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
