@@ -39,7 +39,7 @@ import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
 import { EmailService } from "./email-service";
 import { db } from "./db";
-import { invoices, clients } from "@shared/schema";
+import { invoices, clients, gigs } from "@shared/schema";
 import { eq, isNull, and, sql as sqlExpr } from "drizzle-orm";
 import { 
   calculateUKTax, 
@@ -2988,6 +2988,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const client = await storage.getClientById(id);
       if (!client) return res.status(404).json({ error: "Client not found" });
       if (client.userId !== req.user.id) return res.sendStatus(403);
+
+      // Null out clientId FK on any linked invoices and gigs first to avoid FK constraint failures
+      await db.update(invoices).set({ clientId: null }).where(eq(invoices.clientId, id));
+      await db.update(gigs).set({ clientId: null }).where(eq(gigs.clientId, id));
+
       await storage.deleteClient(id);
       res.status(204).end();
     } catch (error: any) {

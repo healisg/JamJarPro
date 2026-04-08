@@ -575,7 +575,7 @@ export class MemStorage implements IStorage {
       id,
       userId: invoiceData.userId,
       gigId: invoiceData.gigId || null,
-      clientId: (invoiceData as any).clientId ?? null,
+      clientId: invoiceData.clientId ?? null,
       invoiceNumber,
       clientName: invoiceData.clientName,
       clientEmail: invoiceData.clientEmail || null,

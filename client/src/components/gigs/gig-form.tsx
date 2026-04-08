@@ -39,6 +39,9 @@ const gigFormSchema = z.object({
   notes: z.string().optional(),
   referralSource: z.string().optional(),
   clientId: z.number().nullable().optional(),
+  venueContact: z.string().optional(),
+  venueEmail: z.string().optional(),
+  venuePhone: z.string().optional(),
 });
 
 type GigFormValues = z.infer<typeof gigFormSchema>;
@@ -85,6 +88,9 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
     notes: gig?.notes || "",
     referralSource: gig?.referralSource || "",
     clientId: gig?.clientId ?? null,
+    venueContact: gig?.venueContact || "",
+    venueEmail: gig?.venueEmail || "",
+    venuePhone: gig?.venuePhone || "",
   };
 
   // Initialize the form
@@ -164,6 +170,9 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
       const gigData = {
         ...data,
         venueAddress: data.venueAddress || null,
+        venueContact: data.venueContact || null,
+        venueEmail: data.venueEmail || null,
+        venuePhone: data.venuePhone || null,
         city: data.city || null,
         country: data.country || null,
         endDate: data.endDate || null,
@@ -232,6 +241,9 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
         title: data.title,
         venueName: data.venueName,
         venueAddress: data.venueAddress || null,
+        venueContact: data.venueContact || null,
+        venueEmail: data.venueEmail || null,
+        venuePhone: data.venuePhone || null,
         city: data.city || null,
         country: data.country || null,
         date: data.date,
@@ -477,6 +489,10 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
                           onClick={() => {
                             form.setValue("clientId", c.id);
                             form.setValue("venueName", c.name);
+                            if (c.address) form.setValue("venueAddress", c.address);
+                            if (c.email) form.setValue("venueEmail", c.email);
+                            if (c.phone) form.setValue("venuePhone", c.phone);
+                            form.setValue("venueContact", c.name);
                             setContactSearch("");
                           }}
                         >
