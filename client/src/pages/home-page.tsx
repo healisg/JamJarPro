@@ -6,6 +6,7 @@ import { ExpenseCategoryChart } from "@/components/dashboard/expense-category-ch
 import { ActionCards } from "@/components/dashboard/action-cards";
 import { WelcomeCard } from "@/components/dashboard/welcome-card";
 import { QuickStats } from "@/components/dashboard/quick-stats";
+import { PendingPayments } from "@/components/dashboard/pending-payments";
 import AvailabilityChecker from "@/components/availability-checker";
 import { MileageSummaryCard } from "@/components/mileage/mileage-summary-card";
 import { useState, useEffect } from "react";
@@ -299,12 +300,22 @@ export default function HomePage() {
         </motion.div>
       </motion.div>
 
-      {/* Mileage Summary Card */}
+      {/* Pending Payments */}
       <motion.div
         className="mt-6"
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6, duration: 0.5 }}
+      >
+        <PendingPayments />
+      </motion.div>
+
+      {/* Mileage Summary Card */}
+      <motion.div
+        className="mt-6"
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.7, duration: 0.5 }}
       >
         <MileageSummaryCard />
       </motion.div>

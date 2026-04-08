@@ -570,6 +570,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Send a payment reminder email for a gig
+  app.post("/api/gigs/:id/send-reminder", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+
+    const gig = await storage.getGigById(id);
+    if (!gig) return res.status(404).json({ error: "Gig not found" });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+    if (!gig.venueEmail && !gig.venueContact) {
+      return res.status(400).json({ error: "No client contact email found for this gig. Please add a venue email to the gig." });
+    }
+
+    const recipientEmail = gig.venueEmail;
+    if (!recipientEmail) {
+      return res.status(400).json({ error: "No venue email address found. Please add a venue email to the gig." });
+    }
+
+    const amount = gig.amount ? Number(gig.amount) : 0;
+    const gigDate = new Date(gig.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const musicianName = req.user.fullName || req.user.username;
+    const reminderCount = (gig.reminderCount || 0) + 1;
+    const ordinal = reminderCount === 1 ? '1st' : reminderCount === 2 ? '2nd' : reminderCount === 3 ? '3rd' : `${reminderCount}th`;
+
+    const subject = `Payment Reminder: ${gig.title} – ${gigDate}`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+        <div style="background: #6d28d9; padding: 24px; border-radius: 8px 8px 0 0;">
+          <h1 style="color: white; margin: 0; font-size: 22px;">Payment Reminder</h1>
+        </div>
+        <div style="padding: 24px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+          <p>Dear ${gig.venueContact || 'there'},</p>
+          <p>This is a friendly ${ordinal} reminder regarding the outstanding payment for the following engagement:</p>
+          <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+            <tr style="background: #f9fafb;">
+              <td style="padding: 10px 14px; font-weight: bold; border: 1px solid #e5e7eb;">Event</td>
+              <td style="padding: 10px 14px; border: 1px solid #e5e7eb;">${gig.title}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 14px; font-weight: bold; border: 1px solid #e5e7eb;">Date</td>
+              <td style="padding: 10px 14px; border: 1px solid #e5e7eb;">${gigDate}</td>
+            </tr>
+            <tr style="background: #f9fafb;">
+              <td style="padding: 10px 14px; font-weight: bold; border: 1px solid #e5e7eb;">Venue</td>
+              <td style="padding: 10px 14px; border: 1px solid #e5e7eb;">${gig.venueName}</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 14px; font-weight: bold; border: 1px solid #e5e7eb;">Amount Due</td>
+              <td style="padding: 10px 14px; border: 1px solid #e5e7eb; color: #6d28d9; font-weight: bold;">£${amount.toFixed(2)}</td>
+            </tr>
+            ${gig.paymentStatus === 'deposit_paid' ? '<tr style="background: #f9fafb;"><td style="padding: 10px 14px; font-weight: bold; border: 1px solid #e5e7eb;">Status</td><td style="padding: 10px 14px; border: 1px solid #e5e7eb;">Deposit paid — balance outstanding</td></tr>' : ''}
+          </table>
+          <p>If you have already made payment, please disregard this message and accept my thanks.</p>
+          <p>If you have any questions or need to discuss payment arrangements, please don't hesitate to get in touch.</p>
+          <p>Kind regards,<br/><strong>${musicianName}</strong></p>
+        </div>
+        <p style="text-align: center; color: #9ca3af; font-size: 12px; margin-top: 16px;">Sent via JamJar Pro</p>
+      </div>
+    `;
+
+    const text = `Payment Reminder: ${gig.title}\n\nDear ${gig.venueContact || 'there'},\n\nThis is a friendly ${ordinal} reminder regarding the outstanding payment for ${gig.title} on ${gigDate} at ${gig.venueName}.\n\nAmount due: £${amount.toFixed(2)}${gig.paymentStatus === 'deposit_paid' ? ' (balance after deposit)' : ''}\n\nIf you have any questions, please get in touch.\n\nKind regards,\n${musicianName}\n\nSent via JamJar Pro`;
+
+    try {
+      const sent = await EmailService.sendEmail({ to: recipientEmail, subject, html, text });
+      if (!sent) {
+        return res.status(500).json({ error: "Failed to send email. Please try again." });
+      }
+
+      const now = new Date();
+      const updatedGig = await storage.updateGigReminderInfo(id, now, reminderCount);
+
+      await storage.createActivity({
+        userId: req.user.id,
+        action: "reminded",
+        entityType: "gig",
+        entityId: id,
+        details: `Sent payment reminder #${reminderCount} for: ${gig.title}`
+      });
+
+      res.json({ success: true, lastReminderSentAt: now, reminderCount, gig: updatedGig });
+    } catch (error) {
+      console.error("[REMINDER] Error sending reminder:", error);
+      const message = error instanceof Error ? error.message : "Failed to send reminder";
+      res.status(500).json({ error: message });
+    }
+  });
+
   app.delete("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -2574,6 +2664,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: error.message });
     }
   });
+
+  // Scheduled auto-reminder job: runs every hour, sends reminders at 7/14/30 days overdue
+  const REMINDER_INTERVALS_DAYS = [7, 14, 30];
+
+  async function runAutoReminderJob() {
+    try {
+      const overdueGigs = await storage.getAllOverdueGigs();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      for (const gig of overdueGigs) {
+        if (!gig.venueEmail) continue;
+
+        const gigDate = new Date(gig.date);
+        gigDate.setHours(0, 0, 0, 0);
+        const daysOverdue = Math.floor((today.getTime() - gigDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        if (!REMINDER_INTERVALS_DAYS.includes(daysOverdue)) continue;
+
+        const lastSent = gig.lastReminderSentAt ? new Date(gig.lastReminderSentAt) : null;
+        if (lastSent) {
+          const daysSinceLast = Math.floor((today.getTime() - lastSent.setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));
+          if (daysSinceLast < 1) continue;
+        }
+
+        const user = await storage.getUser(gig.userId);
+        if (!user) continue;
+
+        const amount = gig.amount ? Number(gig.amount) : 0;
+        const gigDateStr = new Date(gig.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        const musicianName = user.fullName || user.username;
+        const reminderCount = (gig.reminderCount || 0) + 1;
+        const ordinal = reminderCount === 1 ? '1st' : reminderCount === 2 ? '2nd' : reminderCount === 3 ? '3rd' : `${reminderCount}th`;
+        const subject = `Payment Reminder: ${gig.title} – ${gigDateStr}`;
+
+        const html = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333;">
+            <div style="background: #6d28d9; padding: 24px; border-radius: 8px 8px 0 0;">
+              <h1 style="color: white; margin: 0; font-size: 22px;">Payment Reminder</h1>
+            </div>
+            <div style="padding: 24px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+              <p>Dear ${gig.venueContact || 'there'},</p>
+              <p>This is a friendly ${ordinal} reminder (${daysOverdue} days overdue) regarding the outstanding payment for ${gig.title} on ${gigDateStr} at ${gig.venueName}.</p>
+              <p style="font-size: 20px; color: #6d28d9; font-weight: bold;">Amount due: £${amount.toFixed(2)}</p>
+              <p>If you have any questions, please contact ${musicianName} directly.</p>
+              <p>Kind regards,<br/><strong>${musicianName}</strong></p>
+            </div>
+            <p style="text-align: center; color: #9ca3af; font-size: 12px; margin-top: 16px;">Auto-sent via JamJar Pro</p>
+          </div>
+        `;
+
+        const text = `Payment Reminder: ${gig.title}\n\nThis is a ${ordinal} reminder (${daysOverdue} days overdue). Amount due: £${amount.toFixed(2)}\n\nPlease contact ${musicianName} if you have any questions.`;
+
+        try {
+          const sent = await EmailService.sendEmail({ to: gig.venueEmail, subject, html, text });
+          if (sent) {
+            await storage.updateGigReminderInfo(gig.id, new Date(), reminderCount);
+            console.log(`[AUTO-REMINDER] Sent reminder #${reminderCount} for gig ${gig.id} (${daysOverdue} days overdue) to ${gig.venueEmail}`);
+          }
+        } catch (emailErr) {
+          console.error(`[AUTO-REMINDER] Failed to send reminder for gig ${gig.id}:`, emailErr);
+        }
+      }
+    } catch (err) {
+      console.error("[AUTO-REMINDER] Job failed:", err);
+    }
+  }
+
+  // Run once on startup (after a short delay), then every hour
+  setTimeout(() => runAutoReminderJob(), 60 * 1000);
+  setInterval(() => runAutoReminderJob(), 60 * 60 * 1000);
 
   const httpServer = createServer(app);
   return httpServer;
