@@ -15,9 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema, type Gig, type User, type PaymentMethod, type Client } from "@shared/schema";
+import { insertInvoiceSchema, type Gig, type User, type PaymentMethod, type Client, type Quote, type QuoteLineItem } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
-import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square, Share2, Mail } from "lucide-react";
+import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square, Share2, Mail, ClipboardList, Send, CheckCheck, X as XIcon, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
 import type { z } from "zod";
@@ -43,6 +43,25 @@ export default function DocumentsPage() {
   const [activeTab, setActiveTab] = useState("created-invoices");
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<number[]>([]);
   const [isMergeDialogOpen, setIsMergeDialogOpen] = useState(false);
+
+  // Quote state
+  const [isQuoteFormOpen, setIsQuoteFormOpen] = useState(false);
+  const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
+  const [quoteContactSearch, setQuoteContactSearch] = useState("");
+  const [quoteLineItems, setQuoteLineItems] = useState<QuoteLineItem[]>([{ description: "", quantity: 1, unitPrice: 0, total: 0 }]);
+  const [quoteFormData, setQuoteFormData] = useState({
+    title: "",
+    clientName: "",
+    clientEmail: "",
+    clientPhone: "",
+    clientAddress: "",
+    clientId: null as number | null,
+    gigId: null as number | null,
+    notes: "",
+    validUntil: "",
+    taxAmount: 0,
+  });
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -88,6 +107,10 @@ export default function DocumentsPage() {
 
   const { data: contacts = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
+  });
+
+  const { data: quotes = [], isLoading: quotesLoading } = useQuery<Quote[]>({
+    queryKey: ["/api/quotes"],
   });
 
   const { data: user } = useQuery<User>({
@@ -387,6 +410,154 @@ ${user?.fullName || user?.username || ''}
       });
     },
   });
+
+  // ─── Quote helpers ──────────────────────────────────────────────────────────
+
+  const computeQuoteTotals = (items: QuoteLineItem[], taxAmt: number) => {
+    const subtotal = items.reduce((s, li) => s + (li.total || 0), 0);
+    return { subtotal, taxAmount: taxAmt, totalAmount: subtotal + taxAmt };
+  };
+
+  const updateLineItem = (index: number, field: keyof QuoteLineItem, value: string | number) => {
+    setQuoteLineItems(prev => {
+      const updated = [...prev];
+      const item = { ...updated[index], [field]: value };
+      if (field === "quantity" || field === "unitPrice") {
+        item.total = Number(item.quantity) * Number(item.unitPrice);
+      }
+      updated[index] = item;
+      return updated;
+    });
+  };
+
+  const addLineItem = () => setQuoteLineItems(prev => [...prev, { description: "", quantity: 1, unitPrice: 0, total: 0 }]);
+  const removeLineItem = (index: number) => setQuoteLineItems(prev => prev.filter((_, i) => i !== index));
+
+  const openNewQuoteForm = () => {
+    setEditingQuote(null);
+    setQuoteLineItems([{ description: "", quantity: 1, unitPrice: 0, total: 0 }]);
+    setQuoteFormData({ title: "", clientName: "", clientEmail: "", clientPhone: "", clientAddress: "", clientId: null, gigId: null, notes: "", validUntil: "", taxAmount: 0 });
+    setQuoteContactSearch("");
+    setIsQuoteFormOpen(true);
+  };
+
+  const openEditQuoteForm = (quote: Quote) => {
+    setEditingQuote(quote);
+    const items: QuoteLineItem[] = (() => { try { return JSON.parse(quote.lineItems || '[]'); } catch { return [{ description: "", quantity: 1, unitPrice: 0, total: 0 }]; } })();
+    setQuoteLineItems(items.length ? items : [{ description: "", quantity: 1, unitPrice: 0, total: 0 }]);
+    setQuoteFormData({
+      title: quote.title,
+      clientName: quote.clientName,
+      clientEmail: quote.clientEmail || "",
+      clientPhone: quote.clientPhone || "",
+      clientAddress: quote.clientAddress || "",
+      clientId: quote.clientId ?? null,
+      gigId: quote.gigId ?? null,
+      notes: quote.notes || "",
+      validUntil: quote.validUntil || "",
+      taxAmount: Number(quote.taxAmount),
+    });
+    setQuoteContactSearch("");
+    setIsQuoteFormOpen(true);
+  };
+
+  const handleQuoteContactSelect = (client: Client) => {
+    setQuoteFormData(prev => ({ ...prev, clientName: client.name, clientEmail: client.email ?? "", clientPhone: client.phone ?? "", clientAddress: client.address ?? "", clientId: client.id }));
+    setQuoteContactSearch("");
+  };
+
+  const createQuoteMutation = useMutation({
+    mutationFn: (data: any) => apiRequest("POST", "/api/quotes", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      setIsQuoteFormOpen(false);
+      toast({ title: "Quote created" });
+    },
+    onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
+  });
+
+  const updateQuoteMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest("PATCH", `/api/quotes/${id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      setIsQuoteFormOpen(false);
+      setEditingQuote(null);
+      toast({ title: "Quote updated" });
+    },
+    onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
+  });
+
+  const deleteQuoteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("DELETE", `/api/quotes/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      toast({ title: "Quote deleted" });
+    },
+    onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
+  });
+
+  const sendQuoteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/quotes/${id}/send`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
+      toast({ title: "Quote sent!", description: "The client has been notified by email." });
+    },
+    onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
+  });
+
+  const convertQuoteMutation = useMutation({
+    mutationFn: (id: number) => apiRequest("POST", `/api/quotes/${id}/convert`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      toast({ title: "Quote converted to invoice!", description: "Find it in My Invoices." });
+    },
+    onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
+  });
+
+  const handleSubmitQuote = () => {
+    if (!quoteFormData.title.trim()) {
+      toast({ variant: "destructive", title: "Title required" }); return;
+    }
+    if (!quoteFormData.clientName.trim()) {
+      toast({ variant: "destructive", title: "Client name required" }); return;
+    }
+    const { subtotal, taxAmount, totalAmount } = computeQuoteTotals(quoteLineItems, quoteFormData.taxAmount);
+    const payload = {
+      ...quoteFormData,
+      lineItems: JSON.stringify(quoteLineItems),
+      subtotal,
+      taxAmount,
+      totalAmount,
+    };
+    if (editingQuote) {
+      updateQuoteMutation.mutate({ id: editingQuote.id, data: payload });
+    } else {
+      createQuoteMutation.mutate(payload);
+    }
+  };
+
+  const getQuoteStatusBadge = (status: string) => {
+    const map: Record<string, string> = {
+      draft: "bg-gray-100 text-gray-600",
+      sent: "bg-blue-100 text-blue-700",
+      accepted: "bg-green-100 text-green-700",
+      declined: "bg-red-100 text-red-700",
+      expired: "bg-orange-100 text-orange-700",
+      converted: "bg-violet-100 text-violet-700",
+    };
+    return map[status] || "bg-gray-100 text-gray-600";
+  };
+
+  const copyQuoteLink = async (quote: Quote) => {
+    if (!quote.publicToken) {
+      toast({ variant: "destructive", title: "Send the quote first to generate a shareable link." }); return;
+    }
+    const link = `${window.location.origin}/quote/${quote.publicToken}`;
+    await navigator.clipboard.writeText(link);
+    toast({ title: "Link copied!", description: "Share this with your client." });
+  };
 
   const handleToggleSelectInvoice = (invoiceId: number) => {
     setSelectedInvoiceIds(prev => 
@@ -859,6 +1030,10 @@ ${user?.fullName || user?.username || ''}
               <TabsTrigger value="receipts" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-600 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white">
                 <Receipt className="h-4 w-4 mr-2" />
                 Receipts
+              </TabsTrigger>
+              <TabsTrigger value="quotes" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-600 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white">
+                <ClipboardList className="h-4 w-4 mr-2" />
+                Quotes
               </TabsTrigger>
             </TabsList>
 
@@ -1442,7 +1617,275 @@ ${user?.fullName || user?.username || ''}
                 </CardContent>
               </Card>
             </TabsContent>
+
+            {/* Quotes Tab */}
+            <TabsContent value="quotes" className="mt-6">
+              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">Quotes & Proposals</CardTitle>
+                      <CardDescription className="text-xs text-gray-500 mt-1">
+                        Send price quotes to clients before confirming a booking
+                      </CardDescription>
+                    </div>
+                    <Button
+                      onClick={openNewQuoteForm}
+                      className="bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+                      size="sm"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      New Quote
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-4">
+                  {quotesLoading ? (
+                    <div className="py-8 text-center">
+                      <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
+                      <p className="mt-2 text-sm text-gray-600">Loading quotes...</p>
+                    </div>
+                  ) : quotes.length === 0 ? (
+                    <div className="py-12 text-center">
+                      <ClipboardList className="mx-auto h-12 w-12 text-gray-300" />
+                      <h3 className="mt-4 text-lg font-medium text-gray-900">No quotes yet</h3>
+                      <p className="mt-2 text-sm text-gray-600 max-w-sm mx-auto">
+                        Create a quote to send a professional price proposal to a client before confirming a booking.
+                      </p>
+                      <Button onClick={openNewQuoteForm} className="mt-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white">
+                        <Plus className="h-4 w-4 mr-1" />
+                        Create your first quote
+                      </Button>
+                    </div>
+                  ) : isMobile ? (
+                    <div className="space-y-3">
+                      {quotes.map((quote) => (
+                        <Card key={quote.id} className="p-4 border-gray-200">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <p className="font-medium text-gray-900 text-sm">{quote.title}</p>
+                              <p className="text-xs text-gray-500">{quote.quoteNumber} · {quote.clientName}</p>
+                            </div>
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${getQuoteStatusBadge(quote.status || 'draft')}`}>
+                              {quote.status || 'draft'}
+                            </span>
+                          </div>
+                          <p className="text-sm font-semibold text-gray-800 mb-3">£{Number(quote.totalAmount).toFixed(2)}</p>
+                          <div className="flex gap-2 flex-wrap">
+                            <Button size="sm" variant="outline" onClick={() => openEditQuoteForm(quote)} className="flex-1">
+                              <Edit className="h-3 w-3 mr-1" />Edit
+                            </Button>
+                            {(quote.status === 'draft' || quote.status === 'sent') && (
+                              <Button size="sm" variant="outline" onClick={() => sendQuoteMutation.mutate(quote.id)} disabled={sendQuoteMutation.isPending} className="flex-1 border-blue-200 text-blue-700 hover:bg-blue-50">
+                                <Send className="h-3 w-3 mr-1" />Send
+                              </Button>
+                            )}
+                            {quote.publicToken && (
+                              <Button size="sm" variant="outline" onClick={() => copyQuoteLink(quote)} className="flex-1">
+                                <Copy className="h-3 w-3 mr-1" />Link
+                              </Button>
+                            )}
+                            {(quote.status === 'accepted') && (
+                              <Button size="sm" variant="outline" onClick={() => convertQuoteMutation.mutate(quote.id)} disabled={convertQuoteMutation.isPending} className="flex-1 border-violet-200 text-violet-700 hover:bg-violet-50">
+                                <RefreshCw className="h-3 w-3 mr-1" />To Invoice
+                              </Button>
+                            )}
+                          </div>
+                        </Card>
+                      ))}
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Quote</TableHead>
+                          <TableHead>Client</TableHead>
+                          <TableHead>Total</TableHead>
+                          <TableHead>Valid Until</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {quotes.map((quote) => (
+                          <TableRow key={quote.id}>
+                            <TableCell>
+                              <div>
+                                <p className="font-medium text-sm">{quote.title}</p>
+                                <p className="text-xs text-gray-400">{quote.quoteNumber}</p>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div>
+                                <p className="text-sm">{quote.clientName}</p>
+                                {quote.clientEmail && <p className="text-xs text-gray-400">{quote.clientEmail}</p>}
+                              </div>
+                            </TableCell>
+                            <TableCell className="font-semibold">£{Number(quote.totalAmount).toFixed(2)}</TableCell>
+                            <TableCell className="text-sm text-gray-600">{quote.validUntil || '—'}</TableCell>
+                            <TableCell>
+                              <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${getQuoteStatusBadge(quote.status || 'draft')}`}>
+                                {quote.status || 'draft'}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex items-center justify-end gap-1">
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditQuoteForm(quote)} title="Edit">
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                {(quote.status === 'draft' || quote.status === 'sent') && (
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700" onClick={() => sendQuoteMutation.mutate(quote.id)} disabled={sendQuoteMutation.isPending} title="Send to client">
+                                    <Send className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                {quote.publicToken && (
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copyQuoteLink(quote)} title="Copy link">
+                                    <Copy className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                {quote.status === 'accepted' && (
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 text-violet-600 hover:text-violet-700" onClick={() => convertQuoteMutation.mutate(quote.id)} disabled={convertQuoteMutation.isPending} title="Convert to invoice">
+                                    <RefreshCw className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600" onClick={() => { if (confirm("Delete this quote?")) deleteQuoteMutation.mutate(quote.id); }} title="Delete">
+                                  <Trash className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
           </Tabs>
+
+          {/* Quote Form Dialog */}
+          <Dialog open={isQuoteFormOpen} onOpenChange={(open) => { if (!open) { setIsQuoteFormOpen(false); setEditingQuote(null); } }}>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>{editingQuote ? "Edit Quote" : "New Quote"}</DialogTitle>
+                <DialogDescription>
+                  {editingQuote ? "Update the quote details below." : "Create a professional price proposal to send to your client."}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-5 py-2">
+                {/* Contact selector */}
+                {contacts.length > 0 && (
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 block mb-1">Select from contacts</label>
+                    <div className="relative">
+                      <Input
+                        placeholder="Search contacts…"
+                        value={quoteContactSearch}
+                        onChange={e => setQuoteContactSearch(e.target.value)}
+                      />
+                      {quoteContactSearch.trim() && (
+                        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                          {contacts.filter(c =>
+                            c.name.toLowerCase().includes(quoteContactSearch.toLowerCase()) ||
+                            (c.email ?? "").toLowerCase().includes(quoteContactSearch.toLowerCase())
+                          ).map(c => (
+                            <button key={c.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b border-gray-100 last:border-0" onClick={() => handleQuoteContactSelect(c)}>
+                              <span className="font-medium">{c.name}</span>
+                              {c.email && <span className="text-gray-400 ml-2">{c.email}</span>}
+                            </button>
+                          ))}
+                          {contacts.filter(c =>
+                            c.name.toLowerCase().includes(quoteContactSearch.toLowerCase()) ||
+                            (c.email ?? "").toLowerCase().includes(quoteContactSearch.toLowerCase())
+                          ).length === 0 && <div className="px-3 py-2 text-sm text-gray-400">No contacts found</div>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 block mb-1">Quote Title *</label>
+                    <Input placeholder="e.g. Wedding Performance Quote" value={quoteFormData.title} onChange={e => setQuoteFormData(p => ({ ...p, title: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 block mb-1">Client Name *</label>
+                    <Input placeholder="Client or venue name" value={quoteFormData.clientName} onChange={e => setQuoteFormData(p => ({ ...p, clientName: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 block mb-1">Client Email</label>
+                    <Input type="email" placeholder="client@example.com" value={quoteFormData.clientEmail} onChange={e => setQuoteFormData(p => ({ ...p, clientEmail: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 block mb-1">Valid Until</label>
+                    <Input type="date" value={quoteFormData.validUntil} onChange={e => setQuoteFormData(p => ({ ...p, validUntil: e.target.value }))} />
+                  </div>
+                </div>
+
+                {/* Line items */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium text-gray-700">Line Items</label>
+                    <Button type="button" variant="outline" size="sm" onClick={addLineItem}>
+                      <Plus className="h-3 w-3 mr-1" />Add item
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 px-1">
+                      <span className="col-span-5">Description</span>
+                      <span className="col-span-2 text-center">Qty</span>
+                      <span className="col-span-2 text-center">Price</span>
+                      <span className="col-span-2 text-right">Total</span>
+                      <span className="col-span-1"></span>
+                    </div>
+                    {quoteLineItems.map((item, i) => (
+                      <div key={i} className="grid grid-cols-12 gap-2 items-center">
+                        <Input className="col-span-5 h-8 text-sm" placeholder="Description" value={item.description} onChange={e => updateLineItem(i, "description", e.target.value)} />
+                        <Input className="col-span-2 h-8 text-sm text-center" type="number" min="1" value={item.quantity} onChange={e => updateLineItem(i, "quantity", parseFloat(e.target.value) || 1)} />
+                        <Input className="col-span-2 h-8 text-sm text-center" type="number" min="0" step="0.01" placeholder="0.00" value={item.unitPrice} onChange={e => updateLineItem(i, "unitPrice", parseFloat(e.target.value) || 0)} />
+                        <span className="col-span-2 text-right text-sm font-medium">£{(item.total || 0).toFixed(2)}</span>
+                        <Button type="button" variant="ghost" size="icon" className="col-span-1 h-7 w-7 text-gray-400 hover:text-red-500" onClick={() => removeLineItem(i)} disabled={quoteLineItems.length === 1}>
+                          <XIcon className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Totals */}
+                <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Subtotal</span>
+                    <span>£{quoteLineItems.reduce((s, li) => s + (li.total || 0), 0).toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <label className="text-sm text-gray-600">VAT / Tax (£)</label>
+                    <Input className="w-28 h-8 text-sm text-right" type="number" min="0" step="0.01" value={quoteFormData.taxAmount} onChange={e => setQuoteFormData(p => ({ ...p, taxAmount: parseFloat(e.target.value) || 0 }))} />
+                  </div>
+                  <div className="flex justify-between font-semibold text-base border-t pt-2">
+                    <span>Total</span>
+                    <span>£{(quoteLineItems.reduce((s, li) => s + (li.total || 0), 0) + quoteFormData.taxAmount).toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-gray-700 block mb-1">Notes</label>
+                  <Textarea placeholder="Additional notes or terms…" value={quoteFormData.notes} onChange={e => setQuoteFormData(p => ({ ...p, notes: e.target.value }))} rows={3} />
+                </div>
+
+                <Button
+                  className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white"
+                  onClick={handleSubmitQuote}
+                  disabled={createQuoteMutation.isPending || updateQuoteMutation.isPending}
+                >
+                  {(createQuoteMutation.isPending || updateQuoteMutation.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {editingQuote ? "Save Changes" : "Create Quote"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           <Alert className="bg-blue-50 border-blue-200">
             <Info className="h-4 w-4 text-blue-600" />

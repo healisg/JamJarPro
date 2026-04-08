@@ -39,7 +39,7 @@ import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
 import { EmailService } from "./email-service";
 import { db } from "./db";
-import { invoices, clients, gigs } from "@shared/schema";
+import { invoices, clients, gigs, quotes } from "@shared/schema";
 import { eq, isNull, and, sql as sqlExpr } from "drizzle-orm";
 import { 
   calculateUKTax, 
@@ -3028,6 +3028,261 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       await storage.deleteClient(id);
       res.status(204).end();
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ─── Quotes API ───────────────────────────────────────────────────────────
+
+  // GET all quotes for the authenticated user
+  app.get("/api/quotes", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const userQuotes = await storage.getQuotesByUserId(req.user.id);
+      res.json(userQuotes);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // GET a single quote
+  app.get("/api/quotes/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid quote ID" });
+    try {
+      const quote = await storage.getQuoteById(id);
+      if (!quote) return res.status(404).json({ error: "Quote not found" });
+      if (quote.userId !== req.user.id) return res.sendStatus(403);
+      res.json(quote);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST create a new quote
+  app.post("/api/quotes", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const { insertQuoteSchema } = await import("@shared/schema");
+      const data = insertQuoteSchema.parse(req.body);
+
+      // Generate quote number QT-YYYYMMDD-XXXX
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const quoteNumber = `QT-${dateStr}-${rand}`;
+
+      const quote = await storage.createQuote({ ...data, userId: req.user.id, quoteNumber });
+      res.status(201).json(quote);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // PATCH update a quote
+  app.patch("/api/quotes/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid quote ID" });
+    try {
+      const quote = await storage.getQuoteById(id);
+      if (!quote) return res.status(404).json({ error: "Quote not found" });
+      if (quote.userId !== req.user.id) return res.sendStatus(403);
+      const updated = await storage.updateQuote(id, req.body);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // DELETE a quote
+  app.delete("/api/quotes/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid quote ID" });
+    try {
+      const quote = await storage.getQuoteById(id);
+      if (!quote) return res.status(404).json({ error: "Quote not found" });
+      if (quote.userId !== req.user.id) return res.sendStatus(403);
+      await storage.deleteQuote(id);
+      res.status(204).end();
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST send quote (generate public token + email client)
+  app.post("/api/quotes/:id/send", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid quote ID" });
+    try {
+      const quote = await storage.getQuoteById(id);
+      if (!quote) return res.status(404).json({ error: "Quote not found" });
+      if (quote.userId !== req.user.id) return res.sendStatus(403);
+
+      // Generate public token if not already set
+      let token = quote.publicToken;
+      if (!token) {
+        const crypto = await import("crypto");
+        token = crypto.randomBytes(24).toString("hex");
+      }
+
+      const updated = await storage.updateQuote(id, {
+        publicToken: token,
+        status: "sent" as any,
+        sentDate: new Date(),
+      });
+
+      // Send email if client has an email address
+      if (quote.clientEmail) {
+        const quoteLink = `${process.env.APP_URL || "https://jamjarpro.com"}/quote/${token}`;
+        const lineItems: any[] = (() => { try { return JSON.parse(quote.lineItems || '[]'); } catch { return []; } })();
+        const itemsHtml = lineItems.map((li: any) =>
+          `<tr><td style="padding:6px 0;border-bottom:1px solid #f0f0f0;">${li.description}</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid #f0f0f0;">${li.quantity} × £${Number(li.unitPrice).toFixed(2)}</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid #f0f0f0;">£${Number(li.total).toFixed(2)}</td></tr>`
+        ).join('');
+
+        try {
+          await EmailService.sendEmail({
+            to: quote.clientEmail,
+            subject: `Quote ${quote.quoteNumber} from ${req.user.fullName || req.user.username}`,
+            text: `Hi ${quote.clientName},\n\nPlease find your quote below.\n\nQuote: ${quote.quoteNumber}\nTotal: £${Number(quote.totalAmount).toFixed(2)}\n\nView your quote online: ${quoteLink}\n\nThank you!`,
+            html: `<div style="font-family:sans-serif;max-width:600px;margin:0 auto;">
+<h2 style="color:#1a1a1a;">Quote ${quote.quoteNumber}</h2>
+<p>Hi ${quote.clientName},</p>
+<p>Here is your quote from <strong>${req.user.fullName || req.user.username}</strong>.</p>
+<table style="width:100%;border-collapse:collapse;margin:16px 0;">
+<thead><tr style="background:#f7f7f7;"><th style="text-align:left;padding:8px 0;">Description</th><th style="text-align:right;padding:8px 0;">Qty/Rate</th><th style="text-align:right;padding:8px 0;">Amount</th></tr></thead>
+<tbody>${itemsHtml}</tbody>
+</table>
+<p style="text-align:right;font-size:18px;"><strong>Total: £${Number(quote.totalAmount).toFixed(2)}</strong></p>
+${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p>` : ''}
+<a href="${quoteLink}" style="display:inline-block;background:#6d28d9;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;margin-top:16px;">View & Accept Quote</a>
+<p style="color:#888;font-size:12px;margin-top:24px;">Powered by JamJar Pro</p>
+</div>`,
+          });
+        } catch (emailErr) {
+          console.warn("[QUOTE] Email send failed (non-fatal):", emailErr);
+        }
+      }
+
+      // Update linked gig status to quote_sent
+      if (quote.gigId) {
+        try {
+          const gig = await storage.getGigById(quote.gigId);
+          if (gig && gig.userId === req.user.id) {
+            await storage.updateGig(quote.gigId, { status: "quote_sent" as any });
+          }
+        } catch (gigErr) {
+          console.warn("[QUOTE] Gig status update failed (non-fatal):", gigErr);
+        }
+      }
+
+      res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST convert quote to invoice
+  app.post("/api/quotes/:id/convert", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid quote ID" });
+    try {
+      const quote = await storage.getQuoteById(id);
+      if (!quote) return res.status(404).json({ error: "Quote not found" });
+      if (quote.userId !== req.user.id) return res.sendStatus(403);
+
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const invoiceNumber = `INV-${dateStr}-${rand}`;
+
+      const lineItems: any[] = (() => { try { return JSON.parse(quote.lineItems || '[]'); } catch { return []; } })();
+      const notesFromItems = lineItems.map((li: any) => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
+
+      const invoice = await storage.createInvoice({
+        userId: req.user.id,
+        invoiceNumber,
+        gigId: quote.gigId ?? null,
+        clientId: quote.clientId ?? null,
+        clientName: quote.clientName,
+        clientEmail: quote.clientEmail ?? null,
+        clientPhone: quote.clientPhone ?? null,
+        clientAddress: quote.clientAddress ?? null,
+        issueDate: now.toISOString().slice(0, 10),
+        dueDate: new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10),
+        amount: Number(quote.subtotal),
+        taxAmount: Number(quote.taxAmount),
+        totalAmount: Number(quote.totalAmount),
+        paymentTerms: "Net 30",
+        notes: notesFromItems || quote.notes || null,
+        status: "draft",
+      } as any);
+
+      await storage.updateQuote(id, {
+        status: "converted" as any,
+        convertedInvoiceId: invoice.id,
+      });
+
+      res.status(201).json({ invoice, quote: await storage.getQuoteById(id) });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ─── Public quote endpoint (no auth) ──────────────────────────────────────
+  app.get("/api/public/quote/:token", async (req, res) => {
+    try {
+      const quote = await storage.getQuoteByToken(req.params.token);
+      if (!quote) return res.status(404).json({ error: "Quote not found" });
+
+      // Fetch musician name
+      const musician = await storage.getUser(quote.userId);
+
+      res.json({
+        quoteNumber: quote.quoteNumber,
+        title: quote.title,
+        clientName: quote.clientName,
+        lineItems: quote.lineItems,
+        subtotal: quote.subtotal,
+        taxAmount: quote.taxAmount,
+        totalAmount: quote.totalAmount,
+        notes: quote.notes,
+        validUntil: quote.validUntil,
+        status: quote.status,
+        sentDate: quote.sentDate,
+        businessName: musician?.fullName || musician?.username || "JamJar Pro",
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST accept/decline quote (public, no auth)
+  app.post("/api/public/quote/:token/respond", async (req, res) => {
+    try {
+      const quote = await storage.getQuoteByToken(req.params.token);
+      if (!quote) return res.status(404).json({ error: "Quote not found" });
+
+      const { action } = req.body; // 'accepted' | 'declined'
+      if (!['accepted', 'declined'].includes(action)) {
+        return res.status(400).json({ error: "action must be 'accepted' or 'declined'" });
+      }
+
+      if (quote.status === 'converted' || quote.status === 'accepted' || quote.status === 'declined') {
+        return res.status(409).json({ error: "Quote has already been responded to" });
+      }
+
+      const updated = await storage.updateQuote(quote.id, {
+        status: action as any,
+        respondedDate: new Date(),
+      });
+
+      res.json({ status: updated.status });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

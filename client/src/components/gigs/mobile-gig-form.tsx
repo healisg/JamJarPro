@@ -22,7 +22,7 @@ const mobileGigSchema = z.object({
   time: z.string().optional(),
   endTime: z.string().optional(),
   amount: z.string().optional(),
-  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled"]).default("enquiry"),
+  status: z.enum(["enquiry", "offer_made", "offer_accepted", "pending_confirmation", "pending_members", "awaiting_confirmation", "confirmed", "cancelled", "quote_sent"]).default("enquiry"),
   paymentStatus: z.enum(["not_paid", "deposit_paid", "fully_paid"]).default("not_paid"),
   notes: z.string().optional(),
   referralSource: z.string().optional(),
@@ -299,6 +299,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
                       <SelectItem value="awaiting_confirmation">Awaiting Confirmation</SelectItem>
                       <SelectItem value="confirmed">Confirmed</SelectItem>
                       <SelectItem value="cancelled">Cancelled</SelectItem>
+                      <SelectItem value="quote_sent">Quote Sent</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
