@@ -1,11 +1,12 @@
 import { 
-  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs, clients, quotes,
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs, clients, quotes, bandMembers, gigMemberPayments,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
   type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
   type PaymentMethod, type InsertPaymentMethod, type ManagerArtist, type MileageLog, type InsertMileageLog,
-  type Client, type InsertClient, type Quote, type InsertQuote
+  type Client, type InsertClient, type Quote, type InsertQuote,
+  type BandMember, type InsertBandMember, type GigMemberPayment, type InsertGigMemberPayment
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -168,6 +169,19 @@ export interface IStorage {
   acceptQuoteAtomically(quoteId: number, now: Date, invoiceData: InsertInvoice & { userId: number; invoiceNumber: string }): Promise<{ quote: Quote; invoiceId: number }>;
   declineQuoteAtomically(quoteId: number, now: Date): Promise<Quote | null>;
   markExpiredQuotes(userId: number): Promise<void>;
+
+  // Band Member Roster methods
+  getBandMembersByUserId(userId: number): Promise<BandMember[]>;
+  getBandMemberById(id: number): Promise<BandMember | undefined>;
+  createBandMember(data: Omit<InsertBandMember, 'id' | 'createdAt' | 'updatedAt'> & { userId: number }): Promise<BandMember>;
+  updateBandMember(id: number, data: Partial<Omit<BandMember, 'id' | 'userId' | 'createdAt'>>): Promise<BandMember>;
+  deleteBandMember(id: number): Promise<void>;
+
+  // Gig Member Payments methods
+  getGigMemberPayments(gigId: number): Promise<GigMemberPayment[]>;
+  createGigMemberPayment(gigId: number, data: Omit<InsertGigMemberPayment, 'id' | 'gigId' | 'createdAt'>): Promise<GigMemberPayment>;
+  updateGigMemberPayment(id: number, data: Partial<Omit<GigMemberPayment, 'id' | 'gigId' | 'createdAt'>>): Promise<GigMemberPayment>;
+  deleteGigMemberPayment(id: number): Promise<void>;
 
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
@@ -991,6 +1005,27 @@ export class MemStorage implements IStorage {
     throw new Error("MemStorage: use DatabaseStorage for quotes");
   }
   async markExpiredQuotes(_userId: number): Promise<void> {}
+
+  // Band member stubs
+  async getBandMembersByUserId(_userId: number): Promise<BandMember[]> { return []; }
+  async getBandMemberById(_id: number): Promise<BandMember | undefined> { return undefined; }
+  async createBandMember(_data: Omit<InsertBandMember, 'id' | 'createdAt' | 'updatedAt'> & { userId: number }): Promise<BandMember> {
+    throw new Error("MemStorage: use DatabaseStorage for band members");
+  }
+  async updateBandMember(_id: number, _data: Partial<Omit<BandMember, 'id' | 'userId' | 'createdAt'>>): Promise<BandMember> {
+    throw new Error("MemStorage: use DatabaseStorage for band members");
+  }
+  async deleteBandMember(_id: number): Promise<void> {}
+
+  // Gig member payment stubs
+  async getGigMemberPayments(_gigId: number): Promise<GigMemberPayment[]> { return []; }
+  async createGigMemberPayment(_gigId: number, _data: Omit<InsertGigMemberPayment, 'id' | 'gigId' | 'createdAt'>): Promise<GigMemberPayment> {
+    throw new Error("MemStorage: use DatabaseStorage for gig member payments");
+  }
+  async updateGigMemberPayment(_id: number, _data: Partial<Omit<GigMemberPayment, 'id' | 'gigId' | 'createdAt'>>): Promise<GigMemberPayment> {
+    throw new Error("MemStorage: use DatabaseStorage for gig member payments");
+  }
+  async deleteGigMemberPayment(_id: number): Promise<void> {}
 }
 
 // Database Storage Implementation
@@ -2305,6 +2340,105 @@ export class DatabaseStorage implements IStorage {
 
         return { quote: updated, invoiceId: invoice.id };
       });
+    });
+  }
+
+  // ─── Band Member Roster ────────────────────────────────────────────────────
+
+  async getBandMembersByUserId(userId: number): Promise<BandMember[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(bandMembers).where(eq(bandMembers.userId, userId)).orderBy(asc(bandMembers.name));
+    });
+  }
+
+  async getBandMemberById(id: number): Promise<BandMember | undefined> {
+    return withDatabaseRetry(async () => {
+      const [member] = await db.select().from(bandMembers).where(eq(bandMembers.id, id));
+      return member;
+    });
+  }
+
+  async createBandMember(data: Omit<InsertBandMember, 'id' | 'createdAt' | 'updatedAt'> & { userId: number }): Promise<BandMember> {
+    return withDatabaseRetry(async () => {
+      const [member] = await db.insert(bandMembers).values({
+        userId: data.userId,
+        name: data.name,
+        role: data.role,
+        defaultFee: data.defaultFee ? String(data.defaultFee) : null,
+        feeType: data.feeType ?? "fixed",
+        email: data.email ?? null,
+        phone: data.phone ?? null,
+        notes: data.notes ?? null,
+      }).returning();
+      return member;
+    });
+  }
+
+  async updateBandMember(id: number, data: Partial<Omit<BandMember, 'id' | 'userId' | 'createdAt'>>): Promise<BandMember> {
+    return withDatabaseRetry(async () => {
+      const updateFields: Record<string, unknown> = { updatedAt: new Date() };
+      if (data.name !== undefined) updateFields.name = data.name;
+      if (data.role !== undefined) updateFields.role = data.role;
+      if (data.defaultFee !== undefined) updateFields.defaultFee = data.defaultFee;
+      if (data.feeType !== undefined) updateFields.feeType = data.feeType;
+      if (data.email !== undefined) updateFields.email = data.email;
+      if (data.phone !== undefined) updateFields.phone = data.phone;
+      if (data.notes !== undefined) updateFields.notes = data.notes;
+      const [member] = await db.update(bandMembers).set(updateFields).where(eq(bandMembers.id, id)).returning();
+      return member;
+    });
+  }
+
+  async deleteBandMember(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(bandMembers).where(eq(bandMembers.id, id));
+    });
+  }
+
+  // ─── Gig Member Payments ───────────────────────────────────────────────────
+
+  async getGigMemberPayments(gigId: number): Promise<GigMemberPayment[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(gigMemberPayments).where(eq(gigMemberPayments.gigId, gigId)).orderBy(asc(gigMemberPayments.createdAt));
+    });
+  }
+
+  async createGigMemberPayment(gigId: number, data: Omit<InsertGigMemberPayment, 'id' | 'gigId' | 'createdAt'>): Promise<GigMemberPayment> {
+    return withDatabaseRetry(async () => {
+      const [payment] = await db.insert(gigMemberPayments).values({
+        gigId,
+        bandMemberId: data.bandMemberId ?? null,
+        name: data.name,
+        role: data.role,
+        agreedFee: String(data.agreedFee ?? 0),
+        feeType: data.feeType ?? "fixed",
+        isPaid: data.isPaid ?? false,
+        paidDate: data.paidDate ? new Date(String(data.paidDate)) : null,
+        notes: data.notes ?? null,
+      }).returning();
+      return payment;
+    });
+  }
+
+  async updateGigMemberPayment(id: number, data: Partial<Omit<GigMemberPayment, 'id' | 'gigId' | 'createdAt'>>): Promise<GigMemberPayment> {
+    return withDatabaseRetry(async () => {
+      const updateFields: Record<string, unknown> = {};
+      if (data.name !== undefined) updateFields.name = data.name;
+      if (data.role !== undefined) updateFields.role = data.role;
+      if (data.agreedFee !== undefined) updateFields.agreedFee = data.agreedFee;
+      if (data.feeType !== undefined) updateFields.feeType = data.feeType;
+      if (data.isPaid !== undefined) updateFields.isPaid = data.isPaid;
+      if (data.paidDate !== undefined) updateFields.paidDate = data.paidDate;
+      if (data.notes !== undefined) updateFields.notes = data.notes;
+      if (data.bandMemberId !== undefined) updateFields.bandMemberId = data.bandMemberId;
+      const [payment] = await db.update(gigMemberPayments).set(updateFields).where(eq(gigMemberPayments.id, id)).returning();
+      return payment;
+    });
+  }
+
+  async deleteGigMemberPayment(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(gigMemberPayments).where(eq(gigMemberPayments.id, id));
     });
   }
 }

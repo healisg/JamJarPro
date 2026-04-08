@@ -36,6 +36,7 @@ import BookPage from "@/pages/book-page";
 import WaitlistConfirmed from "@/pages/waitlist-confirmed";
 import ContactsPage from "@/pages/contacts-page";
 import ViewQuotePage from "@/pages/view-quote-page";
+import BandRosterPage from "@/pages/band-roster-page";
 
 const queryClient = new QueryClient();
 
@@ -136,6 +137,11 @@ function Router() {
       <Route path="/contacts">
         <ProtectedRoute>
           <ContactsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/band-roster">
+        <ProtectedRoute>
+          <BandRosterPage />
         </ProtectedRoute>
       </Route>
       <Route path="/waitlist" component={LandingPage} />

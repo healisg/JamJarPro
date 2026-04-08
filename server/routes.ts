@@ -897,6 +897,150 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ─── Gig Member Payments ──────────────────────────────────────────────────
+
+  // GET gig member payments
+  app.get("/api/gigs/:id/member-payments", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+      const payments = await storage.getGigMemberPayments(gigId);
+      res.json(payments);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST add member payment to gig
+  app.post("/api/gigs/:id/member-payments", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+      const { insertGigMemberPaymentSchema } = await import("@shared/schema");
+      const data = insertGigMemberPaymentSchema.parse(req.body);
+      const payment = await storage.createGigMemberPayment(gigId, data);
+      res.status(201).json(payment);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // PATCH update a gig member payment (mark paid/unpaid, change fee, etc.)
+  app.patch("/api/gigs/:id/member-payments/:paymentId", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const gigId = parseInt(req.params.id);
+    const paymentId = parseInt(req.params.paymentId);
+    if (isNaN(gigId) || isNaN(paymentId)) return res.status(400).json({ error: "Invalid ID" });
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+      const updated = await storage.updateGigMemberPayment(paymentId, req.body);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // DELETE a gig member payment
+  app.delete("/api/gigs/:id/member-payments/:paymentId", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const gigId = parseInt(req.params.id);
+    const paymentId = parseInt(req.params.paymentId);
+    if (isNaN(gigId) || isNaN(paymentId)) return res.status(400).json({ error: "Invalid ID" });
+    try {
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+      await storage.deleteGigMemberPayment(paymentId);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // GET all gig member payments for user (across all gigs) — for dashboard/reporting
+  app.get("/api/band-member-payments", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const userGigs = await storage.getGigsByUserId(req.user.id);
+      const allPayments = await Promise.all(
+        userGigs.map((g) => storage.getGigMemberPayments(g.id).then(payments =>
+          payments.map(p => ({ ...p, gigTitle: g.title, gigDate: g.date }))
+        ))
+      );
+      res.json(allPayments.flat());
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ─── Band Member Roster ────────────────────────────────────────────────────
+
+  // GET band member roster
+  app.get("/api/band-members", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const members = await storage.getBandMembersByUserId(req.user.id);
+      res.json(members);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // POST create band member
+  app.post("/api/band-members", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const { insertBandMemberSchema } = await import("@shared/schema");
+      const data = insertBandMemberSchema.parse(req.body);
+      const member = await storage.createBandMember({ ...data, userId: req.user.id });
+      res.status(201).json(member);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // PATCH update band member
+  app.patch("/api/band-members/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    try {
+      const member = await storage.getBandMemberById(id);
+      if (!member) return res.status(404).json({ error: "Band member not found" });
+      if (member.userId !== req.user.id) return res.sendStatus(403);
+      const updated = await storage.updateBandMember(id, req.body);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // DELETE band member
+  app.delete("/api/band-members/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    try {
+      const member = await storage.getBandMemberById(id);
+      if (!member) return res.status(404).json({ error: "Band member not found" });
+      if (member.userId !== req.user.id) return res.sendStatus(403);
+      await storage.deleteBandMember(id);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Gig Gear endpoints
   app.get("/api/gigs/:id/gear", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);

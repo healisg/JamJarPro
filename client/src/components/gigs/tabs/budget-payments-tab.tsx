@@ -1,9 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import { formatCurrency, getPaymentStatusColor } from '@/lib/utils';
-import { DollarSignIcon, FileTextIcon, CreditCardIcon, TrendingUpIcon, Receipt, Plus, CheckCircle, Clock, XCircle, Eye, Trash2 } from 'lucide-react';
-import { Gig, Expense, Invoice } from '@shared/schema';
+import { DollarSignIcon, FileTextIcon, CreditCardIcon, TrendingUpIcon, Receipt, Plus, CheckCircle, Clock, XCircle, Eye, Trash2, Users } from 'lucide-react';
+import { Gig, Expense, Invoice, GigMemberPayment } from '@shared/schema';
 import { useLocation } from 'wouter';
 import { queryClient } from '@/lib/queryClient';
 import GigServicesSection from '@/components/services/gig-services-section';
@@ -24,6 +25,21 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
   const { toast } = useToast();
 
   const gigFee = Number(gig.amount) || 0;
+
+  // Fetch gig member payments for budget breakdown
+  const { data: memberPayments = [] } = useQuery<GigMemberPayment[]>({
+    queryKey: [`/api/gigs/${gigId}/member-payments`],
+  });
+
+  const totalMemberPayout = memberPayments.reduce((sum, p) => {
+    const fee = p.feeType === 'percentage' ? (gigFee * Number(p.agreedFee)) / 100 : Number(p.agreedFee);
+    return sum + fee;
+  }, 0);
+  const memberPaymentsOwed = memberPayments.filter(p => !p.isPaid).reduce((sum, p) => {
+    const fee = p.feeType === 'percentage' ? (gigFee * Number(p.agreedFee)) / 100 : Number(p.agreedFee);
+    return sum + fee;
+  }, 0);
+  const netLeaderIncome = gigFee - totalMemberPayout;
 
   // Fetch invoices for this gig to check real-time invoice status
   const { data: gigInvoices } = useQuery<Invoice[]>({
@@ -141,6 +157,19 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
                 {gigFee ? formatCurrency(gigFee) : 'Not set'}
               </span>
             </div>
+
+            {memberPayments.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-muted-foreground" />
+                <span className="text-muted-foreground">Band payout:</span>
+                <span className="font-semibold text-orange-600">{formatCurrency(totalMemberPayout)}</span>
+                {memberPaymentsOwed > 0 && (
+                  <Badge variant="outline" className="text-xs text-amber-700 bg-amber-50 border-amber-200">
+                    {formatCurrency(memberPaymentsOwed)} owed
+                  </Badge>
+                )}
+              </div>
+            )}
             
             <div className="flex items-center gap-2">
               <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
@@ -158,8 +187,8 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
             <div className="flex items-center gap-2">
               <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">Net:</span>
-              <span className="font-semibold text-green-600">
-                {gigFee ? formatCurrency(gigFee - totalExpenses) : '£0.00'}
+              <span className={`font-semibold ${(gigFee - totalExpenses - totalMemberPayout) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {gigFee ? formatCurrency(gigFee - totalExpenses - totalMemberPayout) : '£0.00'}
               </span>
             </div>
             
@@ -302,23 +331,54 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
           <CardTitle>Payment Breakdown</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <div className="space-y-3 text-sm">
             <div className="flex justify-between items-center">
-              <span className="text-sm font-medium">Base Gig Fee</span>
-              <span className="text-sm">{gigFee ? formatCurrency(gigFee) : '£0.00'}</span>
+              <span className="font-medium">Gig Fee</span>
+              <span>{gigFee ? formatCurrency(gigFee) : '£0.00'}</span>
             </div>
+
+            {memberPayments.length > 0 && (
+              <>
+                <Separator />
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                  <Users className="h-3 w-3" /> Band Member Costs
+                </div>
+                {memberPayments.map((p) => {
+                  const fee = p.feeType === 'percentage' ? (gigFee * Number(p.agreedFee)) / 100 : Number(p.agreedFee);
+                  return (
+                    <div key={p.id} className="flex justify-between items-center">
+                      <span className="flex items-center gap-2 text-muted-foreground">
+                        {p.name}
+                        <span className="text-xs">({p.role})</span>
+                        {p.isPaid && <span className="text-xs text-green-600">✓ paid</span>}
+                      </span>
+                      <span className="text-orange-600">-{formatCurrency(fee)}</span>
+                    </div>
+                  );
+                })}
+                <div className="flex justify-between items-center font-medium text-orange-600">
+                  <span>Total band payout</span>
+                  <span>-{formatCurrency(totalMemberPayout)}</span>
+                </div>
+              </>
+            )}
+
+            {totalExpenses > 0 && (
+              <>
+                <Separator />
+                <div className="flex justify-between items-center text-muted-foreground">
+                  <span>Expenses</span>
+                  <span className="text-red-600">-{formatCurrency(totalExpenses)}</span>
+                </div>
+              </>
+            )}
             
-            {/* Add more breakdown items here as features expand */}
-            <div className="flex justify-between items-center text-muted-foreground">
-              <span className="text-sm">Additional Services</span>
-              <span className="text-sm">See services section above</span>
-            </div>
-            
-            <div className="border-t pt-4">
-              <div className="flex justify-between items-center font-medium">
-                <span>Total Expected</span>
-                <span>{gigFee ? formatCurrency(gigFee) : '£0.00'}</span>
-              </div>
+            <Separator />
+            <div className="flex justify-between items-center font-semibold">
+              <span>Your Net Take-Home</span>
+              <span className={`${netLeaderIncome >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatCurrency(netLeaderIncome - totalExpenses)}
+              </span>
             </div>
           </div>
         </CardContent>

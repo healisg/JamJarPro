@@ -324,7 +324,7 @@ export default function GigDetailNew() {
           </TabsContent>
 
           <TabsContent value="members">
-            <BandMembersTab gigId={gigId} />
+            <BandMembersTab gig={gig} gigId={gigId} />
           </TabsContent>
 
           <TabsContent value="budget">
