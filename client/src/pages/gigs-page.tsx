@@ -303,6 +303,8 @@ export default function GigsPage() {
           return 'bg-green-500 hover:bg-green-600 text-white border-green-500';
         case 'cancelled':
           return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+        case 'quote_sent':
+          return 'bg-cyan-100 text-cyan-700 border-cyan-300 hover:bg-cyan-200';
         default:
           return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
       }
@@ -332,6 +334,7 @@ export default function GigsPage() {
               gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
               gig.status === 'pending_members' ? 'Pending Members' :
               gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+              gig.status === 'quote_sent' ? 'Quote Sent' :
               (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
             ) : 'Unknown'}
           </Badge>
@@ -433,6 +436,8 @@ export default function GigsPage() {
           return 'bg-green-500 hover:bg-green-600 text-white border-green-500';
         case 'cancelled':
           return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
+        case 'quote_sent':
+          return 'bg-cyan-100 text-cyan-700 border-cyan-300 hover:bg-cyan-200';
         default:
           return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
       }
@@ -560,6 +565,7 @@ export default function GigsPage() {
                 gig.status === 'pending_confirmation' ? 'Pending Confirmation' :
                 gig.status === 'pending_members' ? 'Pending Members' :
                 gig.status === 'awaiting_confirmation' ? 'Awaiting Confirmation' :
+                gig.status === 'quote_sent' ? 'Quote Sent' :
                 (gig.status.charAt(0).toUpperCase() + gig.status.slice(1))
               ) : 'Unknown'}
             </Badge>
@@ -651,6 +657,7 @@ export default function GigsPage() {
             <SelectContent>
               <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="enquiry">Enquiry</SelectItem>
+              <SelectItem value="quote_sent">Quote Sent</SelectItem>
               <SelectItem value="offer_made">Offer Made</SelectItem>
               <SelectItem value="offer_accepted">Offer Accepted</SelectItem>
               <SelectItem value="pending_confirmation">Pending Confirmation</SelectItem>
