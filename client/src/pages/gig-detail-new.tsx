@@ -134,6 +134,19 @@ export default function GigDetailNew() {
     }
   };
 
+  const handleCreateQuote = () => {
+    if (gig) {
+      const params = new URLSearchParams({
+        tab: "quotes",
+        gigId: String(gigId),
+        gigTitle: gig.title || "",
+        clientName: gig.venueName || "",
+        clientEmail: "",
+      });
+      navigate(`/documents?${params.toString()}`);
+    }
+  };
+
   const onInvoiceSubmit = (data: InvoiceFormData) => {
     createInvoiceMutation.mutate(data);
   };
@@ -307,7 +320,7 @@ export default function GigDetailNew() {
 
         <div className="mt-6">
           <TabsContent value="overview">
-            <GigOverviewTab gig={gig} gigId={gigId} onEditGig={() => setIsEditGigOpen(true)} onCreateInvoice={handleCreateInvoice} />
+            <GigOverviewTab gig={gig} gigId={gigId} onEditGig={() => setIsEditGigOpen(true)} onCreateInvoice={handleCreateInvoice} onCreateQuote={handleCreateQuote} />
           </TabsContent>
 
           <TabsContent value="members">

@@ -70,12 +70,35 @@ export default function DocumentsPage() {
   const urlParams = new URLSearchParams(window.location.search);
   const gigIdFromUrl = urlParams.get('gig');
   const tabFromUrl = urlParams.get('tab');
+  const gigIdForQuote = urlParams.get('gigId');
+  const gigTitleForQuote = urlParams.get('gigTitle');
+  const clientNameForQuote = urlParams.get('clientName');
 
   useEffect(() => {
     if (tabFromUrl) {
       setActiveTab(tabFromUrl);
     }
   }, [tabFromUrl]);
+
+  useEffect(() => {
+    if (tabFromUrl === 'quotes' && gigIdForQuote) {
+      setQuoteFormData({
+        title: gigTitleForQuote ? `Quote for ${gigTitleForQuote}` : "",
+        clientName: clientNameForQuote || "",
+        clientEmail: "",
+        clientPhone: "",
+        clientAddress: "",
+        clientId: null,
+        gigId: parseInt(gigIdForQuote),
+        notes: "",
+        validUntil: "",
+        taxAmount: 0,
+      });
+      setQuoteLineItems([{ description: "", quantity: 1, unitPrice: 0, total: 0 }]);
+      setIsQuoteFormOpen(true);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });

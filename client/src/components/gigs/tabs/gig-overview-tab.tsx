@@ -39,9 +39,10 @@ interface GigOverviewTabProps {
   gigId: number;
   onEditGig?: () => void;
   onCreateInvoice?: () => void;
+  onCreateQuote?: () => void;
 }
 
-export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOverviewTabProps) {
+export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice, onCreateQuote }: GigOverviewTabProps) {
   const [isQuickAddExpenseOpen, setIsQuickAddExpenseOpen] = useState(false);
   const [isMileageFormOpen, setIsMileageFormOpen] = useState(false);
   const { toast } = useToast();
@@ -271,6 +272,20 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice }: GigOv
             >
               <FileTextIcon className="h-4 w-4 mr-2" />
               Create Invoice
+            </Button>
+
+            <Button 
+              className="w-full justify-start" 
+              variant="outline"
+              onClick={() => {
+                if (onCreateQuote) {
+                  onCreateQuote();
+                }
+              }}
+              data-testid="button-create-quote-gig"
+            >
+              <Send className="h-4 w-4 mr-2" />
+              Create Quote
             </Button>
 
             <Button 
