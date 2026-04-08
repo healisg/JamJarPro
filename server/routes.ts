@@ -3201,11 +3201,11 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       const quote = await storage.getQuoteById(id);
       if (!quote) return res.status(404).json({ error: "Quote not found" });
       if (quote.userId !== req.user.id) return res.sendStatus(403);
-      if (quote.status === "converted" || quote.status === "declined" || quote.status === "expired") {
-        return res.status(400).json({ error: "This quote cannot be converted. Status: " + quote.status });
+      if (quote.status !== "accepted") {
+        return res.status(400).json({ error: "Only accepted quotes can be converted to an invoice." });
       }
       if (quote.convertedInvoiceId) {
-        return res.status(409).json({ error: "This quote has already been converted to an invoice." });
+        return res.status(409).json({ error: "This quote already has an associated invoice." });
       }
 
       const now = new Date();
@@ -3305,7 +3305,7 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       const now = new Date();
 
       if (action === 'accepted') {
-        // Auto-create draft invoice from quote line items
+        // Auto-create a draft invoice atomically with acceptance
         const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
         const rand = Math.floor(1000 + Math.random() * 9000);
         const invoiceNumber = `INV-${dateStr}-${rand}`;
@@ -3343,9 +3343,9 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
           }
         }
 
-        // Set quote to converted with reference to the auto-created invoice
+        // Mark as accepted (status reflects client decision); invoice reference stored
         const updated = await storage.updateQuote(quote.id, {
-          status: "converted",
+          status: "accepted",
           respondedDate: now,
           convertedInvoiceId: invoice.id,
         });
