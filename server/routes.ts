@@ -3069,10 +3069,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const data = insertQuoteSchema.parse(req.body);
 
-      // Generate quote number QT-YYYYMMDD-XXXX
+      // Generate quote number QT-YYYYMMDD-XXXXXX
       const now = new Date();
       const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
-      const rand = Math.floor(1000 + Math.random() * 9000);
+      const rand = Math.floor(100000 + Math.random() * 900000);
       const quoteNumber = `QT-${dateStr}-${rand}`;
 
       const quote = await storage.createQuote({ ...data, userId: req.user.id, quoteNumber });
@@ -3214,10 +3214,9 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
 
       const now = new Date();
       const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
-      const rand = Math.floor(1000 + Math.random() * 9000);
+      const rand = Math.floor(100000 + Math.random() * 900000);
       const invoiceNumber = `INV-${dateStr}-${rand}`;
 
-      interface QuoteLineItem { description: string; quantity: number; unitPrice: number; total: number; }
       const lineItems: QuoteLineItem[] = (() => {
         try { return JSON.parse(quote.lineItems || '[]') as QuoteLineItem[]; } catch { return []; }
       })();
@@ -3310,7 +3309,7 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
 
       if (action === 'accepted') {
         const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
-        const rand = Math.floor(1000 + Math.random() * 9000);
+        const rand = Math.floor(100000 + Math.random() * 900000);
         const invoiceNumber = `INV-${dateStr}-${rand}`;
         const lineItems: QuoteLineItem[] = (() => {
           try { return JSON.parse(quote.lineItems || '[]') as QuoteLineItem[]; } catch { return []; }
@@ -3339,7 +3338,12 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
           } as Parameters<typeof storage.acceptQuoteAtomically>[2]);
         } catch (acceptErr: any) {
           if (acceptErr?.message === "ALREADY_RESPONDED") {
-            return res.status(409).json({ error: "Quote has already been responded to" });
+            const fresh = await storage.getQuoteById(quote.id);
+            const statusMsg = fresh?.status === "accepted" ? "already been accepted"
+              : fresh?.status === "declined" ? "already been declined"
+              : fresh?.status === "expired" ? "expired"
+              : "already been responded to";
+            return res.status(409).json({ error: `This quote has ${statusMsg}.` });
           }
           throw acceptErr;
         }
