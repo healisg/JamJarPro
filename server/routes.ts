@@ -3418,12 +3418,12 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         return res.json({ status: result.quote.status, invoiceCreated: true });
       }
 
-      // Declined
-      const updated = await storage.updateQuote(quote.id, {
-        status: "declined",
-        respondedDate: now,
-      });
-      res.json({ status: updated.status });
+      // Declined — conditional update (WHERE status='sent') prevents overwriting an accepted state
+      const declined = await storage.declineQuoteAtomically(quote.id, now);
+      if (!declined) {
+        return res.status(409).json({ error: "This quote has already been responded to." });
+      }
+      res.json({ status: declined.status });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }

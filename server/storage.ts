@@ -166,6 +166,7 @@ export interface IStorage {
   updateQuote(id: number, data: Partial<Quote>): Promise<Quote>;
   deleteQuote(id: number): Promise<void>;
   acceptQuoteAtomically(quoteId: number, now: Date, invoiceData: InsertInvoice & { userId: number; invoiceNumber: string }): Promise<{ quote: Quote; invoiceId: number }>;
+  declineQuoteAtomically(quoteId: number, now: Date): Promise<Quote | null>;
   markExpiredQuotes(userId: number): Promise<void>;
 
   // Manager-Artist methods
@@ -971,6 +972,25 @@ export class MemStorage implements IStorage {
   async deleteClient(id: number): Promise<void> {
     this.clientsMap.delete(id);
   }
+
+  // Quote stubs — MemStorage delegates quote operations to DatabaseStorage at runtime
+  async getQuotesByUserId(_userId: number): Promise<Quote[]> { return []; }
+  async getQuoteById(_id: number): Promise<Quote | undefined> { return undefined; }
+  async getQuoteByToken(_token: string): Promise<Quote | undefined> { return undefined; }
+  async createQuote(_data: InsertQuote & { userId: number; quoteNumber: string }): Promise<Quote> {
+    throw new Error("MemStorage: use DatabaseStorage for quotes");
+  }
+  async updateQuote(_id: number, _data: Partial<Quote>): Promise<Quote> {
+    throw new Error("MemStorage: use DatabaseStorage for quotes");
+  }
+  async deleteQuote(_id: number): Promise<void> {}
+  async acceptQuoteAtomically(_quoteId: number, _now: Date, _invoiceData: InsertInvoice & { userId: number; invoiceNumber: string }): Promise<{ quote: Quote; invoiceId: number }> {
+    throw new Error("MemStorage: use DatabaseStorage for quotes");
+  }
+  async declineQuoteAtomically(_quoteId: number, _now: Date): Promise<Quote | null> {
+    throw new Error("MemStorage: use DatabaseStorage for quotes");
+  }
+  async markExpiredQuotes(_userId: number): Promise<void> {}
 }
 
 // Database Storage Implementation
@@ -2209,6 +2229,17 @@ export class DatabaseStorage implements IStorage {
   async deleteQuote(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(quotes).where(eq(quotes.id, id));
+    });
+  }
+
+  async declineQuoteAtomically(quoteId: number, now: Date): Promise<Quote | null> {
+    return withDatabaseRetry(async () => {
+      const [updated] = await db
+        .update(quotes)
+        .set({ status: "declined", respondedDate: now })
+        .where(and(eq(quotes.id, quoteId), eq(quotes.status, "sent")))
+        .returning();
+      return updated ?? null;
     });
   }
 
