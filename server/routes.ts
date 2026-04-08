@@ -3262,8 +3262,17 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
   // ─── Public quote endpoint (no auth) ──────────────────────────────────────
   app.get("/api/public/quote/:token", async (req, res) => {
     try {
-      const quote = await storage.getQuoteByToken(req.params.token);
+      let quote = await storage.getQuoteByToken(req.params.token);
       if (!quote) return res.status(404).json({ error: "Quote not found" });
+
+      // Proactively mark expired if validUntil has passed and quote is still sent
+      if (quote.status === "sent" && quote.validUntil) {
+        const expiry = new Date(quote.validUntil);
+        expiry.setHours(23, 59, 59, 999);
+        if (expiry < new Date()) {
+          quote = await storage.updateQuote(quote.id, { status: "expired" });
+        }
+      }
 
       // Fetch musician name
       const musician = await storage.getUser(quote.userId);
