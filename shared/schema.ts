@@ -461,6 +461,7 @@ const baseGigSchema = createInsertSchema(gigs).pick({
   latitude: true,
   longitude: true,
   locationId: true,
+  clientId: true,
   date: true,
   time: true,
   status: true,
@@ -526,6 +527,7 @@ export const insertActivitySchema = createInsertSchema(activities).pick({
 // Invoice schema for validation
 const baseInvoiceSchema = createInsertSchema(invoices).pick({
   gigId: true,
+  clientId: true,
   paymentMethodId: true,
   clientName: true,
   clientEmail: true,

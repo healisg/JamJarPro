@@ -14,7 +14,6 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { Link } from 'wouter';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isSameMonth, isToday, isSameDay } from 'date-fns';
-import GigForm from '@/components/gig-form';
 
 // Type for a calendar gig event
 type GigEvent = {
@@ -27,8 +26,6 @@ type GigEvent = {
 
 export default function CalendarView() {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [gigFormOpen, setGigFormOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   // Get all gigs
   const { data: gigs = [], isLoading } = useQuery({
@@ -240,18 +237,5 @@ export default function CalendarView() {
         </div>
       </CardContent>
     </Card>
-    
-    {/* Add Gig Form with selected date */}
-    {selectedDate && (
-      <GigForm 
-        open={gigFormOpen} 
-        onOpenChange={setGigFormOpen}
-        defaultValues={{
-          date: selectedDate,
-          status: "pending" as const,
-          paymentStatus: "not_paid" as const,
-        }}
-      />
-    )}
   );
 }
