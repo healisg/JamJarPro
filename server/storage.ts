@@ -165,6 +165,7 @@ export interface IStorage {
   createQuote(quote: InsertQuote & { userId: number; quoteNumber: string }): Promise<Quote>;
   updateQuote(id: number, data: Partial<Quote>): Promise<Quote>;
   deleteQuote(id: number): Promise<void>;
+  acceptQuoteAtomically(quoteId: number, now: Date, invoiceData: InsertInvoice & { userId: number; invoiceNumber: string }): Promise<{ quote: Quote; invoiceId: number }>;
 
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
@@ -2207,6 +2208,56 @@ export class DatabaseStorage implements IStorage {
   async deleteQuote(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(quotes).where(eq(quotes.id, id));
+    });
+  }
+
+  async acceptQuoteAtomically(
+    quoteId: number,
+    now: Date,
+    invoiceData: InsertInvoice & { userId: number; invoiceNumber: string }
+  ): Promise<{ quote: Quote; invoiceId: number }> {
+    return withDatabaseRetry(async () => {
+      return db.transaction(async (tx) => {
+        // Conditional status transition: only succeeds if quote is still 'sent'
+        const [claimed] = await tx
+          .update(quotes)
+          .set({ status: "accepted", respondedDate: now })
+          .where(and(eq(quotes.id, quoteId), eq(quotes.status, "sent")))
+          .returning();
+
+        if (!claimed) {
+          throw new Error("ALREADY_RESPONDED");
+        }
+
+        // Create the draft invoice inside the same transaction
+        const [invoice] = await tx.insert(invoices).values({
+          userId: invoiceData.userId,
+          invoiceNumber: invoiceData.invoiceNumber,
+          gigId: invoiceData.gigId ?? null,
+          clientId: invoiceData.clientId ?? null,
+          clientName: invoiceData.clientName,
+          clientEmail: invoiceData.clientEmail ?? null,
+          clientPhone: invoiceData.clientPhone ?? null,
+          clientAddress: invoiceData.clientAddress ?? null,
+          issueDate: invoiceData.issueDate,
+          dueDate: invoiceData.dueDate,
+          amount: String(invoiceData.amount),
+          taxAmount: String(invoiceData.taxAmount ?? 0),
+          totalAmount: String(invoiceData.totalAmount),
+          paymentTerms: invoiceData.paymentTerms ?? null,
+          notes: invoiceData.notes ?? null,
+          status: "draft",
+        }).returning();
+
+        // Link the invoice back to the quote (still within transaction)
+        const [updated] = await tx
+          .update(quotes)
+          .set({ convertedInvoiceId: invoice.id })
+          .where(eq(quotes.id, quoteId))
+          .returning();
+
+        return { quote: updated, invoiceId: invoice.id };
+      });
     });
   }
 }

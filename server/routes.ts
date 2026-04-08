@@ -16,6 +16,7 @@ import {
   insertBookingEnquirySchema,
   insertMileageLogSchema,
   insertQuoteSchema,
+  QuoteLineItem,
   Gig,
   Expense,
   Activity,
@@ -3145,8 +3146,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Send email if client has an email address
       if (quote.clientEmail) {
         const quoteLink = `${process.env.APP_URL || "https://jamjarpro.com"}/quote/${token}`;
-        const lineItems: any[] = (() => { try { return JSON.parse(quote.lineItems || '[]'); } catch { return []; } })();
-        const itemsHtml = lineItems.map((li: any) =>
+        const lineItems: QuoteLineItem[] = (() => { try { return JSON.parse(quote.lineItems || '[]') as QuoteLineItem[]; } catch { return []; } })();
+        const itemsHtml = lineItems.map((li: QuoteLineItem) =>
           `<tr><td style="padding:6px 0;border-bottom:1px solid #f0f0f0;">${li.description}</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid #f0f0f0;">${li.quantity} × £${Number(li.unitPrice).toFixed(2)}</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid #f0f0f0;">£${Number(li.total).toFixed(2)}</td></tr>`
         ).join('');
 
@@ -3305,36 +3306,42 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       const now = new Date();
 
       if (action === 'accepted') {
-        // Auto-create a draft invoice atomically with acceptance
         const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
         const rand = Math.floor(1000 + Math.random() * 9000);
         const invoiceNumber = `INV-${dateStr}-${rand}`;
-        interface QLI { description: string; quantity: number; unitPrice: number; total: number; }
-        const lineItems: QLI[] = (() => {
-          try { return JSON.parse(quote.lineItems || '[]') as QLI[]; } catch { return []; }
+        const lineItems: QuoteLineItem[] = (() => {
+          try { return JSON.parse(quote.lineItems || '[]') as QuoteLineItem[]; } catch { return []; }
         })();
-        const notesFromItems = lineItems.map(li => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
+        const notesFromItems = lineItems.map((li: QuoteLineItem) => `${li.description}: £${Number(li.total).toFixed(2)}`).join('\n');
 
-        const invoice = await storage.createInvoice({
-          userId: quote.userId,
-          invoiceNumber,
-          gigId: quote.gigId ?? null,
-          clientId: quote.clientId ?? null,
-          clientName: quote.clientName,
-          clientEmail: quote.clientEmail ?? null,
-          clientPhone: quote.clientPhone ?? null,
-          clientAddress: quote.clientAddress ?? null,
-          issueDate: now.toISOString().slice(0, 10),
-          dueDate: new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10),
-          amount: Number(quote.subtotal),
-          taxAmount: Number(quote.taxAmount),
-          totalAmount: Number(quote.totalAmount),
-          paymentTerms: "Net 30",
-          notes: notesFromItems || quote.notes || null,
-          status: "draft",
-        } as Parameters<typeof storage.createInvoice>[0]);
+        let result: { quote: { status: string }; invoiceId: number };
+        try {
+          result = await storage.acceptQuoteAtomically(quote.id, now, {
+            userId: quote.userId,
+            invoiceNumber,
+            gigId: quote.gigId ?? null,
+            clientId: quote.clientId ?? null,
+            clientName: quote.clientName,
+            clientEmail: quote.clientEmail ?? null,
+            clientPhone: quote.clientPhone ?? null,
+            clientAddress: quote.clientAddress ?? null,
+            issueDate: now.toISOString().slice(0, 10),
+            dueDate: new Date(now.getTime() + 30 * 86400000).toISOString().slice(0, 10),
+            amount: Number(quote.subtotal),
+            taxAmount: Number(quote.taxAmount),
+            totalAmount: Number(quote.totalAmount),
+            paymentTerms: "Net 30",
+            notes: notesFromItems || quote.notes || null,
+            status: "draft",
+          } as Parameters<typeof storage.acceptQuoteAtomically>[2]);
+        } catch (acceptErr: any) {
+          if (acceptErr?.message === "ALREADY_RESPONDED") {
+            return res.status(409).json({ error: "Quote has already been responded to" });
+          }
+          throw acceptErr;
+        }
 
-        // Confirm the linked gig
+        // Confirm the linked gig (non-fatal, outside transaction)
         if (quote.gigId) {
           try {
             await storage.updateGig(quote.gigId, { status: "confirmed" });
@@ -3343,13 +3350,7 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
           }
         }
 
-        // Mark as accepted (status reflects client decision); invoice reference stored
-        const updated = await storage.updateQuote(quote.id, {
-          status: "accepted",
-          respondedDate: now,
-          convertedInvoiceId: invoice.id,
-        });
-        return res.json({ status: updated.status, invoiceCreated: true });
+        return res.json({ status: result.quote.status, invoiceCreated: true });
       }
 
       // Declined
