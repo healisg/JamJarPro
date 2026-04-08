@@ -4,12 +4,10 @@ import { Expense } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useMemo } from "react";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
-// Time periods for filter
 type TimePeriod = "month" | "quarter" | "year";
 
-// Category colors
 const CATEGORY_COLORS = [
   "hsl(var(--primary))",
   "hsl(var(--secondary))",
@@ -19,10 +17,12 @@ const CATEGORY_COLORS = [
   "hsl(var(--chart-5))",
   "hsl(var(--muted-foreground))",
   "hsl(var(--foreground) / 0.8)",
+  "#f97316",
 ];
 
-// Custom tooltip for pie chart
-const CustomTooltip = ({ active, payload }) => {
+const BAND_PAYOUT_COLOR = "#f97316";
+
+const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-card p-2 border border-border rounded-md shadow-sm">
@@ -31,64 +31,80 @@ const CustomTooltip = ({ active, payload }) => {
       </div>
     );
   }
-  
   return null;
 };
 
+interface BandPaymentEntry {
+  id: number;
+  agreedFee: string;
+  feeType: string;
+  isPaid: boolean;
+  gigDate?: string;
+}
+
 export function ExpenseCategories() {
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("month");
-  
-  const { data: expenses, isLoading } = useQuery<Expense[]>({
+
+  const { data: expenses, isLoading: expensesLoading } = useQuery<Expense[]>({
     queryKey: ["/api/expenses"],
   });
-  
-  // Filter expenses based on time period
+
+  const { data: bandPayments = [], isLoading: bandLoading } = useQuery<BandPaymentEntry[]>({
+    queryKey: ["/api/band-member-payments"],
+  });
+
+  const isLoading = expensesLoading || bandLoading;
+
+  const cutoffDate = useMemo(() => {
+    const now = new Date();
+    const d = new Date();
+    if (timePeriod === "month") d.setMonth(now.getMonth() - 1);
+    else if (timePeriod === "quarter") d.setMonth(now.getMonth() - 3);
+    else d.setFullYear(now.getFullYear() - 1);
+    return d;
+  }, [timePeriod]);
+
   const filteredExpenses = useMemo(() => {
     if (!expenses) return [];
-    
-    const now = new Date();
-    const cutoffDate = new Date();
-    
-    if (timePeriod === "month") {
-      cutoffDate.setMonth(now.getMonth() - 1);
-    } else if (timePeriod === "quarter") {
-      cutoffDate.setMonth(now.getMonth() - 3);
-    } else {
-      cutoffDate.setFullYear(now.getFullYear() - 1);
-    }
-    
-    return expenses.filter(expense => new Date(expense.date) >= cutoffDate);
-  }, [expenses, timePeriod]);
-  
-  // Calculate category percentages
+    return expenses.filter(e => new Date(e.date) >= cutoffDate);
+  }, [expenses, cutoffDate]);
+
+  const filteredBandPayments = useMemo(() => {
+    return bandPayments.filter(p => {
+      if (!p.gigDate) return true;
+      return new Date(p.gigDate) >= cutoffDate;
+    });
+  }, [bandPayments, cutoffDate]);
+
   const categoryData = useMemo(() => {
-    if (!filteredExpenses.length) return [];
-    
-    // Group expenses by category and calculate total amount
-    const categoryMap = filteredExpenses.reduce((acc, expense) => {
-      const category = expense.category || 'other';
-      acc[category] = (acc[category] || 0) + Number(expense.amount);
-      return acc;
-    }, {});
-    
-    // Calculate total expenses
-    const totalExpenses = Object.values(categoryMap).reduce((sum: number, amount: number) => sum + amount, 0);
-    
-    // Convert to percentage and format for chart
-    return Object.entries(categoryMap).map(([category, amount]) => ({
-      name: category.charAt(0).toUpperCase() + category.slice(1),
-      value: totalExpenses ? (Number(amount) / totalExpenses) * 100 : 0
+    const categoryMap: Record<string, number> = {};
+
+    filteredExpenses.forEach(e => {
+      const cat = e.category || 'other';
+      categoryMap[cat] = (categoryMap[cat] || 0) + Number(e.amount);
+    });
+
+    const bandTotal = filteredBandPayments.reduce((sum, p) => sum + Number(p.agreedFee), 0);
+    if (bandTotal > 0) {
+      categoryMap['band_payout'] = (categoryMap['band_payout'] || 0) + bandTotal;
+    }
+
+    const total = Object.values(categoryMap).reduce((s, v) => s + v, 0);
+    if (!total) return [];
+
+    return Object.entries(categoryMap).map(([category, amount], i) => ({
+      name: category === 'band_payout' ? 'Band Payout' : category.charAt(0).toUpperCase() + category.slice(1),
+      value: (amount / total) * 100,
+      isBandPayout: category === 'band_payout',
+      color: category === 'band_payout' ? BAND_PAYOUT_COLOR : CATEGORY_COLORS[i % (CATEGORY_COLORS.length - 1)],
     }));
-  }, [filteredExpenses]);
-  
+  }, [filteredExpenses, filteredBandPayments]);
+
   return (
     <Card>
       <CardHeader className="flex flex-row justify-between items-center pb-2">
         <CardTitle>Expense Categories</CardTitle>
-        <Select 
-          value={timePeriod} 
-          onValueChange={(value: TimePeriod) => setTimePeriod(value)}
-        >
+        <Select value={timePeriod} onValueChange={(v: TimePeriod) => setTimePeriod(v)}>
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Select period" />
           </SelectTrigger>
@@ -99,7 +115,7 @@ export function ExpenseCategories() {
           </SelectContent>
         </Select>
       </CardHeader>
-      
+
       <CardContent>
         {isLoading ? (
           <div className="h-[240px] flex items-center justify-center">
@@ -124,26 +140,23 @@ export function ExpenseCategories() {
                     dataKey="value"
                   >
                     {categoryData.map((entry, index) => (
-                      <Cell 
-                        key={`cell-${index}`} 
-                        fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]}
-                      />
+                      <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            
+
             <div className="space-y-2 mt-4">
               {categoryData.map((category, index) => (
                 <div key={index} className="flex items-center justify-between">
                   <div className="flex items-center">
-                    <div
-                      className="w-3 h-3 rounded-full mr-2"
-                      style={{ backgroundColor: CATEGORY_COLORS[index % CATEGORY_COLORS.length] }}
-                    />
-                    <span className="text-sm">{category.name}</span>
+                    <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: category.color }} />
+                    <span className={`text-sm ${category.isBandPayout ? 'font-medium' : ''}`}>
+                      {category.name}
+                      {category.isBandPayout && <span className="ml-1 text-xs text-muted-foreground">(tax deductible)</span>}
+                    </span>
                   </div>
                   <span className="text-sm font-medium">{category.value.toFixed(1)}%</span>
                 </div>

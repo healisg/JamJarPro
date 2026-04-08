@@ -436,6 +436,36 @@ export const paymentMethods = pgTable("payment_methods", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Band Members Roster table
+export const bandMembers = pgTable("band_members", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  defaultFee: numeric("default_fee"),
+  feeType: text("fee_type").notNull().default("fixed"), // 'fixed' or 'percentage'
+  email: text("email"),
+  phone: text("phone"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Gig Member Payments table
+export const gigMemberPayments = pgTable("gig_member_payments", {
+  id: serial("id").primaryKey(),
+  gigId: integer("gig_id").notNull().references(() => gigs.id, { onDelete: "cascade" }),
+  bandMemberId: integer("band_member_id").references(() => bandMembers.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  role: text("role").notNull(),
+  agreedFee: numeric("agreed_fee").notNull().default("0"),
+  feeType: text("fee_type").notNull().default("fixed"), // 'fixed' or 'percentage'
+  isPaid: boolean("is_paid").notNull().default(false),
+  paidDate: timestamp("paid_date"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Mileage Logs table
 export const mileagePurposeEnum = pgEnum('mileage_purpose', ['gig_travel', 'equipment_collection', 'rehearsal', 'meeting', 'other']);
 
@@ -892,4 +922,42 @@ export const insertQuoteSchema = createInsertSchema(quotes).omit({
 });
 
 export type Quote = typeof quotes.$inferSelect;
+
+// Band member roster types
+export type BandMember = typeof bandMembers.$inferSelect;
+export type InsertBandMember = typeof bandMembers.$inferInsert;
+
+export const insertBandMemberSchema = createInsertSchema(bandMembers).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  defaultFee: z.union([
+    z.number(),
+    z.string().transform(v => { const n = parseFloat(v); return isNaN(n) ? null : n; }),
+    z.null()
+  ]).optional().nullable(),
+  feeType: z.enum(["fixed", "percentage"]).default("fixed"),
+});
+
+// Gig member payment types
+export type GigMemberPayment = typeof gigMemberPayments.$inferSelect;
+export type InsertGigMemberPayment = typeof gigMemberPayments.$inferInsert;
+
+export const insertGigMemberPaymentSchema = createInsertSchema(gigMemberPayments).omit({
+  id: true,
+  gigId: true,
+  createdAt: true,
+}).extend({
+  agreedFee: z.union([
+    z.number(),
+    z.string().transform(v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; })
+  ]).default(0),
+  feeType: z.enum(["fixed", "percentage"]).default("fixed"),
+  bandMemberId: z.number().nullable().optional(),
+  isPaid: z.boolean().default(false),
+  paidDate: z.union([z.string(), z.null()]).optional().nullable(),
+  notes: z.string().optional().nullable(),
+});
 export type InsertQuote = z.infer<typeof insertQuoteSchema>;

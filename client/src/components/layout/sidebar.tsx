@@ -21,6 +21,7 @@ import {
   Crown,
   Sparkles,
   Users,
+  UserSquare2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,6 +95,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
         { title: "Calendar", href: "/calendar", icon: <CalendarDays className="h-5 w-5" /> },
         { title: "Documents", href: "/documents", icon: <FileText className="h-5 w-5" /> },
         { title: "Contacts", href: "/contacts", icon: <Users className="h-5 w-5" /> },
+        { title: "Band Roster", href: "/band-roster", icon: <UserSquare2 className="h-5 w-5" /> },
       ],
     },
     {
