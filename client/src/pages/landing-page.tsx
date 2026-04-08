@@ -23,7 +23,6 @@ import {
   Home,
   Guitar,
   Wifi,
-  BadgePoundSterling,
   Building2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -430,11 +429,11 @@ export default function LandingPage() {
             {/* Hero content */}
             <div className="text-center max-w-3xl mx-auto">
               <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-[1.05] tracking-tight transition-transform duration-300 hover:translate-y-[-3px] cursor-pointer">
-                Half of UK musicians overpay their taxes.<br />
-                <span className="text-amber-300">Make sure you're not one of them.</span>
+                Most freelance musicians are leaving money on the table.<br />
+                <span className="text-amber-300">Don't be one of them.</span>
               </h1>
               <p className="mt-6 text-base sm:text-lg text-white/65 max-w-xl mx-auto leading-relaxed">
-                JamJar Pro tracks your gigs, invoices, and expenses — and makes sure every deduction you're entitled to is claimed at tax time.
+                JamJar Pro tracks your gigs, invoices, and expenses — and makes sure every deduction you're entitled to is claimed when tax season comes around.
               </p>
 
               {/* Incentives */}
@@ -495,14 +494,14 @@ export default function LandingPage() {
           {/* Bold stat banner */}
           <div className="rounded-2xl bg-amber-50 border border-amber-200 flex flex-col md:flex-row items-center gap-6 px-8 py-7">
             <div className="flex-shrink-0 flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 border border-amber-300">
-              <PoundSterling className="h-8 w-8 text-amber-600" />
+              <TrendingUp className="h-8 w-8 text-amber-600" />
             </div>
             <div className="text-center md:text-left flex-1">
               <p className="text-4xl font-extrabold text-gray-900 leading-none">
-                1 in 2 musicians <span className="text-amber-600">overpays tax</span> every year.
+                1 in 2 musicians <span className="text-amber-600">overpays taxes</span> every year.
               </p>
               <p className="mt-2 text-gray-600 text-base">
-                Not through bad luck — through missed deductions. Most of them are simple to claim if you know what to look for.
+                Not through bad luck — through missed deductions. Most are simple to claim if you know what to look for.
               </p>
               <p className="text-xs text-gray-400 mt-1">Source: Pirate.com, 2024</p>
             </div>
@@ -550,11 +549,11 @@ export default function LandingPage() {
               </div>
               <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
                 <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-amber-100 flex items-center justify-center">
-                  <BadgePoundSterling className="h-4 w-4 text-amber-600" />
+                  <Users className="h-4 w-4 text-amber-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800">Union fees</p>
-                  <p className="text-xs text-gray-500">MU or other professional memberships</p>
+                  <p className="text-sm font-semibold text-gray-800">Union & membership fees</p>
+                  <p className="text-xs text-gray-500">AFM, MU, and other professional bodies</p>
                 </div>
               </div>
               <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
@@ -568,7 +567,7 @@ export default function LandingPage() {
               </div>
             </div>
             <p className="text-center text-sm text-gray-500 mt-6">
-              JamJar Pro tracks all of these automatically — so nothing gets missed when self-assessment rolls around.
+              JamJar Pro tracks all of these automatically — so nothing gets missed when tax season rolls around.
             </p>
           </div>
         </div>
@@ -885,6 +884,28 @@ export default function LandingPage() {
                 <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Shared access</span>
                 <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Payment splits</span>
                 <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Roles</span>
+              </div>
+            </div>
+
+            {/* UK Bonus — full width */}
+            <div className="sm:col-span-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-50 border border-blue-200 rounded-2xl p-6 flex flex-col sm:flex-row gap-5 items-start">
+              <div className="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-xl bg-blue-100 text-2xl">
+                🇬🇧
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="text-lg font-semibold text-gray-900">HMRC-ready for UK musicians</h3>
+                  <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">UK bonus</span>
+                </div>
+                <p className="text-gray-500 text-sm mb-3">
+                  Based in the UK? JamJar also handles self-assessment prep, HMRC mileage rates, UK tax year tracking, and more — all built in, no extra setup.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">Self-assessment</span>
+                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">45p/mile HMRC rate</span>
+                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">UK tax year</span>
+                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">Income tax estimates</span>
+                </div>
               </div>
             </div>
           </div>
