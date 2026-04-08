@@ -86,7 +86,9 @@ export function ExpenseCategories() {
       categoryMap[cat] = (categoryMap[cat] || 0) + Number(e.amount);
     });
 
-    const bandTotal = filteredBandPayments.reduce((sum, p) => sum + (p.computedAmount ?? Number(p.agreedFee)), 0);
+    const bandTotal = filteredBandPayments
+      .filter(p => p.isPaid)
+      .reduce((sum, p) => sum + (p.computedAmount ?? Number(p.agreedFee)), 0);
     if (bandTotal > 0) {
       categoryMap['band_payout'] = (categoryMap['band_payout'] || 0) + bandTotal;
     }
@@ -157,7 +159,7 @@ export function ExpenseCategories() {
                     <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: category.color }} />
                     <span className={`text-sm ${category.isBandPayout ? 'font-medium' : ''}`}>
                       {category.name}
-                      {category.isBandPayout && <span className="ml-1 text-xs text-muted-foreground">(tax deductible)</span>}
+                      {category.isBandPayout && <span className="ml-1 text-xs text-muted-foreground">(paid, tax deductible)</span>}
                     </span>
                   </div>
                   <span className="text-sm font-medium">{category.value.toFixed(1)}%</span>
