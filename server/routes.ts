@@ -435,6 +435,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Validate clientId ownership if provided
+      if (validatedData.clientId) {
+        const linkedClient = await storage.getClientById(validatedData.clientId);
+        if (!linkedClient || linkedClient.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid client" });
+        }
+      }
+
       // Auto-create or link a client record when venueName is provided
       let resolvedGigClientId = validatedData.clientId ?? null;
       if (!resolvedGigClientId && validatedData.venueName?.trim()) {
@@ -606,6 +614,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
               conflictingGigs: conflicts.conflictingGigs
             }
           });
+        }
+      }
+
+      // Validate clientId ownership if provided
+      if (validatedData.clientId) {
+        const linkedClient = await storage.getClientById(validatedData.clientId);
+        if (!linkedClient || linkedClient.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid client" });
         }
       }
 
@@ -1778,6 +1794,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[INVOICE] Final invoice data - Amount: £${finalAmount}, Notes length: ${invoiceNotes.length}`);
 
+      // Validate clientId ownership if provided
+      if (invoiceData.clientId) {
+        const linkedClient = await storage.getClientById(invoiceData.clientId);
+        if (!linkedClient || linkedClient.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid client" });
+        }
+      }
+
       // Auto-create a client record if clientId is not set but clientName is provided
       let resolvedClientId = invoiceData.clientId ?? null;
       if (!resolvedClientId && invoiceData.clientName?.trim()) {
@@ -1839,6 +1863,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updateData = insertInvoiceSchema.partial().parse(req.body);
+
+      // Validate clientId ownership if provided
+      if (updateData.clientId) {
+        const linkedClient = await storage.getClientById(updateData.clientId);
+        if (!linkedClient || linkedClient.userId !== req.user.id) {
+          return res.status(403).json({ error: "Invalid client" });
+        }
+      }
+
       const updatedInvoice = await storage.updateInvoice(invoiceId, updateData);
 
       // Sync payment status with linked gig when invoice status changes
@@ -2989,9 +3022,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!client) return res.status(404).json({ error: "Client not found" });
       if (client.userId !== req.user.id) return res.sendStatus(403);
 
-      // Null out clientId FK on any linked invoices and gigs first to avoid FK constraint failures
-      await db.update(invoices).set({ clientId: null }).where(eq(invoices.clientId, id));
-      await db.update(gigs).set({ clientId: null }).where(eq(gigs.clientId, id));
+      // Null out clientId FK on linked invoices and gigs (scoped by userId) to avoid FK constraint failures
+      await db.update(invoices).set({ clientId: null }).where(and(eq(invoices.clientId, id), eq(invoices.userId, req.user.id)));
+      await db.update(gigs).set({ clientId: null }).where(and(eq(gigs.clientId, id), eq(gigs.userId, req.user.id)));
 
       await storage.deleteClient(id);
       res.status(204).end();
