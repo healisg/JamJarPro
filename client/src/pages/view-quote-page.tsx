@@ -35,6 +35,7 @@ export default function ViewQuotePage() {
   const token = params.token;
   const [responded, setResponded] = useState(false);
   const [responseAction, setResponseAction] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<"accepted" | "declined" | null>(null);
 
   const { data: quote, isLoading, error } = useQuery<PublicQuote>({
     queryKey: ["/api/public/quote", token],
@@ -65,6 +66,10 @@ export default function ViewQuotePage() {
     onSuccess: (_, action) => {
       setResponseAction(action);
       setResponded(true);
+      setPendingAction(null);
+    },
+    onError: () => {
+      setPendingAction(null);
     },
   });
 
@@ -232,20 +237,20 @@ export default function ViewQuotePage() {
             <Button
               variant="outline"
               className="flex-1 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
-              onClick={() => respondMutation.mutate("declined")}
+              onClick={() => { setPendingAction("declined"); respondMutation.mutate("declined"); }}
               disabled={respondMutation.isPending}
             >
-              {respondMutation.isPending && responseAction === "declined"
+              {pendingAction === "declined" && respondMutation.isPending
                 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 : <ThumbsDown className="mr-2 h-4 w-4" />}
               Decline
             </Button>
             <Button
               className="flex-1"
-              onClick={() => respondMutation.mutate("accepted")}
+              onClick={() => { setPendingAction("accepted"); respondMutation.mutate("accepted"); }}
               disabled={respondMutation.isPending}
             >
-              {respondMutation.isPending && responseAction === "accepted"
+              {pendingAction === "accepted" && respondMutation.isPending
                 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 : <ThumbsUp className="mr-2 h-4 w-4" />}
               Accept Quote

@@ -3067,7 +3067,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quotes", async (req, res) => {
     if (!req.user) return res.sendStatus(401);
     try {
-      const { insertQuoteSchema } = await import("@shared/schema");
       const data = insertQuoteSchema.parse(req.body);
 
       // Generate quote number QT-YYYYMMDD-XXXX
@@ -3129,6 +3128,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const quote = await storage.getQuoteById(id);
       if (!quote) return res.status(404).json({ error: "Quote not found" });
       if (quote.userId !== req.user.id) return res.sendStatus(403);
+
+      if (!["draft", "sent"].includes(quote.status)) {
+        return res.status(400).json({ error: `Cannot send a quote with status '${quote.status}'` });
+      }
 
       // Generate public token if not already set
       let token = quote.publicToken;
