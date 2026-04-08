@@ -3148,9 +3148,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         sentDate: new Date(),
       });
 
+      const quoteLink = `${process.env.APP_URL || "https://jamjarpro.com"}/quote/${token}`;
+      let emailSent = false;
+      let emailFailed = false;
+
       // Send email if client has an email address
       if (quote.clientEmail) {
-        const quoteLink = `${process.env.APP_URL || "https://jamjarpro.com"}/quote/${token}`;
         const lineItems: QuoteLineItem[] = (() => { try { return JSON.parse(quote.lineItems || '[]') as QuoteLineItem[]; } catch { return []; } })();
         const itemsHtml = lineItems.map((li: QuoteLineItem) =>
           `<tr><td style="padding:6px 0;border-bottom:1px solid #f0f0f0;">${li.description}</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid #f0f0f0;">${li.quantity} × £${Number(li.unitPrice).toFixed(2)}</td><td style="text-align:right;padding:6px 0;border-bottom:1px solid #f0f0f0;">£${Number(li.total).toFixed(2)}</td></tr>`
@@ -3175,8 +3178,10 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
 <p style="color:#888;font-size:12px;margin-top:24px;">Powered by JamJar Pro</p>
 </div>`,
           });
+          emailSent = true;
         } catch (emailErr) {
           console.warn("[QUOTE] Email send failed (non-fatal):", emailErr);
+          emailFailed = true;
         }
       }
 
@@ -3192,7 +3197,7 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         }
       }
 
-      res.json(updated);
+      res.json({ ...updated, emailSent, emailFailed, noEmail: !quote.clientEmail, publicLink: quoteLink });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -3293,8 +3298,17 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         return res.status(400).json({ error: "action must be 'accepted' or 'declined'" });
       }
 
-      if (quote.status === 'converted' || quote.status === 'accepted' || quote.status === 'declined') {
-        return res.status(409).json({ error: "Quote has already been responded to" });
+      // Only sent quotes can be responded to
+      if (quote.status !== 'sent') {
+        const statusMessages: Record<string, { code: number; message: string }> = {
+          draft:     { code: 400, message: "This quote has not been sent yet." },
+          accepted:  { code: 409, message: "This quote has already been accepted." },
+          declined:  { code: 409, message: "This quote has already been declined." },
+          expired:   { code: 410, message: "This quote has expired and can no longer be responded to." },
+          converted: { code: 409, message: "This quote has already been converted to an invoice." },
+        };
+        const err = statusMessages[quote.status] ?? { code: 409, message: "This quote can no longer be responded to." };
+        return res.status(err.code).json({ error: err.message });
       }
 
       // Check expiry

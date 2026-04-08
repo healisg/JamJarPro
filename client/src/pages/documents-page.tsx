@@ -561,13 +561,19 @@ ${user?.fullName || user?.username || ''}
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || "Failed to send quote");
       }
-      return res.json();
+      return res.json() as Promise<{ emailSent: boolean; emailFailed: boolean; noEmail: boolean; publicLink: string }>;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/gigs"] });
       refetchQuotes();
-      toast({ title: "Quote sent!", description: "The client has been notified by email." });
+      if (data.emailSent) {
+        toast({ title: "Quote sent!", description: "The client has been notified by email." });
+      } else if (data.emailFailed) {
+        toast({ title: "Quote marked as sent", description: "Email delivery failed — share the link with your client manually.", variant: "destructive" });
+      } else {
+        toast({ title: "Quote marked as sent", description: "No client email on file. Share the link with your client manually." });
+      }
     },
     onError: (e: any) => toast({ variant: "destructive", title: "Error", description: e.message }),
   });
