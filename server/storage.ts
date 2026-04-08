@@ -1,10 +1,11 @@
 import { 
-  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs,
+  users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs, clients,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
   type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
-  type PaymentMethod, type InsertPaymentMethod, type ManagerArtist, type MileageLog, type InsertMileageLog
+  type PaymentMethod, type InsertPaymentMethod, type ManagerArtist, type MileageLog, type InsertMileageLog,
+  type Client, type InsertClient
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -150,6 +151,13 @@ export interface IStorage {
   deleteMileageLog(id: number): Promise<void>;
   getTotalMilesByUserId(userId: number, taxYear?: string): Promise<number>;
 
+  // Client methods
+  getClientsByUserId(userId: number): Promise<Client[]>;
+  getClientById(id: number): Promise<Client | undefined>;
+  createClient(client: InsertClient & { userId: number }): Promise<Client>;
+  updateClient(id: number, data: Partial<InsertClient>): Promise<Client>;
+  deleteClient(id: number): Promise<void>;
+
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
   getManagedArtistById(id: number): Promise<ManagerArtist | undefined>;
@@ -184,6 +192,8 @@ export class MemStorage implements IStorage {
   private gigServiceIdCounter: number;
   private locationIdCounter: number;
   private paymentMethodIdCounter: number;
+  private clientsMap: Map<number, Client>;
+  private clientIdCounter: number;
   sessionStore: session.Store;
 
   constructor() {
@@ -196,6 +206,7 @@ export class MemStorage implements IStorage {
     this.gigServices = new Map();
     this.locations = new Map();
     this.paymentMethods = new Map();
+    this.clientsMap = new Map();
     this.userIdCounter = 1;
     this.gigIdCounter = 1;
     this.expenseIdCounter = 1;
@@ -205,6 +216,7 @@ export class MemStorage implements IStorage {
     this.gigServiceIdCounter = 1;
     this.locationIdCounter = 1;
     this.paymentMethodIdCounter = 1;
+    this.clientIdCounter = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000 // 24 hours
     });
@@ -919,6 +931,34 @@ export class MemStorage implements IStorage {
 
   async getTotalMilesByUserId(userId: number, taxYear?: string): Promise<number> {
     return 0;
+  }
+
+  async getClientsByUserId(userId: number): Promise<Client[]> {
+    return Array.from(this.clientsMap.values()).filter(c => c.userId === userId);
+  }
+
+  async getClientById(id: number): Promise<Client | undefined> {
+    return this.clientsMap.get(id);
+  }
+
+  async createClient(client: InsertClient & { userId: number }): Promise<Client> {
+    const id = this.clientIdCounter++;
+    const now = new Date();
+    const newClient: Client = { id, ...client, createdAt: now, updatedAt: now };
+    this.clientsMap.set(id, newClient);
+    return newClient;
+  }
+
+  async updateClient(id: number, data: Partial<InsertClient>): Promise<Client> {
+    const existing = this.clientsMap.get(id);
+    if (!existing) throw new Error("Client not found");
+    const updated = { ...existing, ...data, updatedAt: new Date() };
+    this.clientsMap.set(id, updated);
+    return updated;
+  }
+
+  async deleteClient(id: number): Promise<void> {
+    this.clientsMap.delete(id);
   }
 }
 
@@ -2007,6 +2047,54 @@ export class DatabaseStorage implements IStorage {
 
       const results = await query;
       return Number(results[0]?.total ?? 0);
+    });
+  }
+
+  async getClientsByUserId(userId: number): Promise<Client[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(clients)
+        .where(eq(clients.userId, userId))
+        .orderBy(asc(clients.name));
+    });
+  }
+
+  async getClientById(id: number): Promise<Client | undefined> {
+    return withDatabaseRetry(async () => {
+      const [client] = await db.select().from(clients).where(eq(clients.id, id));
+      return client;
+    });
+  }
+
+  async createClient(client: InsertClient & { userId: number }): Promise<Client> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.insert(clients).values({
+        userId: client.userId,
+        name: client.name,
+        email: client.email ?? null,
+        phone: client.phone ?? null,
+        address: client.address ?? null,
+        notes: client.notes ?? null,
+      }).returning();
+      return result;
+    });
+  }
+
+  async updateClient(id: number, data: Partial<InsertClient>): Promise<Client> {
+    return withDatabaseRetry(async () => {
+      const updateData: any = { updatedAt: new Date() };
+      if (data.name !== undefined) updateData.name = data.name;
+      if (data.email !== undefined) updateData.email = data.email;
+      if (data.phone !== undefined) updateData.phone = data.phone;
+      if (data.address !== undefined) updateData.address = data.address;
+      if (data.notes !== undefined) updateData.notes = data.notes;
+      const [result] = await db.update(clients).set(updateData).where(eq(clients.id, id)).returning();
+      return result;
+    });
+  }
+
+  async deleteClient(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(clients).where(eq(clients.id, id));
     });
   }
 }

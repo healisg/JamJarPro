@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertInvoiceSchema, type Gig, type User, type PaymentMethod } from "@shared/schema";
+import { insertInvoiceSchema, type Gig, type User, type PaymentMethod, type Client } from "@shared/schema";
 import { apiRequest, getQueryFn } from "@/lib/queryClient";
 import { FileText, Download, Eye, Edit, Trash, Plus, FileUp, ExternalLink, Info, PlusCircle, Filter, Zap, Receipt, CalendarDays, FileImage, FileCheck, Link as LinkIcon, Copy, CreditCard, Loader2, Merge, CheckSquare, Square, Share2, Mail } from "lucide-react";
 import { format } from "date-fns";
@@ -45,6 +45,8 @@ export default function DocumentsPage() {
   const [isMergeDialogOpen, setIsMergeDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const [contactSearch, setContactSearch] = useState("");
 
   const urlParams = new URLSearchParams(window.location.search);
   const gigIdFromUrl = urlParams.get('gig');
@@ -82,6 +84,10 @@ export default function DocumentsPage() {
 
   const { data: expenses, isLoading: expensesLoading } = useQuery({
     queryKey: ["/api/expenses"],
+  });
+
+  const { data: contacts = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
   });
 
   const { data: user } = useQuery<User>({
@@ -524,6 +530,14 @@ ${user?.fullName || user?.username || ''}
     setIsQuickAddOpen(true);
   };
 
+  const handleSelectContact = (client: Client) => {
+    form.setValue("clientName", client.name);
+    form.setValue("clientEmail", client.email ?? "");
+    form.setValue("clientAddress", client.address ?? "");
+    form.setValue("clientPhone", client.phone ?? "");
+    setContactSearch("");
+  };
+
   const onSubmit = (data: InvoiceFormData) => {
     console.log("Form submitted with data:", data);
     console.log("Form errors:", form.formState.errors);
@@ -619,6 +633,45 @@ ${user?.fullName || user?.username || ''}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 gap-4">
+              {contacts.length > 0 && (
+                <div>
+                  <label className="text-sm font-medium text-gray-700 block mb-1">Select from contacts</label>
+                  <div className="relative">
+                    <Input
+                      placeholder="Search contacts to auto-fill…"
+                      value={contactSearch}
+                      onChange={e => setContactSearch(e.target.value)}
+                    />
+                    {contactSearch.trim() && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                        {contacts
+                          .filter(c =>
+                            c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
+                            (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
+                          )
+                          .map(c => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b border-gray-100 last:border-0"
+                              onClick={() => handleSelectContact(c)}
+                            >
+                              <span className="font-medium">{c.name}</span>
+                              {c.email && <span className="text-gray-400 ml-2">{c.email}</span>}
+                            </button>
+                          ))}
+                        {contacts.filter(c =>
+                          c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
+                          (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
+                        ).length === 0 && (
+                          <div className="px-3 py-2 text-sm text-gray-400">No contacts found</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               <FormField
                 control={form.control}
                 name="clientName"
@@ -1461,6 +1514,47 @@ ${user?.fullName || user?.username || ''}
                     )}
                   />
                 </div>
+
+                {contacts.length > 0 && (
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 block mb-1">
+                      Select from contacts
+                    </label>
+                    <div className="relative">
+                      <Input
+                        placeholder="Search contacts to auto-fill…"
+                        value={contactSearch}
+                        onChange={e => setContactSearch(e.target.value)}
+                      />
+                      {contactSearch.trim() && (
+                        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                          {contacts
+                            .filter(c =>
+                              c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
+                              (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
+                            )
+                            .map(c => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b border-gray-100 last:border-0"
+                                onClick={() => handleSelectContact(c)}
+                              >
+                                <span className="font-medium">{c.name}</span>
+                                {c.email && <span className="text-gray-400 ml-2">{c.email}</span>}
+                              </button>
+                            ))}
+                          {contacts.filter(c =>
+                            c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
+                            (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
+                          ).length === 0 && (
+                            <div className="px-3 py-2 text-sm text-gray-400">No contacts found</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
