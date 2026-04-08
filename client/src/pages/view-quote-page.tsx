@@ -133,7 +133,7 @@ export default function ViewQuotePage() {
             </CardTitle>
             <CardDescription>
               {responseAction === "accepted"
-                ? `Thank you! You've accepted quote ${quote.quoteNumber}. A draft invoice has been prepared and ${quote.businessName} will be in touch shortly to confirm the booking.`
+                ? `Thank you! You've accepted quote ${quote.quoteNumber}. ${quote.businessName} has been notified and will be in touch shortly to confirm the booking.`
                 : `You've declined quote ${quote.quoteNumber}. Feel free to reach out if you'd like to discuss further.`}
             </CardDescription>
           </CardHeader>
