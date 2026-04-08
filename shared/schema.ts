@@ -120,6 +120,8 @@ export const gigs = pgTable("gigs", {
   referralSource: text("referral_source"),
   setlistNotes: text("setlist_notes"), // General setlist notes, possible extras, backup songs
   createdAt: timestamp("created_at").defaultNow(),
+  lastReminderSentAt: timestamp("last_reminder_sent_at"),
+  reminderCount: integer("reminder_count").default(0),
 });
 
 // Expenses table

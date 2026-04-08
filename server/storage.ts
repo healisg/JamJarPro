@@ -44,8 +44,10 @@ export interface IStorage {
   // Gig methods
   getGigById(id: number): Promise<Gig | undefined>;
   getGigsByUserId(userId: number): Promise<Gig[]>;
+  getAllOverdueGigs(): Promise<Gig[]>;
   createGig(gig: InsertGig & { userId: number }): Promise<Gig>;
   updateGig(id: number, data: Partial<InsertGig>): Promise<Gig>;
+  updateGigReminderInfo(id: number, lastReminderSentAt: Date, reminderCount: number): Promise<Gig>;
   deleteGig(id: number): Promise<void>;
   getPendingGigCount(userId: number): Promise<number>;
   getGigCount(userId: number): Promise<number>;
@@ -388,6 +390,29 @@ export class MemStorage implements IStorage {
     this.gigs.set(id, updatedGig);
 
     return updatedGig;
+  }
+
+  async updateGigReminderInfo(id: number, lastReminderSentAt: Date, reminderCount: number): Promise<Gig> {
+    const gig = await this.getGigById(id);
+    if (!gig) throw new Error('Gig not found');
+    const updatedGig = { ...gig, lastReminderSentAt, reminderCount };
+    this.gigs.set(id, updatedGig);
+    return updatedGig;
+  }
+
+  async getAllOverdueGigs(): Promise<Gig[]> {
+    const allGigs: Gig[] = [];
+    for (const gig of this.gigs.values()) {
+      allGigs.push(gig);
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return allGigs.filter(g =>
+      g.paymentStatus !== 'fully_paid' &&
+      g.amount !== null &&
+      Number(g.amount) > 0 &&
+      new Date(g.date) < today
+    );
   }
 
   async deleteGig(id: number): Promise<void> {
@@ -1086,6 +1111,30 @@ export class DatabaseStorage implements IStorage {
     return withDatabaseRetry(async () => {
       const [gig] = await db.update(gigs).set(data).where(eq(gigs.id, id)).returning();
       return gig;
+    });
+  }
+
+  async updateGigReminderInfo(id: number, lastReminderSentAt: Date, reminderCount: number): Promise<Gig> {
+    return withDatabaseRetry(async () => {
+      const [gig] = await db.update(gigs)
+        .set({ lastReminderSentAt, reminderCount })
+        .where(eq(gigs.id, id))
+        .returning();
+      return gig;
+    });
+  }
+
+  async getAllOverdueGigs(): Promise<Gig[]> {
+    return withDatabaseRetry(async () => {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const allGigs = await db.select().from(gigs);
+      return allGigs.filter(g =>
+        g.paymentStatus !== 'fully_paid' &&
+        g.amount !== null &&
+        Number(g.amount) > 0 &&
+        new Date(g.date) < today
+      );
     });
   }
 
