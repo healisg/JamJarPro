@@ -48,12 +48,22 @@ export default function BandRosterPage() {
 
   const { data: members = [], isLoading } = useQuery<BandMember[]>({
     queryKey: ['/api/band-members'],
+    staleTime: 0,
   });
 
+  const refreshMembers = () => queryClient.refetchQueries({ queryKey: ['/api/band-members'] });
+
   const createMutation = useMutation({
-    mutationFn: (data: object) => apiRequest('POST', '/api/band-members', data),
+    mutationFn: async (data: object) => {
+      const res = await apiRequest('POST', '/api/band-members', data);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { error?: string }).error || `Error ${res.status}`);
+      }
+      return res.json();
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/band-members'] });
+      refreshMembers();
       setIsDialogOpen(false);
       setForm(EMPTY_FORM);
       toast({ title: 'Member added', description: 'Band member saved to your roster.' });
@@ -62,10 +72,16 @@ export default function BandRosterPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: object }) =>
-      apiRequest('PATCH', `/api/band-members/${id}`, data),
+    mutationFn: async ({ id, data }: { id: number; data: object }) => {
+      const res = await apiRequest('PATCH', `/api/band-members/${id}`, data);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { error?: string }).error || `Error ${res.status}`);
+      }
+      return res.json();
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/band-members'] });
+      refreshMembers();
       setIsDialogOpen(false);
       setEditingId(null);
       setForm(EMPTY_FORM);
@@ -77,8 +93,9 @@ export default function BandRosterPage() {
   const handleDelete = async (id: number, name: string) => {
     if (!confirm(`Remove ${name} from your roster? This won't affect past gig records.`)) return;
     try {
-      await apiRequest('DELETE', `/api/band-members/${id}`);
-      queryClient.invalidateQueries({ queryKey: ['/api/band-members'] });
+      const res = await apiRequest('DELETE', `/api/band-members/${id}`);
+      if (!res.ok) throw new Error(`Error ${res.status}`);
+      refreshMembers();
       toast({ title: 'Removed', description: `${name} removed from roster.` });
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Unknown error';

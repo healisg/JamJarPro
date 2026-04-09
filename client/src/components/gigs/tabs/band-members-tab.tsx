@@ -51,6 +51,7 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
   // Fetch gig member payments
   const { data: payments = [], isLoading } = useQuery<GigMemberPayment[]>({
     queryKey: [`/api/gigs/${gigId}/member-payments`],
+    staleTime: 0,
   });
 
   // Fetch band roster for quick-add
@@ -76,11 +77,20 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
 
   const netLeader = gigFee - totalPayout;
 
+  const refreshPayments = () => queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/member-payments`] });
+
   // Mutations
   const addMutation = useMutation({
-    mutationFn: (data: object) => apiRequest('POST', `/api/gigs/${gigId}/member-payments`, data),
+    mutationFn: async (data: object) => {
+      const res = await apiRequest('POST', `/api/gigs/${gigId}/member-payments`, data);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { error?: string }).error || `Error ${res.status}`);
+      }
+      return res.json();
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/member-payments`] });
+      refreshPayments();
       setIsAddOpen(false);
       setForm(EMPTY_FORM);
       toast({ title: 'Member added', description: 'Band member has been added to this gig.' });
@@ -89,10 +99,16 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: object }) =>
-      apiRequest('PATCH', `/api/gigs/${gigId}/member-payments/${id}`, data),
+    mutationFn: async ({ id, data }: { id: number; data: object }) => {
+      const res = await apiRequest('PATCH', `/api/gigs/${gigId}/member-payments/${id}`, data);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { error?: string }).error || `Error ${res.status}`);
+      }
+      return res.json();
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/member-payments`] });
+      refreshPayments();
       setEditingId(null);
       setIsAddOpen(false);
       setForm(EMPTY_FORM);
@@ -102,22 +118,25 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => apiRequest('DELETE', `/api/gigs/${gigId}/member-payments/${id}`),
+    mutationFn: async (id: number) => {
+      const res = await apiRequest('DELETE', `/api/gigs/${gigId}/member-payments/${id}`);
+      if (!res.ok) throw new Error(`Error ${res.status}`);
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/member-payments`] });
+      refreshPayments();
       toast({ title: 'Removed', description: 'Member removed from this gig.' });
     },
     onError: (e: Error) => toast({ title: 'Error', description: e.message, variant: 'destructive' }),
   });
 
   const togglePaidMutation = useMutation({
-    mutationFn: ({ id, isPaid }: { id: number; isPaid: boolean }) =>
-      apiRequest('PATCH', `/api/gigs/${gigId}/member-payments/${id}`, {
+    mutationFn: async ({ id, isPaid }: { id: number; isPaid: boolean }) => {
+      const res = await apiRequest('PATCH', `/api/gigs/${gigId}/member-payments/${id}`, {
         isPaid, paidDate: isPaid ? new Date().toISOString() : null,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/gigs/${gigId}/member-payments`] });
+      });
+      if (!res.ok) throw new Error(`Error ${res.status}`);
     },
+    onSuccess: () => { refreshPayments(); },
     onError: (e: Error) => toast({ title: 'Error', description: e.message, variant: 'destructive' }),
   });
 
