@@ -50,13 +50,23 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
 
   // Fetch gig member payments
   const { data: payments = [], isLoading } = useQuery<GigMemberPayment[]>({
-    queryKey: [`/api/gigs/${gigId}/member-payments`],
+    queryKey: ['/api/gigs', gigId, 'member-payments'],
+    queryFn: async () => {
+      const res = await fetch(`/api/gigs/${gigId}/member-payments`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load member payments: ${res.status}`);
+      return res.json();
+    },
     staleTime: 0,
   });
 
   // Fetch band roster for quick-add
   const { data: roster = [] } = useQuery<BandMember[]>({
     queryKey: ['/api/band-members'],
+    queryFn: async () => {
+      const res = await fetch('/api/band-members', { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load roster: ${res.status}`);
+      return res.json();
+    },
   });
 
   // Compute totals
@@ -77,7 +87,7 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
 
   const netLeader = gigFee - totalPayout;
 
-  const refreshPayments = () => queryClient.refetchQueries({ queryKey: [`/api/gigs/${gigId}/member-payments`] });
+  const refreshPayments = () => queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'member-payments'] });
 
   // Mutations
   const addMutation = useMutation({

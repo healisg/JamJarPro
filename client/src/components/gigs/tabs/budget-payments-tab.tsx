@@ -28,7 +28,12 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
 
   // Fetch gig member payments for budget breakdown
   const { data: memberPayments = [] } = useQuery<GigMemberPayment[]>({
-    queryKey: [`/api/gigs/${gigId}/member-payments`],
+    queryKey: ['/api/gigs', gigId, 'member-payments'],
+    queryFn: async () => {
+      const res = await fetch(`/api/gigs/${gigId}/member-payments`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load member payments: ${res.status}`);
+      return res.json();
+    },
   });
 
   const totalMemberPayout = memberPayments.reduce((sum, p) => {

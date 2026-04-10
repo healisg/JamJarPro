@@ -60,7 +60,14 @@ export function GigForm({ gig, onSuccess }: GigFormProps) {
   const [createdGigData, setCreatedGigData] = useState<any>(null);
   const [contactSearch, setContactSearch] = useState("");
 
-  const { data: contacts = [] } = useQuery<Client[]>({ queryKey: ["/api/clients"] });
+  const { data: contacts = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
+    queryFn: async () => {
+      const res = await fetch('/api/clients', { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load clients: ${res.status}`);
+      return res.json();
+    },
+  });
   const [timeConflicts, setTimeConflicts] = useState<{
     hasConflict: boolean;
     conflictingGigs: any[];
