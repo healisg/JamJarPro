@@ -49,7 +49,7 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
   const [showRosterPicker, setShowRosterPicker] = useState(false);
 
   // Fetch gig member payments
-  const { data: payments = [], isLoading } = useQuery<GigMemberPayment[]>({
+  const { data: payments = [], isLoading, refetch: refetchPayments } = useQuery<GigMemberPayment[]>({
     queryKey: ['/api/gigs', gigId, 'member-payments'],
     queryFn: async () => {
       const res = await fetch(`/api/gigs/${gigId}/member-payments`, { credentials: 'include' });
@@ -87,7 +87,10 @@ export function BandMembersTab({ gig, gigId }: BandMembersTabProps) {
 
   const netLeader = gigFee - totalPayout;
 
-  const refreshPayments = () => queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'member-payments'] });
+  const refreshPayments = () => {
+    queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'member-payments'] });
+    refetchPayments();
+  };
 
   // Mutations
   const addMutation = useMutation({
