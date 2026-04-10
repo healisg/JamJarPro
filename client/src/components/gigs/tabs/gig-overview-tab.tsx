@@ -264,20 +264,6 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice, onCreat
               className="w-full justify-start" 
               variant="outline"
               onClick={() => {
-                if (onCreateInvoice) {
-                  onCreateInvoice();
-                }
-              }}
-              data-testid="button-create-invoice-gig"
-            >
-              <FileTextIcon className="h-4 w-4 mr-2" />
-              Create Invoice
-            </Button>
-
-            <Button 
-              className="w-full justify-start" 
-              variant="outline"
-              onClick={() => {
                 if (onCreateQuote) {
                   onCreateQuote();
                 }
