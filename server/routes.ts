@@ -997,6 +997,67 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ─── Payment Methods ────────────────────────────────────────────────────────
+
+  app.get("/api/payment-methods", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const methods = await storage.getPaymentMethodsByUserId(req.user.id);
+      res.json(methods);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/payment-methods", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const { insertPaymentMethodSchema } = await import("@shared/schema");
+      const data = insertPaymentMethodSchema.parse(req.body);
+      // If this is set as default, clear existing defaults first
+      if (data.isDefault) {
+        await storage.setDefaultPaymentMethod(req.user.id, -1);
+      }
+      const method = await storage.createPaymentMethod({ ...data, userId: req.user.id });
+      res.status(201).json(method);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/payment-methods/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    try {
+      const method = await storage.getPaymentMethodById(id);
+      if (!method) return res.status(404).json({ error: "Payment method not found" });
+      if (method.userId !== req.user.id) return res.sendStatus(403);
+      if (req.body.isDefault) {
+        await storage.setDefaultPaymentMethod(req.user.id, id);
+      }
+      const updated = await storage.updatePaymentMethod(id, req.body);
+      res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/payment-methods/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
+    try {
+      const method = await storage.getPaymentMethodById(id);
+      if (!method) return res.status(404).json({ error: "Payment method not found" });
+      if (method.userId !== req.user.id) return res.sendStatus(403);
+      await storage.deletePaymentMethod(id);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // ─── Band Member Roster ────────────────────────────────────────────────────
 
   // GET band member roster
