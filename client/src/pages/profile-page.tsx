@@ -119,6 +119,11 @@ export default function ProfilePage() {
   // Fetch current user data
   const { data: user, isLoading: userLoading, isError: userError } = useQuery<User>({
     queryKey: ["/api/user"],
+    queryFn: async () => {
+      const res = await fetch('/api/user', { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load user: ${res.status}`);
+      return res.json();
+    },
   });
   
   // Set up profile form
@@ -383,21 +388,20 @@ export default function ProfilePage() {
         </div>
         
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 mb-4">
-            <TabsTrigger value="personal">Personal Info</TabsTrigger>
-            <TabsTrigger value="professional">Professional Info</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 mb-4">
+            <TabsTrigger value="personal">My Profile</TabsTrigger>
             <TabsTrigger value="payments">Payment Details</TabsTrigger>
             <TabsTrigger value="notifications">Notifications</TabsTrigger>
             <TabsTrigger value="booking">Booking Page</TabsTrigger>
           </TabsList>
           
-          {/* Personal Info Tab */}
+          {/* My Profile Tab (merged personal + professional) */}
           <TabsContent value="personal">
             <Card>
               <CardHeader>
-                <CardTitle>Personal Information</CardTitle>
+                <CardTitle>My Profile</CardTitle>
                 <CardDescription>
-                  Update your personal details and contact information
+                  Update your personal details, contact information and professional details
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -471,59 +475,7 @@ export default function ProfilePage() {
                           </FormItem>
                         )}
                       />
-                    </div>
-                    
-                    <FormField
-                      control={profileForm.control}
-                      name="bio"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Bio</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Tell venues and promoters about yourself or your band" 
-                              className="resize-none min-h-[120px]" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                          <FormDescription className="text-right">
-                            {field.value?.length || 0}/500
-                          </FormDescription>
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <div className="flex justify-end">
-                      <Button 
-                        type="submit"
-                        disabled={updateProfileMutation.isPending}
-                      >
-                        {updateProfileMutation.isPending && (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        )}
-                        Save Changes
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          {/* Professional Info Tab */}
-          <TabsContent value="professional">
-            <Card>
-              <CardHeader>
-                <CardTitle>Professional Information</CardTitle>
-                <CardDescription>
-                  Tell venues about your music and professional details
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Form {...profileForm}>
-                  <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
                       <FormField
                         control={profileForm.control}
                         name="genre"
@@ -559,7 +511,7 @@ export default function ProfilePage() {
                           </FormItem>
                         )}
                       />
-                      
+
                       <FormField
                         control={profileForm.control}
                         name="website"
@@ -574,6 +526,27 @@ export default function ProfilePage() {
                         )}
                       />
                     </div>
+                    
+                    <FormField
+                      control={profileForm.control}
+                      name="bio"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Bio</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Tell venues and promoters about yourself or your band" 
+                              className="resize-none min-h-[120px]" 
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                          <FormDescription className="text-right">
+                            {field.value?.length || 0}/500
+                          </FormDescription>
+                        </FormItem>
+                      )}
+                    />
                     
                     <div className="flex justify-end">
                       <Button 
