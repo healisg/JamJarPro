@@ -46,12 +46,17 @@ export default function BandRosterPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<MemberForm>(EMPTY_FORM);
 
-  const { data: members = [], isLoading } = useQuery<BandMember[]>({
+  const { data: members = [], isLoading, isError } = useQuery<BandMember[]>({
     queryKey: ['/api/band-members'],
+    queryFn: async () => {
+      const res = await fetch('/api/band-members', { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load band members: ${res.status}`);
+      return res.json();
+    },
     staleTime: 0,
   });
 
-  const refreshMembers = () => queryClient.refetchQueries({ queryKey: ['/api/band-members'] });
+  const refreshMembers = () => queryClient.invalidateQueries({ queryKey: ['/api/band-members'] });
 
   const createMutation = useMutation({
     mutationFn: async (data: object) => {
@@ -167,6 +172,13 @@ export default function BandRosterPage() {
               <div key={i} className="h-20 bg-gray-200 rounded-lg" />
             ))}
           </div>
+        ) : isError ? (
+          <Card>
+            <CardContent className="py-16 text-center">
+              <p className="text-muted-foreground mb-4">Couldn't load band members. Please try again.</p>
+              <Button variant="outline" onClick={() => refreshMembers()}>Retry</Button>
+            </CardContent>
+          </Card>
         ) : members.length === 0 ? (
           <Card>
             <CardContent className="py-20 text-center">
