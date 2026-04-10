@@ -39,6 +39,11 @@ export default function ContactsPage() {
 
   const { data: clients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
+    queryFn: async () => {
+      const res = await fetch('/api/clients', { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load clients: ${res.status}`);
+      return res.json();
+    },
   });
 
   const { data: history, isLoading: historyLoading } = useQuery<ClientHistory>({
@@ -51,8 +56,22 @@ export default function ContactsPage() {
     },
   });
 
-  const { data: allGigs = [] } = useQuery<Gig[]>({ queryKey: ["/api/gigs"] });
-  const { data: allInvoices = [] } = useQuery<Invoice[]>({ queryKey: ["/api/invoices"] });
+  const { data: allGigs = [] } = useQuery<Gig[]>({
+    queryKey: ["/api/gigs"],
+    queryFn: async () => {
+      const res = await fetch('/api/gigs', { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load gigs: ${res.status}`);
+      return res.json();
+    },
+  });
+  const { data: allInvoices = [] } = useQuery<Invoice[]>({
+    queryKey: ["/api/invoices"],
+    queryFn: async () => {
+      const res = await fetch('/api/invoices', { credentials: 'include' });
+      if (!res.ok) throw new Error(`Failed to load invoices: ${res.status}`);
+      return res.json();
+    },
+  });
 
   const form = useForm<ClientFormData>({
     resolver: zodResolver(insertClientSchema),
