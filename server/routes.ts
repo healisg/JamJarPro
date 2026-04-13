@@ -179,25 +179,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.send([
       'User-agent: *',
       'Allow: /',
-      'Disallow: /app',
+      // Block all authenticated app routes
+      'Disallow: /dashboard',
+      'Disallow: /gigs',
+      'Disallow: /expenses',
+      'Disallow: /income',
+      'Disallow: /reports',
+      'Disallow: /contacts',
+      'Disallow: /calendar',
+      'Disallow: /band-roster',
+      'Disallow: /profile',
+      'Disallow: /subscription',
+      'Disallow: /settings',
+      'Disallow: /documents',
+      // Block API and internal routes
       'Disallow: /api/',
       '',
-      'Sitemap: https://www.jamjarpro.com/sitemap.xml',
+      // Block AI training scrapers while allowing search & retrieval bots
+      'User-agent: GPTBot',
+      'Disallow: /',
+      '',
+      'User-agent: CCBot',
+      'Disallow: /',
+      '',
+      'User-agent: anthropic-ai',
+      'Disallow: /',
+      '',
+      `Sitemap: https://www.jamjarpro.com/sitemap.xml`,
     ].join('\n'));
   });
 
-  // SEO: sitemap.xml
+  // SEO: sitemap.xml — all public indexable pages with lastmod
   app.get('/sitemap.xml', (_req, res) => {
     const base = 'https://www.jamjarpro.com';
+    const today = new Date().toISOString().split('T')[0];
     const pages = [
-      { loc: '/', priority: '1.0', changefreq: 'weekly' },
-      { loc: '/pricing', priority: '0.8', changefreq: 'monthly' },
-      { loc: '/privacy', priority: '0.3', changefreq: 'yearly' },
+      { loc: '/',          priority: '1.0', changefreq: 'weekly',  lastmod: today },
+      { loc: '/pricing',   priority: '0.8', changefreq: 'monthly', lastmod: today },
+      { loc: '/login',     priority: '0.4', changefreq: 'yearly',  lastmod: '2024-01-01' },
+      { loc: '/register',  priority: '0.4', changefreq: 'yearly',  lastmod: '2024-01-01' },
+      { loc: '/privacy',   priority: '0.3', changefreq: 'yearly',  lastmod: '2024-01-01' },
+      { loc: '/terms',     priority: '0.3', changefreq: 'yearly',  lastmod: '2024-01-01' },
     ];
     const items = pages.map(p =>
-      `  <url><loc>${base}${p.loc}</loc><changefreq>${p.changefreq}</changefreq><priority>${p.priority}</priority></url>`
+      `  <url>\n    <loc>${base}${p.loc}</loc>\n    <lastmod>${p.lastmod}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`
     ).join('\n');
     res.type('application/xml');
+    res.set('Cache-Control', 'public, max-age=3600');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>`);
   });
 
