@@ -2,7 +2,7 @@
 
 ## Overview
 
-JamJar Pro is a comprehensive gig and financial management platform for freelance musicians. It addresses challenges like irregular income tracking, expense management, booking conflicts, and professional invoicing. The platform serves as an end-to-end "digital back office" for gigging musicians in English-speaking markets (primary focus: UK), integrating gig management, financial tracking, calendar integration, invoicing, quoting, band management, and UK tax tools. The project is currently at an Alpha/MVP stage with an active waitlist, ready for testing and early adopters.
+JamJar Pro is a comprehensive gig and financial management platform for freelance musicians. It addresses challenges like irregular income tracking, expense management, booking conflicts, and professional invoicing. The platform serves as an end-to-end "digital back office" for gigging musicians worldwide, integrating gig management, financial tracking, calendar integration, invoicing, quoting, band management, and tax tools. The project is currently at an Alpha/MVP stage with an active waitlist, ready for testing and early adopters. Note: the product has UK-specific tax features (HMRC tools) but the primary target audience is global — all freelance musicians regardless of country.
 
 ## User Preferences
 
