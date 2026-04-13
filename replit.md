@@ -2,7 +2,7 @@
 
 ## Overview
 
-JamJar Pro is a comprehensive gig and financial management platform for freelance musicians. It addresses challenges like irregular income tracking, expense management, booking conflicts, and professional invoicing. The platform aims to serve as an end-to-end "digital back office" for over 1 million potential gigging musicians in English-speaking markets, integrating gig management, financial tracking, calendar integration, and premium subscription features. The project is currently at an Alpha/MVP stage, ready for customer waitlist and testing, with ambitions to capture a significant market share by providing an all-in-one solution.
+JamJar Pro is a comprehensive gig and financial management platform for freelance musicians. It addresses challenges like irregular income tracking, expense management, booking conflicts, and professional invoicing. The platform serves as an end-to-end "digital back office" for gigging musicians in English-speaking markets (primary focus: UK), integrating gig management, financial tracking, calendar integration, invoicing, quoting, band management, and UK tax tools. The project is currently at an Alpha/MVP stage with an active waitlist, ready for testing and early adopters.
 
 ## User Preferences
 
@@ -10,20 +10,54 @@ Preferred communication style: Simple, everyday language.
 
 After completing any medium-to-large feature build, always follow up with a short "How to test this" section covering: where to find the new feature, the key steps to trigger and verify it works, and what a successful result looks like.
 
+## Critical Development Patterns
+
+### TanStack Query — Mandatory Explicit queryFn
+
+**Every `useQuery` call MUST have an explicit `queryFn`.** The global default queryFn silently hangs and never resolves. No exceptions.
+
+```typescript
+const { data } = useQuery({
+  queryKey: ['/api/some-endpoint', id],
+  queryFn: async () => {
+    const res = await fetch(`/api/some-endpoint/${id}`, { credentials: 'include' });
+    if (!res.ok) throw new Error(`Failed: ${res.status}`);
+    return res.json();
+  },
+});
+```
+
+### Cache Invalidation After Mutations
+
+Always use `invalidateQueries` for cache busting. When reliable immediate refresh is needed (e.g. lists that must show new items right after add), also call `refetch()` from the query hook directly:
+
+```typescript
+const { data, refetch } = useQuery({ ... });
+
+const refreshData = () => {
+  queryClient.invalidateQueries({ queryKey: ['/api/endpoint', id] });
+  refetch(); // Guarantees immediate network request
+};
+```
+
+### apiRequest Signature
+
+`apiRequest(method, url, data?)` — NOT `apiRequest(url, { method, body })`.
+
 ## System Architecture
 
 ### Frontend Architecture
 
 **Framework**: React with TypeScript, using Vite.
 **Routing**: Wouter.
-**State Management**: TanStack Query for server state.
+**State Management**: TanStack Query v5 for server state.
 **UI Framework**: shadcn/ui components built on Radix UI primitives.
 **Styling**: Tailwind CSS with CSS variables.
 **Form Handling**: React Hook Form with Zod validation.
 
 **Key Design Decisions**:
-- Use of Shadcn/ui for consistent, accessible, and customizable components.
-- TanStack Query for efficient server data caching.
+- shadcn/ui for consistent, accessible, and customizable components.
+- TanStack Query for efficient server data caching and mutation handling.
 - Lightweight Wouter for simple routing and small bundle size.
 - Zod for runtime type safety and form validation.
 
@@ -31,66 +65,132 @@ After completing any medium-to-large feature build, always follow up with a shor
 
 **Framework**: Express.js with TypeScript.
 **Database ORM**: Drizzle ORM with PostgreSQL (Neon serverless).
-**Authentication**: Passport.js with Local Strategy, session-based authentication, and PostgreSQL session store. Supabase token verification is also supported.
+**Authentication**: Passport.js with Local Strategy, session-based authentication, and PostgreSQL session store. Supabase token verification is also supported. Google OAuth login integrated.
 **File Storage**: Supabase for receipt/document uploads.
 **API Design**: RESTful endpoints with type-safe handling.
-
-**Key Design Decisions**:
-- Express for its maturity and middleware ecosystem.
-- Drizzle ORM for type-safe database queries.
-- Session-based authentication for security.
-- Neon PostgreSQL for a serverless, scalable database.
-- Separate development and production databases.
+**Email**: Resend for transactional emails (waitlist, booking confirmations, payment reminders, quote delivery).
 
 ### Database Schema
 
-**Core Tables**: `users`, `gigs`, `expenses`, `invoices`, `services`, `gig_services`, `activities`, `waitlist`, `payment_methods`, `clients`, `quotes`.
-**Extended Gig Features**: `gig_members`, `gig_gear`, `gig_playlist`, `gig_messages`.
-**Design Patterns**: Enum types for status fields, foreign keys for referential integrity, and timestamps.
+**Core Tables**: `users`, `gigs`, `expenses`, `invoices`, `services`, `gig_services`, `activities`, `waitlist`, `payment_methods`, `clients`, `quotes`, `locations`, `tax_profiles`, `notifications`
 
-### Feature Specifications
+**Band / Roster**: `band_members` (global roster per user), `gig_member_payments` (per-gig pay splits)
 
-- **Quotes & Proposals**: Musicians can create, send, and manage price quotes with line items, public shareable pages, client acceptance/decline, and conversion to invoices.
-- **Client CRM**: Comprehensive client management (`clients` table) with linked gigs and invoices, and UI for list and detail views.
-- **Payment Methods**: Users can store multiple payment methods (UK Bank Transfer, IBAN, PayPal) for invoicing, with default selection and masked display.
-- **Payment-Enabled Invoicing**: Clients can pay invoices directly online via Stripe Checkout, with secure public payment pages and automatic invoice status updates via webhooks and client-side verification.
-- **Authentication & Authorization**: Session-based authentication using Passport.js with scrypt hashing. Supports user roles (`individual`, `band`, `manager`) and subscription tiers (`free`, `pro`, `manager`). Google OAuth login is integrated.
-- **Public Booking Page**: Allows musicians to have a public booking page (`/book/:username-slug`) where clients can submit booking enquiries.
-- **Booking Conflict Detection**: Server-side validation for hard conflicts (same time) and soft conflicts (within 2 hours) for bookings.
-- **Calendar Integration**: Two-way synchronization with Google Calendar via OAuth2 (read/write access) and iCal support for import/export.
-- **UK Tax Calculations**: Comprehensive UK self-employment tax calculations based on HMRC guidelines, including income tax bands, National Insurance, tax year support (April 6 - April 5), and a tax dashboard with quarterly estimates.
-- **Mapping & Geolocation**: Uses OpenStreetMap/Leaflet for map display and Nominatim for geocoding, with coordinate caching to minimize API costs.
+**Gig Extended Features**: `gig_members`, `gig_gear`, `gig_playlist`, `gig_messages`
+
+**Financial / Tax**: `mileage_logs`, `tax_profiles`
+
+**Business Management**: `manager_artists`, `tasks`, `messages`, `documents`
+
+**Enum Types**: `gig_status`, `quote_status`, `expense_category`, `payment_status`, `subscription_status`, `subscription_tier`, `account_type`, `invoice_status`, `payment_method_type`, `mileage_purpose`, and others.
+
+**Design Patterns**: Enum types for status fields, foreign keys for referential integrity, timestamps on all tables.
+
+## Feature Specifications
+
+### Gig Management
+Full lifecycle management: Enquiry → Offer Made → Confirmed → Completed. Each gig has tabbed views for Overview, Members, Budget, Gear, Playlist, Client, Messages. Booking conflict detection (hard: same time, soft: within 2 hours). Calendar export per gig (.ics).
+
+### Invoicing & Payments
+Create, send, and manage invoices linked to gigs or standalone. PDF generation client-side (jsPDF). Stripe Checkout for online payment via public `/pay/:token` pages. Automatic invoice status updates via Stripe webhooks. Payment reminder emails via Resend. Invoices linked to a specific payment method for bank detail display.
+
+### Quotes & Proposals
+Musicians can create, send, and manage price quotes with line items. Public shareable quote pages (`/quotes/:token`) for client review. Client can accept or decline with a response message. Accepted quotes can be converted to invoices. Full quote lifecycle with status tracking (draft → sent → accepted/declined/expired → converted).
+
+### Band Member Pay Splits
+Per-gig band member management. Add members from a global roster or ad-hoc. Set fees as fixed amounts or percentages of the gig fee. Track payment status (paid/unpaid) per member per gig. Summary view shows gig fee, total band payout, user's take-home, and outstanding amounts.
+
+### Band Roster
+Global roster of band members with default fee settings. Members can be quickly added to any gig from the roster. Stores name, role, default fee, fee type, email, phone, notes.
+
+### Payment Methods
+Users can store multiple payment methods (UK Bank Transfer, IBAN, PayPal). Default payment method auto-linked to new invoices. Payment details appear in invoice PDFs and online payment pages. Full CRUD with IDOR protection (users can only manage their own methods).
+
+### Expense Tracking
+Categorised expense logging with receipt uploads (Supabase storage). Filter by gig, category, date. UK business expense categories.
+
+### Mileage Tracking
+Log business journeys with purpose categorisation (gig travel, equipment collection, rehearsal, meeting, other). HMRC-compatible mileage rate calculation. Tax year filtering and summary view.
+
+### UK Tax Tools
+Comprehensive UK self-employment tax calculations based on HMRC guidelines. Income tax bands, National Insurance contributions, tax year support (April 6 – April 5). Tax dashboard with quarterly estimates and filing guidance.
+
+### Client CRM
+Full client management with contact details, linked gigs, and linked invoices. List view and detail views. Clients auto-created from booking enquiries.
+
+### Calendar Integration
+Two-way synchronisation with Google Calendar via OAuth2 (read/write). iCal import/export. Calendar view of all gigs. Export individual gigs to `.ics`.
+
+### Public Booking Page
+Every user gets a public booking page at `/book/:username-slug`. Clients can submit booking enquiries which flow into the gig pipeline as Enquiry-status gigs.
+
+### Authentication & Authorisation
+Session-based authentication with Passport.js and scrypt password hashing. Google OAuth login. User roles: `individual`, `band`, `manager`. Subscription tiers: `free`, `pro`, `manager`. IDOR protection on all routes.
+
+### Subscription & Billing
+Stripe billing for Pro and Manager tiers. Customer portal for subscription management. Webhook handling for subscription lifecycle events.
+
+### Dashboard
+Financial overview with income/expense charts, recent gigs, upcoming bookings, tax summaries, and AI-powered insights personalised to the user's genre and location.
+
+### Waitlist
+Landing page with waitlist signup form. Emails sent via Resend on signup. Referral tracking.
 
 ## External Dependencies
 
 ### Payment Processing
-- **Stripe**: For subscription billing, payment collection (invoices), webhook handling, and customer portal. Supports multiple pricing tiers (Free, JamJar Pro, Manager).
+- **Stripe**: Subscription billing, invoice payment collection, webhook handling, customer portal.
 
 ### Email Services
-- **Resend**: For transactional emails (e.g., waitlist signups, booking confirmations).
+- **Resend**: Transactional emails — waitlist confirmations, booking enquiry notifications, payment reminders, quote delivery.
 
 ### File Storage
-- **Supabase**: For storing user-uploaded documents and receipts.
+- **Supabase**: User-uploaded documents, receipts, and profile assets.
 
 ### Database
-- **Neon PostgreSQL**: Serverless PostgreSQL database solution.
+- **Neon PostgreSQL**: Serverless PostgreSQL. Separate dev and production databases.
 
 ### Analytics
-- **Google Analytics 4**: For tracking user behavior and conversion events.
+- **Google Analytics 4**: User behaviour tracking and conversion events.
 
 ### Third-Party APIs
-- **Google Calendar API**: For OAuth2 integration and calendar synchronization.
-- **Google People API**: For retrieving user profile information during OAuth.
+- **Google Calendar API**: OAuth2 integration and two-way calendar sync.
+- **Google People API**: User profile retrieval during OAuth.
+- **OpenStreetMap / Nominatim**: Map display (Leaflet) and geocoding with coordinate caching.
 
 ### UI Component Libraries
 - **Radix UI**: Accessible component primitives.
 - **shadcn/ui**: Pre-built component patterns.
 - **Lucide React**: Icon library.
-- **Chart.js**: For data visualization in dashboards.
-- **Number Flow**: For animated number transitions.
-- **date-fns**: For date formatting and manipulation.
+- **Chart.js / Recharts**: Data visualisation in dashboards.
+- **jsPDF**: Client-side PDF generation for invoices.
+- **date-fns**: Date formatting and manipulation.
+- **Framer Motion**: Animation and transitions.
 
 ### Form & Validation
-- **React Hook Form**: For form state management.
-- **Zod**: For schema validation.
-- **@hookform/resolvers**: Integration between React Hook Form and Zod.
+- **React Hook Form**: Form state management.
+- **Zod / drizzle-zod**: Schema validation and insert schema generation.
+- **@hookform/resolvers**: React Hook Form ↔ Zod integration.
+
+## Pages & Routes
+
+### Public Routes
+- `/` — Landing page (SSR-aware)
+- `/book/:username` — Public musician booking page
+- `/pay/:token` — Public invoice payment page (Stripe Checkout + bank transfer)
+- `/quotes/:token` — Public quote review page (accept/decline)
+- `/login`, `/register` — Auth pages
+
+### App Routes (authenticated)
+- `/dashboard` — Main dashboard
+- `/gigs` — Gig list; `/gigs/:id` — Gig detail (tabbed)
+- `/documents` — Invoices & quotes management
+- `/expenses` — Expense tracker
+- `/income` — Income overview
+- `/reports` — Financial reports & tax tools
+- `/contacts` — Client CRM
+- `/calendar` — Calendar view
+- `/band-roster` — Band member roster
+- `/profile` — User profile (4 tabs: My Profile, Payment Details, Notifications, Booking Page)
+- `/subscription` — Plan management
+- `/settings` — App settings
