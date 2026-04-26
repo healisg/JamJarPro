@@ -772,12 +772,17 @@ export default function IncomePage() {
               
               {incomeStats.recentIncome.length === 0 && (
                 <Card className="border-dashed">
-                  <CardContent className="p-6 text-center">
-                    <FileText className="h-12 w-12 text-muted-foreground opacity-50 mx-auto mb-2" />
-                    <p className="text-muted-foreground text-sm">No income transactions found</p>
-                    <Button 
-                      size="sm" 
-                      className="mt-3"
+                  <CardContent className="p-8 text-center">
+                    <div className="w-12 h-12 mx-auto mb-3 bg-green-50 rounded-full flex items-center justify-center">
+                      <FileText className="h-6 w-6 text-green-500" />
+                    </div>
+                    <p className="font-semibold text-gray-800 text-sm">No income recorded yet</p>
+                    <p className="text-gray-500 text-xs mt-1 max-w-[200px] mx-auto leading-relaxed">
+                      Add gigs with fees and they'll show up here automatically.
+                    </p>
+                    <Button
+                      size="sm"
+                      className="mt-4 rounded-full px-5"
                       onClick={() => setShowQuickEntry(true)}
                     >
                       <Plus className="h-4 w-4 mr-1" />
@@ -1242,10 +1247,22 @@ export default function IncomePage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-12 bg-gradient-to-b from-blue-50 to-white rounded-xl">
-                  <FileText className="h-12 w-12 text-gray-400 mb-3" />
-                  <p className="text-gray-500 font-medium">No income transactions found</p>
-                  <p className="text-sm text-gray-400 mt-1">Try a different time period or payment status filter</p>
+                <div className="flex flex-col items-center justify-center py-14 bg-gradient-to-b from-blue-50 to-white rounded-xl">
+                  <div className="w-14 h-14 mb-4 bg-blue-100 rounded-full flex items-center justify-center">
+                    <FileText className="h-7 w-7 text-blue-500" />
+                  </div>
+                  <p className="text-gray-800 font-semibold text-base">No income transactions yet</p>
+                  <p className="text-sm text-gray-500 mt-1 max-w-xs text-center">
+                    Add gigs with fees and they'll appear here automatically — or try widening your filters.
+                  </p>
+                  <Button
+                    size="sm"
+                    className="mt-5 rounded-full px-6"
+                    onClick={() => setShowQuickEntry(true)}
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Quick Add Income
+                  </Button>
                 </div>
               )}
             </div>

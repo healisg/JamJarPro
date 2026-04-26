@@ -770,16 +770,16 @@ export default function GigsPage() {
           
           {!isLoading && !isError && upcomingGigs.length === 0 && (
             <div className="text-center py-16 bg-gradient-to-b from-blue-50 to-white rounded-2xl">
-              <div className="w-16 h-16 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center">
+              <div className="w-16 h-16 mx-auto mb-5 bg-blue-100 rounded-full flex items-center justify-center">
                 <Music className="h-8 w-8 text-blue-600" />
               </div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900">No upcoming gigs</h3>
-              <p className="text-gray-600 mb-6 max-w-sm mx-auto">
-                Ready to rock? Add your first gig and start managing your music career.
+              <h3 className="text-xl font-semibold mb-2 text-gray-900">No upcoming gigs yet</h3>
+              <p className="text-gray-500 mb-6 max-w-xs mx-auto text-sm leading-relaxed">
+                Log your first booking to start tracking your schedule, fees, and payments all in one place.
               </p>
-              <Button 
+              <Button
                 size="lg"
-                className="h-12 px-8 rounded-full shadow-lg"
+                className="rounded-full px-8 shadow-md"
                 onClick={() => setIsAddGigModalOpen(true)}
               >
                 <Plus className="mr-2 h-5 w-5" /> Add Your First Gig
@@ -821,12 +821,12 @@ export default function GigsPage() {
           
           {!isLoading && !isError && pastGigs.length === 0 && (
             <div className="text-center py-16 bg-gradient-to-b from-gray-50 to-white rounded-2xl">
-              <div className="w-16 h-16 mx-auto mb-6 bg-gray-100 rounded-full flex items-center justify-center">
-                <Calendar className="h-8 w-8 text-gray-600" />
+              <div className="w-16 h-16 mx-auto mb-5 bg-gray-100 rounded-full flex items-center justify-center">
+                <Calendar className="h-8 w-8 text-gray-500" />
               </div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900">No past gigs</h3>
-              <p className="text-gray-600 max-w-sm mx-auto">
-                Your performance history will appear here once you've completed some gigs.
+              <h3 className="text-xl font-semibold mb-2 text-gray-900">No past gigs yet</h3>
+              <p className="text-gray-500 max-w-xs mx-auto text-sm leading-relaxed">
+                Your performance history will show up here once you've wrapped a few gigs. Keep going!
               </p>
             </div>
           )}

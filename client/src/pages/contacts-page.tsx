@@ -329,14 +329,24 @@ export default function ContactsPage() {
             {isLoading ? (
               <div className="text-center py-12 text-gray-400">Loading…</div>
             ) : filtered.length === 0 ? (
-              <div className="text-center py-12">
-                <Users className="h-12 w-12 text-gray-200 mx-auto mb-3" />
-                <p className="text-gray-500 font-medium">No contacts yet</p>
-                <p className="text-sm text-gray-400 mt-1">Add your first client to get started</p>
-                <Button className="mt-4" onClick={openCreate}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Contact
-                </Button>
+              <div className="text-center py-14 px-4">
+                <div className="w-14 h-14 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
+                  <Users className="h-7 w-7 text-blue-500" />
+                </div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                  {search ? "No matching contacts" : "No contacts yet"}
+                </h3>
+                <p className="text-sm text-gray-500 mb-5 max-w-xs mx-auto leading-relaxed">
+                  {search
+                    ? "Try a different name or email to find who you're looking for."
+                    : "Save venues, promoters, and clients here so you always have their details when you need them."}
+                </p>
+                {!search && (
+                  <Button className="rounded-full px-6" onClick={openCreate}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Your First Contact
+                  </Button>
+                )}
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

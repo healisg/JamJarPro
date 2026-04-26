@@ -4,6 +4,7 @@ import Layout from "@/components/layout";
 import { UpcomingGigs } from "@/components/dashboard/upcoming-gigs";
 import ExpenseList from "@/components/dashboard/expense-list";
 import CalendarView from "@/components/dashboard/calendar-view";
+import { GettingStartedChecklist } from "@/components/dashboard/getting-started-checklist";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -474,6 +475,12 @@ export default function Dashboard() {
               </ResponsiveContainer>
             )}
           </div>
+
+          {/* Getting Started Checklist – visible for new users only */}
+          <GettingStartedChecklist
+            onGigFormOpen={() => setGigFormOpen(true)}
+            onExpenseFormOpen={() => setExpenseFormOpen(true)}
+          />
 
           {/* Upcoming Gigs and Recent Expenses */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

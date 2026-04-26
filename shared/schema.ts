@@ -67,6 +67,8 @@ export const users = pgTable("users", {
   // Booking form
   bookingFormEnabled: boolean("booking_form_enabled").default(false),
   bookingFormMessage: text("booking_form_message"),
+  // Onboarding
+  onboardingDismissed: boolean("onboarding_dismissed").default(false),
 });
 
 // Locations table - for reusable venue information

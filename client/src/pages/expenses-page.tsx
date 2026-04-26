@@ -638,16 +638,22 @@ export default function ExpensesPage() {
 
           {/* Empty State */}
           {!isLoading && filteredExpenses?.length === 0 && (
-            <div className="text-center py-12 px-4">
-              <Receipt className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">No expenses found</h3>
-              <p className="text-muted-foreground mb-4 text-sm">
+            <div className="text-center py-14 px-4">
+              <div className="w-14 h-14 mx-auto mb-4 bg-amber-50 rounded-full flex items-center justify-center">
+                <Receipt className="h-7 w-7 text-amber-500" />
+              </div>
+              <h3 className="text-lg font-semibold mb-2 text-gray-900">
                 {searchQuery || filterCategory !== "all" || filterDate !== "all"
-                  ? "Try adjusting your filters or search query."
-                  : "Start tracking your expenses to see them here."}
+                  ? "No matching expenses"
+                  : "No expenses logged yet"}
+              </h3>
+              <p className="text-gray-500 mb-5 text-sm max-w-xs mx-auto leading-relaxed">
+                {searchQuery || filterCategory !== "all" || filterDate !== "all"
+                  ? "Try adjusting your filters or search to find what you're looking for."
+                  : "Every cost you track now means less stress at tax time. Add your first expense to get started."}
               </p>
               {!searchQuery && filterCategory === "all" && filterDate === "all" && (
-                <Button onClick={() => setIsQuickAddOpen(true)}>
+                <Button className="rounded-full px-6" onClick={() => setIsQuickAddOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" /> Add Your First Expense
                 </Button>
               )}

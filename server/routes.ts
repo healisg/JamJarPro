@@ -40,7 +40,7 @@ import {
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
 import { EmailService } from "./email-service";
-import { db } from "./db";
+import { db, pool } from "./db";
 import { invoices, clients, gigs, quotes } from "@shared/schema";
 import { eq, isNull, and, sql as sqlExpr } from "drizzle-orm";
 import { 
@@ -55,6 +55,60 @@ import {
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
+}
+
+// ─── One-time startup migration: mark all pre-existing users as onboarding done ───
+// Runs synchronously at startup (before the HTTP server accepts connections) so
+// no concurrent registrations can be swept in.  Tracked in server_migrations so
+// it executes exactly once across all restarts.  Wrapped in a DB transaction
+// with INSERT … ON CONFLICT DO NOTHING so concurrent instance startups are
+// safe — whichever instance claims the row first runs the UPDATE; others skip.
+// Any failure throws so the server refuses to start in an inconsistent state.
+async function migrateOnboardingFlags() {
+  // Acquire a dedicated pool client so we can run an explicit transaction.
+  const client = await pool.connect();
+  try {
+    // Ensure the migrations tracking table exists (DDL, outside transaction).
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS server_migrations (
+        id TEXT PRIMARY KEY,
+        ran_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await client.query("BEGIN");
+
+    // Capture the cutoff timestamp inside the transaction.
+    const cutoffRes = await client.query("SELECT NOW() AS cutoff");
+    const cutoff: string = cutoffRes.rows[0].cutoff;
+
+    // Atomically claim the migration.  ON CONFLICT DO NOTHING means a second
+    // concurrent startup will get rowCount=0 and skip the backfill.
+    const claim = await client.query(`
+      INSERT INTO server_migrations (id) VALUES ('onboarding_backfill_v1')
+      ON CONFLICT (id) DO NOTHING
+    `);
+
+    if (claim.rowCount && claim.rowCount > 0) {
+      // We own this migration — backfill all users created before this moment.
+      await client.query(
+        `UPDATE users
+         SET onboarding_dismissed = true
+         WHERE onboarding_dismissed = false
+           AND created_at <= $1`,
+        [cutoff]
+      );
+      console.log("[MIGRATION] Onboarding flags backfill complete: all existing users grandfathered.");
+    }
+    // else: another instance already ran this migration — nothing to do.
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err; // Re-throw so server startup fails loudly on migration error.
+  } finally {
+    client.release();
+  }
 }
 
 // ─── One-time startup migration: backfill clients from historic invoice data ───
@@ -271,13 +325,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
 
     try {
-      // Remove password field if present in the request
-      const { password, ...updateData } = req.body;
+      // Allowlist of fields that users may update via this endpoint.
+      // Excludes system-managed fields (id, password, stripe*, subscription*,
+      // googleCalendar*, createdAt, deletedAt, passwordReset*, googleId).
+      const ALLOWED_FIELDS = new Set([
+        "username", "email", "fullName", "profileImage", "phone", "bio",
+        "genre", "website", "accountType", "taxId", "paymentEmail",
+        "address", "city", "state", "zip", "country",
+        "notificationPreferences", "bookingFormEnabled", "bookingFormMessage",
+        "onboardingDismissed",
+      ]);
+
+      const updateData: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(req.body)) {
+        if (ALLOWED_FIELDS.has(key)) {
+          updateData[key] = value;
+        }
+      }
 
       // Validate username: allow letters, numbers, spaces, hyphens, underscores, and apostrophes
       if (updateData.username !== undefined) {
         const nameRegex = /^[a-zA-Z0-9 '_-]+$/;
-        if (!nameRegex.test(updateData.username)) {
+        if (!nameRegex.test(updateData.username as string)) {
           return res.status(400).json({ error: "Name may only contain letters, numbers, spaces, hyphens, underscores, and apostrophes" });
         }
       }
@@ -3678,6 +3747,11 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
 
   // Run client backfill migration at startup (non-blocking)
   migrateClientsFromInvoices();
+
+  // Run onboarding flag migration synchronously before serving traffic.
+  // This ensures all pre-existing users are grandfathered before any
+  // request can be handled, eliminating race conditions on new signups.
+  await migrateOnboardingFlags();
 
   const httpServer = createServer(app);
   return httpServer;
