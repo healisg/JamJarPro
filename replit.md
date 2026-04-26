@@ -139,6 +139,9 @@ Landing page with waitlist signup form. Emails sent via Resend on signup. Referr
 ### Manager Dashboard
 Dedicated workspace for users with the `manager` account type and subscription tier. Managers can build and manage a roster of artists via two methods: (1) sending email invitations to existing platform users, or (2) adding artists manually (for artists not yet on the platform). Each roster entry stores a commission rate and permission level (`view`, `edit`, `admin`). The dashboard provides an overview of managed artists, pending invitations, aggregate gig counts, monthly revenue across all artists, and total commission earned. Managers can view upcoming gigs and pending invoices aggregated across their entire roster. Backed by the `manager_artists` schema table and `/api/manager/*` routes. Also supported by the `tasks` table for manager-artist task collaboration and the `messages` table for direct messaging.
 
+### Creative Content Submissions Hub
+Managers receive song / score / lyrics submissions through a personal public link (`/submit/:token`) — no account required. Each submission is captured in `content_submissions` with submitter name & email, type (song/score/lyrics), title, description, and either an uploaded file (audio / PDF / DOCX / TXT, up to 20 MB; stored in `uploads/submissions/`) or a content URL. Managers review and curate submissions at `/manager/submissions`, updating status (`pending` / `reviewed` / `approved`) and adding private notes. Distributing a submission marks it as shared and creates `notifications` rows for every active roster artist, who can then browse the work at `/shared-hub`. Roster artists see the Shared Hub link in the sidebar only when they have at least one accepted manager link. Backed by `/api/manager/submissions*`, `/api/shared-hub/*`, `/api/public/submit/:token`, and `/api/notifications` routes.
+
 ## External Dependencies
 
 ### Payment Processing

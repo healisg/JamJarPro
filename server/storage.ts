@@ -1,12 +1,15 @@
 import { 
   users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs, clients, quotes, bandMembers, gigMemberPayments,
+  contentSubmissions, notifications,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
   type GigPlaylist, type InsertGigPlaylist, type InsertGigMessage, type Waitlist, type InsertWaitlist,
   type PaymentMethod, type InsertPaymentMethod, type ManagerArtist, type MileageLog, type InsertMileageLog,
   type Client, type InsertClient, type Quote, type InsertQuote,
-  type BandMember, type InsertBandMember, type GigMemberPayment, type InsertGigMemberPayment
+  type BandMember, type InsertBandMember, type GigMemberPayment, type InsertGigMemberPayment,
+  type ContentSubmission, type InsertContentSubmission,
+  type Notification, type InsertNotification
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -183,6 +186,23 @@ export interface IStorage {
   createGigMemberPayment(gigId: number, data: Omit<InsertGigMemberPayment, 'id' | 'gigId' | 'createdAt'>): Promise<GigMemberPayment>;
   updateGigMemberPayment(id: number, data: Partial<Omit<GigMemberPayment, 'id' | 'gigId' | 'createdAt'>>): Promise<GigMemberPayment>;
   deleteGigMemberPayment(id: number): Promise<void>;
+
+  // Content Submission methods
+  ensureSubmissionToken(userId: number): Promise<string>;
+  regenerateSubmissionToken(userId: number): Promise<string>;
+  getUserBySubmissionToken(token: string): Promise<User | undefined>;
+  createContentSubmission(data: InsertContentSubmission): Promise<ContentSubmission>;
+  getContentSubmissionById(id: number): Promise<ContentSubmission | undefined>;
+  getContentSubmissionsByManagerId(managerId: number): Promise<ContentSubmission[]>;
+  getContentSubmissionsForRoster(managerId: number): Promise<ContentSubmission[]>;
+  updateContentSubmission(id: number, data: Partial<Pick<ContentSubmission, 'status' | 'managerNotes' | 'isDistributed'>>): Promise<ContentSubmission>;
+
+  // Notification methods
+  createNotification(data: InsertNotification): Promise<Notification>;
+  getNotificationsByUserId(userId: number): Promise<Notification[]>;
+  getUnreadNotificationCount(userId: number): Promise<number>;
+  markNotificationRead(id: number, userId: number): Promise<Notification | undefined>;
+  markAllNotificationsRead(userId: number): Promise<void>;
 
   // Manager-Artist methods
   getManagedArtists(managerId: number): Promise<ManagerArtist[]>;
@@ -1028,6 +1048,33 @@ export class MemStorage implements IStorage {
     throw new Error("MemStorage: use DatabaseStorage for gig member payments");
   }
   async deleteGigMemberPayment(_id: number): Promise<void> {}
+
+  // Content submission stubs
+  async ensureSubmissionToken(_userId: number): Promise<string> {
+    throw new Error("MemStorage: use DatabaseStorage for content submissions");
+  }
+  async regenerateSubmissionToken(_userId: number): Promise<string> {
+    throw new Error("MemStorage: use DatabaseStorage for content submissions");
+  }
+  async getUserBySubmissionToken(_token: string): Promise<User | undefined> { return undefined; }
+  async createContentSubmission(_data: InsertContentSubmission): Promise<ContentSubmission> {
+    throw new Error("MemStorage: use DatabaseStorage for content submissions");
+  }
+  async getContentSubmissionById(_id: number): Promise<ContentSubmission | undefined> { return undefined; }
+  async getContentSubmissionsByManagerId(_managerId: number): Promise<ContentSubmission[]> { return []; }
+  async getContentSubmissionsForRoster(_managerId: number): Promise<ContentSubmission[]> { return []; }
+  async updateContentSubmission(_id: number, _data: Partial<Pick<ContentSubmission, 'status' | 'managerNotes' | 'isDistributed'>>): Promise<ContentSubmission> {
+    throw new Error("MemStorage: use DatabaseStorage for content submissions");
+  }
+
+  // Notification stubs
+  async createNotification(_data: InsertNotification): Promise<Notification> {
+    throw new Error("MemStorage: use DatabaseStorage for notifications");
+  }
+  async getNotificationsByUserId(_userId: number): Promise<Notification[]> { return []; }
+  async getUnreadNotificationCount(_userId: number): Promise<number> { return 0; }
+  async markNotificationRead(_id: number, _userId: number): Promise<Notification | undefined> { return undefined; }
+  async markAllNotificationsRead(_userId: number): Promise<void> {}
 }
 
 // Database Storage Implementation
@@ -2448,6 +2495,135 @@ export class DatabaseStorage implements IStorage {
   async deleteGigMemberPayment(id: number): Promise<void> {
     return withDatabaseRetry(async () => {
       await db.delete(gigMemberPayments).where(eq(gigMemberPayments.id, id));
+    });
+  }
+
+  // ─── Content Submissions ───────────────────────────────────────────────────
+
+  async ensureSubmissionToken(userId: number): Promise<string> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select({ submissionToken: users.submissionToken })
+        .from(users).where(eq(users.id, userId));
+      if (user?.submissionToken) return user.submissionToken;
+      const token = crypto.randomUUID().replace(/-/g, '');
+      const [updated] = await db.update(users)
+        .set({ submissionToken: token })
+        .where(eq(users.id, userId))
+        .returning({ submissionToken: users.submissionToken });
+      return updated.submissionToken!;
+    });
+  }
+
+  async regenerateSubmissionToken(userId: number): Promise<string> {
+    return withDatabaseRetry(async () => {
+      const token = crypto.randomUUID().replace(/-/g, '');
+      const [updated] = await db.update(users)
+        .set({ submissionToken: token })
+        .where(eq(users.id, userId))
+        .returning({ submissionToken: users.submissionToken });
+      return updated.submissionToken!;
+    });
+  }
+
+  async getUserBySubmissionToken(token: string): Promise<User | undefined> {
+    return withDatabaseRetry(async () => {
+      const [user] = await db.select().from(users).where(eq(users.submissionToken, token));
+      return user;
+    });
+  }
+
+  async createContentSubmission(data: InsertContentSubmission): Promise<ContentSubmission> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.insert(contentSubmissions).values(data).returning();
+      return result;
+    });
+  }
+
+  async getContentSubmissionById(id: number): Promise<ContentSubmission | undefined> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.select().from(contentSubmissions).where(eq(contentSubmissions.id, id));
+      return result;
+    });
+  }
+
+  async getContentSubmissionsByManagerId(managerId: number): Promise<ContentSubmission[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(contentSubmissions)
+        .where(eq(contentSubmissions.managerId, managerId))
+        .orderBy(desc(contentSubmissions.createdAt));
+    });
+  }
+
+  async getContentSubmissionsForRoster(managerId: number): Promise<ContentSubmission[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(contentSubmissions)
+        .where(and(
+          eq(contentSubmissions.managerId, managerId),
+          sql`(${contentSubmissions.status} = 'approved' OR ${contentSubmissions.isDistributed} = true)`
+        ))
+        .orderBy(desc(contentSubmissions.createdAt));
+    });
+  }
+
+  async updateContentSubmission(
+    id: number,
+    data: Partial<Pick<ContentSubmission, 'status' | 'managerNotes' | 'isDistributed'>>
+  ): Promise<ContentSubmission> {
+    return withDatabaseRetry(async () => {
+      const updateData: Record<string, unknown> = {};
+      if (data.status !== undefined) updateData.status = data.status;
+      if (data.managerNotes !== undefined) updateData.managerNotes = data.managerNotes;
+      if (data.isDistributed !== undefined) updateData.isDistributed = data.isDistributed;
+      const [result] = await db.update(contentSubmissions)
+        .set(updateData)
+        .where(eq(contentSubmissions.id, id))
+        .returning();
+      return result;
+    });
+  }
+
+  // ─── Notifications ─────────────────────────────────────────────────────────
+
+  async createNotification(data: InsertNotification): Promise<Notification> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.insert(notifications).values(data).returning();
+      return result;
+    });
+  }
+
+  async getNotificationsByUserId(userId: number): Promise<Notification[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(notifications)
+        .where(eq(notifications.userId, userId))
+        .orderBy(desc(notifications.createdAt));
+    });
+  }
+
+  async getUnreadNotificationCount(userId: number): Promise<number> {
+    return withDatabaseRetry(async () => {
+      const [row] = await db.select({
+        count: sql<number>`COUNT(*)::int`
+      }).from(notifications)
+        .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+      return Number(row?.count ?? 0);
+    });
+  }
+
+  async markNotificationRead(id: number, userId: number): Promise<Notification | undefined> {
+    return withDatabaseRetry(async () => {
+      const [result] = await db.update(notifications)
+        .set({ isRead: true })
+        .where(and(eq(notifications.id, id), eq(notifications.userId, userId)))
+        .returning();
+      return result;
+    });
+  }
+
+  async markAllNotificationsRead(userId: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.update(notifications)
+        .set({ isRead: true })
+        .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
     });
   }
 }

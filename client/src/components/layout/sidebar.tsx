@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { 
@@ -22,7 +23,10 @@ import {
   Sparkles,
   Users,
   UserSquare2,
+  Inbox,
+  Share2,
 } from "lucide-react";
+import { useIsRosterArtist } from "@/hooks/use-roster";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -44,12 +48,15 @@ interface NavGroup {
     title: string;
     href: string;
     icon: React.ReactNode;
+    badgeCount?: number;
   }[];
 }
 
 export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarProps) {
   const [location, navigate] = useLocation();
   const { user, logoutMutation } = useAuth();
+  const { isRosterArtist } = useIsRosterArtist();
+  const isManager = user?.subscriptionTier === 'manager';
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -65,6 +72,28 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
   const handleLogout = () => {
     logoutMutation.mutate();
   };
+
+  const { data: unreadData } = useQuery<{ count: number }>({
+    queryKey: ['/api/notifications/unread-count'],
+    enabled: !!user,
+    refetchInterval: 30000,
+  });
+  const unreadCount = unreadData?.count ?? 0;
+
+  const toolsItems: NavGroup['items'] = [
+    { title: "Calendar", href: "/calendar", icon: <CalendarDays className="h-5 w-5" /> },
+    { title: "Documents", href: "/documents", icon: <FileText className="h-5 w-5" /> },
+    { title: "Contacts", href: "/contacts", icon: <Users className="h-5 w-5" /> },
+    { title: "Band Roster", href: "/band-roster", icon: <UserSquare2 className="h-5 w-5" /> },
+  ];
+  if (isRosterArtist) {
+    toolsItems.push({
+      title: "Shared Hub",
+      href: "/shared-hub",
+      icon: <Share2 className="h-5 w-5" />,
+      badgeCount: unreadCount,
+    });
+  }
 
   const navGroups: NavGroup[] = [
     {
@@ -91,13 +120,14 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
     },
     {
       label: "TOOLS",
-      items: [
-        { title: "Calendar", href: "/calendar", icon: <CalendarDays className="h-5 w-5" /> },
-        { title: "Documents", href: "/documents", icon: <FileText className="h-5 w-5" /> },
-        { title: "Contacts", href: "/contacts", icon: <Users className="h-5 w-5" /> },
-        { title: "Band Roster", href: "/band-roster", icon: <UserSquare2 className="h-5 w-5" /> },
-      ],
+      items: toolsItems,
     },
+    ...(isManager ? [{
+      label: "MANAGER",
+      items: [
+        { title: "Submissions", href: "/manager/submissions", icon: <Inbox className="h-5 w-5" />, badgeCount: unreadCount },
+      ],
+    }] : []),
     {
       label: "ACCOUNT",
       items: [
@@ -169,11 +199,13 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
               <ul className="space-y-0.5">
                 {group.items.map((item, itemIndex) => {
                   const isActive = location === item.href;
+                  const showBadge = (item.badgeCount ?? 0) > 0;
+                  const badgeLabel = (item.badgeCount ?? 0) > 99 ? '99+' : String(item.badgeCount ?? 0);
                   const linkContent = (
                     <Link 
                       href={item.href} 
                       className={cn(
-                        "flex items-center rounded-lg transition-colors font-medium",
+                        "flex items-center rounded-lg transition-colors font-medium relative",
                         isCollapsed ? "justify-center mx-2 px-0 py-3" : "mx-3 px-3 py-2.5",
                         isActive 
                           ? "text-primary bg-primary/10" 
@@ -181,8 +213,30 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                       )}
                       onClick={onClose}
                     >
-                      <span className="flex-shrink-0">{item.icon}</span>
-                      {!isCollapsed && <span className="text-sm ml-3">{item.title}</span>}
+                      <span className="flex-shrink-0 relative">
+                        {item.icon}
+                        {showBadge && isCollapsed && (
+                          <span
+                            className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center"
+                            data-testid={`badge-unread-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                          >
+                            {badgeLabel}
+                          </span>
+                        )}
+                      </span>
+                      {!isCollapsed && (
+                        <>
+                          <span className="text-sm ml-3 flex-1">{item.title}</span>
+                          {showBadge && (
+                            <span
+                              className="ml-auto min-w-[18px] h-[18px] px-1.5 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center"
+                              data-testid={`badge-unread-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
+                            >
+                              {badgeLabel}
+                            </span>
+                          )}
+                        </>
+                      )}
                     </Link>
                   );
 
