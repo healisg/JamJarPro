@@ -16,6 +16,8 @@ import {
   insertBookingEnquirySchema,
   insertMileageLogSchema,
   insertQuoteSchema,
+  insertContentSubmissionSchema,
+  updateContentSubmissionSchema,
   QuoteLineItem,
   Gig,
   Expense,
@@ -40,7 +42,7 @@ import {
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
 import { EmailService } from "./email-service";
-import { db } from "./db";
+import { db, pool } from "./db";
 import { invoices, clients, gigs, quotes } from "@shared/schema";
 import { eq, isNull, and, sql as sqlExpr } from "drizzle-orm";
 import { 
@@ -55,6 +57,60 @@ import {
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
+}
+
+// ─── One-time startup migration: mark all pre-existing users as onboarding done ───
+// Runs synchronously at startup (before the HTTP server accepts connections) so
+// no concurrent registrations can be swept in.  Tracked in server_migrations so
+// it executes exactly once across all restarts.  Wrapped in a DB transaction
+// with INSERT … ON CONFLICT DO NOTHING so concurrent instance startups are
+// safe — whichever instance claims the row first runs the UPDATE; others skip.
+// Any failure throws so the server refuses to start in an inconsistent state.
+async function migrateOnboardingFlags() {
+  // Acquire a dedicated pool client so we can run an explicit transaction.
+  const client = await pool.connect();
+  try {
+    // Ensure the migrations tracking table exists (DDL, outside transaction).
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS server_migrations (
+        id TEXT PRIMARY KEY,
+        ran_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `);
+
+    await client.query("BEGIN");
+
+    // Capture the cutoff timestamp inside the transaction.
+    const cutoffRes = await client.query("SELECT NOW() AS cutoff");
+    const cutoff: string = cutoffRes.rows[0].cutoff;
+
+    // Atomically claim the migration.  ON CONFLICT DO NOTHING means a second
+    // concurrent startup will get rowCount=0 and skip the backfill.
+    const claim = await client.query(`
+      INSERT INTO server_migrations (id) VALUES ('onboarding_backfill_v1')
+      ON CONFLICT (id) DO NOTHING
+    `);
+
+    if (claim.rowCount && claim.rowCount > 0) {
+      // We own this migration — backfill all users created before this moment.
+      await client.query(
+        `UPDATE users
+         SET onboarding_dismissed = true
+         WHERE onboarding_dismissed = false
+           AND created_at <= $1`,
+        [cutoff]
+      );
+      console.log("[MIGRATION] Onboarding flags backfill complete: all existing users grandfathered.");
+    }
+    // else: another instance already ran this migration — nothing to do.
+
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err; // Re-throw so server startup fails loudly on migration error.
+  } finally {
+    client.release();
+  }
 }
 
 // ─── One-time startup migration: backfill clients from historic invoice data ───
@@ -172,6 +228,33 @@ const upload = multer({
   }
 });
 
+// Multer setup for content submissions (audio, PDF, DOCX, lyrics)
+const submissionStorage = multer.diskStorage({
+  destination: function (_req, _file, cb) {
+    const uploadDir = path.join(process.cwd(), 'uploads/submissions');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: function (_req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname);
+    cb(null, uniqueSuffix + ext);
+  }
+});
+
+const submissionAllowedExt = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.pdf', '.docx', '.doc', '.txt'];
+const submissionUpload = multer({
+  storage: submissionStorage,
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (submissionAllowedExt.includes(ext)) return cb(null, true);
+    cb(new Error('Allowed file types: audio (mp3/wav/m4a/aac/ogg/flac), PDF, DOCX, DOC, TXT'));
+  },
+  limits: { fileSize: 20 * 1024 * 1024 } // 20MB
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // SEO: robots.txt
   app.get('/robots.txt', (_req, res) => {
@@ -271,13 +354,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.isAuthenticated()) return res.status(401).json({ error: "Not authenticated" });
 
     try {
-      // Remove password field if present in the request
-      const { password, ...updateData } = req.body;
+      // Allowlist of fields that users may update via this endpoint.
+      // Excludes system-managed fields (id, password, stripe*, subscription*,
+      // googleCalendar*, createdAt, deletedAt, passwordReset*, googleId).
+      const ALLOWED_FIELDS = new Set([
+        "username", "email", "fullName", "profileImage", "phone", "bio",
+        "genre", "website", "accountType", "taxId", "paymentEmail",
+        "address", "city", "state", "zip", "country",
+        "notificationPreferences", "bookingFormEnabled", "bookingFormMessage",
+        "onboardingDismissed",
+      ]);
+
+      const updateData: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(req.body)) {
+        if (ALLOWED_FIELDS.has(key)) {
+          updateData[key] = value;
+        }
+      }
 
       // Validate username: allow letters, numbers, spaces, hyphens, underscores, and apostrophes
       if (updateData.username !== undefined) {
         const nameRegex = /^[a-zA-Z0-9 '_-]+$/;
-        if (!nameRegex.test(updateData.username)) {
+        if (!nameRegex.test(updateData.username as string)) {
           return res.status(400).json({ error: "Name may only contain letters, numbers, spaces, hyphens, underscores, and apostrophes" });
         }
       }
@@ -3676,8 +3774,363 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
     }
   });
 
+  // ─── Notifications API ─────────────────────────────────────────────────────
+
+  app.get("/api/notifications", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const items = await storage.getNotificationsByUserId(req.user.id);
+      res.json(items);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.get("/api/notifications/unread-count", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const count = await storage.getUnreadNotificationCount(req.user.id);
+      res.json({ count });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+      const result = await storage.markNotificationRead(id, req.user.id);
+      if (!result) return res.status(404).json({ error: "Notification not found" });
+      res.json(result);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  app.post("/api/notifications/mark-all-read", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      await storage.markAllNotificationsRead(req.user.id);
+      res.json({ success: true });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // ─── Content Submissions API ───────────────────────────────────────────────
+
+  // Manager: get my submission link (creates token if missing)
+  app.get("/api/manager/submission-link", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    if (req.user.subscriptionTier !== 'manager') {
+      return res.status(403).json({ error: "Manager subscription required" });
+    }
+    try {
+      const token = await storage.ensureSubmissionToken(req.user.id);
+      const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol;
+      const host = req.get('host');
+      const url = `${proto}://${host}/submit/${token}`;
+      res.json({ token, url });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Manager: regenerate submission link
+  app.post("/api/manager/submission-link/regenerate", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    if (req.user.subscriptionTier !== 'manager') {
+      return res.status(403).json({ error: "Manager subscription required" });
+    }
+    try {
+      const token = await storage.regenerateSubmissionToken(req.user.id);
+      const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol;
+      const host = req.get('host');
+      const url = `${proto}://${host}/submit/${token}`;
+      res.json({ token, url });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Manager: list all submissions
+  app.get("/api/manager/submissions", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    if (req.user.subscriptionTier !== 'manager') {
+      return res.status(403).json({ error: "Manager subscription required" });
+    }
+    try {
+      const items = await storage.getContentSubmissionsByManagerId(req.user.id);
+      res.json(items);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Manager: update submission (status / notes)
+  app.patch("/api/manager/submissions/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    if (req.user.subscriptionTier !== 'manager') {
+      return res.status(403).json({ error: "Manager subscription required" });
+    }
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+      const existing = await storage.getContentSubmissionById(id);
+      if (!existing) return res.status(404).json({ error: "Submission not found" });
+      if (existing.managerId !== req.user.id) return res.sendStatus(403);
+
+      const parsed = updateContentSubmissionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid input", details: parsed.error.format() });
+      }
+      const updated = await storage.updateContentSubmission(id, parsed.data);
+      res.json(updated);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Manager: distribute submission to roster (sends in-app notifications)
+  app.post("/api/manager/submissions/:id/distribute", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    if (req.user.subscriptionTier !== 'manager') {
+      return res.status(403).json({ error: "Manager subscription required" });
+    }
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+      const existing = await storage.getContentSubmissionById(id);
+      if (!existing) return res.status(404).json({ error: "Submission not found" });
+      if (existing.managerId !== req.user.id) return res.sendStatus(403);
+
+      const updated = await storage.updateContentSubmission(id, {
+        isDistributed: true,
+        status: existing.status === 'pending' ? 'reviewed' : existing.status,
+      });
+
+      // Notify all active roster artists
+      const roster = await storage.getManagedArtists(req.user.id);
+      const activeRoster = roster.filter(r => r.invitationStatus === 'accepted' && r.isActive && r.artistId);
+      const typeLabel = updated.type.charAt(0).toUpperCase() + updated.type.slice(1);
+      await Promise.all(activeRoster.map(r =>
+        storage.createNotification({
+          userId: r.artistId!,
+          title: `New ${typeLabel} shared in Hub`,
+          content: `"${updated.title}" from ${updated.submitterName} is now available in your Shared Hub.`,
+          type: 'submission',
+          actionUrl: '/shared-hub',
+        })
+      ));
+
+      res.json({ submission: updated, notified: activeRoster.length });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Roster artist: list active managers (for picking destination on a submission)
+  app.get("/api/shared-hub/managers", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const managerLinks = await storage.getManagersForArtist(req.user.id);
+      const active = managerLinks.filter(m => m.invitationStatus === 'accepted' && m.isActive);
+      const items = await Promise.all(active.map(async m => {
+        const u = await storage.getUser(m.managerId);
+        return {
+          managerId: m.managerId,
+          name: u?.fullName || u?.username || 'Manager',
+        };
+      }));
+      res.json(items);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Roster artist: submit content directly to one of their managers (authenticated)
+  app.post("/api/shared-hub/submissions", submissionUpload.single('file'), async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const managerIdNum = parseInt(req.body.managerId, 10);
+      if (Number.isNaN(managerIdNum)) {
+        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
+        return res.status(400).json({ error: "managerId is required" });
+      }
+
+      // Verify the user is on this manager's roster
+      const links = await storage.getManagersForArtist(req.user.id);
+      const isLinked = links.some(m =>
+        m.managerId === managerIdNum && m.invitationStatus === 'accepted' && m.isActive
+      );
+      if (!isLinked) {
+        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
+        return res.status(403).json({ error: "You are not on this manager's roster" });
+      }
+
+      const parsed = insertContentSubmissionSchema.safeParse({
+        submitterName: req.body.submitterName || req.user.fullName || req.user.username,
+        submitterEmail: req.body.submitterEmail || req.user.email,
+        type: req.body.type,
+        title: req.body.title,
+        description: req.body.description || null,
+        linkUrl: req.body.linkUrl || null,
+      });
+      if (!parsed.success) {
+        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
+        return res.status(400).json({ error: "Invalid input", details: parsed.error.format() });
+      }
+      if (!req.file && !parsed.data.linkUrl) {
+        return res.status(400).json({ error: "Please provide either a file upload or a content URL" });
+      }
+
+      const fileUrl = req.file ? `/uploads/submissions/${path.basename(req.file.path)}` : null;
+      const submission = await storage.createContentSubmission({
+        managerId: managerIdNum,
+        submittedByUserId: req.user.id,
+        submitterName: parsed.data.submitterName,
+        submitterEmail: parsed.data.submitterEmail,
+        type: parsed.data.type,
+        title: parsed.data.title,
+        description: parsed.data.description ?? null,
+        linkUrl: parsed.data.linkUrl ?? null,
+        fileUrl,
+        fileName: req.file?.originalname ?? null,
+        fileSize: req.file?.size ?? null,
+      });
+
+      // Notify the manager
+      try {
+        await storage.createNotification({
+          userId: managerIdNum,
+          title: `New ${parsed.data.type} submission`,
+          content: `${parsed.data.submitterName} submitted "${parsed.data.title}"`,
+          type: 'submission',
+          actionUrl: '/manager/submissions',
+        });
+      } catch (notifErr) {
+        console.warn('[SUBMISSION] Failed to create notification:', notifErr);
+      }
+
+      res.status(201).json({ id: submission.id, success: true });
+    } catch (e: any) {
+      if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Roster artist: report whether they have any active manager (drives Shared Hub UI)
+  app.get("/api/shared-hub/status", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const managerLinks = await storage.getManagersForArtist(req.user.id);
+      const activeManagers = managerLinks.filter(m => m.invitationStatus === 'accepted' && m.isActive);
+      res.json({ hasManager: activeManagers.length > 0, managerCount: activeManagers.length });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Roster artist: list distributed/approved submissions from their manager(s)
+  app.get("/api/shared-hub/submissions", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    try {
+      const managerLinks = await storage.getManagersForArtist(req.user.id);
+      const activeManagers = managerLinks.filter(m => m.invitationStatus === 'accepted' && m.isActive);
+      if (activeManagers.length === 0) return res.json([]);
+      const lists = await Promise.all(
+        activeManagers.map(m => storage.getContentSubmissionsForRoster(m.managerId))
+      );
+      const all = lists.flat().sort((a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+      res.json(all);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Public: get submission link metadata (manager name) — no auth
+  app.get("/api/public/submit/:token", async (req, res) => {
+    try {
+      const user = await storage.getUserBySubmissionToken(req.params.token);
+      if (!user) return res.status(404).json({ error: "Submission link not found" });
+      res.json({
+        managerName: user.fullName || user.username || "JamJar Pro Manager",
+      });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Public: create submission via token (no auth) — supports file upload OR link
+  app.post("/api/public/submit/:token", submissionUpload.single('file'), async (req, res) => {
+    try {
+      const user = await storage.getUserBySubmissionToken(req.params.token);
+      if (!user) return res.status(404).json({ error: "Submission link not found" });
+
+      const parsed = insertContentSubmissionSchema.safeParse({
+        submitterName: req.body.submitterName,
+        submitterEmail: req.body.submitterEmail,
+        type: req.body.type,
+        title: req.body.title,
+        description: req.body.description || null,
+        linkUrl: req.body.linkUrl || null,
+      });
+      if (!parsed.success) {
+        // Cleanup uploaded file if validation failed
+        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
+        return res.status(400).json({ error: "Invalid input", details: parsed.error.format() });
+      }
+
+      // Require either a file or a link
+      if (!req.file && !parsed.data.linkUrl) {
+        return res.status(400).json({ error: "Please provide either a file upload or a content URL" });
+      }
+
+      const fileUrl = req.file ? `/uploads/submissions/${path.basename(req.file.path)}` : null;
+      const submission = await storage.createContentSubmission({
+        managerId: user.id,
+        submitterName: parsed.data.submitterName,
+        submitterEmail: parsed.data.submitterEmail,
+        type: parsed.data.type,
+        title: parsed.data.title,
+        description: parsed.data.description ?? null,
+        linkUrl: parsed.data.linkUrl ?? null,
+        fileUrl,
+        fileName: req.file?.originalname ?? null,
+        fileSize: req.file?.size ?? null,
+      });
+
+      // Notify the manager
+      try {
+        await storage.createNotification({
+          userId: user.id,
+          title: `New ${parsed.data.type} submission`,
+          content: `${parsed.data.submitterName} submitted "${parsed.data.title}"`,
+          type: 'submission',
+          actionUrl: '/manager/submissions',
+        });
+      } catch (notifErr) {
+        console.warn('[SUBMISSION] Failed to create notification:', notifErr);
+      }
+
+      res.status(201).json({ id: submission.id, success: true });
+    } catch (e: any) {
+      if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
+      res.status(500).json({ error: e.message });
+    }
+  });
+
   // Run client backfill migration at startup (non-blocking)
   migrateClientsFromInvoices();
+
+  // Run onboarding flag migration synchronously before serving traffic.
+  // This ensures all pre-existing users are grandfathered before any
+  // request can be handled, eliminating race conditions on new signups.
+  await migrateOnboardingFlags();
 
   const httpServer = createServer(app);
   return httpServer;

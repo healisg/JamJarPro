@@ -192,24 +192,21 @@ export function setupAuth(app: Express) {
     console.log('[Auth] Google OAuth not configured - missing credentials');
   }
 
-  // Optimized serialization - store minimal user data in session
+  // Serialization — store only the user ID in the session cookie.
   passport.serializeUser((user, done) => {
-    // Store user data directly in session to avoid database lookups
-    const sessionUser = {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      fullName: user.fullName,
-      subscriptionStatus: user.subscriptionStatus,
-      subscriptionTier: user.subscriptionTier
-    };
-    done(null, sessionUser);
+    done(null, user.id);
   });
-  
-  passport.deserializeUser(async (sessionUser: any, done) => {
+
+  // Deserialization — fetch the full, up-to-date user from the DB on every
+  // authenticated request so the session is always canonical (including
+  // fields like onboardingDismissed that may change between requests).
+  // Accepts either a numeric ID (new format) or a legacy session object that
+  // contains an `id` property (old format from before this refactor).
+  passport.deserializeUser(async (serialized: number | { id: number }, done) => {
     try {
-      // Return cached user data without database lookup
-      done(null, sessionUser);
+      const id = typeof serialized === "object" ? serialized.id : serialized;
+      const user = await storage.getUser(id);
+      done(null, user || false);
     } catch (error) {
       done(error);
     }

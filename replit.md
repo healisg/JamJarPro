@@ -95,7 +95,7 @@ Full lifecycle management: Enquiry → Offer Made → Confirmed → Completed. E
 Create, send, and manage invoices linked to gigs or standalone. PDF generation client-side (jsPDF). Stripe Checkout for online payment via public `/pay/:token` pages. Automatic invoice status updates via Stripe webhooks. Payment reminder emails via Resend. Invoices linked to a specific payment method for bank detail display.
 
 ### Quotes & Proposals
-Musicians can create, send, and manage price quotes with line items. Public shareable quote pages (`/quotes/:token`) for client review. Client can accept or decline with a response message. Accepted quotes can be converted to invoices. Full quote lifecycle with status tracking (draft → sent → accepted/declined/expired → converted).
+Musicians can create, send, and manage price quotes with line items. Public shareable quote pages (`/quote/:token`) for client review. Client can accept or decline with a response message. Accepted quotes can be converted to invoices. Full quote lifecycle with status tracking (draft → sent → accepted/declined/expired → converted).
 
 ### Band Member Pay Splits
 Per-gig band member management. Add members from a global roster or ad-hoc. Set fees as fixed amounts or percentages of the gig fee. Track payment status (paid/unpaid) per member per gig. Summary view shows gig fee, total band payout, user's take-home, and outstanding amounts.
@@ -122,7 +122,7 @@ Full client management with contact details, linked gigs, and linked invoices. L
 Two-way synchronisation with Google Calendar via OAuth2 (read/write). iCal import/export. Calendar view of all gigs. Export individual gigs to `.ics`.
 
 ### Public Booking Page
-Every user gets a public booking page at `/book/:username-slug`. Clients can submit booking enquiries which flow into the gig pipeline as Enquiry-status gigs.
+Every user gets a public booking page at `/book/:username`. Clients can submit booking enquiries which flow into the gig pipeline as Enquiry-status gigs.
 
 ### Authentication & Authorisation
 Session-based authentication with Passport.js and scrypt password hashing. Google OAuth login. User roles: `individual`, `band`, `manager`. Subscription tiers: `free`, `pro`, `manager`. IDOR protection on all routes.
@@ -135,6 +135,12 @@ Financial overview with income/expense charts, recent gigs, upcoming bookings, t
 
 ### Waitlist
 Landing page with waitlist signup form. Emails sent via Resend on signup. Referral tracking.
+
+### Manager Dashboard
+Dedicated workspace for users with the `manager` account type and subscription tier. Managers can build and manage a roster of artists via two methods: (1) sending email invitations to existing platform users, or (2) adding artists manually (for artists not yet on the platform). Each roster entry stores a commission rate and permission level (`view`, `edit`, `admin`). The dashboard provides an overview of managed artists, pending invitations, aggregate gig counts, monthly revenue across all artists, and total commission earned. Managers can view upcoming gigs and pending invoices aggregated across their entire roster. Backed by the `manager_artists` schema table and `/api/manager/*` routes. Also supported by the `tasks` table for manager-artist task collaboration and the `messages` table for direct messaging.
+
+### Creative Content Submissions Hub
+Managers receive song / score / lyrics submissions through a personal public link (`/submit/:token`) — no account required. Each submission is captured in `content_submissions` with submitter name & email, type (song/score/lyrics), title, description, and either an uploaded file (audio / PDF / DOCX / TXT, up to 20 MB; stored in `uploads/submissions/`) or a content URL. Managers review and curate submissions at `/manager/submissions`, updating status (`pending` / `reviewed` / `approved`) and adding private notes. Distributing a submission marks it as shared and creates `notifications` rows for every active roster artist, who can then browse the work at `/shared-hub`. Roster artists see the Shared Hub link in the sidebar only when they have at least one accepted manager link. Backed by `/api/manager/submissions*`, `/api/shared-hub/*`, `/api/public/submit/:token`, and `/api/notifications` routes.
 
 ## External Dependencies
 
@@ -175,22 +181,34 @@ Landing page with waitlist signup form. Emails sent via Resend on signup. Referr
 ## Pages & Routes
 
 ### Public Routes
-- `/` — Landing page (SSR-aware)
+- `/` — Landing page
+- `/landing` — Landing page (explicit alias)
+- `/waitlist` — Landing page (waitlist entry point)
+- `/waitlist/confirmed` — Post-signup waitlist confirmation page
+- `/auth` — Combined login & registration page
+- `/reset-password` — Password reset page
 - `/book/:username` — Public musician booking page
 - `/pay/:token` — Public invoice payment page (Stripe Checkout + bank transfer)
-- `/quotes/:token` — Public quote review page (accept/decline)
-- `/login`, `/register` — Auth pages
+- `/quote/:token` — Public quote review page (accept/decline)
+- `/privacy` — Privacy policy page
+- `/terms` — Terms of service page
+- `/contact` — Contact page
+- `/help` — Help & support page
 
 ### App Routes (authenticated)
-- `/dashboard` — Main dashboard
+- `/app` — Authenticated home / app shell (HomePage)
 - `/gigs` — Gig list; `/gigs/:id` — Gig detail (tabbed)
-- `/documents` — Invoices & quotes management
-- `/expenses` — Expense tracker
+- `/expenses` — Expense tracker; `/expenses/:id` — Expense detail view
 - `/income` — Income overview
 - `/reports` — Financial reports & tax tools
+- `/taxes` — UK tax tools (dedicated tax dashboard)
+- `/budget` — Budget planning
+- `/documents` — Invoices & quotes management
 - `/contacts` — Client CRM
 - `/calendar` — Calendar view
 - `/band-roster` — Band member roster
 - `/profile` — User profile (4 tabs: My Profile, Payment Details, Notifications, Booking Page)
 - `/subscription` — Plan management
-- `/settings` — App settings
+- `/pricing` — Pricing & plan comparison
+- `/manager-dashboard` — Manager dashboard
+- `/manager` — Alias for `/manager-dashboard`

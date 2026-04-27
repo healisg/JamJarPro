@@ -279,16 +279,15 @@ export function WelcomeCard() {
             </motion.div>
             
             <motion.div variants={itemVariants} className="mt-4">
-              <Button 
-                variant="ghost" 
-                className="text-primary hover:text-primary/80 hover:bg-primary/5 p-0 font-medium flex items-center"
+              <Button
+                className="bg-primary hover:bg-primary/90 text-white rounded-full px-5 py-2 font-medium flex items-center gap-2 shadow-sm"
                 onClick={() => setLocation('/profile')}
               >
                 Complete your profile
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <ArrowRight className="h-4 w-4" />
               </Button>
-              <p className="mt-1 text-xs text-gray-500">
-                Fill out your profile to help venues find you and streamline payments
+              <p className="mt-2 text-xs text-gray-500">
+                Add genre, bio &amp; contact details — takes about 2 minutes
               </p>
             </motion.div>
           </>

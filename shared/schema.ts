@@ -67,6 +67,10 @@ export const users = pgTable("users", {
   // Booking form
   bookingFormEnabled: boolean("booking_form_enabled").default(false),
   bookingFormMessage: text("booking_form_message"),
+  // Onboarding
+  onboardingDismissed: boolean("onboarding_dismissed").default(false),
+  // Public submission link token (for Creative Content Submissions Hub)
+  submissionToken: text("submission_token").unique(),
 });
 
 // Locations table - for reusable venue information
@@ -319,6 +323,29 @@ export const documents = pgTable("documents", {
   isShared: boolean("is_shared").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Creative Content Submissions Hub
+export const submissionTypeEnum = pgEnum('submission_type', ['song', 'score', 'lyrics']);
+export const submissionStatusEnum = pgEnum('submission_status', ['pending', 'reviewed', 'approved']);
+
+export const contentSubmissions = pgTable("content_submissions", {
+  id: serial("id").primaryKey(),
+  managerId: integer("manager_id").references(() => users.id).notNull(),
+  submittedByUserId: integer("submitted_by_user_id").references(() => users.id),
+  submitterName: text("submitter_name").notNull(),
+  submitterEmail: text("submitter_email").notNull(),
+  type: submissionTypeEnum("type").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  fileUrl: text("file_url"),
+  fileName: text("file_name"),
+  fileSize: integer("file_size"),
+  linkUrl: text("link_url"),
+  status: submissionStatusEnum("status").default('pending').notNull(),
+  managerNotes: text("manager_notes"),
+  isDistributed: boolean("is_distributed").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Notifications
@@ -733,6 +760,29 @@ export const insertNotificationSchema = createInsertSchema(notifications).pick({
   content: true,
   type: true,
   actionUrl: true,
+});
+
+// Content Submission types and schemas
+export type ContentSubmission = typeof contentSubmissions.$inferSelect;
+export type InsertContentSubmission = typeof contentSubmissions.$inferInsert;
+
+export const insertContentSubmissionSchema = z.object({
+  submitterName: z.string().min(1, "Name is required").max(120),
+  submitterEmail: z.string().email("Please enter a valid email"),
+  type: z.enum(['song', 'score', 'lyrics']),
+  title: z.string().min(1, "Title is required").max(200),
+  description: z.string().max(2000).optional().nullable(),
+  linkUrl: z.string()
+    .url("Please enter a valid URL")
+    .refine((u) => /^https?:\/\//i.test(u), "URL must start with http:// or https://")
+    .optional()
+    .nullable()
+    .or(z.literal('').transform(() => null)),
+});
+
+export const updateContentSubmissionSchema = z.object({
+  status: z.enum(['pending', 'reviewed', 'approved']).optional(),
+  managerNotes: z.string().max(2000).optional().nullable(),
 });
 
 // Service schemas

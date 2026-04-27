@@ -575,10 +575,10 @@ export default function LandingPage() {
 
       {/* Pain Points Section */}
       <section id="painpoints" className="py-20 bg-white pt-[60px] pb-[60px]">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center gap-12 md:gap-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center">
             {/* Left: Copy Column */}
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0">
               <span className="inline-block text-xs font-semibold tracking-widest uppercase text-violet-600 mb-4">
                 The Problem
               </span>
@@ -605,9 +605,9 @@ export default function LandingPage() {
             </div>
 
             {/* Right: Gradient Visual Card */}
-            <div className="flex-1 min-w-0 flex justify-center">
+            <div className="min-w-0">
               <div
-                className="w-full max-w-sm rounded-3xl p-8 flex flex-col gap-4"
+                className="w-full max-w-sm md:max-w-none mx-auto rounded-3xl p-8 flex flex-col gap-4"
                 style={{ background: "linear-gradient(135deg, #ede9fe 0%, #fce7f3 50%, #fef3c7 100%)" }}
               >
                 {/* Floating card 1 */}
