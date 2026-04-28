@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -29,13 +29,20 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
     }
   };
 
+  // Fetch signed download URL when there's an existing invoice
+  const { data: downloadData, isLoading: isUrlLoading } = useQuery<{ url: string }>({
+    queryKey: ['/api/gigs', gigId, 'invoice', 'download'],
+    enabled: !!existingInvoicePath,
+    staleTime: 50 * 60 * 1000,
+  });
+
   // Upload invoice mutation
   const uploadMutation = useMutation({
     mutationFn: async (formData: FormData) => {
       setUploadProgress(0);
       setErrorMessage(null);
 
-      return new Promise<{ invoicePath: string }>((resolve, reject) => {
+      return new Promise<{ invoice: string }>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         
         xhr.open('POST', `/api/gigs/${gigId}/invoice`, true);
@@ -74,6 +81,7 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'invoice', 'download'] });
       toast({
         title: 'Invoice uploaded',
         description: 'Your invoice has been uploaded successfully.',
@@ -96,6 +104,7 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
     mutationFn: async () => {
       const response = await fetch(`/api/gigs/${gigId}/invoice`, {
         method: 'DELETE',
+        credentials: 'include',
       });
       
       if (!response.ok) {
@@ -107,6 +116,7 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/gigs', gigId, 'invoice', 'download'] });
       toast({
         title: 'Invoice deleted',
         description: 'Your invoice has been deleted successfully.',
@@ -126,7 +136,6 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
     const file = event.target.files?.[0];
     if (!file) return;
     
-    // Check if the file is a PDF or DOCX
     if (file.type !== 'application/pdf' && 
         file.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
       setErrorMessage('Only PDF and DOCX files are allowed');
@@ -138,13 +147,12 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
       return;
     }
     
-    // Check if the file size is less than 5MB
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 10 * 1024 * 1024;
     if (file.size > maxSize) {
-      setErrorMessage('File size should be less than 5MB');
+      setErrorMessage('File size should be less than 10MB');
       toast({
         title: 'File too large',
-        description: 'Please upload a file smaller than 5MB.',
+        description: 'Please upload a file smaller than 10MB.',
         variant: 'destructive',
       });
       return;
@@ -162,23 +170,22 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
     }
   };
 
-  // Get the file name from the path
-  const getFileName = (path: string) => {
-    if (!path) return '';
-    return path.split('/').pop() || 'Invoice';
+  const getFileName = (storageKey: string) => {
+    if (!storageKey) return '';
+    return storageKey.split('/').pop() || 'Invoice';
   };
 
-  // Get appropriate icon based on file type
-  const getFileIcon = (path: string) => {
-    if (!path) return <FileIcon className="h-8 w-8" />;
-    
-    if (path.endsWith('.pdf')) {
-      return <FileIcon className="h-8 w-8 text-red-500" />;
-    } else if (path.endsWith('.docx')) {
-      return <FileText className="h-8 w-8 text-blue-500" />;
-    }
-    
+  const getFileIcon = (storageKey: string) => {
+    if (!storageKey) return <FileIcon className="h-8 w-8" />;
+    if (storageKey.endsWith('.pdf')) return <FileIcon className="h-8 w-8 text-red-500" />;
+    if (storageKey.endsWith('.docx')) return <FileText className="h-8 w-8 text-blue-500" />;
     return <FileIcon className="h-8 w-8 text-gray-500" />;
+  };
+
+  const handleDownload = () => {
+    if (downloadData?.url) {
+      window.open(downloadData.url, '_blank');
+    }
   };
 
   const isPending = uploadMutation.isPending || deleteMutation.isPending;
@@ -211,15 +218,14 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
                 </p>
               </div>
               <div className="flex space-x-2">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  asChild
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDownload}
+                  disabled={isUrlLoading || !downloadData?.url}
                 >
-                  <a href={existingInvoicePath} target="_blank" rel="noopener noreferrer" download>
-                    <DownloadIcon className="h-4 w-4 mr-1" />
-                    Download
-                  </a>
+                  <DownloadIcon className="h-4 w-4 mr-1" />
+                  Download
                 </Button>
                 <Button 
                   variant="destructive" 
@@ -237,7 +243,7 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
             <FileUpIcon className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-medium mb-2">No invoice attached</h3>
             <p className="text-sm text-muted-foreground text-center mb-4">
-              Upload a PDF or DOCX file (max 5MB)
+              Upload a PDF or DOCX file (max 10MB)
             </p>
             
             {uploadProgress > 0 && uploadProgress < 100 && (
@@ -268,7 +274,7 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
       </CardContent>
       
       <CardFooter className="text-xs text-muted-foreground">
-        Accepted formats: PDF, DOCX. Maximum size: 5MB.
+        Accepted formats: PDF, DOCX. Maximum size: 10MB.
       </CardFooter>
     </Card>
   );

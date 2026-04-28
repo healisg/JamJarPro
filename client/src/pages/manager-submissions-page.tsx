@@ -314,10 +314,22 @@ export default function ManagerSubmissionsPage() {
                         </div>
                         <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
                           {s.fileUrl && (
-                            <Button asChild variant="outline" size="sm" data-testid={`button-download-${s.id}`}>
-                              <a href={s.fileUrl} target="_blank" rel="noopener noreferrer">
-                                <Download className="h-4 w-4 mr-2" /> File
-                              </a>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              data-testid={`button-download-${s.id}`}
+                              onClick={async () => {
+                                try {
+                                  const res = await fetch(`/api/manager/submissions/${s.id}/file`, { credentials: 'include' });
+                                  if (!res.ok) throw new Error('Could not retrieve file');
+                                  const { url } = await res.json();
+                                  window.open(url, '_blank');
+                                } catch (e: any) {
+                                  alert(e.message || 'Failed to open file');
+                                }
+                              }}
+                            >
+                              <Download className="h-4 w-4 mr-2" /> File
                             </Button>
                           )}
                           {s.linkUrl && (

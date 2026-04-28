@@ -864,6 +864,28 @@ ${user?.fullName || user?.username || ''}
     generateInvoicePDF(invoice, paymentMethods);
   };
 
+  const openInvoiceFile = async (gigId: number) => {
+    try {
+      const res = await fetch(`/api/gigs/${gigId}/invoice/download`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to get invoice URL');
+      const { url } = await res.json();
+      window.open(url, '_blank');
+    } catch {
+      toast({ title: 'Could not open invoice', variant: 'destructive' });
+    }
+  };
+
+  const openReceiptFile = async (expenseId: number) => {
+    try {
+      const res = await fetch(`/api/expenses/${expenseId}/receipt/url`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to get receipt URL');
+      const { url } = await res.json();
+      window.open(url, '_blank');
+    } catch {
+      toast({ title: 'Could not open receipt', variant: 'destructive' });
+    }
+  };
+
   const gigsWithInvoices = Array.isArray(gigs) ? gigs.filter((gig: any) => gig.invoice) : [];
   const expensesWithReceipts = Array.isArray(expenses) ? expenses.filter((expense: any) => expense.receipt) : [];
 
@@ -1480,17 +1502,10 @@ ${user?.fullName || user?.username || ''}
                             </p>
                           </div>
                           <div className="flex gap-2">
-                            <a 
-                              href={gig.invoice || '#'} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="flex-1"
-                            >
-                              <Button variant="outline" size="sm" className="w-full" data-testid={`button-view-gig-${gig.id}`}>
-                                <Eye className="mr-2 h-4 w-4" />
-                                View
-                              </Button>
-                            </a>
+                            <Button variant="outline" size="sm" className="flex-1" onClick={() => openInvoiceFile(gig.id)} data-testid={`button-view-gig-${gig.id}`}>
+                              <Eye className="mr-2 h-4 w-4" />
+                              View
+                            </Button>
                             <Link href={`/gigs/${gig.id}`} className="flex-1">
                               <Button variant="outline" size="sm" className="w-full" data-testid={`button-goto-gig-${gig.id}`}>
                                 <ExternalLink className="mr-2 h-4 w-4" />
@@ -1520,25 +1535,26 @@ ${user?.fullName || user?.username || ''}
                             <TableCell>{gig.amount ? `£${gig.amount}` : '-'}</TableCell>
                             <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-2">
-                                <a 
-                                  href={gig.invoice || '#'} 
-                                  target="_blank" 
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => openInvoiceFile(gig.id)}
                                   data-testid={`button-view-gig-${gig.id}`}
                                 >
                                   <Eye className="h-4 w-4" />
                                   <span className="sr-only">View</span>
-                                </a>
-                                <a 
-                                  href={gig.invoice || '#'} 
-                                  download
-                                  className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => openInvoiceFile(gig.id)}
                                   data-testid={`button-download-gig-${gig.id}`}
                                 >
                                   <Download className="h-4 w-4" />
                                   <span className="sr-only">Download</span>
-                                </a>
+                                </Button>
                                 <Link href={`/gigs/${gig.id}`}>
                                   <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-goto-gig-${gig.id}`}>
                                     <ExternalLink className="h-4 w-4" />
@@ -1610,17 +1626,10 @@ ${user?.fullName || user?.username || ''}
                             </div>
                             <div className="flex gap-2">
                               {receipts.length > 0 && (
-                                <a 
-                                  href={receipts[0]} 
-                                  target="_blank" 
-                                  rel="noopener noreferrer"
-                                  className="flex-1"
-                                >
-                                  <Button variant="outline" size="sm" className="w-full" data-testid={`button-view-expense-${expense.id}`}>
-                                    <Eye className="mr-2 h-4 w-4" />
-                                    View
-                                  </Button>
-                                </a>
+                                <Button variant="outline" size="sm" className="flex-1" onClick={() => openReceiptFile(expense.id)} data-testid={`button-view-expense-${expense.id}`}>
+                                  <Eye className="mr-2 h-4 w-4" />
+                                  View
+                                </Button>
                               )}
                               <Link href={`/expenses/${expense.id}`} className="flex-1">
                                 <Button variant="outline" size="sm" className="w-full" data-testid={`button-goto-expense-${expense.id}`}>
@@ -1659,25 +1668,26 @@ ${user?.fullName || user?.username || ''}
                                 <div className="flex items-center justify-end gap-2">
                                   {receipts.length > 0 ? (
                                     <>
-                                      <a 
-                                        href={receipts[0]} 
-                                        target="_blank" 
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => openReceiptFile(expense.id)}
                                         data-testid={`button-view-expense-${expense.id}`}
                                       >
                                         <Eye className="h-4 w-4" />
                                         <span className="sr-only">View</span>
-                                      </a>
-                                      <a 
-                                        href={receipts[0]} 
-                                        download
-                                        className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-input bg-background text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground"
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8"
+                                        onClick={() => openReceiptFile(expense.id)}
                                         data-testid={`button-download-expense-${expense.id}`}
                                       >
                                         <Download className="h-4 w-4" />
                                         <span className="sr-only">Download</span>
-                                      </a>
+                                      </Button>
                                     </>
                                   ) : null}
 

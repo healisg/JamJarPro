@@ -140,7 +140,7 @@ Landing page with waitlist signup form. Emails sent via Resend on signup. Referr
 Dedicated workspace for users with the `manager` account type and subscription tier. Managers can build and manage a roster of artists via two methods: (1) sending email invitations to existing platform users, or (2) adding artists manually (for artists not yet on the platform). Each roster entry stores a commission rate and permission level (`view`, `edit`, `admin`). The dashboard provides an overview of managed artists, pending invitations, aggregate gig counts, monthly revenue across all artists, and total commission earned. Managers can view upcoming gigs and pending invoices aggregated across their entire roster. Backed by the `manager_artists` schema table and `/api/manager/*` routes. Also supported by the `tasks` table for manager-artist task collaboration and the `messages` table for direct messaging.
 
 ### Creative Content Submissions Hub
-Managers receive song / score / lyrics submissions through a personal public link (`/submit/:token`) — no account required. Each submission is captured in `content_submissions` with submitter name & email, type (song/score/lyrics), title, description, and either an uploaded file (audio / PDF / DOCX / TXT, up to 20 MB; stored in `uploads/submissions/`) or a content URL. Managers review and curate submissions at `/manager/submissions`, updating status (`pending` / `reviewed` / `approved`) and adding private notes. Distributing a submission marks it as shared and creates `notifications` rows for every active roster artist, who can then browse the work at `/shared-hub`. Roster artists see the Shared Hub link in the sidebar only when they have at least one accepted manager link. Backed by `/api/manager/submissions*`, `/api/shared-hub/*`, `/api/public/submit/:token`, and `/api/notifications` routes.
+Managers receive song / score / lyrics submissions through a personal public link (`/submit/:token`) — no account required. Each submission is captured in `content_submissions` with submitter name & email, type (song/score/lyrics), title, description, and either an uploaded file (audio / PDF / DOCX / TXT, up to 20 MB; stored in Supabase `submissions` bucket with signed URL delivery) or a content URL. Managers review and curate submissions at `/manager/submissions`, updating status (`pending` / `reviewed` / `approved`) and adding private notes. Distributing a submission marks it as shared and creates `notifications` rows for every active roster artist, who can then browse the work at `/shared-hub`. Roster artists see the Shared Hub link in the sidebar only when they have at least one accepted manager link. Backed by `/api/manager/submissions*`, `/api/shared-hub/*`, `/api/public/submit/:token`, and `/api/notifications` routes.
 
 ## External Dependencies
 
@@ -151,7 +151,15 @@ Managers receive song / score / lyrics submissions through a personal public lin
 - **Resend**: Transactional emails — waitlist confirmations, booking enquiry notifications, payment reminders, quote delivery.
 
 ### File Storage
-- **Supabase**: User-uploaded documents, receipts, and profile assets.
+- **Supabase Storage**: All user-uploaded files are stored in private Supabase Storage buckets:
+  - `invoices` — gig invoice PDFs/DOCX (`gigs.invoice` column stores the Supabase object key)
+  - `receipts` — expense receipt images/PDFs (`expenses.receipt` column stores the key)
+  - `submissions` — content submission files (`content_submissions.file_url` column stores the key)
+  - `setlists` — reserved for future setlist file uploads
+  - `downloads` — **public** bucket for downloadable assets (e.g. musicians-tax-deduction-checklist.pdf)
+  - Files are delivered via short-lived signed URLs (1 hour) for private buckets, or public Supabase URLs for the downloads bucket. No files are served directly from the Express server.
+  - Bucket initialisation and checklist PDF seeding happen at server startup via `initBuckets()` in `server/supabase-storage.ts`.
+  - Migration script for legacy `/uploads/` paths: `scripts/migrate-files-to-supabase.ts`
 
 ### Database
 - **Neon PostgreSQL**: Serverless PostgreSQL. Separate dev and production databases.

@@ -33,6 +33,59 @@ interface PlaylistFormData {
   notes: string;
 }
 
+function isSupabaseKey(url: string): boolean {
+  return url.startsWith('setlists/') || url.startsWith('invoices/') || url.startsWith('receipts/') || url.startsWith('submissions/');
+}
+
+function SetlistFileLink({ gigId, link }: { gigId: number; link: ReferenceLink }) {
+  const [loading, setLoading] = useState(false);
+
+  const handleOpen = async (e: React.MouseEvent) => {
+    if (!isSupabaseKey(link.url)) return;
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/gigs/${gigId}/setlist-files/url`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ key: link.url }),
+      });
+      if (!res.ok) throw new Error('Failed to get file URL');
+      const { url } = await res.json();
+      window.open(url, '_blank');
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (isSupabaseKey(link.url)) {
+    return (
+      <button
+        onClick={handleOpen}
+        disabled={loading}
+        className="text-blue-600 hover:underline inline-flex items-center gap-1 disabled:opacity-50"
+      >
+        {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <ExternalLink className="h-3 w-3" />}
+        {link.title}
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-blue-600 hover:underline inline-flex items-center gap-1"
+    >
+      {link.title}
+      <ExternalLink className="h-3 w-3" />
+    </a>
+  );
+}
+
 const MUSICAL_KEYS = [
   'C Major', 'C minor', 'C# Major', 'C# minor',
   'D Major', 'D minor', 'D# Major', 'D# minor',
@@ -295,9 +348,10 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
       if (!response.ok) throw new Error('Upload failed');
 
       const result = await response.json();
+      // Persist storage key (not signed URL) so link stays valid indefinitely
       setFormData({
         ...formData,
-        referenceLinks: [...formData.referenceLinks, { title: result.title, url: result.url }]
+        referenceLinks: [...formData.referenceLinks, { title: result.title, url: result.key }]
       });
       toast({ title: 'File uploaded successfully' });
     } catch (error) {
@@ -632,15 +686,7 @@ export function PlaylistTab({ gigId }: PlaylistTabProps) {
                                 <ul className="list-disc list-inside text-sm">
                                   {links.map((link, idx) => (
                                     <li key={idx}>
-                                      <a 
-                                        href={link.url} 
-                                        target="_blank" 
-                                        rel="noopener noreferrer"
-                                        className="text-blue-600 hover:underline inline-flex items-center gap-1"
-                                      >
-                                        {link.title}
-                                        <ExternalLink className="h-3 w-3" />
-                                      </a>
+                                      <SetlistFileLink gigId={gigId} link={link} />
                                     </li>
                                   ))}
                                 </ul>

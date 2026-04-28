@@ -328,10 +328,22 @@ export default function SharedHubPage() {
                         )}
                         <div className="flex gap-2 mt-3">
                           {s.fileUrl && (
-                            <Button asChild size="sm" variant="outline" data-testid={`button-shared-download-${s.id}`}>
-                              <a href={s.fileUrl} target="_blank" rel="noopener noreferrer">
-                                <Download className="h-4 w-4 mr-2" /> Download
-                              </a>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              data-testid={`button-shared-download-${s.id}`}
+                              onClick={async () => {
+                                try {
+                                  const res = await fetch(`/api/shared-hub/submissions/${s.id}/file`, { credentials: 'include' });
+                                  if (!res.ok) throw new Error('Could not retrieve file');
+                                  const { url } = await res.json();
+                                  window.open(url, '_blank');
+                                } catch (e: any) {
+                                  alert(e.message || 'Failed to open file');
+                                }
+                              }}
+                            >
+                              <Download className="h-4 w-4 mr-2" /> Download
                             </Button>
                           )}
                           {s.linkUrl && (
