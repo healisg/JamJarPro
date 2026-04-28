@@ -41,6 +41,7 @@ import {
 } from "./google-calendar";
 import { checkTimeConflict } from "./utils/time-conflicts";
 import { verifySupabaseToken } from "./supabase-auth";
+import { initBuckets, uploadFile, createSignedUrl, deleteFile, getPublicUrl, isSupabaseKey, BUCKETS } from "./supabase-storage";
 import { EmailService } from "./email-service";
 import { db, pool } from "./db";
 import { invoices, clients, gigs, quotes } from "@shared/schema";
@@ -190,69 +191,46 @@ const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY)
   : null;
 
-// Set up multer storage for file uploads
-const invoiceStorage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const uploadDir = path.join(process.cwd(), 'uploads/invoices');
-    // Ensure the directory exists
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: function (req, file, cb) {
-    // Create a unique filename with original extension
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    cb(null, uniqueSuffix + ext);
-  }
-});
+// All uploads use memory storage — files are streamed to Supabase Storage
+const memStorage = multer.memoryStorage();
 
-// File filter to allow only PDF and DOCX files
+// File filter to allow only PDF and DOCX files (invoices/receipts)
 const fileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowedFileTypes = ['.pdf', '.docx'];
   const ext = path.extname(file.originalname).toLowerCase();
-
-  if (allowedFileTypes.includes(ext)) {
-    return cb(null, true);
-  }
-
+  if (allowedFileTypes.includes(ext)) return cb(null, true);
   cb(new Error('Only PDF and DOCX files are allowed'));
 };
 
-const upload = multer({ 
-  storage: invoiceStorage,
+// Receipt filter: PDF + common image types
+const receiptFileFilter = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowedTypes = ['.pdf', '.jpg', '.jpeg', '.png', '.gif'];
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (allowedTypes.includes(ext)) return cb(null, true);
+  cb(new Error('Only PDF and image files (JPG, PNG, GIF) are allowed'));
+};
+
+const upload = multer({
+  storage: memStorage,
   fileFilter: fileFilter,
-  limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB max file size
-  }
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
 
-// Multer setup for content submissions (audio, PDF, DOCX, lyrics)
-const submissionStorage = multer.diskStorage({
-  destination: function (_req, _file, cb) {
-    const uploadDir = path.join(process.cwd(), 'uploads/submissions');
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: function (_req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    cb(null, uniqueSuffix + ext);
-  }
+const receiptUpload = multer({
+  storage: memStorage,
+  fileFilter: receiptFileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
 
 const submissionAllowedExt = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.pdf', '.docx', '.doc', '.txt'];
 const submissionUpload = multer({
-  storage: submissionStorage,
+  storage: memStorage,
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (submissionAllowedExt.includes(ext)) return cb(null, true);
     cb(new Error('Allowed file types: audio (mp3/wav/m4a/aac/ogg/flac), PDF, DOCX, DOC, TXT'));
   },
-  limits: { fileSize: 20 * 1024 * 1024 } // 20MB
+  limits: { fileSize: 20 * 1024 * 1024 }
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -321,11 +299,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Add Supabase authentication middleware for all API routes
   app.use('/api', verifySupabaseToken);
 
-  // Serve static files from uploads directory
-  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+  // Initialise Supabase Storage buckets (non-blocking, logs any errors)
+  initBuckets().catch(err => console.error('[SupabaseStorage] Bucket init error:', err));
 
-  // Serve downloads (Tax Checklist PDF etc.)
-  app.use('/downloads', express.static(path.join(process.cwd(), 'uploads', 'downloads')));
+  // Serve public downloads (e.g. checklist PDF) via Supabase public bucket
+  app.get('/downloads/:filename', async (req, res) => {
+    try {
+      const publicUrl = await getPublicUrl('downloads', req.params.filename);
+      res.redirect(302, publicUrl);
+    } catch (err) {
+      res.status(404).json({ error: 'File not found' });
+    }
+  });
 
   // Add user endpoint for Supabase auth
   app.get("/api/user", (req, res) => {
@@ -625,24 +610,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // Get the file path relative to uploads directory
-      const filePath = `/uploads/invoices/${path.basename(req.file.path)}`;
-
-      // If there's an existing invoice, delete it
-      if (gig.invoice) {
-        try {
-          const oldFilePath = path.join(process.cwd(), gig.invoice.replace(/^\//, ''));
-          if (fs.existsSync(oldFilePath)) {
-            fs.unlinkSync(oldFilePath);
-          }
-        } catch (err) {
-          console.error('Error deleting old invoice file:', err);
-          // Continue with the upload even if deletion fails
-        }
+      // Delete old invoice from Supabase if it exists
+      if (gig.invoice && isSupabaseKey(gig.invoice)) {
+        deleteFile(BUCKETS.invoices, gig.invoice).catch(err =>
+          console.error('Error deleting old invoice from Supabase:', err)
+        );
       }
 
-      // Update the gig with the invoice path
-      const updatedGig = await storage.updateGig(id, { invoice: filePath });
+      // Upload to Supabase Storage
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      const key = `invoices/${req.user.id}/${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+      await uploadFile(BUCKETS.invoices, key, req.file.buffer, req.file.mimetype);
+
+      // Update the gig with the Supabase storage key
+      const updatedGig = await storage.updateGig(id, { invoice: key });
 
       // Create activity entry
       await storage.createActivity({
@@ -654,6 +635,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       res.json(updatedGig);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Signed URL endpoint for gig invoice download
+  app.get("/api/gigs/:id/invoice/download", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid gig ID" });
+      const gig = await storage.getGigById(id);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+      if (!gig.invoice) return res.status(404).json({ error: "No invoice found for this gig" });
+      // Enforce key ownership: must start with invoices/{userId}/ or be a migrated key
+      const key = gig.invoice;
+      const ownerPrefix = `invoices/${req.user.id}/`;
+      if (!key.startsWith(ownerPrefix) && !key.startsWith('/uploads/') && !key.startsWith('uploads/')) {
+        return res.sendStatus(403);
+      }
+      const url = await createSignedUrl(BUCKETS.invoices, key, 3600);
+      res.json({ url });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -675,15 +679,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "No invoice found for this gig" });
       }
 
-      // Delete the file
-      try {
-        const filePath = path.join(process.cwd(), gig.invoice.replace(/^\//, ''));
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
-      } catch (err) {
-        console.error('Error deleting invoice file:', err);
-        // Continue with the database update even if file deletion fails
+      // Delete from Supabase Storage
+      if (isSupabaseKey(gig.invoice)) {
+        await deleteFile(BUCKETS.invoices, gig.invoice);
       }
 
       // Update the gig to remove invoice reference
@@ -704,6 +702,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Setlist file upload — stores in Supabase setlists bucket, returns key (not URL)
+  const setlistUpload = multer({
+    storage: multer.memoryStorage(),
+    fileFilter: (_req, file, cb) => {
+      const allowed = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.doc', '.docx', '.txt'];
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (allowed.includes(ext)) return cb(null, true);
+      cb(new Error('Only PDF, image, and document files are allowed for setlist uploads'));
+    },
+    limits: { fileSize: 10 * 1024 * 1024 },
+  });
+
+  app.post("/api/gigs/:id/setlist-files", setlistUpload.single('file'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: 'Invalid gig ID' });
+
+    const gig = await storage.getGigById(gigId);
+    if (!gig) return res.status(404).json({ error: 'Gig not found' });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+
+    try {
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      const key = `setlists/${req.user.id}/${gigId}/${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
+      await uploadFile('setlists', key, req.file.buffer, req.file.mimetype);
+      const title = req.body.title || req.file.originalname;
+      // Return key (not signed URL) — client persists key; use /url endpoint to open
+      res.json({ title, key });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Get a short-lived signed URL for a setlist file key (owner-only)
+  app.post("/api/gigs/:id/setlist-files/url", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const gigId = parseInt(req.params.id);
+    if (isNaN(gigId)) return res.status(400).json({ error: 'Invalid gig ID' });
+
+    const gig = await storage.getGigById(gigId);
+    if (!gig) return res.status(404).json({ error: 'Gig not found' });
+    if (gig.userId !== req.user.id) return res.sendStatus(403);
+
+    const { key } = req.body;
+    if (!key || typeof key !== 'string') return res.status(400).json({ error: 'key is required' });
+
+    // Primary ownership check: key must be under setlists/{userId}/{gigId}/
+    const expectedPrefix = `setlists/${req.user.id}/${gigId}/`;
+    const newKeyOk = key.startsWith(expectedPrefix);
+
+    // Fallback for migrated keys (setlists/migrated/...): verify the key actually
+    // appears in a reference_links entry belonging to this gig
+    let authorized = newKeyOk;
+    if (!authorized && key.startsWith('setlists/migrated/')) {
+      const { rows } = await pool.query<{ reference_links: string }>(
+        `SELECT reference_links FROM gig_playlist WHERE gig_id = $1 AND reference_links IS NOT NULL`,
+        [gigId]
+      );
+      for (const row of rows) {
+        try {
+          const links: Array<{ url?: string }> = JSON.parse(row.reference_links);
+          if (links.some(l => l.url === key)) { authorized = true; break; }
+        } catch { /* skip malformed rows */ }
+      }
+    }
+
+    if (!authorized) {
+      return res.status(403).json({ error: 'Key does not belong to this gig' });
+    }
+
+    try {
+      const url = await createSignedUrl('setlists', key, 3600);
+      res.json({ url });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   app.put("/api/gigs/:id", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -715,7 +793,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (gig.userId !== req.user.id) return res.sendStatus(403);
 
     try {
-      const validatedData = insertGigSchema.parse(req.body);
+      const { invoice: _invoice, ...gigBodyWithoutInvoice } = req.body;
+      const validatedData = insertGigSchema.parse(gigBodyWithoutInvoice);
 
       // Check for exact time conflicts before updating
       if (validatedData.date) {
@@ -1379,7 +1458,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(expense);
   });
 
-  app.post("/api/expenses", upload.single('receipt'), async (req, res) => {
+  app.post("/api/expenses", receiptUpload.single('receipt'), async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
@@ -1387,15 +1466,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertExpenseSchema.parse(req.body);
 
       // Add the user ID to the expense data
-      const expenseData = {
+      const expenseData: typeof validatedData & { userId: number; receipt?: string } = {
         ...validatedData,
         userId: req.user.id,
       };
 
-      // Handle the uploaded receipt if present
+      // Upload receipt to Supabase Storage if present
       if (req.file) {
-        // Use consistent pathing format like invoices
-        expenseData.receipt = `/uploads/receipts/${path.basename(req.file.path)}`;
+        const ext = path.extname(req.file.originalname).toLowerCase();
+        const key = `receipts/${req.user.id}/${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+        await uploadFile(BUCKETS.receipts, key, req.file.buffer, req.file.mimetype);
+        expenseData.receipt = key;
       }
 
       // Create the expense
@@ -1417,7 +1498,215 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/expenses/:id", upload.single('receipt'), async (req, res) => {
+  // Dedicated receipt upload endpoint (used by receipt-uploader component)
+  app.post("/api/expenses/:id/receipt", receiptUpload.single('receipt'), async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+      if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+
+      // Delete old receipt from Supabase if it exists
+      if (expense.receipt && isSupabaseKey(expense.receipt)) {
+        deleteFile(BUCKETS.receipts, expense.receipt).catch(err =>
+          console.error('Error deleting old receipt from Supabase:', err)
+        );
+      }
+
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      const key = `receipts/${req.user.id}/${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+      await uploadFile(BUCKETS.receipts, key, req.file.buffer, req.file.mimetype);
+
+      const updatedExpense = await storage.updateExpense(id, { receipt: key });
+      res.json({ ...updatedExpense, receipts: [key] });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete a specific receipt from an expense (optionally pass {key} in body to target a specific key)
+  app.delete("/api/expenses/:id/receipt", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+
+      // Support optional body {key} for targeting a specific receipt key
+      const requestedKey = typeof req.body?.key === 'string' ? req.body.key : null;
+      if (requestedKey) {
+        if (!requestedKey.startsWith(`receipts/${req.user.id}/`)) return res.sendStatus(403);
+        await deleteFile(BUCKETS.receipts, requestedKey);
+        // Only null out expense.receipt if it matches this key
+        if (expense.receipt === requestedKey) {
+          const updatedExpense = await storage.updateExpense(id, { receipt: null });
+          return res.json(updatedExpense);
+        }
+        return res.json(expense);
+      }
+
+      if (!expense.receipt) return res.status(404).json({ error: "No receipt to delete" });
+      if (isSupabaseKey(expense.receipt)) {
+        await deleteFile(BUCKETS.receipts, expense.receipt);
+      }
+      const updatedExpense = await storage.updateExpense(id, { receipt: null });
+      res.json(updatedExpense);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Signed URL for viewing a receipt (optionally pass ?key= to target a specific key)
+  app.get("/api/expenses/:id/receipt/url", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid expense ID" });
+      const expense = await storage.getExpenseById(id);
+      if (!expense) return res.status(404).json({ error: "Expense not found" });
+      if (expense.userId !== req.user.id) return res.sendStatus(403);
+
+      // Support optional ?key= param for multi-receipt scenarios
+      const requestedKey = typeof req.query.key === 'string' ? req.query.key : null;
+      if (requestedKey) {
+        // Ownership check: key must be under receipts/{userId}/
+        if (!requestedKey.startsWith(`receipts/${req.user.id}/`)) {
+          return res.sendStatus(403);
+        }
+        const url = await createSignedUrl(BUCKETS.receipts, requestedKey, 3600);
+        return res.json({ url });
+      }
+
+      if (!expense.receipt) return res.status(404).json({ error: "No receipt found" });
+      // Enforce key ownership: must start with receipts/{userId}/ or be a legacy /uploads/ path
+      const storedKey = expense.receipt;
+      const ownerReceiptPrefix = `receipts/${req.user.id}/`;
+      if (!storedKey.startsWith(ownerReceiptPrefix) && !storedKey.startsWith('/uploads/') && !storedKey.startsWith('uploads/')) {
+        return res.sendStatus(403);
+      }
+      const url = await createSignedUrl(BUCKETS.receipts, storedKey, 3600);
+      res.json({ url });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Signed URL for accessing a document file (owner, assigned manager, or roster artist for shared docs)
+  app.get("/api/documents/:id/file", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) return res.sendStatus(401);
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid document ID" });
+      const doc = await storage.getDocumentById(id);
+      if (!doc) return res.status(404).json({ error: "Document not found" });
+      const userId = req.user.id;
+
+      const isOwner = doc.userId === userId;
+      const isAssignedManager = doc.managerId === userId;
+
+      let authorized = isOwner || isAssignedManager;
+
+      // For shared documents, also allow artists explicitly on the document owner's roster
+      if (!authorized && doc.isShared) {
+        const { rows: rosterRows } = await pool.query<{ id: number }>(
+          `SELECT id FROM manager_artists
+           WHERE manager_id = $1 AND artist_id = $2
+             AND invitation_status = 'accepted' AND is_active = true
+           LIMIT 1`,
+          [doc.userId, userId]
+        );
+        authorized = rosterRows.length > 0;
+      }
+
+      if (!authorized) return res.sendStatus(403);
+      if (!doc.filePath) return res.status(404).json({ error: "No file found" });
+      if (!isSupabaseKey(doc.filePath)) {
+        return res.status(410).json({ error: "File stored on legacy disk; please re-upload" });
+      }
+      const url = await createSignedUrl(BUCKETS.documents, doc.filePath, 3600);
+      res.json({ url });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Document upload multer (accepts PDF, DOCX, DOC, TXT, images)
+  const documentUpload = multer({
+    storage: memStorage,
+    fileFilter: (_req, file, cb) => {
+      const allowed = ['.pdf', '.docx', '.doc', '.txt', '.jpg', '.jpeg', '.png'];
+      const ext = path.extname(file.originalname).toLowerCase();
+      if (allowed.includes(ext)) return cb(null, true);
+      cb(new Error('Unsupported file type for document'));
+    },
+    limits: { fileSize: 20 * 1024 * 1024 },
+  });
+
+  // List documents for the authenticated user
+  app.get("/api/documents", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const docs = await storage.getDocumentsByUserId(req.user.id);
+      res.json(docs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Upload a new document (stores file to Supabase documents bucket)
+  app.post("/api/documents", documentUpload.single('file'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    try {
+      const ext = path.extname(req.file.originalname).toLowerCase();
+      const rand = Math.random().toString(36).slice(2, 8);
+      const key = `documents/${req.user.id}/${Date.now()}-${rand}${ext}`;
+      await uploadFile(BUCKETS.documents, key, req.file.buffer, req.file.mimetype);
+
+      const doc = await storage.createDocument({
+        userId: req.user.id,
+        title: req.body.title || req.file.originalname,
+        description: req.body.description || null,
+        fileName: req.file.originalname,
+        fileType: req.file.mimetype,
+        fileSize: req.file.size,
+        filePath: key,
+        category: req.body.category || 'general',
+        isShared: req.body.isShared === 'true' || req.body.isShared === true,
+      });
+      res.status(201).json(doc);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete a document and its Supabase storage object
+  app.delete("/api/documents/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: 'Invalid document ID' });
+    try {
+      const doc = await storage.getDocumentById(id);
+      if (!doc) return res.status(404).json({ error: 'Document not found' });
+      if (doc.userId !== req.user.id) return res.sendStatus(403);
+      if (doc.filePath && isSupabaseKey(doc.filePath)) {
+        deleteFile(BUCKETS.documents, doc.filePath).catch(err =>
+          console.error('Error deleting document from Supabase:', err)
+        );
+      }
+      await storage.deleteDocument(id);
+      res.sendStatus(204);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.put("/api/expenses/:id", receiptUpload.single('receipt'), async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     const id = parseInt(req.params.id);
@@ -1428,23 +1717,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (expense.userId !== req.user.id) return res.sendStatus(403);
 
     try {
-      const validatedData = insertExpenseSchema.parse(req.body);
-      const updateData = { ...validatedData };
+      const { receipt: _receiptField, ...expenseBodyWithoutReceipt } = req.body;
+      const validatedData = insertExpenseSchema.parse(expenseBodyWithoutReceipt);
+      const updateData: typeof validatedData & { receipt?: string } = { ...validatedData };
 
-      // Handle the uploaded receipt if present
+      // Upload new receipt to Supabase and delete old one
       if (req.file) {
-        // Delete old receipt if it exists
-        if (expense.receipt) {
-          try {
-            const oldFilePath = path.join(process.cwd(), expense.receipt.replace(/^\//, ''));
-            if (fs.existsSync(oldFilePath)) {
-              fs.unlinkSync(oldFilePath);
-            }
-          } catch (err) {
-            console.error('Error deleting old receipt file:', err);
-          }
+        if (expense.receipt && isSupabaseKey(expense.receipt)) {
+          deleteFile(BUCKETS.receipts, expense.receipt).catch(err =>
+            console.error('Error deleting old receipt from Supabase:', err)
+          );
         }
-        updateData.receipt = `/uploads/receipts/${path.basename(req.file.path)}`;
+        const ext = path.extname(req.file.originalname).toLowerCase();
+        const key = `receipts/${req.user.id}/${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+        await uploadFile(BUCKETS.receipts, key, req.file.buffer, req.file.mimetype);
+        updateData.receipt = key;
       }
 
       const updatedExpense = await storage.updateExpense(id, updateData);
@@ -1475,16 +1762,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!expense) return res.status(404).json({ error: "Expense not found" });
     if (expense.userId !== req.user.id) return res.sendStatus(403);
 
-    // Delete receipt file if it exists
-    if (expense.receipt) {
-      try {
-        const filePath = path.join(process.cwd(), expense.receipt.replace(/^\//, ''));
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
-      } catch (err) {
-        console.error('Error deleting receipt file:', err);
-      }
+    // Delete receipt from Supabase if it exists
+    if (expense.receipt && isSupabaseKey(expense.receipt)) {
+      deleteFile(BUCKETS.receipts, expense.receipt).catch(err =>
+        console.error('Error deleting receipt from Supabase:', err)
+      );
     }
 
     await storage.deleteExpense(id);
@@ -1715,8 +1997,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.user) return res.sendStatus(401);
 
     try {
-      const gigs = await storage.getGigsByUserId(req.user.id);
-      const calendarContent = generateICalFromGigs(gigs);
+      const calendarContent = await generateICalFromGigs(req.user.id);
 
       res.setHeader('Content-Type', 'text/calendar');
       res.setHeader('Content-Disposition', 'attachment; filename=gigs.ics');
@@ -1755,32 +2036,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.file) return res.status(400).json({ error: "No file uploaded" });
 
     try {
-      const events = await processICalFile(req.file.path);
-      
-      // Filter out events that might already exist (basic title + date check)
-      const existingGigs = await storage.getGigsByUserId(req.user.id);
-      const newEvents = events.filter(event => {
-        const eventDate = new Date(event.date).toISOString().split('T')[0];
-        return !existingGigs.some(gig => {
-          const gigDate = new Date(gig.date).toISOString().split('T')[0];
-          return gig.title === event.title && gigDate === eventDate;
-        });
-      });
-
-      // Create gigs from new events
-      const createdGigs = await Promise.all(
-        newEvents.map(event => 
-          storage.createGig({
-            ...event,
-            userId: req.user!.id,
-            status: 'booked',
-            paymentStatus: 'not_paid'
-          })
-        )
-      );
-
-      // Clean up uploaded file
-      fs.unlinkSync(req.file.path);
+      const fileContent = req.file.buffer.toString('utf-8');
+      const createdGigs = await processICalFile(fileContent, req.user.id);
 
       res.json({
         message: `Imported ${createdGigs.length} gigs`,
@@ -1788,9 +2045,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Error importing calendar:", error);
-      if (req.file && fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
-      }
       res.status(500).json({ error: "Failed to import calendar" });
     }
   });
@@ -3956,7 +4210,6 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
     try {
       const managerIdNum = parseInt(req.body.managerId, 10);
       if (Number.isNaN(managerIdNum)) {
-        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
         return res.status(400).json({ error: "managerId is required" });
       }
 
@@ -3966,7 +4219,6 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         m.managerId === managerIdNum && m.invitationStatus === 'accepted' && m.isActive
       );
       if (!isLinked) {
-        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
         return res.status(403).json({ error: "You are not on this manager's roster" });
       }
 
@@ -3979,14 +4231,20 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         linkUrl: req.body.linkUrl || null,
       });
       if (!parsed.success) {
-        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
         return res.status(400).json({ error: "Invalid input", details: parsed.error.format() });
       }
       if (!req.file && !parsed.data.linkUrl) {
         return res.status(400).json({ error: "Please provide either a file upload or a content URL" });
       }
 
-      const fileUrl = req.file ? `/uploads/submissions/${path.basename(req.file.path)}` : null;
+      let fileUrl: string | null = null;
+      if (req.file) {
+        const ext = path.extname(req.file.originalname).toLowerCase();
+        const key = `submissions/${managerIdNum}/${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+        await uploadFile(BUCKETS.submissions, key, req.file.buffer, req.file.mimetype);
+        fileUrl = key;
+      }
+
       const submission = await storage.createContentSubmission({
         managerId: managerIdNum,
         submittedByUserId: req.user.id,
@@ -4016,7 +4274,6 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
 
       res.status(201).json({ id: submission.id, success: true });
     } catch (e: any) {
-      if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
       res.status(500).json({ error: e.message });
     }
   });
@@ -4080,8 +4337,6 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         linkUrl: req.body.linkUrl || null,
       });
       if (!parsed.success) {
-        // Cleanup uploaded file if validation failed
-        if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
         return res.status(400).json({ error: "Invalid input", details: parsed.error.format() });
       }
 
@@ -4090,7 +4345,14 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
         return res.status(400).json({ error: "Please provide either a file upload or a content URL" });
       }
 
-      const fileUrl = req.file ? `/uploads/submissions/${path.basename(req.file.path)}` : null;
+      let fileUrl: string | null = null;
+      if (req.file) {
+        const ext = path.extname(req.file.originalname).toLowerCase();
+        const key = `submissions/${user.id}/${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+        await uploadFile(BUCKETS.submissions, key, req.file.buffer, req.file.mimetype);
+        fileUrl = key;
+      }
+
       const submission = await storage.createContentSubmission({
         managerId: user.id,
         submitterName: parsed.data.submitterName,
@@ -4119,7 +4381,46 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
 
       res.status(201).json({ id: submission.id, success: true });
     } catch (e: any) {
-      if (req.file) { try { fs.unlinkSync(req.file.path); } catch {} }
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Signed URL for manager to download a submission file
+  app.get("/api/manager/submissions/:id/file", async (req, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid submission ID" });
+      const sub = await storage.getContentSubmissionById(id);
+      if (!sub) return res.status(404).json({ error: "Submission not found" });
+      if (sub.managerId !== req.user.id) return res.sendStatus(403);
+      if (!sub.fileUrl) return res.status(404).json({ error: "No file attached" });
+      const url = await createSignedUrl(BUCKETS.submissions, sub.fileUrl, 3600);
+      res.json({ url });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Signed URL for roster artist to download a distributed submission file
+  app.get("/api/shared-hub/submissions/:id/file", async (req, res) => {
+    try {
+      if (!req.user) return res.sendStatus(401);
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) return res.status(400).json({ error: "Invalid submission ID" });
+      const sub = await storage.getContentSubmissionById(id);
+      if (!sub) return res.status(404).json({ error: "Submission not found" });
+      if (!sub.isDistributed) return res.sendStatus(403);
+      // Verify the requesting user is on this manager's roster
+      const links = await storage.getManagersForArtist(req.user.id);
+      const isLinked = links.some(m =>
+        m.managerId === sub.managerId && m.invitationStatus === 'accepted' && m.isActive
+      );
+      if (!isLinked) return res.sendStatus(403);
+      if (!sub.fileUrl) return res.status(404).json({ error: "No file attached" });
+      const url = await createSignedUrl(BUCKETS.submissions, sub.fileUrl, 3600);
+      res.json({ url });
+    } catch (e: any) {
       res.status(500).json({ error: e.message });
     }
   });

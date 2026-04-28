@@ -352,11 +352,22 @@ export default function ExpenseDetailPage() {
                           </div>
                         </div>
                         <div className="flex space-x-2">
-                          <Button variant="outline" size="sm" asChild>
-                            <a href={expense.receipt} target="_blank" rel="noopener noreferrer">
-                              <ExternalLinkIcon className="h-4 w-4 mr-1" />
-                              View
-                            </a>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={async () => {
+                              try {
+                                const res = await fetch(`/api/expenses/${expenseId}/receipt/url`, { credentials: 'include' });
+                                if (!res.ok) throw new Error('Failed');
+                                const { url } = await res.json();
+                                window.open(url, '_blank');
+                              } catch {
+                                toast({ title: 'Could not open receipt', variant: 'destructive' });
+                              }
+                            }}
+                          >
+                            <ExternalLinkIcon className="h-4 w-4 mr-1" />
+                            View
                           </Button>
                         </div>
                       </div>

@@ -1,6 +1,6 @@
 import { 
   users, gigs, expenses, gigServices, services, locations, invoices, activities, gigMessages, gigMembers, gigGear, gigPlaylist, waitlist, paymentMethods, managerArtists, mileageLogs, clients, quotes, bandMembers, gigMemberPayments,
-  contentSubmissions, notifications,
+  contentSubmissions, notifications, documents,
   type User, type Gig, type Expense, type GigService, type Service, type Location, type Invoice, type Activity, type GigMessage,
   type InsertUser, type InsertGig, type InsertExpense, type InsertActivity, type InsertInvoice, type InsertService, 
   type InsertGigService, type InsertLocation, type GigMember, type InsertGigMember, type GigGear, type InsertGigGear,
@@ -9,7 +9,8 @@ import {
   type Client, type InsertClient, type Quote, type InsertQuote,
   type BandMember, type InsertBandMember, type GigMemberPayment, type InsertGigMemberPayment,
   type ContentSubmission, type InsertContentSubmission,
-  type Notification, type InsertNotification
+  type Notification, type InsertNotification,
+  type Document, type InsertDocument
 } from "@shared/schema";
 import session from "express-session";
 import { db, withDatabaseRetry } from "./db";
@@ -196,6 +197,13 @@ export interface IStorage {
   getContentSubmissionsByManagerId(managerId: number): Promise<ContentSubmission[]>;
   getContentSubmissionsForRoster(managerId: number): Promise<ContentSubmission[]>;
   updateContentSubmission(id: number, data: Partial<Pick<ContentSubmission, 'status' | 'managerNotes' | 'isDistributed'>>): Promise<ContentSubmission>;
+
+  // Document methods
+  getDocumentById(id: number): Promise<Document | undefined>;
+  getDocumentsByUserId(userId: number): Promise<Document[]>;
+  createDocument(data: InsertDocument & { userId: number }): Promise<Document>;
+  updateDocument(id: number, data: Partial<InsertDocument>): Promise<Document>;
+  deleteDocument(id: number): Promise<void>;
 
   // Notification methods
   createNotification(data: InsertNotification): Promise<Notification>;
@@ -1066,6 +1074,17 @@ export class MemStorage implements IStorage {
   async updateContentSubmission(_id: number, _data: Partial<Pick<ContentSubmission, 'status' | 'managerNotes' | 'isDistributed'>>): Promise<ContentSubmission> {
     throw new Error("MemStorage: use DatabaseStorage for content submissions");
   }
+
+  // Document stubs
+  async getDocumentById(_id: number): Promise<Document | undefined> { return undefined; }
+  async getDocumentsByUserId(_userId: number): Promise<Document[]> { return []; }
+  async createDocument(_data: InsertDocument & { userId: number }): Promise<Document> {
+    throw new Error("MemStorage: use DatabaseStorage for documents");
+  }
+  async updateDocument(_id: number, _data: Partial<InsertDocument>): Promise<Document> {
+    throw new Error("MemStorage: use DatabaseStorage for documents");
+  }
+  async deleteDocument(_id: number): Promise<void> {}
 
   // Notification stubs
   async createNotification(_data: InsertNotification): Promise<Notification> {
@@ -2624,6 +2643,46 @@ export class DatabaseStorage implements IStorage {
       await db.update(notifications)
         .set({ isRead: true })
         .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+    });
+  }
+
+  // ─── Documents ──────────────────────────────────────────────────────────────
+
+  async getDocumentById(id: number): Promise<Document | undefined> {
+    return withDatabaseRetry(async () => {
+      const [doc] = await db.select().from(documents).where(eq(documents.id, id));
+      return doc;
+    });
+  }
+
+  async getDocumentsByUserId(userId: number): Promise<Document[]> {
+    return withDatabaseRetry(async () => {
+      return db.select().from(documents)
+        .where(eq(documents.userId, userId))
+        .orderBy(desc(documents.createdAt));
+    });
+  }
+
+  async createDocument(data: InsertDocument & { userId: number }): Promise<Document> {
+    return withDatabaseRetry(async () => {
+      const [doc] = await db.insert(documents).values(data).returning();
+      return doc;
+    });
+  }
+
+  async updateDocument(id: number, data: Partial<InsertDocument>): Promise<Document> {
+    return withDatabaseRetry(async () => {
+      const [doc] = await db.update(documents)
+        .set({ ...data, updatedAt: new Date() })
+        .where(eq(documents.id, id))
+        .returning();
+      return doc;
+    });
+  }
+
+  async deleteDocument(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(documents).where(eq(documents.id, id));
     });
   }
 }
