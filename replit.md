@@ -155,17 +155,25 @@ Managers receive song / score / lyrics submissions through a personal public lin
   - `invoices` — gig invoice PDFs/DOCX (`gigs.invoice` column stores the Supabase object key)
   - `receipts` — expense receipt images/PDFs (`expenses.receipt` column stores the key)
   - `submissions` — content submission files (`content_submissions.file_url` column stores the key)
-  - `setlists` — reserved for future setlist file uploads
+  - `setlists` — setlist file uploads (PDF, images, DOCX, TXT; max 10 MB)
+  - `documents` — general user-uploaded documents (contracts, rider sheets, misc files); backed by the `documents` DB table with full CRUD via `/api/documents*` routes
   - `downloads` — **public** bucket for downloadable assets (e.g. musicians-tax-deduction-checklist.pdf)
   - Files are delivered via short-lived signed URLs (1 hour) for private buckets, or public Supabase URLs for the downloads bucket. No files are served directly from the Express server.
+  - **IDOR protection on signed-URL routes**: `GET /api/gigs/:id/invoice/download` and `GET /api/expenses/:id/receipt/url` enforce bucket key-prefix ownership (`invoices/{userId}/` and `receipts/{userId}/`) before minting a signed URL, preventing cross-user access even if a column value is tampered.
   - Bucket initialisation and checklist PDF seeding happen at server startup via `initBuckets()` in `server/supabase-storage.ts`.
   - Migration script for legacy `/uploads/` paths: `scripts/migrate-files-to-supabase.ts`
 
 ### Database
 - **Neon PostgreSQL**: Serverless PostgreSQL. Separate dev and production databases.
 
-### Analytics
-- **Google Analytics 4**: User behaviour tracking and conversion events.
+### Analytics & Observability
+- **Google Analytics 4**: User behaviour tracking and conversion events. Custom `analytics` helper at `client/src/lib/analytics.ts` wraps GA4 event calls (hero CTA clicks, waitlist signups, etc.).
+- **Microsoft Clarity**: Session recording and heatmaps. Snippet injected inline in `client/index.html` (tag ID `vk1z6ll3kb`); `<link rel="preconnect" href="https://www.clarity.ms">` added for performance. No environment variable — the tag ID is hardcoded in the HTML.
+
+### SEO
+- Meta foundation lives in `client/index.html`: `<title>`, `<meta name="description">`, Open Graph (`og:*`), Twitter Card tags, `robots` directive, `google-site-verification`, and `theme-color`.
+- Canonical URL: `https://www.jamjarpro.com/`.
+- OG image: `https://www.jamjarpro.com/og-image.jpg?v=7` (cache-busted with query param; physical file at `public/og-image.jpg` via `scripts/copy-og-image.js`).
 
 ### Third-Party APIs
 - **Google Calendar API**: OAuth2 integration and two-way calendar sync.
