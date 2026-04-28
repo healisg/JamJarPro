@@ -49,4 +49,4 @@ VITE_SUPABASE_URL = "https://rpnwhszvawrozmerslqc.supabase.co"
 
 [postMerge]
 path = "scripts/post-merge.sh"
-timeoutMs = 20000
+timeoutMs = 180000
