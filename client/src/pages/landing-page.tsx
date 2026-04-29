@@ -1,29 +1,17 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { SuccessNotification } from "@/components/ui/success-notification";
 import { analytics } from "@/lib/analytics";
 import { 
-  Music4,
-  CalendarCheck2,
-  ReceiptText,
-  LineChart,
   TrendingUp,
   Users,
-  Mic2,
   Receipt,
   Calendar,
   ArrowRight,
-  Menu,
   Clock,
   DollarSign,
   PoundSterling,
   AlertTriangle,
-  Car,
-  Home,
-  Guitar,
-  Wifi,
-  Building2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -644,88 +632,99 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Tax Stat Callout — promoted above the fold */}
-      <section className="bg-[#0f0f1f] py-10 px-4">
-        <div className="max-w-4xl mx-auto">
-          {/* Bold stat banner */}
-          <div className="rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col md:flex-row items-center gap-6 px-8 py-7">
-            <div className="flex-shrink-0 flex items-center justify-center w-16 h-16 rounded-full bg-amber-500/15 border border-amber-500/30">
-              <TrendingUp className="h-8 w-8 text-amber-400" />
+      {/* Three Competitive Moats — Pain Points */}
+      <section className="relative bg-[#0f0f1f] py-20 overflow-hidden">
+        {/* Subtle grain texture */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none opacity-[0.035] mix-blend-overlay"
+          style={{
+            backgroundImage:
+              'url("data:image/svg+xml,%3Csvg viewBox=%220 0 400 400%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.75%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E")',
+          }}
+        />
+        <div className="relative max-w-6xl mx-auto px-6 md:px-10">
+          {/* Section header */}
+          <div className="mb-14 max-w-2xl">
+            <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-4">
+              The three questions you can't answer right now
+            </p>
+            <h2 className="font-display text-4xl md:text-5xl text-[#f5f5dc] leading-[1.1] tracking-tight">
+              Earning music money is simple.{" "}
+              <span className="italic font-light">Tracking it isn't.</span>
+            </h2>
+            <p className="mt-5 text-[#f5f5dc]/50 text-base md:text-lg leading-relaxed max-w-xl">
+              Every tool on the market either tracks finances without understanding gigs, or manages gigs without touching your money. JamJar Pro is the only platform that connects both — with your calendar at the centre.
+            </p>
+          </div>
+
+          {/* Three moat cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+            {/* Moat 1: Gig-Centric P&L */}
+            <div className="group flex flex-col gap-5 rounded-2xl border border-white/8 bg-white/[0.03] p-7 transition-colors hover:border-amber-400/25 hover:bg-white/[0.05]">
+              <span
+                className="font-display text-5xl leading-none text-amber-400/40 group-hover:text-amber-400/65 transition-colors"
+              >
+                01
+              </span>
+              <div className="flex-1 flex flex-col gap-4">
+                <h3 className="font-display italic text-[#f5f5dc] text-xl leading-snug">
+                  "Was this gig actually worth my time?"
+                </h3>
+                <p className="text-[#f5f5dc]/55 text-sm leading-relaxed">
+                  After petrol, parking, a dep fee and an hour's travel each way, most musicians can't tell you the real net from last night's show. Generic finance apps log transactions — they have no concept of the gig as a financial event.
+                </p>
+              </div>
+              <p className="text-[11px] text-amber-400/70 font-mono uppercase tracking-[0.25em] pt-4 border-t border-white/8">
+                JamJar Pro → per-gig P&amp;L in real time
+              </p>
             </div>
-            <div className="text-center md:text-left flex-1">
-              <p className="text-4xl font-extrabold text-white leading-none">
-                1 in 2 musicians <span className="text-amber-400">overpays taxes</span> every year.
+
+            {/* Moat 2: Quote-to-payment cycle */}
+            <div className="group flex flex-col gap-5 rounded-2xl border border-white/8 bg-white/[0.03] p-7 transition-colors hover:border-amber-400/25 hover:bg-white/[0.05]">
+              <span
+                className="font-display text-5xl leading-none text-amber-400/40 group-hover:text-amber-400/65 transition-colors"
+              >
+                02
+              </span>
+              <div className="flex-1 flex flex-col gap-4">
+                <h3 className="font-display italic text-[#f5f5dc] text-xl leading-snug">
+                  "Where's the money I'm owed?"
+                </h3>
+                <p className="text-[#f5f5dc]/55 text-sm leading-relaxed">
+                  Quotes shared on WhatsApp. Invoices emailed and forgotten. Payments chased by text. Most working musicians manage the whole business side across four different apps — and still miss things.
+                </p>
+              </div>
+              <p className="text-[11px] text-amber-400/70 font-mono uppercase tracking-[0.25em] pt-4 border-t border-white/8">
+                JamJar Pro → quote to confirmed payment, one place
               </p>
-              <p className="mt-2 text-zinc-300 text-base">
-                Not through bad luck — through missed deductions. Most are simple to claim if you know what to look for.
+            </div>
+
+            {/* Moat 3: Musician-native tax */}
+            <div className="group flex flex-col gap-5 rounded-2xl border border-white/8 bg-white/[0.03] p-7 transition-colors hover:border-amber-400/25 hover:bg-white/[0.05]">
+              <span
+                className="font-display text-5xl leading-none text-amber-400/40 group-hover:text-amber-400/65 transition-colors"
+              >
+                03
+              </span>
+              <div className="flex-1 flex flex-col gap-4">
+                <h3 className="font-display italic text-[#f5f5dc] text-xl leading-snug">
+                  "Did I claim everything I was entitled to?"
+                </h3>
+                <p className="text-[#f5f5dc]/55 text-sm leading-relaxed">
+                  Instruments, travel, studio hire, home practice space — every musician has deductions, but knowing what applies, what's proportional, and what to document takes accounting literacy most people don't have.
+                </p>
+              </div>
+              <p className="text-[11px] text-amber-400/70 font-mono uppercase tracking-[0.25em] pt-4 border-t border-white/8">
+                JamJar Pro → pre-wired for how musicians earn
               </p>
-              <p className="text-xs text-zinc-500 mt-1">Source: Pirate.com, 2024</p>
             </div>
           </div>
 
-          {/* Deduction breakdown */}
-          <div className="mt-8">
-            <p className="text-center text-sm font-semibold uppercase tracking-widest text-zinc-500 mb-5">Commonly missed deductions musicians leave on the table</p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-blue-500/15 flex items-center justify-center">
-                  <Car className="h-4 w-4 text-blue-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">Mileage</p>
-                  <p className="text-xs text-zinc-400">Travel to gigs, rehearsals & studios</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-violet-500/15 flex items-center justify-center">
-                  <Home className="h-4 w-4 text-violet-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">Home studio</p>
-                  <p className="text-xs text-zinc-400">Use-of-home allowance for practice space</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-pink-500/15 flex items-center justify-center">
-                  <Guitar className="h-4 w-4 text-pink-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">Instruments</p>
-                  <p className="text-xs text-zinc-400">Purchase, repair & depreciation</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center">
-                  <Wifi className="h-4 w-4 text-emerald-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">Broadband</p>
-                  <p className="text-xs text-zinc-400">Business portion of your internet bill</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-amber-500/15 flex items-center justify-center">
-                  <Users className="h-4 w-4 text-amber-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">Union & membership fees</p>
-                  <p className="text-xs text-zinc-400">AFM, MU, and other professional bodies</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-orange-500/15 flex items-center justify-center">
-                  <Building2 className="h-4 w-4 text-orange-400" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-white">Practice space</p>
-                  <p className="text-xs text-zinc-400">Studio hire and rehearsal rooms</p>
-                </div>
-              </div>
-            </div>
-            <p className="text-center text-sm text-zinc-500 mt-6">
-              JamJar Pro tracks all of these automatically — so nothing gets missed when tax season rolls around.
-            </p>
-          </div>
+          {/* Research footnote */}
+          <p className="mt-10 text-center text-[11px] text-[#f5f5dc]/25 font-mono tracking-wide">
+            Primary research: self-employed musicians still cite custom spreadsheets as best practice — because no purpose-built tool has solved all three.
+          </p>
         </div>
       </section>
 
