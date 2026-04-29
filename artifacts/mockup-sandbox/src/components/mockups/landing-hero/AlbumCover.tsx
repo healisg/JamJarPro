@@ -137,6 +137,15 @@ export function AlbumCover() {
                   }}
                 />
 
+                {/* Bottom darken — gives the album title a clean dark zone */}
+                <div
+                  className="absolute inset-x-0 bottom-0 h-[42%] pointer-events-none"
+                  style={{
+                    background:
+                      "linear-gradient(to top, rgba(5,3,1,0.92) 0%, rgba(5,3,1,0.78) 35%, rgba(5,3,1,0.4) 70%, rgba(5,3,1,0) 100%)",
+                  }}
+                />
+
                 {/* Top printed strip — artist & catalog */}
                 <div className="absolute top-0 left-0 right-0 px-6 pt-5 flex items-start justify-between z-10">
                   <div>
@@ -156,10 +165,10 @@ export function AlbumCover() {
                 <div className="absolute bottom-0 left-0 right-0 px-6 pb-6 z-10">
                   <div className="border-t border-[#f5f5dc]/20 pt-3 flex items-end justify-between gap-4">
                     <div>
-                      <p className="text-[8px] text-[#f5f5dc]/50 tracking-[0.4em] uppercase font-mono mb-1">
+                      <p className="text-[8px] text-amber-400/80 tracking-[0.4em] uppercase font-mono mb-1">
                         Vol. 01
                       </p>
-                      <h2 className="font-['Playfair_Display'] italic text-amber-400 text-2xl md:text-[28px] leading-none">
+                      <h2 className="font-['Playfair_Display'] italic text-[#f5f5dc] text-2xl md:text-[28px] leading-none">
                         Leave nothing
                         <br />
                         on the table.
@@ -187,7 +196,7 @@ export function AlbumCover() {
           <h1 className="font-['Playfair_Display'] text-[#f5f5dc] text-5xl md:text-6xl lg:text-[5.25rem] leading-[0.95] tracking-tight mb-10">
             Never miss a{" "}
             <span className="italic text-amber-400 font-light">
-              deduction.
+              beat.
             </span>
           </h1>
 
@@ -215,14 +224,14 @@ export function AlbumCover() {
                   Side B
                 </p>
                 <p className="text-[8px] text-[#f5f5dc]/30 tracking-[0.2em] font-mono uppercase">
-                  The Tax Return
+                  The Payday
                 </p>
               </div>
               <ul className="space-y-1.5 text-[13px] text-[#f5f5dc]/85">
-                <Track n="05" title="Tax Return Filed" t="5:33" />
-                <Track n="06" title="Deductions Claimed" t="4:12" />
-                <Track n="07" title="Self-Employment Tax" t="2:48" />
-                <Track n="08" title="Tax Year Closed" t="6:20" highlight />
+                <Track n="05" title="Quotes Sent" t="2:14" />
+                <Track n="06" title="Payments Chased" t="3:48" />
+                <Track n="07" title="Receipts Filed" t="4:05" />
+                <Track n="08" title="Year in the Black" t="6:20" highlight />
               </ul>
             </div>
           </div>
@@ -230,8 +239,8 @@ export function AlbumCover() {
           {/* Liner-notes paragraph (compressed credits feel) */}
           <p className="text-[13px] text-[#f5f5dc]/55 leading-relaxed font-light mb-8 max-w-[44ch] italic font-['Cormorant_Garamond']">
             "Recorded for working musicians everywhere. Every gig, every
-            mile, every receipt — pressed into one calm, tax-ready record.
-            No track left off."
+            mile, every receipt — pressed into one calm, year-round
+            record. No track left off."
           </p>
 
           {/* CTA — "stamped" feel */}
