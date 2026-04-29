@@ -173,31 +173,6 @@ export function AlbumCover() {
               </div>
             </div>
 
-            {/* "First Press" sticker — circular, slightly outside the sleeve */}
-            <div
-              className="absolute -top-3 -right-3 z-30 w-[88px] h-[88px] rounded-full flex items-center justify-center text-center"
-              style={{
-                background: "#f59e0b",
-                transform: "rotate(12deg)",
-                boxShadow:
-                  "0 8px 16px rgba(245,158,11,0.35), inset 0 0 0 2px rgba(0,0,0,0.15), inset 0 0 0 4px #f59e0b",
-              }}
-            >
-              <div className="text-zinc-950">
-                <p className="text-[8px] tracking-[0.2em] font-bold leading-tight">
-                  ★
-                </p>
-                <p className="text-[8px] tracking-[0.15em] font-bold leading-tight">
-                  FIRST
-                </p>
-                <p className="text-[8px] tracking-[0.15em] font-bold leading-tight">
-                  PRESS
-                </p>
-                <p className="text-[7px] tracking-[0.1em] font-mono leading-tight mt-0.5">
-                  2026
-                </p>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -244,9 +219,9 @@ export function AlbumCover() {
                 </p>
               </div>
               <ul className="space-y-1.5 text-[13px] text-[#f5f5dc]/85">
-                <Track n="05" title="Self Assessment" t="5:33" />
-                <Track n="06" title="Allowable Expenses" t="4:12" />
-                <Track n="07" title="Class 2 & 4 NI" t="2:48" />
+                <Track n="05" title="Tax Return Filed" t="5:33" />
+                <Track n="06" title="Deductions Claimed" t="4:12" />
+                <Track n="07" title="Self-Employment Tax" t="2:48" />
                 <Track n="08" title="Tax Year Closed" t="6:20" highlight />
               </ul>
             </div>
@@ -254,9 +229,9 @@ export function AlbumCover() {
 
           {/* Liner-notes paragraph (compressed credits feel) */}
           <p className="text-[13px] text-[#f5f5dc]/55 leading-relaxed font-light mb-8 max-w-[44ch] italic font-['Cormorant_Garamond']">
-            "Recorded for working musicians across the United Kingdom.
-            Every gig, every mile, every receipt — pressed into one calm,
-            HMRC-ready record. No track left off."
+            "Recorded for working musicians everywhere. Every gig, every
+            mile, every receipt — pressed into one calm, tax-ready record.
+            No track left off."
           </p>
 
           {/* CTA — "stamped" feel */}
@@ -297,7 +272,7 @@ export function AlbumCover() {
             {/* Right-side meta */}
             <div className="text-right">
               <p className="text-[9px] text-[#f5f5dc]/50 tracking-[0.3em] font-mono uppercase mb-1">
-                JJP-001 · Made in the UK
+                JJP-001 · Vol. 01
               </p>
               <p className="text-[9px] text-[#f5f5dc]/30 tracking-[0.3em] font-mono uppercase">
                 ℗ © 2026 JamJar Pro Records
