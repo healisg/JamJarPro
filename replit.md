@@ -4,6 +4,29 @@
 
 JamJar Pro is a comprehensive gig and financial management platform for freelance musicians. It addresses challenges like irregular income tracking, expense management, booking conflicts, and professional invoicing. The platform serves as an end-to-end "digital back office" for gigging musicians worldwide, integrating gig management, financial tracking, calendar integration, invoicing, quoting, band management, and tax tools. The project is currently at an Alpha/MVP stage with an active waitlist, ready for testing and early adopters. Note: the product has UK-specific tax features (HMRC tools) but the primary target audience is global — all freelance musicians regardless of country.
 
+## Brand Direction — A: Midnight Stage (locked 2026-04-29)
+
+Chosen after a 14-site competitor visual audit (Direct / Adjacent / Aspirational buckets).
+
+**Core principles:**
+- Deep midnight canvas (`230 22% 7%` dark bg) with warm amber signal colour (`35 72% 50%`)
+- Type-led design: **Playfair Display** (editorial serif) for hero headlines and section titles; **Inter** for all body/UI text
+- No purple anywhere — amber is the single brand accent
+- Feeling-led hero (no product-screenshot-first); one-line hero copy target (≤6 words)
+- Whitespace = authority; don't cram the fold
+
+**Palette tokens (CSS variables in `client/src/index.css`):**
+- `--primary` / `--accent`: `35 72% 46%` (light) / `35 72% 50%` (dark) — warm amber
+- `--primary-foreground`: dark midnight on amber buttons (premium gold-on-black look)
+- `--background` dark: `230 22% 7%` · `--card` dark: `228 20% 11%` · `--sidebar-background` dark: `230 24% 5%`
+- Green (`142 …`) kept as semantic colour for income/success/confirmed states only
+
+**Type utility:** `.font-display` class loads Playfair Display. Use on `<h1>`, `<h2>`, hero copy, and section titles.
+
+**Inspirations confirmed:** Snarky Puppy (midnight + warm gold, type-led), Bandzoogle (editorial serif, dark canvas), Wave Apps (typographic confidence), Apple (whitespace authority, one-line copy).
+
+---
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
