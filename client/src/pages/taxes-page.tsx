@@ -205,25 +205,25 @@ export default function TaxesPage() {
   return (
     <DashboardLayout title="Tax Dashboard">
       {user?.subscriptionTier !== 'pro' && (
-        <Alert className="mb-6 bg-blue-50 border-blue-200">
-          <AlertCircle className="h-4 w-4 text-blue-600" />
-          <AlertDescription className="text-blue-900">
+        <Alert className="mb-6 border-border bg-card">
+          <AlertCircle className="h-4 w-4 text-primary" />
+          <AlertDescription className="text-foreground">
             💡 <strong>Pro Feature:</strong> Advanced tax calculations and multi-year tracking are available with JamJar Pro. <a href="/subscription" className="underline font-semibold">Upgrade now</a> to unlock all features.
           </AlertDescription>
         </Alert>
       )}
-      <div className="mb-6 bg-gradient-to-r from-violet-600 to-fuchsia-600 rounded-2xl p-6 text-white shadow-lg">
+      <div className="mb-6 rounded-2xl border border-border bg-gradient-to-r from-card via-card to-muted p-6 text-foreground shadow-lg">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <h1 className="text-2xl font-bold">UK Tax Dashboard</h1>
-                <Badge className="bg-white/20 text-white border-0">Pro Feature</Badge>
+                <Badge className="border-border bg-primary/10 text-primary">Pro Feature</Badge>
               </div>
-              <p className="text-violet-100">Self-employment tax calculations</p>
+              <p className="text-muted-foreground">Self-employment tax calculations</p>
             </div>
             <Select value={selectedTaxYear} onValueChange={setSelectedTaxYear}>
-              <SelectTrigger className="w-[140px] bg-white/20 border-white/30 text-white" data-testid="select-tax-year">
+              <SelectTrigger className="w-[140px] border-border bg-background text-foreground" data-testid="select-tax-year">
                 <Calendar className="h-4 w-4 mr-2" />
                 <SelectValue placeholder="Tax Year" />
               </SelectTrigger>
@@ -236,8 +236,8 @@ export default function TaxesPage() {
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center gap-4 px-6 py-4 rounded-2xl bg-white/95 shadow-xl border border-white/50 backdrop-blur-sm">
-            <div className={`flex items-center justify-center h-20 w-20 rounded-full ${healthScore >= 80 ? 'bg-emerald-100' : healthScore >= 50 ? 'bg-amber-100' : 'bg-red-100'} ring-4 ${healthScore >= 80 ? 'ring-emerald-300' : healthScore >= 50 ? 'ring-amber-300' : 'ring-red-300'}`}>
+          <div className="flex items-center gap-4 px-6 py-4 rounded-2xl bg-card shadow-xl border border-border">
+            <div className={`flex items-center justify-center h-20 w-20 rounded-full ${healthBg} ring-4 ${healthScore >= 80 ? 'ring-emerald-300' : healthScore >= 50 ? 'ring-amber-300' : 'ring-red-300'}`}>
               <div className="flex flex-col items-center">
                 <span className={`text-2xl font-bold ${healthColor}`}>{healthScore}</span>
                 <span className="text-xs font-semibold text-muted-foreground">/ 100</span>
@@ -255,7 +255,7 @@ export default function TaxesPage() {
           </div>
         </div>
         {taxSummary && (
-          <div className="mt-4 flex items-center gap-2 text-white/90">
+          <div className="mt-4 flex items-center gap-2 text-muted-foreground">
             <Calendar className="h-4 w-4" />
             <p className="text-sm font-medium">
               Tax year: {format(new Date(taxSummary.taxYearStart), 'd MMMM yyyy')} to {format(new Date(taxSummary.taxYearEnd), 'd MMMM yyyy')}
@@ -274,7 +274,7 @@ export default function TaxesPage() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-emerald-50 to-emerald-100">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardContent className="p-6">
             {summaryLoading ? (
               <>
@@ -284,18 +284,18 @@ export default function TaxesPage() {
             ) : (
               <>
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="p-2 bg-emerald-200 rounded-lg">
-                    <TrendingUp className="h-4 w-4 text-emerald-700" />
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <TrendingUp className="h-4 w-4 text-primary" />
                   </div>
-                  <p className="text-sm text-emerald-700 font-medium">Total Income</p>
+                  <p className="text-sm text-foreground font-medium">Total Income</p>
                 </div>
-                <p className="text-3xl font-bold text-emerald-900">{formatCurrency(taxSummary?.totalIncome || 0)}</p>
+                <p className="text-3xl font-bold text-foreground">{formatCurrency(taxSummary?.totalIncome || 0)}</p>
               </>
             )}
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-red-50 to-red-100">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardContent className="p-6">
             {summaryLoading ? (
               <>
@@ -305,19 +305,19 @@ export default function TaxesPage() {
             ) : (
               <>
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="p-2 bg-red-200 rounded-lg">
-                    <TrendingDown className="h-4 w-4 text-red-700" />
+                  <div className="p-2 bg-destructive/10 rounded-lg">
+                    <TrendingDown className="h-4 w-4 text-destructive" />
                   </div>
-                  <p className="text-sm text-red-700 font-medium">Deductions</p>
+                  <p className="text-sm text-foreground font-medium">Deductions</p>
                 </div>
-                <p className="text-3xl font-bold text-red-900">{formatCurrency(taxSummary?.deductibleExpenses || 0)}</p>
-                <p className="text-xs text-red-600 mt-1">{taxSummary?.expenseCount || 0} tracked expenses</p>
+                <p className="text-3xl font-bold text-foreground">{formatCurrency(taxSummary?.deductibleExpenses || 0)}</p>
+                <p className="text-xs text-muted-foreground mt-1">{taxSummary?.expenseCount || 0} tracked expenses</p>
               </>
             )}
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-blue-50 to-blue-100">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardContent className="p-6">
             {summaryLoading ? (
               <>
@@ -327,19 +327,19 @@ export default function TaxesPage() {
             ) : (
               <>
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="p-2 bg-blue-200 rounded-lg">
-                    <DollarSign className="h-4 w-4 text-blue-700" />
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <DollarSign className="h-4 w-4 text-primary" />
                   </div>
-                  <p className="text-sm text-blue-700 font-medium">Net Profit</p>
+                  <p className="text-sm text-foreground font-medium">Net Profit</p>
                 </div>
-                <p className="text-3xl font-bold text-blue-900">{formatCurrency(taxSummary?.netIncome || 0)}</p>
-                <p className="text-xs text-blue-600 mt-1">Before tax</p>
+                <p className="text-3xl font-bold text-foreground">{formatCurrency(taxSummary?.netIncome || 0)}</p>
+                <p className="text-xs text-muted-foreground mt-1">Before tax</p>
               </>
             )}
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-purple-50 to-purple-100">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardContent className="p-6">
             {summaryLoading ? (
               <>
@@ -349,13 +349,13 @@ export default function TaxesPage() {
             ) : (
               <>
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="p-2 bg-purple-200 rounded-lg">
-                    <Calculator className="h-4 w-4 text-purple-700" />
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <Calculator className="h-4 w-4 text-primary" />
                   </div>
-                  <p className="text-sm text-purple-700 font-medium">Total Tax Due</p>
+                  <p className="text-sm text-foreground font-medium">Total Tax Due</p>
                 </div>
-                <p className="text-3xl font-bold text-purple-900">{formatCurrency(taxSummary?.totalTaxLiability || 0)}</p>
-                <p className="text-xs text-purple-600 mt-1">
+                <p className="text-3xl font-bold text-foreground">{formatCurrency(taxSummary?.totalTaxLiability || 0)}</p>
+                <p className="text-xs text-muted-foreground mt-1">
                   {taxSummary?.effectiveTaxRate?.toFixed(1) || 0}% effective rate
                 </p>
               </>
@@ -365,11 +365,11 @@ export default function TaxesPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <Card className="rounded-2xl shadow-lg border-0">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <div className="p-2 bg-indigo-100 rounded-lg">
-                <Banknote className="h-5 w-5 text-indigo-600" />
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Banknote className="h-5 w-5 text-primary" />
               </div>
               Income Tax Breakdown
             </CardTitle>
@@ -382,41 +382,41 @@ export default function TaxesPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="p-4 bg-green-50 rounded-xl border border-green-200">
+                <div className="p-4 bg-muted rounded-xl border border-border">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-green-700">Personal Allowance (tax-free)</span>
-                    <span className="font-semibold text-green-800">{formatCurrency(taxSummary?.personalAllowanceUsed || 0)}</span>
+                    <span className="text-sm text-foreground">Personal Allowance (tax-free)</span>
+                    <span className="font-semibold text-foreground">{formatCurrency(taxSummary?.personalAllowanceUsed || 0)}</span>
                   </div>
-                  <p className="text-xs text-green-600">of {formatCurrency(taxSummary?.personalAllowance || 12570)} allowance</p>
+                  <p className="text-xs text-muted-foreground">of {formatCurrency(taxSummary?.personalAllowance || 12570)} allowance</p>
                 </div>
                 
                 {(taxSummary?.basicRateAmount || 0) > 0 && (
-                  <div className="p-4 bg-blue-50 rounded-xl border border-blue-200">
+                  <div className="p-4 bg-muted rounded-xl border border-border">
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm text-blue-700">Basic Rate ({taxSummary?.taxRates?.basicRate || 20}%)</span>
-                      <span className="font-semibold text-blue-800">{formatCurrency(taxSummary?.basicRateTax || 0)}</span>
+                      <span className="text-sm text-foreground">Basic Rate ({taxSummary?.taxRates?.basicRate || 20}%)</span>
+                      <span className="font-semibold text-foreground">{formatCurrency(taxSummary?.basicRateTax || 0)}</span>
                     </div>
-                    <p className="text-xs text-blue-600">on {formatCurrency(taxSummary?.basicRateAmount || 0)}</p>
+                    <p className="text-xs text-muted-foreground">on {formatCurrency(taxSummary?.basicRateAmount || 0)}</p>
                   </div>
                 )}
                 
                 {(taxSummary?.higherRateAmount || 0) > 0 && (
-                  <div className="p-4 bg-orange-50 rounded-xl border border-orange-200">
+                  <div className="p-4 bg-muted rounded-xl border border-border">
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm text-orange-700">Higher Rate ({taxSummary?.taxRates?.higherRate || 40}%)</span>
-                      <span className="font-semibold text-orange-800">{formatCurrency(taxSummary?.higherRateTax || 0)}</span>
+                      <span className="text-sm text-foreground">Higher Rate ({taxSummary?.taxRates?.higherRate || 40}%)</span>
+                      <span className="font-semibold text-foreground">{formatCurrency(taxSummary?.higherRateTax || 0)}</span>
                     </div>
-                    <p className="text-xs text-orange-600">on {formatCurrency(taxSummary?.higherRateAmount || 0)}</p>
+                    <p className="text-xs text-muted-foreground">on {formatCurrency(taxSummary?.higherRateAmount || 0)}</p>
                   </div>
                 )}
                 
                 {(taxSummary?.additionalRateAmount || 0) > 0 && (
-                  <div className="p-4 bg-red-50 rounded-xl border border-red-200">
+                  <div className="p-4 bg-muted rounded-xl border border-border">
                     <div className="flex justify-between items-center mb-1">
-                      <span className="text-sm text-red-700">Additional Rate ({taxSummary?.taxRates?.additionalRate || 45}%)</span>
-                      <span className="font-semibold text-red-800">{formatCurrency(taxSummary?.additionalRateTax || 0)}</span>
+                      <span className="text-sm text-foreground">Additional Rate ({taxSummary?.taxRates?.additionalRate || 45}%)</span>
+                      <span className="font-semibold text-foreground">{formatCurrency(taxSummary?.additionalRateTax || 0)}</span>
                     </div>
-                    <p className="text-xs text-red-600">on {formatCurrency(taxSummary?.additionalRateAmount || 0)}</p>
+                    <p className="text-xs text-muted-foreground">on {formatCurrency(taxSummary?.additionalRateAmount || 0)}</p>
                   </div>
                 )}
                 
