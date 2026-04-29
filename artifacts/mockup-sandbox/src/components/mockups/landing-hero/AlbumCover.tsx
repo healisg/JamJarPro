@@ -53,7 +53,7 @@ export function AlbumCover() {
       {/* Main composition */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-16 px-8 md:px-14 lg:px-20 pt-16 pb-12 max-w-[1400px] mx-auto">
         {/* ========== LEFT: PHYSICAL SLEEVE ========== */}
-        <div className="relative flex items-center justify-center min-h-[560px] lg:min-h-[680px]">
+        <div className="relative flex items-center justify-center min-h-[560px] lg:min-h-[680px] mt-10 lg:mt-16">
           {/* Vinyl record peeking out from behind sleeve (top) */}
           <div
             className="absolute top-[10%] left-1/2 z-10 w-[78%] aspect-square rounded-full"
