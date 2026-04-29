@@ -31,7 +31,7 @@ export function MileageSummaryCard() {
 
   if (isLoading) {
     return (
-      <Card className="border border-blue-100">
+      <Card className="border border-border bg-card">
         <CardHeader className="pb-3">
           <Skeleton className="h-5 w-36" />
         </CardHeader>
@@ -54,17 +54,17 @@ export function MileageSummaryCard() {
 
   return (
     <>
-      <Card className="border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50">
+      <Card className="border border-border bg-card">
         <CardHeader className="pb-2">
-          <CardTitle className="flex items-center justify-between text-base">
+          <CardTitle className="flex items-center justify-between text-base text-foreground">
             <span className="flex items-center gap-2">
-              <Car className="h-4 w-4 text-blue-600" />
+              <Car className="h-4 w-4 text-primary" />
               Mileage ({taxYear})
             </span>
             <Button
               size="sm"
               variant="outline"
-              className="text-xs h-7 border-blue-200 text-blue-700 hover:bg-blue-100"
+              className="text-xs h-7 border-border text-foreground hover:bg-muted hover:text-primary"
               onClick={() => setIsLogFormOpen(true)}
             >
               + Log Trip
@@ -73,20 +73,20 @@ export function MileageSummaryCard() {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-white rounded-lg p-3 border border-blue-100">
+            <div className="bg-muted/50 rounded-lg p-3 border border-border">
               <div className="flex items-center gap-1.5 mb-1">
-                <MapPin className="h-3.5 w-3.5 text-blue-500" />
+                <MapPin className="h-3.5 w-3.5 text-primary" />
                 <span className="text-xs text-muted-foreground">Total Miles</span>
               </div>
-              <p className="text-xl font-bold text-blue-700">{totalMiles.toLocaleString()}</p>
+              <p className="text-xl font-bold text-foreground">{totalMiles.toLocaleString()}</p>
               <p className="text-xs text-muted-foreground">{tripCount} trip{tripCount !== 1 ? "s" : ""}</p>
             </div>
-            <div className="bg-white rounded-lg p-3 border border-green-100">
+            <div className="bg-muted/50 rounded-lg p-3 border border-border">
               <div className="flex items-center gap-1.5 mb-1">
-                <TrendingUp className="h-3.5 w-3.5 text-green-500" />
+                <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
                 <span className="text-xs text-muted-foreground">Claimable</span>
               </div>
-              <p className="text-xl font-bold text-green-700">£{totalAllowance.toFixed(2)}</p>
+              <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">£{totalAllowance.toFixed(2)}</p>
               <p className="text-xs text-muted-foreground">HMRC allowance</p>
             </div>
           </div>
