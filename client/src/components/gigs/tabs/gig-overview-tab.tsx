@@ -489,9 +489,9 @@ Thank you for your business!`
 
 
         {/* Mileage Prompt */}
-        <Card className="border-blue-100 bg-blue-50/50">
+        <Card className="border-border bg-card">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2 text-blue-700">
+            <CardTitle className="text-sm flex items-center gap-2 text-primary">
               <Car className="h-4 w-4" />
               Log Mileage for This Gig
             </CardTitle>
@@ -503,7 +503,7 @@ Thank you for your business!`
             <Button
               size="sm"
               variant="outline"
-              className="w-full border-blue-200 text-blue-700 hover:bg-blue-100 text-xs"
+              className="w-full border-border text-primary hover:bg-primary/10 text-xs"
               onClick={() => setIsMileageFormOpen(true)}
             >
               <Car className="h-3.5 w-3.5 mr-1.5" />
