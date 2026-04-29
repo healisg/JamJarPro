@@ -156,7 +156,7 @@ export default function CalendarView() {
       case 'cancelled':
         return 'bg-red-100 text-red-800 border-red-300';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-muted text-foreground border-border';
     }
   };
 
@@ -241,8 +241,8 @@ export default function CalendarView() {
                           ${isCurrentDay ? 
                             'bg-primary text-white' : 
                             isCurrentMonth ? 
-                              'hover:bg-gray-100 dark:hover:bg-gray-800' : 
-                              'text-gray-400 dark:text-gray-600'
+                              'hover:bg-muted' : 
+                              'text-muted-foreground dark:text-muted-foreground'
                           }
                         `}
                       >
@@ -289,8 +289,8 @@ export default function CalendarView() {
                   
                   {/* If no events in this week */}
                   {getMobileWeekDays().flatMap(day => getEventsForDay(day)).length === 0 && (
-                    <div className="text-center py-8 text-gray-500">
-                      <Music className="h-8 w-8 mx-auto mb-2 text-gray-300" />
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Music className="h-8 w-8 mx-auto mb-2 text-muted-foreground/60" />
                       <p>No gigs this week</p>
                       <p className="text-sm mt-1">Tap on any day to add a gig</p>
                     </div>
@@ -321,9 +321,9 @@ export default function CalendarView() {
                     <div 
                       key={i}
                       className={`min-h-24 p-1 border rounded-sm ${
-                        isCurrentMonth ? 'bg-white dark:bg-gray-900 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/80' : 'bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500'
+                        isCurrentMonth ? 'bg-card cursor-pointer hover:bg-muted' : 'bg-muted text-muted-foreground dark:text-muted-foreground'
                       } ${
-                        isCurrentDay ? 'border-primary' : 'border-gray-200 dark:border-gray-800'
+                        isCurrentDay ? 'border-primary' : 'border-border'
                       }`}
                       onClick={() => handleDayClick(day, isCurrentMonth)}
                     >
@@ -359,7 +359,7 @@ export default function CalendarView() {
                           isCurrentMonth && 
                           <div className="h-12 flex items-center justify-center">
                             {isCurrentMonth && 
-                              <Plus className="h-4 w-4 text-gray-300 dark:text-gray-600" />
+                              <Plus className="h-4 w-4 text-muted-foreground/60 dark:text-muted-foreground" />
                             }
                           </div>
                         )}

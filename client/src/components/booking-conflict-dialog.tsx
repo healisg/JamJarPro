@@ -32,7 +32,7 @@ export default function BookingConflictDialog({
             <AlertCircle className="h-5 w-5 mr-2" />
             Booking Error
           </DialogTitle>
-          <DialogDescription className="pt-2 text-gray-700 dark:text-gray-300">
+          <DialogDescription className="pt-2 text-foreground">
             You already have a gig scheduled at this time. Multiple gigs at the same time are not allowed.
           </DialogDescription>
         </DialogHeader>

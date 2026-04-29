@@ -179,7 +179,7 @@ export default function InvoiceUploader({ gigId, existingInvoicePath, onSuccess 
     if (!storageKey) return <FileIcon className="h-8 w-8" />;
     if (storageKey.endsWith('.pdf')) return <FileIcon className="h-8 w-8 text-red-500" />;
     if (storageKey.endsWith('.docx')) return <FileText className="h-8 w-8 text-blue-500" />;
-    return <FileIcon className="h-8 w-8 text-gray-500" />;
+    return <FileIcon className="h-8 w-8 text-muted-foreground" />;
   };
 
   const handleDownload = () => {

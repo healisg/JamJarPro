@@ -145,7 +145,7 @@ export function MileageTab() {
           </div>
           <Progress
             value={progressPercent}
-            className="h-2 bg-white/20 [&>div]:bg-white"
+            className="h-2 bg-white/20 [&>div]:bg-card"
           />
           {progressPercent >= 100 ? (
             <p className="text-xs text-yellow-200">Rate now £0.25/mile beyond 10,000 miles</p>
@@ -157,7 +157,7 @@ export function MileageTab() {
 
       {/* Actions */}
       <div className="flex justify-between items-center">
-        <h2 className="text-base font-semibold text-gray-900">Trip Log</h2>
+        <h2 className="text-base font-semibold text-foreground">Trip Log</h2>
         <Button
           size="sm"
           onClick={() => setIsLogFormOpen(true)}
@@ -190,7 +190,7 @@ export function MileageTab() {
             <div className="bg-blue-100 rounded-full p-4 mb-4">
               <Car className="h-8 w-8 text-blue-500" />
             </div>
-            <h3 className="font-semibold text-gray-800 mb-1">No trips logged yet</h3>
+            <h3 className="font-semibold text-foreground mb-1">No trips logged yet</h3>
             <p className="text-sm text-muted-foreground mb-4 max-w-xs">
               Start logging your business trips to claim HMRC mileage allowance (£0.45/mile).
             </p>
@@ -212,12 +212,12 @@ export function MileageTab() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-gray-900 flex items-center gap-1.5 flex-wrap">
+                        <p className="text-sm font-medium text-foreground flex items-center gap-1.5 flex-wrap">
                           <span className="flex items-center gap-1">
                             <MapPin className="h-3.5 w-3.5 text-green-500 flex-shrink-0" />
                             <span className="truncate">{log.origin}</span>
                           </span>
-                          <span className="text-gray-400">→</span>
+                          <span className="text-muted-foreground">→</span>
                           <span className="flex items-center gap-1">
                             <Navigation className="h-3.5 w-3.5 text-red-500 flex-shrink-0" />
                             <span className="truncate">{log.destination}</span>

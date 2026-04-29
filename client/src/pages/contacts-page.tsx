@@ -162,11 +162,11 @@ export default function ContactsPage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
               <Users className="h-6 w-6 text-primary" />
               Contacts
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               {clients.length} {clients.length === 1 ? "client" : "clients"} on file
             </p>
           </div>
@@ -189,7 +189,7 @@ export default function ContactsPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-xl">{selectedClient.name}</CardTitle>
-                    <div className="flex flex-wrap gap-3 mt-2 text-sm text-gray-500">
+                    <div className="flex flex-wrap gap-3 mt-2 text-sm text-muted-foreground">
                       {selectedClient.email && (
                         <span className="flex items-center gap-1">
                           <Mail className="h-3.5 w-3.5" />{selectedClient.email}
@@ -222,7 +222,7 @@ export default function ContactsPage() {
                   </div>
                 </div>
                 {selectedClient.notes && (
-                  <div className="mt-3 p-3 bg-yellow-50 rounded-lg text-sm text-gray-700 flex gap-2">
+                  <div className="mt-3 p-3 bg-yellow-50 rounded-lg text-sm text-foreground flex gap-2">
                     <StickyNote className="h-4 w-4 text-yellow-500 flex-shrink-0 mt-0.5" />
                     {selectedClient.notes}
                   </div>
@@ -231,21 +231,21 @@ export default function ContactsPage() {
             </Card>
 
             {historyLoading ? (
-              <div className="text-center py-8 text-gray-400">Loading history…</div>
+              <div className="text-center py-8 text-muted-foreground">Loading history…</div>
             ) : history ? (
               <div className="grid gap-4 md:grid-cols-3">
                 <Card>
                   <CardContent className="p-4 text-center">
                     <Calendar className="h-8 w-8 text-primary mx-auto mb-2" />
                     <div className="text-2xl font-bold">{history.gigs.length}</div>
-                    <div className="text-sm text-gray-500">Gigs</div>
+                    <div className="text-sm text-muted-foreground">Gigs</div>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-4 text-center">
                     <FileText className="h-8 w-8 text-blue-500 mx-auto mb-2" />
                     <div className="text-2xl font-bold">{history.invoices.length}</div>
-                    <div className="text-sm text-gray-500">Invoices</div>
+                    <div className="text-sm text-muted-foreground">Invoices</div>
                   </CardContent>
                 </Card>
                 <Card>
@@ -254,7 +254,7 @@ export default function ContactsPage() {
                     <div className="text-2xl font-bold">
                       £{history.invoices.reduce((s, i) => s + Number(i.totalAmount || i.amount || 0), 0).toFixed(0)}
                     </div>
-                    <div className="text-sm text-gray-500">Revenue</div>
+                    <div className="text-sm text-muted-foreground">Revenue</div>
                   </CardContent>
                 </Card>
               </div>
@@ -265,14 +265,14 @@ export default function ContactsPage() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">Gig History</CardTitle>
                 </CardHeader>
-                <CardContent className="divide-y divide-gray-100">
+                <CardContent className="divide-y divide-border">
                   {history.gigs
                     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
                     .map(gig => (
                       <div key={gig.id} className="py-3 flex items-center justify-between">
                         <div>
                           <p className="font-medium text-sm">{gig.title}</p>
-                          <p className="text-xs text-gray-500">{gig.venueName} · {format(new Date(gig.date), "dd MMM yyyy")}</p>
+                          <p className="text-xs text-muted-foreground">{gig.venueName} · {format(new Date(gig.date), "dd MMM yyyy")}</p>
                         </div>
                         <div className="text-right">
                           {gig.amount && <p className="text-sm font-medium">£{Number(gig.amount).toFixed(0)}</p>}
@@ -289,14 +289,14 @@ export default function ContactsPage() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">Invoice History</CardTitle>
                 </CardHeader>
-                <CardContent className="divide-y divide-gray-100">
+                <CardContent className="divide-y divide-border">
                   {history.invoices
                     .sort((a, b) => new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime())
                     .map(inv => (
                       <div key={inv.id} className="py-3 flex items-center justify-between">
                         <div>
                           <p className="font-medium text-sm">{inv.invoiceNumber}</p>
-                          <p className="text-xs text-gray-500">{format(new Date(inv.issueDate), "dd MMM yyyy")}</p>
+                          <p className="text-xs text-muted-foreground">{format(new Date(inv.issueDate), "dd MMM yyyy")}</p>
                         </div>
                         <div className="text-right">
                           <p className="text-sm font-medium">£{Number(inv.totalAmount || inv.amount || 0).toFixed(2)}</p>
@@ -317,7 +317,7 @@ export default function ContactsPage() {
           /* ── List view ── */
           <div className="space-y-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by name or email…"
                 value={search}
@@ -327,16 +327,16 @@ export default function ContactsPage() {
             </div>
 
             {isLoading ? (
-              <div className="text-center py-12 text-gray-400">Loading…</div>
+              <div className="text-center py-12 text-muted-foreground">Loading…</div>
             ) : filtered.length === 0 ? (
               <div className="text-center py-14 px-4">
                 <div className="w-14 h-14 mx-auto mb-4 bg-blue-50 rounded-full flex items-center justify-center">
                   <Users className="h-7 w-7 text-blue-500" />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                <h3 className="text-lg font-semibold text-foreground mb-2">
                   {search ? "No matching contacts" : "No contacts yet"}
                 </h3>
-                <p className="text-sm text-gray-500 mb-5 max-w-xs mx-auto leading-relaxed">
+                <p className="text-sm text-muted-foreground mb-5 max-w-xs mx-auto leading-relaxed">
                   {search
                     ? "Try a different name or email to find who you're looking for."
                     : "Save venues, promoters, and clients here so you always have their details when you need them."}
@@ -365,19 +365,19 @@ export default function ContactsPage() {
                               {client.name}
                             </h3>
                             {client.email && (
-                              <p className="text-xs text-gray-500 truncate mt-0.5 flex items-center gap-1">
+                              <p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1">
                                 <Mail className="h-3 w-3 flex-shrink-0" />{client.email}
                               </p>
                             )}
                             {client.phone && (
-                              <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+                              <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
                                 <Phone className="h-3 w-3 flex-shrink-0" />{client.phone}
                               </p>
                             )}
                           </div>
-                          <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-primary flex-shrink-0 mt-0.5" />
+                          <ChevronRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-primary flex-shrink-0 mt-0.5" />
                         </div>
-                        <div className="mt-3 pt-3 border-t border-gray-100 flex gap-4 text-xs text-gray-500">
+                        <div className="mt-3 pt-3 border-t border-border flex gap-4 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Calendar className="h-3 w-3" />{stats.gigCount} gigs
                           </span>

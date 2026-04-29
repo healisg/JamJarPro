@@ -170,8 +170,8 @@ export default function GigDetailNew() {
       <DashboardLayout title="Gig Not Found">
         <div className="container mx-auto px-4 py-8">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Gig Not Found</h1>
-            <p className="text-gray-600 mb-4">
+            <h1 className="text-2xl font-bold text-foreground mb-4">Gig Not Found</h1>
+            <p className="text-muted-foreground mb-4">
               The gig you're looking for doesn't exist or you don't have access to it.
             </p>
             <Button onClick={() => navigate('/gigs')}>
@@ -210,7 +210,7 @@ export default function GigDetailNew() {
         <Button 
           variant="ghost" 
           onClick={() => navigate('/gigs')}
-          className="mb-4 -ml-2 hover:bg-gray-100 rounded-full"
+          className="mb-4 -ml-2 hover:bg-muted rounded-full"
           data-testid="button-back"
         >
           <ArrowLeftIcon className="h-4 w-4 mr-2" />
@@ -219,8 +219,8 @@ export default function GigDetailNew() {
         
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-gig-title">{gig.title}</h1>
-            <p className="text-lg text-gray-600" data-testid="text-gig-date">{dateRangeText}</p>
+            <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-gig-title">{gig.title}</h1>
+            <p className="text-lg text-muted-foreground" data-testid="text-gig-date">{dateRangeText}</p>
           </div>
           <Button 
             onClick={() => setIsEditGigOpen(true)}
@@ -287,32 +287,32 @@ export default function GigDetailNew() {
 
       {/* Tabbed Interface with Rounded Styling */}
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-7 h-12 bg-gray-100 rounded-full p-1">
-          <TabsTrigger value="overview" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-overview">
+        <TabsList className="grid w-full grid-cols-7 h-12 bg-muted rounded-full p-1">
+          <TabsTrigger value="overview" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-card data-[state=active]:shadow-sm" data-testid="tab-overview">
             <CalendarIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Overview</span>
           </TabsTrigger>
-          <TabsTrigger value="members" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-members">
+          <TabsTrigger value="members" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-card data-[state=active]:shadow-sm" data-testid="tab-members">
             <UsersIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Members</span>
           </TabsTrigger>
-          <TabsTrigger value="budget" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-budget">
+          <TabsTrigger value="budget" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-card data-[state=active]:shadow-sm" data-testid="tab-budget">
             <DollarSignIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Budget</span>
           </TabsTrigger>
-          <TabsTrigger value="gear" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-gear">
+          <TabsTrigger value="gear" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-card data-[state=active]:shadow-sm" data-testid="tab-gear">
             <WrenchIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Gear</span>
           </TabsTrigger>
-          <TabsTrigger value="playlist" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-playlist">
+          <TabsTrigger value="playlist" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-card data-[state=active]:shadow-sm" data-testid="tab-playlist">
             <MusicIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Playlist</span>
           </TabsTrigger>
-          <TabsTrigger value="client" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-client">
+          <TabsTrigger value="client" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-card data-[state=active]:shadow-sm" data-testid="tab-client">
             <UserIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Client</span>
           </TabsTrigger>
-          <TabsTrigger value="messages" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-white data-[state=active]:shadow-sm" data-testid="tab-messages">
+          <TabsTrigger value="messages" className="flex items-center space-x-1 rounded-full data-[state=active]:bg-card data-[state=active]:shadow-sm" data-testid="tab-messages">
             <MessageSquareIcon className="h-4 w-4" />
             <span className="hidden sm:inline">Messages</span>
           </TabsTrigger>
@@ -352,7 +352,7 @@ export default function GigDetailNew() {
       {/* Edit Gig Form Dialog */}
       {isEditGigOpen && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-card rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold">Edit Gig</h2>

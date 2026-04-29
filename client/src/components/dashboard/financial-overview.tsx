@@ -277,29 +277,29 @@ export function FinancialOverview() {
               <div className="flex justify-center space-x-4 md:space-x-6 mb-2 md:mb-0">
                 <div className="flex items-center">
                   <div className="w-3 h-3 rounded-full bg-[#38bdf8] mr-1 md:mr-2"></div>
-                  <span className="text-xs md:text-sm text-gray-600">Income</span>
+                  <span className="text-xs md:text-sm text-muted-foreground">Income</span>
                 </div>
                 <div className="flex items-center">
                   <div className="w-3 h-3 rounded-full bg-[#d946ef] mr-1 md:mr-2"></div>
-                  <span className="text-xs md:text-sm text-gray-600">Expenses</span>
+                  <span className="text-xs md:text-sm text-muted-foreground">Expenses</span>
                 </div>
                 <div className="flex items-center">
                   <div className="w-3 h-3 rounded-full bg-[#6366f1] mr-1 md:mr-2"></div>
-                  <span className="text-xs md:text-sm text-gray-600">Net Profit</span>
+                  <span className="text-xs md:text-sm text-muted-foreground">Net Profit</span>
                 </div>
               </div>
               
               <div className="grid grid-cols-1 md:flex md:space-x-4 gap-1 text-sm w-full md:w-auto text-center md:text-left">
                 <div className="border rounded-md py-1 px-2 md:border-0 md:p-0">
-                  <span className="text-gray-600">Total Income:</span>{" "}
-                  <span className="font-semibold text-gray-900">{formatCurrency(totalIncome)}</span>
+                  <span className="text-muted-foreground">Total Income:</span>{" "}
+                  <span className="font-semibold text-foreground">{formatCurrency(totalIncome)}</span>
                 </div>
                 <div className="border rounded-md py-1 px-2 md:border-0 md:p-0">
-                  <span className="text-gray-600">Total Expenses:</span>{" "}
-                  <span className="font-semibold text-gray-900">{formatCurrency(totalExpenses)}</span>
+                  <span className="text-muted-foreground">Total Expenses:</span>{" "}
+                  <span className="font-semibold text-foreground">{formatCurrency(totalExpenses)}</span>
                 </div>
                 <div className="border rounded-md py-1 px-2 md:border-0 md:p-0">
-                  <span className="text-gray-600">Net Profit:</span>{" "}
+                  <span className="text-muted-foreground">Net Profit:</span>{" "}
                   <span className={`font-semibold ${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {formatCurrency(netProfit)}
                   </span>

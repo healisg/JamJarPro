@@ -153,7 +153,7 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
     };
     
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[status as keyof typeof statusColors] || 'bg-gray-100 text-gray-800'}`}>
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[status as keyof typeof statusColors] || 'bg-muted text-foreground'}`}>
         {status.charAt(0).toUpperCase() + status.slice(1)}
       </span>
     );
@@ -266,7 +266,7 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
         {isLoading ? (
           <div className="text-center py-8">Loading equipment...</div>
         ) : !Array.isArray(gearItems) || gearItems.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
+          <div className="text-center py-8 text-muted-foreground">
             <p>No equipment assigned.</p>
           </div>
         ) : (
@@ -284,13 +284,13 @@ export function GearSetupTab({ gigId }: GearSetupTabProps) {
               {gearItems.map((gear) => (
                 <TableRow key={gear.id}>
                   <TableCell className="font-medium">{gear.item}</TableCell>
-                  <TableCell className="text-gray-600">
+                  <TableCell className="text-muted-foreground">
                     {gear.notes || '-'}
                   </TableCell>
                   <TableCell>
                     {getStatusBadge(gear.status)}
                   </TableCell>
-                  <TableCell className="text-gray-600">
+                  <TableCell className="text-muted-foreground">
                     {formatDate(gear.createdAt)}
                   </TableCell>
                   <TableCell>

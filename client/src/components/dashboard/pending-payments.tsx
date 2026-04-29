@@ -167,12 +167,12 @@ export function PendingPayments() {
             })}
 
             {gigsWithNoFee.length > 0 && (
-              <div className="border border-dashed border-amber-300 bg-amber-50 rounded-lg p-4">
-                <p className="text-sm font-medium text-amber-800 flex items-center gap-2">
+              <div className="border border-dashed border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 rounded-lg p-4">
+                <p className="text-sm font-medium text-amber-800 dark:text-amber-200 flex items-center gap-2">
                   <AlertCircle className="h-4 w-4" />
                   {gigsWithNoFee.length} gig{gigsWithNoFee.length > 1 ? "s" : ""} with no fee set
                 </p>
-                <p className="text-xs text-amber-700 mt-1">
+                <p className="text-xs text-amber-700 dark:text-amber-300/90 mt-1">
                   Add a fee to track what you're owed and send reminders.
                 </p>
                 <div className="mt-2 space-y-1">
@@ -187,7 +187,7 @@ export function PendingPayments() {
                     </Link>
                   ))}
                   {gigsWithNoFee.length > 2 && (
-                    <p className="text-xs text-amber-700">+{gigsWithNoFee.length - 2} more</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300/90">+{gigsWithNoFee.length - 2} more</p>
                   )}
                 </div>
               </div>

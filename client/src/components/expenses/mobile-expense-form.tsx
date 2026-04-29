@@ -385,13 +385,13 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
         <div className="flex flex-col h-full max-h-[95vh]">
           {/* Header */}
           <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 to-purple-50">
-            <DialogTitle className="text-lg font-semibold text-gray-900">
+            <DialogTitle className="text-lg font-semibold text-foreground">
               Add Expense
             </DialogTitle>
 
             {/* Progress Bar */}
             <div className="mt-3">
-              <div className="flex justify-between text-xs text-gray-600 mb-2">
+              <div className="flex justify-between text-xs text-muted-foreground mb-2">
                 <span>Step {currentStep + 1} of {steps.length}</span>
                 <span>{Math.round(progressPercentage)}% Complete</span>
               </div>
@@ -408,7 +408,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                       ? "bg-blue-100 text-blue-700"
                       : index < currentStep
                       ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-500"
+                      : "bg-muted text-muted-foreground"
                   }`}
                 >
                   {step.icon}
@@ -426,7 +426,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                 <div className="space-y-6">
                   {/* Quick Templates */}
                   <div>
-                    <Label className="text-sm font-medium text-gray-700 mb-2 block">
+                    <Label className="text-sm font-medium text-foreground mb-2 block">
                       Quick Templates
                     </Label>
                     <div className="grid grid-cols-2 gap-2">
@@ -440,7 +440,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                         >
                           <span className="text-lg leading-none">{template.icon}</span>
                           <span className="font-medium leading-none">{template.name}</span>
-                          <span className="text-gray-500 leading-none">£{template.amount}</span>
+                          <span className="text-muted-foreground leading-none">£{template.amount}</span>
                         </Button>
                       ))}
                     </div>
@@ -448,7 +448,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
 
                   {/* Expense Title */}
                   <div className="space-y-2">
-                    <Label htmlFor="title" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="title" className="text-sm font-medium text-foreground">
                       Expense Title *
                     </Label>
                     <Input
@@ -464,7 +464,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
 
                   {/* Amount */}
                   <div className="space-y-2">
-                    <Label htmlFor="amount" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="amount" className="text-sm font-medium text-foreground">
                       Amount (£) *
                     </Label>
                     <Input
@@ -483,7 +483,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
 
                   {/* Category */}
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-gray-700">
+                    <Label className="text-sm font-medium text-foreground">
                       Category *
                     </Label>
                     <Select
@@ -516,7 +516,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                 <div className="space-y-6">
                   {/* Date */}
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-gray-700">
+                    <Label className="text-sm font-medium text-foreground">
                       Date *
                     </Label>
                     <Popover>
@@ -551,7 +551,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
 
                   {/* Associated Gig */}
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-gray-700">
+                    <Label className="text-sm font-medium text-foreground">
                       Associated Gig (Optional)
                     </Label>
                     <Select
@@ -570,7 +570,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-muted-foreground">
                       Link this expense to a specific gig for better tracking
                     </p>
                   </div>
@@ -582,7 +582,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                 <div className="space-y-6">
                   {/* Notes */}
                   <div className="space-y-2">
-                    <Label htmlFor="notes" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="notes" className="text-sm font-medium text-foreground">
                       Notes (Optional)
                     </Label>
                     <Textarea
@@ -595,7 +595,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
 
                   {/* Receipt Section */}
                   <div className="space-y-4">
-                    <Label className="text-sm font-medium text-gray-700">
+                    <Label className="text-sm font-medium text-foreground">
                       Receipt (Optional)
                     </Label>
                     
@@ -620,7 +620,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                           <Upload className="w-5 h-5" />
                           <span>Upload</span>
                         </Button>
-                        <div className="h-20 flex flex-col items-center justify-center gap-1 text-xs text-gray-500 border border-dashed border-gray-200 rounded">
+                        <div className="h-20 flex flex-col items-center justify-center gap-1 text-xs text-muted-foreground border border-dashed border-border rounded">
                           <FileText className="w-5 h-5" />
                           <span>URL Below</span>
                         </div>
@@ -689,7 +689,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
-                        <p className="text-xs text-gray-500 text-center">
+                        <p className="text-xs text-muted-foreground text-center">
                           Receipt image captured successfully
                         </p>
                       </div>
@@ -697,7 +697,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
 
                     {/* Receipt URL Field - Always visible */}
                     <div className="space-y-2">
-                      <Label htmlFor="receiptUrl" className="text-sm font-medium text-gray-700">
+                      <Label htmlFor="receiptUrl" className="text-sm font-medium text-foreground">
                         Or enter receipt URL
                       </Label>
                       <Input
@@ -707,16 +707,16 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                         value={capturedImage ? '' : watchedValues.receiptUrl || ''}
                         disabled={!!capturedImage}
                       />
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted-foreground">
                         {capturedImage ? 'Using captured image instead' : 'Enter a URL to your receipt image (or upload/capture image - max 5MB)'}
                       </p>
                     </div>
                   </div>
 
                   {/* Summary */}
-                  <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-                    <h4 className="font-medium text-gray-900">Summary</h4>
-                    <div className="text-sm text-gray-600 space-y-1">
+                  <div className="bg-muted rounded-lg p-4 space-y-2">
+                    <h4 className="font-medium text-foreground">Summary</h4>
+                    <div className="text-sm text-muted-foreground space-y-1">
                       <p><span className="font-medium">Title:</span> {watchedValues.title || "Not set"}</p>
                       <p><span className="font-medium">Amount:</span> £{watchedValues.amount || "0.00"}</p>
                       <p><span className="font-medium">Category:</span> {watchedValues.category || "Other"}</p>
@@ -729,7 +729,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
           </ScrollArea>
 
           {/* Footer Navigation */}
-          <div className="px-6 py-4 border-t bg-gray-50 flex justify-between items-center">
+          <div className="px-6 py-4 border-t bg-muted flex justify-between items-center">
             <Button
               type="button"
               variant="outline"
@@ -763,7 +763,7 @@ export function MobileExpenseForm({ open, onOpenChange, onSubmit, defaultValues,
                 disabled={isSubmitting}
                 className={`flex items-center space-x-2 ${
                   isSubmitting 
-                    ? "bg-gray-400 cursor-not-allowed" 
+                    ? "bg-muted cursor-not-allowed" 
                     : "bg-green-600 hover:bg-green-700"
                 }`}
               >

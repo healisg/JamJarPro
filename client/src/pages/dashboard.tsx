@@ -221,14 +221,14 @@ export default function Dashboard() {
 
   return (
     <Layout pageTitle="Dashboard">
-      <div className="min-h-screen bg-gray-50 -m-6 p-6">
+      <div className="min-h-screen bg-muted -m-6 p-6">
         <div className="space-y-6">
           {/* Hero Section with Impact */}
           <div className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden">
             {/* Background pattern */}
             <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
-              <div className="absolute bottom-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2"></div>
+              <div className="absolute top-0 right-0 w-96 h-96 bg-card rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+              <div className="absolute bottom-0 left-0 w-96 h-96 bg-card rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2"></div>
             </div>
             
             <div className="relative z-10">
@@ -291,7 +291,7 @@ export default function Dashboard() {
                       <Button 
                         variant="outline" 
                         size="lg"
-                        className="bg-white text-purple-600 hover:bg-white/90 border-0"
+                        className="bg-card text-purple-600 hover:bg-white/90 border-0"
                       >
                         <Clock className="mr-2 h-5 w-5" />
                         Check Availability
@@ -363,11 +363,11 @@ export default function Dashboard() {
           </div>
 
           {/* Financial Overview Chart */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+          <div className="bg-card rounded-2xl border border-border shadow-lg p-6">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
               <div>
-                <h3 className="text-xl font-semibold text-gray-900">Financial Overview</h3>
-                <p className="text-sm text-gray-500 mt-1">Income, expenses, and profit trends</p>
+                <h3 className="text-xl font-semibold text-foreground">Financial Overview</h3>
+                <p className="text-sm text-muted-foreground mt-1">Income, expenses, and profit trends</p>
               </div>
               <div className="flex gap-2">
                 <Button
@@ -396,13 +396,13 @@ export default function Dashboard() {
 
             {financialLoading ? (
               <div className="h-80 flex items-center justify-center">
-                <p className="text-gray-500">Loading financial data...</p>
+                <p className="text-muted-foreground">Loading financial data...</p>
               </div>
             ) : !chartData.length ? (
               <div className="h-80 flex flex-col items-center justify-center bg-gradient-to-b from-blue-50 to-white rounded-xl">
-                <DollarSign className="h-16 w-16 text-gray-400 mb-3" />
-                <p className="text-gray-500 font-medium">No financial data available</p>
-                <p className="text-sm text-gray-400 mt-1">Add gigs and expenses to see analytics</p>
+                <DollarSign className="h-16 w-16 text-muted-foreground mb-3" />
+                <p className="text-muted-foreground font-medium">No financial data available</p>
+                <p className="text-sm text-muted-foreground mt-1">Add gigs and expenses to see analytics</p>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height={320}>
@@ -496,24 +496,24 @@ export default function Dashboard() {
             </div>
 
             {/* Expense Categories - Semi-circle Doughnut */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50">
+            <div className="bg-card rounded-2xl border border-border shadow-lg">
               <div className="p-6">
                 <div className="flex justify-between items-center mb-4">
                   <div>
-                    <h3 className="text-xl font-semibold text-gray-900">Expense Categories</h3>
-                    <p className="text-sm text-gray-500 mt-1">Monthly breakdown</p>
+                    <h3 className="text-xl font-semibold text-foreground">Expense Categories</h3>
+                    <p className="text-sm text-muted-foreground mt-1">Monthly breakdown</p>
                   </div>
                 </div>
 
                 {categoriesLoading ? (
                   <div className="h-60 flex items-center justify-center">
-                    <p className="text-gray-500">Loading categories...</p>
+                    <p className="text-muted-foreground">Loading categories...</p>
                   </div>
                 ) : !categoryData.length ? (
                   <div className="h-60 flex flex-col items-center justify-center bg-gradient-to-b from-blue-50 to-white rounded-xl">
-                    <Receipt className="h-12 w-12 text-gray-400 mb-3" />
-                    <p className="text-gray-500 font-medium">No expense data</p>
-                    <p className="text-sm text-gray-400 mt-1">Add expenses to see breakdown</p>
+                    <Receipt className="h-12 w-12 text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground font-medium">No expense data</p>
+                    <p className="text-sm text-muted-foreground mt-1">Add expenses to see breakdown</p>
                   </div>
                 ) : (
                   <>
@@ -553,9 +553,9 @@ export default function Dashboard() {
                               className="w-3 h-3 rounded-full"
                               style={{ backgroundColor: COLORS[index % COLORS.length] }}
                             />
-                            <span className="text-sm text-gray-700">{category.name}</span>
+                            <span className="text-sm text-foreground">{category.name}</span>
                           </div>
-                          <span className="text-sm font-semibold text-gray-900">
+                          <span className="text-sm font-semibold text-foreground">
                             {category.percentage}%
                           </span>
                         </div>
@@ -580,7 +580,7 @@ export default function Dashboard() {
             <Button 
               onClick={() => setExpenseFormOpen(true)} 
               variant="outline" 
-              className="bg-white shadow-lg"
+              className="bg-card shadow-lg"
               size="lg"
             >
               <Plus className="mr-2 h-5 w-5" />

@@ -90,7 +90,7 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
       food: "text-orange-600 bg-orange-100",
       marketing: "text-pink-600 bg-pink-100",
       merchandise: "text-indigo-600 bg-indigo-100",
-      other: "text-gray-600 bg-gray-100"
+      other: "text-muted-foreground bg-muted"
     };
     return colors[category] || colors.other;
   };
@@ -235,8 +235,8 @@ export function BudgetPaymentsTab({ gig, gigId }: BudgetPaymentsTabProps) {
         <CardContent>
           {gigExpensesLoading ? (
             <div className="animate-pulse space-y-4">
-              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+              <div className="h-4 bg-muted rounded w-3/4"></div>
+              <div className="h-4 bg-muted rounded w-1/2"></div>
             </div>
           ) : !gigExpenses || gigExpenses.length === 0 ? (
             <div className="text-center py-8">

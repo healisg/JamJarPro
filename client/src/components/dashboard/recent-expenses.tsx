@@ -37,7 +37,7 @@ const categoryColors = {
   food: "bg-accent/10",
   merchandise: "bg-purple-500/10",
   marketing: "bg-blue-500/10",
-  other: "bg-gray-500/10"
+  other: "bg-muted"
 };
 
 // Map expense categories to text colors
@@ -49,7 +49,7 @@ const categoryTextColors = {
   food: "text-accent",
   merchandise: "text-purple-500",
   marketing: "text-blue-500",
-  other: "text-gray-500"
+  other: "text-muted-foreground"
 };
 
 export function RecentExpenses() {

@@ -263,7 +263,7 @@ export function WelcomeCard() {
       
       <motion.div variants={containerVariants} initial="hidden" animate="show">
         <motion.div variants={itemVariants}>
-          <h3 className="text-xl font-semibold text-gray-800">Welcome back, {userName}!</h3>
+          <h3 className="text-xl font-semibold text-foreground">Welcome back, {userName}!</h3>
         </motion.div>
         
         {/* Profile Incomplete State */}
@@ -274,7 +274,7 @@ export function WelcomeCard() {
                 <div className="mt-0.5 bg-blue-400/20 rounded-full p-1">
                   <Building2 className="h-4 w-4 text-blue-600" />
                 </div>
-                <p className="text-gray-700">Complete your profile to unlock AI-powered booking insights and venue recommendations</p>
+                <p className="text-foreground">Complete your profile to unlock AI-powered booking insights and venue recommendations</p>
               </div>
             </motion.div>
             
@@ -286,7 +286,7 @@ export function WelcomeCard() {
                 Complete your profile
                 <ArrowRight className="h-4 w-4" />
               </Button>
-              <p className="mt-2 text-xs text-gray-500">
+              <p className="mt-2 text-xs text-muted-foreground">
                 Add genre, bio &amp; contact details — takes about 2 minutes
               </p>
             </motion.div>
@@ -314,12 +314,12 @@ export function WelcomeCard() {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center space-x-2 mb-1">
-                      <h4 className="font-semibold text-gray-800">{currentInsight.title}</h4>
+                      <h4 className="font-semibold text-foreground">{currentInsight.title}</h4>
                       <Badge variant="secondary" className="text-xs">
                         AI Insight
                       </Badge>
                     </div>
-                    <p className="text-sm text-gray-700 mb-3">{currentInsight.description}</p>
+                    <p className="text-sm text-foreground mb-3">{currentInsight.description}</p>
                     {currentInsight.actionText && (
                       <Button 
                         variant="ghost" 
@@ -367,7 +367,7 @@ export function WelcomeCard() {
               <div className="mt-0.5 bg-green-400/20 rounded-full p-1">
                 <Star className="h-4 w-4 text-green-600" />
               </div>
-              <p className="text-gray-700">Your profile is complete! AI insights are being generated based on your music genre and location.</p>
+              <p className="text-foreground">Your profile is complete! AI insights are being generated based on your music genre and location.</p>
             </div>
           </motion.div>
         )}

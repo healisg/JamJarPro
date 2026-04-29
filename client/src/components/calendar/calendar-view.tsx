@@ -106,7 +106,7 @@ export default function CalendarView() {
       case 'cancelled':
         return 'bg-red-100 text-red-800 border-red-300';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-muted text-foreground border-border';
     }
   };
   
@@ -161,9 +161,9 @@ export default function CalendarView() {
                   <div 
                     key={i}
                     className={`min-h-24 p-1 border rounded-sm ${
-                      isCurrentMonth ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/50 text-gray-400 dark:text-gray-500'
+                      isCurrentMonth ? 'bg-card' : 'bg-muted text-muted-foreground dark:text-muted-foreground'
                     } ${
-                      isCurrentDay ? 'border-primary' : 'border-gray-200 dark:border-gray-800'
+                      isCurrentDay ? 'border-primary' : 'border-border'
                     }`}
                   >
                     <div className="text-right mb-1 flex justify-between items-center">
@@ -198,7 +198,7 @@ export default function CalendarView() {
                         isCurrentMonth && 
                         <div className="h-12 flex items-center justify-center">
                           {isCurrentMonth && 
-                            <Plus className="h-4 w-4 text-gray-300 dark:text-gray-600" />
+                            <Plus className="h-4 w-4 text-muted-foreground/60 dark:text-muted-foreground" />
                           }
                         </div>
                       )}

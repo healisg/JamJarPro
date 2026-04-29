@@ -140,7 +140,7 @@ export function MobileGigForm({ open, onOpenChange, onSubmit, defaultValues }: M
       <DialogContent className="w-full max-w-md mx-auto h-[85vh] flex flex-col p-0 gap-0">
         {/* Header */}
           <DialogHeader className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 to-purple-50">
-            <DialogTitle className="text-lg font-semibold text-gray-900">
+            <DialogTitle className="text-lg font-semibold text-foreground">
               Add New Gig
             </DialogTitle>
           </DialogHeader>

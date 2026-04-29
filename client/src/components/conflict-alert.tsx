@@ -23,7 +23,7 @@ export default function ConflictAlert({ open, onOpenChange, conflicts, date }: C
       <DialogContent className="sm:max-w-md border-2 border-red-600">
         <DialogHeader>
           <DialogTitle className="text-xl text-red-600 font-bold">Booking Conflict Detected</DialogTitle>
-          <DialogDescription className="pt-2 text-gray-700 dark:text-gray-300">
+          <DialogDescription className="pt-2 text-foreground">
             You already have a gig scheduled at this time. Multiple gigs at the same time are not allowed.
           </DialogDescription>
         </DialogHeader>

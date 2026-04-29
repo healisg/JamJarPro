@@ -59,7 +59,7 @@ export function UpcomingGigs({ onGigClick }: UpcomingGigsProps = {}) {
               const getBadgeClass = () => {
                 switch (gig.status) {
                   case 'enquiry':
-                    return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+                    return 'bg-muted text-foreground border-border hover:bg-muted/70';
                   case 'offer_made':
                     return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
                   case 'offer_accepted':
@@ -75,7 +75,7 @@ export function UpcomingGigs({ onGigClick }: UpcomingGigsProps = {}) {
                   case 'cancelled':
                     return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
                   default:
-                    return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+                    return 'bg-muted text-foreground border-border hover:bg-muted/70';
                 }
               };
 
@@ -90,7 +90,7 @@ export function UpcomingGigs({ onGigClick }: UpcomingGigsProps = {}) {
                   case 'offer_accepted':
                     return 'border-blue-500';
                   default:
-                    return 'border-gray-400';
+                    return 'border-border';
                 }
               };
                 
