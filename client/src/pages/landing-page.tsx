@@ -332,7 +332,7 @@ export default function LandingPage() {
       <div className="fixed top-0 left-0 w-full h-full" style={{ zIndex: -1000 }}>
         {/* Fallback gradient background - always present */}
         <div 
-          className="absolute inset-0 bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50"
+          className="absolute inset-0 bg-[#0a0a0f]"
           style={{
             opacity: splineLoaded && should3DLoad ? 0.3 : 1,
             transition: 'opacity 1s ease-in-out'
@@ -343,8 +343,8 @@ export default function LandingPage() {
         {should3DLoad && !splineLoaded && !splineError && (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="text-center">
-              <div className="w-8 h-8 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-2"></div>
-              <p className="text-sm text-indigo-600 font-medium">Loading 3D background...</p>
+              <div className="w-8 h-8 border-2 border-zinc-700 border-t-amber-500 rounded-full animate-spin mx-auto mb-2"></div>
+              <p className="text-sm text-amber-400 font-medium">Loading 3D background...</p>
             </div>
           </div>
         )}
@@ -381,11 +381,11 @@ export default function LandingPage() {
           </div>
         )}
       </div>
-      <div className="antialiased bg-transparent text-neutral-900 min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
+      <div className="antialiased bg-[#0a0a0f] text-white min-h-screen relative" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji' }}>
         {/* Background effects */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0" style={{ zIndex: -999 }}>
-          <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-amber-400/10 blur-3xl"></div>
-          <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-indigo-400/10 blur-3xl"></div>
+          <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-amber-400/8 blur-3xl"></div>
+          <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-violet-500/8 blur-3xl"></div>
         </div>
 
       {/* Hero */}
@@ -397,8 +397,8 @@ export default function LandingPage() {
         />
         {/* Dark overlay — ~35% so photo breathes */}
         <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.35)' }} />
-        {/* Bottom gradient fade into white Pain Points section */}
-        <div className="absolute bottom-0 inset-x-0 h-[15%] bg-gradient-to-b from-transparent to-white pointer-events-none" />
+        {/* Bottom gradient fade into dark section */}
+        <div className="absolute bottom-0 inset-x-0 h-[15%] bg-gradient-to-b from-transparent to-[#0f0f1f] pointer-events-none" />
 
         {/* Frosted glass content panel */}
         <div className="relative z-10 flex flex-col flex-1 w-full px-4 py-8 sm:py-10 md:py-12 max-w-4xl mx-auto">
@@ -489,84 +489,84 @@ export default function LandingPage() {
       </section>
 
       {/* Tax Stat Callout — promoted above the fold */}
-      <section className="bg-white py-10 px-4">
+      <section className="bg-[#0f0f1f] py-10 px-4">
         <div className="max-w-4xl mx-auto">
           {/* Bold stat banner */}
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 flex flex-col md:flex-row items-center gap-6 px-8 py-7">
-            <div className="flex-shrink-0 flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 border border-amber-300">
-              <TrendingUp className="h-8 w-8 text-amber-600" />
+          <div className="rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col md:flex-row items-center gap-6 px-8 py-7">
+            <div className="flex-shrink-0 flex items-center justify-center w-16 h-16 rounded-full bg-amber-500/15 border border-amber-500/30">
+              <TrendingUp className="h-8 w-8 text-amber-400" />
             </div>
             <div className="text-center md:text-left flex-1">
-              <p className="text-4xl font-extrabold text-gray-900 leading-none">
-                1 in 2 musicians <span className="text-amber-600">overpays taxes</span> every year.
+              <p className="text-4xl font-extrabold text-white leading-none">
+                1 in 2 musicians <span className="text-amber-400">overpays taxes</span> every year.
               </p>
-              <p className="mt-2 text-gray-600 text-base">
+              <p className="mt-2 text-zinc-300 text-base">
                 Not through bad luck — through missed deductions. Most are simple to claim if you know what to look for.
               </p>
-              <p className="text-xs text-gray-400 mt-1">Source: Pirate.com, 2024</p>
+              <p className="text-xs text-zinc-500 mt-1">Source: Pirate.com, 2024</p>
             </div>
           </div>
 
           {/* Deduction breakdown */}
           <div className="mt-8">
-            <p className="text-center text-sm font-semibold uppercase tracking-widest text-gray-400 mb-5">Commonly missed deductions musicians leave on the table</p>
+            <p className="text-center text-sm font-semibold uppercase tracking-widest text-zinc-500 mb-5">Commonly missed deductions musicians leave on the table</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center">
-                  <Car className="h-4 w-4 text-blue-600" />
+              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-blue-500/15 flex items-center justify-center">
+                  <Car className="h-4 w-4 text-blue-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800">Mileage</p>
-                  <p className="text-xs text-gray-500">Travel to gigs, rehearsals & studios</p>
+                  <p className="text-sm font-semibold text-white">Mileage</p>
+                  <p className="text-xs text-zinc-400">Travel to gigs, rehearsals & studios</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-violet-100 flex items-center justify-center">
-                  <Home className="h-4 w-4 text-violet-600" />
+              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-violet-500/15 flex items-center justify-center">
+                  <Home className="h-4 w-4 text-violet-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800">Home studio</p>
-                  <p className="text-xs text-gray-500">Use-of-home allowance for practice space</p>
+                  <p className="text-sm font-semibold text-white">Home studio</p>
+                  <p className="text-xs text-zinc-400">Use-of-home allowance for practice space</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-pink-100 flex items-center justify-center">
-                  <Guitar className="h-4 w-4 text-pink-600" />
+              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-pink-500/15 flex items-center justify-center">
+                  <Guitar className="h-4 w-4 text-pink-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800">Instruments</p>
-                  <p className="text-xs text-gray-500">Purchase, repair & depreciation</p>
+                  <p className="text-sm font-semibold text-white">Instruments</p>
+                  <p className="text-xs text-zinc-400">Purchase, repair & depreciation</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-green-100 flex items-center justify-center">
-                  <Wifi className="h-4 w-4 text-green-600" />
+              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+                  <Wifi className="h-4 w-4 text-emerald-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800">Broadband</p>
-                  <p className="text-xs text-gray-500">Business portion of your internet bill</p>
+                  <p className="text-sm font-semibold text-white">Broadband</p>
+                  <p className="text-xs text-zinc-400">Business portion of your internet bill</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-amber-100 flex items-center justify-center">
-                  <Users className="h-4 w-4 text-amber-600" />
+              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-amber-500/15 flex items-center justify-center">
+                  <Users className="h-4 w-4 text-amber-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800">Union & membership fees</p>
-                  <p className="text-xs text-gray-500">AFM, MU, and other professional bodies</p>
+                  <p className="text-sm font-semibold text-white">Union & membership fees</p>
+                  <p className="text-xs text-zinc-400">AFM, MU, and other professional bodies</p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 bg-gray-50 rounded-xl p-4">
-                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-orange-100 flex items-center justify-center">
-                  <Building2 className="h-4 w-4 text-orange-600" />
+              <div className="flex items-start gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-4">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-orange-500/15 flex items-center justify-center">
+                  <Building2 className="h-4 w-4 text-orange-400" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800">Practice space</p>
-                  <p className="text-xs text-gray-500">Studio hire and rehearsal rooms</p>
+                  <p className="text-sm font-semibold text-white">Practice space</p>
+                  <p className="text-xs text-zinc-400">Studio hire and rehearsal rooms</p>
                 </div>
               </div>
             </div>
-            <p className="text-center text-sm text-gray-500 mt-6">
+            <p className="text-center text-sm text-zinc-500 mt-6">
               JamJar Pro tracks all of these automatically — so nothing gets missed when tax season rolls around.
             </p>
           </div>
@@ -574,72 +574,72 @@ export default function LandingPage() {
       </section>
 
       {/* Pain Points Section */}
-      <section id="painpoints" className="py-20 bg-white pt-[60px] pb-[60px]">
+      <section id="painpoints" className="py-20 bg-[#0f0f1f] pt-[60px] pb-[60px]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center">
             {/* Left: Copy Column */}
             <div className="min-w-0">
-              <span className="inline-block text-xs font-semibold tracking-widest uppercase text-violet-600 mb-4">
+              <span className="inline-block text-xs font-semibold tracking-widest uppercase text-amber-400 mb-4">
                 The Problem
               </span>
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-5 leading-tight">
+              <h2 className="text-3xl md:text-4xl font-bold text-white mb-5 leading-tight">
                 Musicians shouldn't need an accountant to get paid.
               </h2>
-              <p className="text-lg text-gray-600 mb-8">
+              <p className="text-lg text-zinc-300 mb-8">
                 You're brilliant at your craft — but keeping track of gig money, invoices, and tax is a full-time job you never signed up for.
               </p>
               <div className="flex flex-wrap gap-3">
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-violet-50 text-violet-700 text-sm font-medium">
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-300 text-sm font-medium">
                   <Receipt className="h-4 w-4" />
                   Receipts everywhere
                 </span>
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 text-amber-700 text-sm font-medium">
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-300 text-sm font-medium">
                   <Clock className="h-4 w-4" />
                   Late payments
                 </span>
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 text-red-700 text-sm font-medium">
+                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/15 border border-red-500/25 text-red-300 text-sm font-medium">
                   <AlertTriangle className="h-4 w-4" />
                   Tax panic
                 </span>
               </div>
             </div>
 
-            {/* Right: Gradient Visual Card */}
+            {/* Right: Dark Visual Card */}
             <div className="min-w-0">
               <div
-                className="w-full max-w-sm md:max-w-none mx-auto rounded-3xl p-8 flex flex-col gap-4"
-                style={{ background: "linear-gradient(135deg, #ede9fe 0%, #fce7f3 50%, #fef3c7 100%)" }}
+                className="w-full max-w-sm md:max-w-none mx-auto rounded-3xl p-8 flex flex-col gap-4 border border-zinc-800"
+                style={{ background: "linear-gradient(135deg, #1a1028 0%, #1e1230 50%, #1a1820 100%)" }}
               >
                 {/* Floating card 1 */}
-                <div className="bg-white rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
-                    <Receipt className="h-5 w-5 text-red-500" />
+                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center">
+                    <Receipt className="h-5 w-5 text-red-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-gray-800">Receipt from last gig</p>
-                    <p className="text-xs text-gray-400">Untracked · £45.00</p>
+                    <p className="text-sm font-semibold text-white">Receipt from last gig</p>
+                    <p className="text-xs text-zinc-500">Untracked · £45.00</p>
                   </div>
                 </div>
 
                 {/* Floating card 2 */}
-                <div className="bg-white rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-                    <Clock className="h-5 w-5 text-amber-500" />
+                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center">
+                    <Clock className="h-5 w-5 text-amber-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-gray-800">Invoice overdue — 23 days</p>
-                    <p className="text-xs text-gray-400">The Jazz Lounge · £200.00</p>
+                    <p className="text-sm font-semibold text-white">Invoice overdue — 23 days</p>
+                    <p className="text-xs text-zinc-500">The Jazz Lounge · £200.00</p>
                   </div>
                 </div>
 
                 {/* Floating card 3 */}
-                <div className="bg-white rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
-                    <DollarSign className="h-5 w-5 text-blue-500" />
+                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-blue-500/15 flex items-center justify-center">
+                    <DollarSign className="h-5 w-5 text-blue-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-gray-800">What did I earn in March?</p>
-                    <p className="text-xs text-gray-400">No idea · Check your notes?</p>
+                    <p className="text-sm font-semibold text-white">What did I earn in March?</p>
+                    <p className="text-xs text-zinc-500">No idea · Check your notes?</p>
                   </div>
                 </div>
               </div>
@@ -649,65 +649,65 @@ export default function LandingPage() {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-20 bg-neutral-50">
+      <section id="features" className="py-20 bg-[#0a0a0f]">
         <div className="container mx-auto px-4">
 
           {/* Stat Cards Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
             {/* Stat 1 */}
-            <div className="bg-white rounded-2xl p-8 shadow-sm">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
               <div className="flex items-start gap-4 mb-3">
-                <div className="bg-violet-100 p-2 rounded-lg flex-shrink-0">
-                  <DollarSign className="h-5 w-5 text-violet-500" />
+                <div className="bg-violet-500/15 p-2 rounded-lg flex-shrink-0">
+                  <DollarSign className="h-5 w-5 text-violet-400" />
                 </div>
-                <span className="text-5xl font-extrabold text-gray-900">75%</span>
+                <span className="text-5xl font-extrabold text-white">75%</span>
               </div>
-              <p className="text-gray-700 font-medium mb-1">of self-employed musicians don't use accounting software</p>
-              <p className="text-gray-400 text-sm">Pirate.com, 2024</p>
+              <p className="text-zinc-200 font-medium mb-1">of self-employed musicians don't use accounting software</p>
+              <p className="text-zinc-500 text-sm">Pirate.com, 2024</p>
             </div>
 
             {/* Stat 2 */}
-            <div className="bg-white rounded-2xl p-8 shadow-sm">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
               <div className="flex items-start gap-4 mb-3">
-                <div className="bg-violet-100 p-2 rounded-lg flex-shrink-0">
-                  <PoundSterling className="h-5 w-5 text-violet-500" />
+                <div className="bg-violet-500/15 p-2 rounded-lg flex-shrink-0">
+                  <PoundSterling className="h-5 w-5 text-violet-400" />
                 </div>
-                <span className="text-5xl font-extrabold text-gray-900">50%</span>
+                <span className="text-5xl font-extrabold text-white">50%</span>
               </div>
-              <p className="text-gray-700 font-medium mb-1">of music artists overpay tax due to unclaimed deductions</p>
-              <p className="text-gray-400 text-sm">Pirate.com, 2024</p>
+              <p className="text-zinc-200 font-medium mb-1">of music artists overpay tax due to unclaimed deductions</p>
+              <p className="text-zinc-500 text-sm">Pirate.com, 2024</p>
             </div>
 
             {/* Stat 3 */}
-            <div className="bg-white rounded-2xl p-8 shadow-sm">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
               <div className="flex items-start gap-4 mb-3">
-                <div className="bg-orange-100 p-2 rounded-lg flex-shrink-0">
+                <div className="bg-orange-500/15 p-2 rounded-lg flex-shrink-0">
                   <Clock className="h-5 w-5 text-orange-400" />
                 </div>
-                <span className="text-5xl font-extrabold text-gray-900">48%</span>
+                <span className="text-5xl font-extrabold text-white">48%</span>
               </div>
-              <p className="text-gray-700 font-medium mb-1">of musicians say expenses are their biggest tax return hurdle</p>
-              <p className="text-gray-400 text-sm">Encore Musicians, 2024</p>
+              <p className="text-zinc-200 font-medium mb-1">of musicians say expenses are their biggest tax return hurdle</p>
+              <p className="text-zinc-500 text-sm">Encore Musicians, 2024</p>
             </div>
           </div>
 
           {/* Two-column "The Fix" block */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             {/* Left: Mock financial summary card */}
-            <div className="rounded-3xl p-8" style={{ background: "linear-gradient(135deg, #e0faf4 0%, #f8fffe 60%, #ffffff 100%)" }}>
-              <div className="bg-white rounded-2xl p-6 shadow-sm max-w-sm mx-auto">
+            <div className="rounded-3xl p-8 border border-zinc-800" style={{ background: "linear-gradient(135deg, #0d1a16 0%, #0f1a1f 60%, #0a0a0f 100%)" }}>
+              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-sm max-w-sm mx-auto">
                 <div className="flex items-center justify-between mb-5">
-                  <span className="font-semibold text-gray-900">This month</span>
-                  <span className="text-green-500 text-sm font-medium">+12% vs last month</span>
+                  <span className="font-semibold text-white">This month</span>
+                  <span className="text-emerald-400 text-sm font-medium">+12% vs last month</span>
                 </div>
 
                 {/* Gig income row */}
                 <div className="mb-4">
                   <div className="flex justify-between mb-1">
-                    <span className="text-gray-600 text-sm">Gig income</span>
-                    <span className="font-semibold text-gray-900 text-sm">£2,340</span>
+                    <span className="text-zinc-400 text-sm">Gig income</span>
+                    <span className="font-semibold text-white text-sm">£2,340</span>
                   </div>
-                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
                     <div className="h-full bg-violet-500 rounded-full" style={{ width: "78%" }} />
                   </div>
                 </div>
@@ -715,21 +715,21 @@ export default function LandingPage() {
                 {/* Expenses tracked row */}
                 <div className="mb-4">
                   <div className="flex justify-between mb-1">
-                    <span className="text-gray-600 text-sm">Expenses tracked</span>
-                    <span className="font-semibold text-gray-900 text-sm">£680</span>
+                    <span className="text-zinc-400 text-sm">Expenses tracked</span>
+                    <span className="font-semibold text-white text-sm">£680</span>
                   </div>
-                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-green-400 rounded-full" style={{ width: "45%" }} />
+                  <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: "45%" }} />
                   </div>
                 </div>
 
                 {/* Tax set aside row */}
                 <div>
                   <div className="flex justify-between mb-1">
-                    <span className="text-gray-600 text-sm">Tax set aside</span>
-                    <span className="font-semibold text-gray-900 text-sm">£468</span>
+                    <span className="text-zinc-400 text-sm">Tax set aside</span>
+                    <span className="font-semibold text-white text-sm">£468</span>
                   </div>
-                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
                     <div className="h-full bg-blue-400 rounded-full" style={{ width: "32%" }} />
                   </div>
                 </div>
@@ -738,16 +738,16 @@ export default function LandingPage() {
 
             {/* Right: Headline + CTA */}
             <div>
-              <p className="text-green-600 text-sm font-semibold uppercase tracking-wider mb-3">THE FIX</p>
-              <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 leading-tight mb-5">
+              <p className="text-amber-400 text-sm font-semibold uppercase tracking-wider mb-3">THE FIX</p>
+              <h2 className="text-4xl md:text-5xl font-extrabold text-white leading-tight mb-5">
                 One app. Total clarity. Zero stress.
               </h2>
-              <p className="text-gray-600 text-lg mb-8">
+              <p className="text-zinc-300 text-lg mb-8">
                 JamJar tracks your gigs, invoices, receipts, and tax — automatically. So you always know what you've earned, what you're owed, and what to set aside.
               </p>
               <Button
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center gap-2 bg-gray-900 text-white px-7 py-3 rounded-full font-semibold hover:bg-gray-800 transition-colors"
+                className="inline-flex items-center gap-2 bg-amber-500 text-black px-7 py-3 rounded-full font-semibold hover:bg-amber-400 transition-colors"
               >
                 Get early access and stop overpaying <ArrowRight className="h-4 w-4" />
               </Button>
@@ -818,93 +818,93 @@ export default function LandingPage() {
       </section>
 
       {/* How It Works Section */}
-      <section className="w-full bg-gray-50 py-20 px-4 sm:px-6">
+      <section className="w-full bg-[#0f0f1f] py-20 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-12">
-            <span className="text-xs font-semibold tracking-widest uppercase text-violet-600">How It Works</span>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">Built around how you actually work.</h2>
-            <p className="mt-4 text-gray-500 text-base max-w-xl mx-auto">Four tools that replace the spreadsheet, the shoebox, and the midnight panic.</p>
+            <span className="text-xs font-semibold tracking-widest uppercase text-amber-400">How It Works</span>
+            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-white leading-tight">Built around how you actually work.</h2>
+            <p className="mt-4 text-zinc-400 text-base max-w-xl mx-auto">Four tools that replace the spreadsheet, the shoebox, and the midnight panic.</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             {/* Card 1: Gig Pipeline */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-violet-100 text-violet-600">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-violet-500/15 text-violet-400">
                 <Calendar className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Gig Pipeline</h3>
-                <p className="mt-1 text-gray-500 text-sm">Never double-book again</p>
+                <h3 className="text-lg font-semibold text-white">Gig Pipeline</h3>
+                <p className="mt-1 text-zinc-400 text-sm">Never double-book again</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-medium">Calendar sync</span>
-                <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-medium">Venue history</span>
-                <span className="px-3 py-1 rounded-full bg-violet-50 text-violet-700 text-xs font-medium">Set lists</span>
+                <span className="px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-medium">Calendar sync</span>
+                <span className="px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-medium">Venue history</span>
+                <span className="px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-medium">Set lists</span>
               </div>
             </div>
             {/* Card 2: Expense Tracking */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-pink-100 text-pink-600">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-pink-500/15 text-pink-400">
                 <Receipt className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Expense Tracking</h3>
-                <p className="mt-1 text-gray-500 text-sm">Snap it, sort it, claim it</p>
+                <h3 className="text-lg font-semibold text-white">Expense Tracking</h3>
+                <p className="mt-1 text-zinc-400 text-sm">Snap it, sort it, claim it</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-medium">OCR scanning</span>
-                <span className="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-medium">Auto-categorise</span>
-                <span className="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-medium">Tax-ready</span>
+                <span className="px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-300 text-xs font-medium">OCR scanning</span>
+                <span className="px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-300 text-xs font-medium">Auto-categorise</span>
+                <span className="px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-300 text-xs font-medium">Tax-ready</span>
               </div>
             </div>
             {/* Card 3: Financial Insights */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-blue-100 text-blue-600">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-blue-500/15 text-blue-400">
                 <TrendingUp className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Financial Insights</h3>
-                <p className="mt-1 text-gray-500 text-sm">Know your numbers</p>
+                <h3 className="text-lg font-semibold text-white">Financial Insights</h3>
+                <p className="mt-1 text-zinc-400 text-sm">Know your numbers</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Live dashboard</span>
-                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Tax estimates</span>
-                <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Trends</span>
+                <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Live dashboard</span>
+                <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Tax estimates</span>
+                <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Trends</span>
               </div>
             </div>
             {/* Card 4: Team & Band */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-amber-100 text-amber-600">
+            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
+              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Team &amp; Band</h3>
-                <p className="mt-1 text-gray-500 text-sm">Everyone on the same page</p>
+                <h3 className="text-lg font-semibold text-white">Team &amp; Band</h3>
+                <p className="mt-1 text-zinc-400 text-sm">Everyone on the same page</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Shared access</span>
-                <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Payment splits</span>
-                <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">Roles</span>
+                <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">Shared access</span>
+                <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">Payment splits</span>
+                <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">Roles</span>
               </div>
             </div>
 
             {/* UK Bonus — full width */}
-            <div className="sm:col-span-2 bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-50 border border-blue-200 rounded-2xl p-6 flex flex-col sm:flex-row gap-5 items-start">
-              <div className="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-xl bg-blue-100 text-2xl">
+            <div className="sm:col-span-2 bg-blue-500/8 border border-blue-500/20 rounded-2xl p-6 flex flex-col sm:flex-row gap-5 items-start">
+              <div className="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500/15 text-2xl">
                 🇬🇧
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-lg font-semibold text-gray-900">HMRC-ready for UK musicians</h3>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">UK bonus</span>
+                  <h3 className="text-lg font-semibold text-white">HMRC-ready for UK musicians</h3>
+                  <span className="px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/25 text-blue-300 text-xs font-semibold">UK bonus</span>
                 </div>
-                <p className="text-gray-500 text-sm mb-3">
+                <p className="text-zinc-400 text-sm mb-3">
                   Based in the UK? JamJar also handles self-assessment prep, HMRC mileage rates, UK tax year tracking, and more — all built in, no extra setup.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">Self-assessment</span>
-                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">45p/mile HMRC rate</span>
-                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">UK tax year</span>
-                  <span className="px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">Income tax estimates</span>
+                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Self-assessment</span>
+                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">45p/mile HMRC rate</span>
+                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">UK tax year</span>
+                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Income tax estimates</span>
                 </div>
               </div>
             </div>
@@ -977,7 +977,7 @@ export default function LandingPage() {
             {ctaError && (
               <p className="text-red-400 text-xs mb-2">{ctaError}</p>
             )}
-            <p className="text-xs text-gray-600">Early access rolling out soon • No spam, unsubscribe anytime</p>
+            <p className="text-xs text-zinc-500">Early access rolling out soon • No spam, unsubscribe anytime</p>
           </form>
         </div>
       </section>
