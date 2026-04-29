@@ -771,10 +771,10 @@ export default function IncomePage() {
               ))}
               
               {incomeStats.recentIncome.length === 0 && (
-                <Card className="border-dashed">
+                <Card className="border-dashed bg-card border-border">
                   <CardContent className="p-8 text-center">
-                    <div className="w-12 h-12 mx-auto mb-3 bg-green-50 rounded-full flex items-center justify-center">
-                      <FileText className="h-6 w-6 text-green-500" />
+                    <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-full flex items-center justify-center">
+                      <FileText className="h-6 w-6 text-primary" />
                     </div>
                     <p className="font-semibold text-foreground text-sm">No income recorded yet</p>
                     <p className="text-muted-foreground text-xs mt-1 max-w-[200px] mx-auto leading-relaxed">
@@ -819,13 +819,13 @@ export default function IncomePage() {
             </div>
             
             <div className="flex flex-col sm:flex-row gap-2">
-              <Button onClick={() => setShowQuickEntry(true)} className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white">
+              <Button onClick={() => setShowQuickEntry(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
                 <Plus className="mr-2 h-4 w-4" />
                 Quick Add Income
               </Button>
               
               <Select value={timeFilter} onValueChange={setTimeFilter}>
-                <SelectTrigger className="w-[160px] bg-card">
+            <SelectTrigger className="w-[160px] bg-card border-border">
                   <Calendar className="mr-2 h-4 w-4" />
                   <SelectValue placeholder="Time Period" />
                 </SelectTrigger>
@@ -839,7 +839,7 @@ export default function IncomePage() {
               </Select>
               
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[160px] bg-card">
+            <SelectTrigger className="w-[160px] bg-card border-border">
                   <Filter className="mr-2 h-4 w-4" />
                   <SelectValue placeholder="Payment Status" />
                 </SelectTrigger>
@@ -855,13 +855,13 @@ export default function IncomePage() {
           
           {/* Vibrant Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl p-6 text-white shadow-lg shadow-purple-200/50">
+            <div className="rounded-2xl border border-border bg-card p-6 text-foreground shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <p className="text-sm opacity-90 font-medium">Total Income</p>
                   <p className="text-3xl font-bold mt-1">{formatCurrency(incomeStats.totalIncome)}</p>
                 </div>
-                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                <div className="bg-primary/10 p-3 rounded-xl backdrop-blur-sm">
                   <DollarSign className="h-6 w-6" />
                 </div>
               </div>
@@ -870,13 +870,13 @@ export default function IncomePage() {
               </p>
             </div>
             
-            <div className="bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl p-6 text-white shadow-lg shadow-blue-200/50">
+            <div className="rounded-2xl border border-border bg-card p-6 text-foreground shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <p className="text-sm opacity-90 font-medium">Avg Per Gig</p>
                   <p className="text-3xl font-bold mt-1">{formatCurrency(incomeStats.averagePerGig)}</p>
                 </div>
-                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                <div className="bg-primary/10 p-3 rounded-xl backdrop-blur-sm">
                   <BarChart4 className="h-6 w-6" />
                 </div>
               </div>
@@ -885,13 +885,13 @@ export default function IncomePage() {
               </p>
             </div>
             
-            <div className="bg-gradient-to-br from-green-500 to-emerald-500 rounded-2xl p-6 text-white shadow-lg shadow-green-200/50">
+            <div className="rounded-2xl border border-border bg-card p-6 text-foreground shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <p className="text-sm opacity-90 font-medium">Paid Gigs</p>
                   <p className="text-3xl font-bold mt-1">{incomeStats.paidGigs}</p>
                 </div>
-                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                <div className="bg-primary/10 p-3 rounded-xl backdrop-blur-sm">
                   <CheckCircle className="h-6 w-6" />
                 </div>
               </div>
@@ -900,13 +900,13 @@ export default function IncomePage() {
               </p>
             </div>
             
-            <div className="bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl p-6 text-white shadow-lg shadow-red-200/50">
+            <div className="rounded-2xl border border-border bg-card p-6 text-foreground shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <p className="text-sm opacity-90 font-medium">Due Payments</p>
                   <p className="text-3xl font-bold mt-1">{formatCurrency(incomeStats.unpaidAmount)}</p>
                 </div>
-                <div className="bg-white/20 p-3 rounded-xl backdrop-blur-sm">
+                <div className="bg-primary/10 p-3 rounded-xl backdrop-blur-sm">
                   <Clock className="h-6 w-6" />
                 </div>
               </div>
@@ -1169,10 +1169,10 @@ export default function IncomePage() {
                 </div>
                 
                 <div className="pt-4 border-t border-border">
-                  <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4">
+                <div className="bg-card rounded-xl p-4 border border-border">
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-medium text-foreground">Collection Rate</span>
-                      <span className="text-2xl font-bold text-indigo-600">
+                      <span className="text-2xl font-bold text-foreground">
                         {incomeStats.totalIncome > 0 
                           ? (((incomeStats.totalIncome - incomeStats.unpaidAmount) / incomeStats.totalIncome) * 100).toFixed(1) 
                           : 0}%
@@ -1202,10 +1202,10 @@ export default function IncomePage() {
                   {incomeStats.recentIncome.map((gig, index) => (
                     <div 
                       key={index} 
-                      className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-muted/50 to-card border border-border hover:shadow-md transition-shadow"
+                      className="flex items-center justify-between p-4 rounded-xl bg-card border border-border hover:shadow-md transition-shadow"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-cyan-500 text-white font-bold text-sm">
+                        <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary font-bold text-sm">
                           {new Date(gig.date).getDate()}
                         </div>
                         <div>
@@ -1249,7 +1249,7 @@ export default function IncomePage() {
               ) : (
                 <div className="flex flex-col items-center justify-center py-14 bg-gradient-to-b from-blue-50 to-white rounded-xl">
                   <div className="w-14 h-14 mb-4 bg-blue-100 rounded-full flex items-center justify-center">
-                    <FileText className="h-7 w-7 text-blue-500" />
+                    <FileText className="h-7 w-7 text-primary" />
                   </div>
                   <p className="text-foreground font-semibold text-base">No income transactions yet</p>
                   <p className="text-sm text-muted-foreground mt-1 max-w-xs text-center">
