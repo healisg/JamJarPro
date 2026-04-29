@@ -1,5 +1,16 @@
 uploads = []
-generated = []
+
+[[generated]]
+id = "zS-0ouCsAH4Qc2iGdDkbu"
+uri = "file://artifacts/mockup-sandbox/public/images/amber-stage-mic.png"
+type = "image"
+title = "Amber stage spotlight empty mic"
+
+[[generated]]
+id = "isG7D80bR31ylpV98M8P6"
+uri = "file://artifacts/mockup-sandbox/public/images/album-hero.png"
+type = "image"
+title = "vintage guitar amp stage"
 
 [[outputs]]
 id = "djZEZRr0uSxsocNT1NfC3"
