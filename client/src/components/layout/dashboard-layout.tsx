@@ -36,7 +36,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen flex bg-white text-gray-800 font-sans">
+    <div className="min-h-screen flex bg-background text-foreground font-sans">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -62,7 +62,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
       <div className="fixed bottom-6 right-6 z-40 lg:hidden">
         <button
           onClick={() => setSidebarOpen(true)}
-          className="bg-white text-primary rounded-full w-12 h-12 flex items-center justify-center shadow-sm border border-gray-100"
+          className="bg-card text-primary rounded-full w-12 h-12 flex items-center justify-center shadow-sm border border-border"
         >
           <span className="sr-only">Open menu</span>
           <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

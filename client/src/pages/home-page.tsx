@@ -146,24 +146,24 @@ export default function HomePage() {
   
   return (
     <DashboardLayout title="Dashboard">
-      {/* Hero Section with Gradient Background */}
+      {/* Hero Section — Midnight Stage */}
       <motion.div 
-        className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 rounded-3xl pt-16 pb-8 px-8 mb-8 text-white shadow-2xl shadow-purple-200/50 relative overflow-hidden"
+        className="bg-gradient-to-br from-card via-card to-muted rounded-3xl pt-16 pb-8 px-8 mb-8 text-foreground border border-border shadow-lg relative overflow-hidden"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
       >
-        {/* Background pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-white rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2"></div>
+        {/* Decorative amber glow */}
+        <div className="absolute inset-0 opacity-20 pointer-events-none">
+          <div className="absolute top-0 right-0 w-96 h-96 bg-primary rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+          <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2 opacity-50"></div>
         </div>
         
         <div className="relative">
           {/* Date and Greeting */}
           <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="h-5 w-5" />
-            <span className="text-sm font-medium text-white drop-shadow-lg">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <span className="text-sm font-medium text-muted-foreground">
               {formatCurrentDate()}
             </span>
           </div>
@@ -171,36 +171,36 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
             {/* Left: Greeting and Net Income */}
             <div className="flex-1">
-              <h1 className="text-4xl md:text-5xl font-bold mb-4">
+              <h1 className="font-display text-4xl md:text-5xl font-bold mb-4 text-foreground">
                 {getGreeting()}, {userName}!
               </h1>
               
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
+              <div className="bg-background/60 backdrop-blur-sm rounded-2xl p-6 border border-border">
                 <div className="flex items-center gap-3 mb-2">
                   {isProfit ? (
-                    <TrendingUp className="h-6 w-6 text-green-300" />
+                    <TrendingUp className="h-6 w-6 text-emerald-500" />
                   ) : (
-                    <TrendingDown className="h-6 w-6 text-red-300" />
+                    <TrendingDown className="h-6 w-6 text-destructive" />
                   )}
-                  <span className="text-sm font-medium text-white/80">Your Net Income</span>
+                  <span className="text-sm font-medium text-muted-foreground">Your Net Income</span>
                   <button
                     onClick={() => setHideIncome(!hideIncome)}
-                    className="ml-auto p-2 rounded-lg hover:bg-white/10 transition-colors duration-200"
+                    className="ml-auto p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors duration-200"
                     data-testid="button-toggle-income-visibility"
                     title={hideIncome ? "Show income" : "Hide income"}
                   >
                     {hideIncome ? (
-                      <EyeOff className="h-5 w-5 text-white/70 hover:text-white/90" />
+                      <EyeOff className="h-5 w-5" />
                     ) : (
-                      <Eye className="h-5 w-5 text-white/70 hover:text-white/90" />
+                      <Eye className="h-5 w-5" />
                     )}
                   </button>
                 </div>
-                <div className="text-5xl font-bold">
+                <div className="text-5xl font-bold text-foreground">
                   {hideIncome ? '••••' : formatCurrency(netIncome)}
                 </div>
                 {!hideIncome && (
-                  <div className="mt-2 text-sm text-white/70">
+                  <div className="mt-2 text-sm text-muted-foreground">
                     Total Income: {formatCurrency(stats?.totalIncome || 0)} • 
                     Total Expenses: {formatCurrency(stats?.totalExpenses || 0)}
                   </div>
@@ -212,7 +212,7 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row gap-3">
               <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
                 <Button 
-                  className="flex items-center bg-white text-purple-600 hover:bg-white/90 transition-all duration-300 shadow-lg h-12 px-6" 
+                  className="flex items-center bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-300 shadow-lg h-12 px-6" 
                   onClick={() => setIsAddGigModalOpen(true)}
                   data-testid="button-add-gig-hero"
                 >
@@ -224,7 +224,7 @@ export default function HomePage() {
                   trigger={
                     <Button 
                       variant="outline"
-                      className="flex items-center border-2 border-white/30 bg-white/10 text-white hover:bg-white/20 hover:border-white/50 transition-all duration-300 shadow-lg h-12 px-6 backdrop-blur-sm"
+                      className="flex items-center border-2 border-border bg-background/40 text-foreground hover:bg-muted hover:border-primary transition-all duration-300 shadow-lg h-12 px-6 backdrop-blur-sm"
                       data-testid="button-availability-checker-hero"
                     >
                       <Clock className="mr-2 h-5 w-5" /> Check Availability
@@ -261,7 +261,7 @@ export default function HomePage() {
       >
         {/* Financial Overview Chart */}
         <motion.div 
-          className="lg:col-span-2 transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
+          className="lg:col-span-2 transition-all duration-300 hover:shadow-md bg-card rounded-xl overflow-hidden border border-border"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <FinancialOverview />
@@ -269,7 +269,7 @@ export default function HomePage() {
         
         {/* Upcoming Gigs */}
         <motion.div 
-          className="transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
+          className="transition-all duration-300 hover:shadow-md bg-card rounded-xl overflow-hidden border border-border"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <UpcomingGigs />
@@ -285,7 +285,7 @@ export default function HomePage() {
       >
         {/* Monthly Calendar */}
         <motion.div 
-          className="lg:col-span-2 transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
+          className="lg:col-span-2 transition-all duration-300 hover:shadow-md bg-card rounded-xl overflow-hidden border border-border"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <MonthlyCalendar />
@@ -293,7 +293,7 @@ export default function HomePage() {
         
         {/* Expense Category Chart */}
         <motion.div 
-          className="transition-all duration-300 hover:shadow-md bg-white rounded-xl overflow-hidden border border-gray-100"
+          className="transition-all duration-300 hover:shadow-md bg-card rounded-xl overflow-hidden border border-border"
           whileHover={{ y: -5, transition: { duration: 0.2 } }}
         >
           <ExpenseCategoryChart />

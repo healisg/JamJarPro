@@ -151,13 +151,13 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
 
       {/* Sidebar */}
       <aside className={cn(
-        "bg-white text-gray-800 flex flex-col h-full fixed z-50 transition-all duration-300 border-r border-gray-100",
+        "bg-sidebar text-sidebar-foreground flex flex-col h-full fixed z-50 transition-all duration-300 border-r border-border",
         isCollapsed ? "w-[72px]" : "w-[260px]",
         open ? "left-0" : isCollapsed ? "-left-[72px] lg:left-0" : "-left-[260px] lg:left-0"
       )}>
         {/* Header */}
         <div className={cn(
-          "flex items-center border-b border-gray-100 h-16 flex-shrink-0",
+          "flex items-center border-b border-border h-16 flex-shrink-0",
           isCollapsed ? "justify-center px-2" : "justify-between px-5"
         )}>
           {!isCollapsed && (
@@ -167,14 +167,14 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
           )}
           <button 
             onClick={onClose} 
-            className="text-gray-400 hover:text-gray-600 transition-colors lg:hidden"
+            className="text-muted-foreground hover:text-foreground transition-colors lg:hidden"
           >
             <XIcon className="h-5 w-5" />
           </button>
           <button
             onClick={onToggleCollapse}
             className={cn(
-              "hidden lg:flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors",
+              "hidden lg:flex items-center justify-center w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors",
               isCollapsed && "mx-auto"
             )}
           >
@@ -188,13 +188,13 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
             <div key={groupIndex} className={cn("mb-2", groupIndex > 0 && "mt-1")}>
               {!isCollapsed && (
                 <div className="px-5 py-2">
-                  <span className="text-[10px] font-semibold tracking-wider text-gray-400 uppercase">
+                  <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                     {group.label}
                   </span>
                 </div>
               )}
               {isCollapsed && groupIndex > 0 && (
-                <div className="mx-4 my-2 border-t border-gray-100" />
+                <div className="mx-4 my-2 border-t border-border" />
               )}
               <ul className="space-y-0.5">
                 {group.items.map((item, itemIndex) => {
@@ -209,7 +209,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                         isCollapsed ? "justify-center mx-2 px-0 py-3" : "mx-3 px-3 py-2.5",
                         isActive 
                           ? "text-primary bg-primary/10" 
-                          : "text-gray-600 hover:text-primary hover:bg-gray-50"
+                          : "text-muted-foreground hover:text-primary hover:bg-muted"
                       )}
                       onClick={onClose}
                     >
@@ -217,7 +217,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                         {item.icon}
                         {showBadge && isCollapsed && (
                           <span
-                            className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center"
+                            className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold flex items-center justify-center"
                             data-testid={`badge-unread-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
                           >
                             {badgeLabel}
@@ -229,7 +229,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                           <span className="text-sm ml-3 flex-1">{item.title}</span>
                           {showBadge && (
                             <span
-                              className="ml-auto min-w-[18px] h-[18px] px-1.5 rounded-full bg-red-500 text-white text-[10px] font-semibold flex items-center justify-center"
+                              className="ml-auto min-w-[18px] h-[18px] px-1.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold flex items-center justify-center"
                               data-testid={`badge-unread-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
                             >
                               {badgeLabel}
@@ -263,7 +263,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
         </nav>
 
         {/* Bottom section */}
-        <div className="flex-shrink-0 border-t border-gray-100">
+        <div className="flex-shrink-0 border-t border-border">
           {/* Profile Section */}
           <div className={cn("px-3 pt-3", isCollapsed && "px-2")}>
             {isCollapsed ? (
@@ -278,10 +278,10 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                       <img
                         src={user.profileImage}
                         alt={user.fullName || user.username || "Profile"}
-                        className="w-9 h-9 rounded-full object-cover border-2 border-gray-200 hover:border-primary transition-colors"
+                        className="w-9 h-9 rounded-full object-cover border-2 border-border hover:border-primary transition-colors"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold border-2 border-gray-200 hover:border-primary transition-colors">
+                      <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold border-2 border-border hover:border-primary transition-colors">
                         {userInitial}
                       </div>
                     )}
@@ -295,24 +295,24 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
               <Link
                 href="/profile"
                 onClick={onClose}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-50 transition-colors group"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted transition-colors group"
               >
                 {user?.profileImage ? (
                   <img
                     src={user.profileImage}
                     alt={user.fullName || user.username || "Profile"}
-                    className="w-9 h-9 rounded-full object-cover border-2 border-gray-200 group-hover:border-primary transition-colors flex-shrink-0"
+                    className="w-9 h-9 rounded-full object-cover border-2 border-border group-hover:border-primary transition-colors flex-shrink-0"
                   />
                 ) : (
-                  <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold border-2 border-gray-200 group-hover:border-primary transition-colors flex-shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold border-2 border-border group-hover:border-primary transition-colors flex-shrink-0">
                     {userInitial}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-800 truncate">
+                  <p className="text-sm font-medium text-foreground truncate">
                     {user?.fullName || user?.username || "User"}
                   </p>
-                  <p className="text-xs text-gray-400 truncate">View profile</p>
+                  <p className="text-xs text-muted-foreground truncate">View profile</p>
                 </div>
               </Link>
             )}
@@ -327,9 +327,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                     onClick={() => { onClose(); navigate('/subscription'); }}
                     className={cn(
                       "w-full flex items-center justify-center rounded-lg p-3",
-                      user?.subscriptionTier === 'pro' 
-                        ? "bg-purple-100 text-purple-700" 
-                        : "bg-primary/10 text-primary"
+                      "bg-primary/10 text-primary"
                     )}
                   >
                     {user?.subscriptionTier === 'pro' 
@@ -343,15 +341,9 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <div className={cn(
-                "rounded-lg p-3",
-                user?.subscriptionTier === 'pro' ? "bg-purple-100" : "bg-primary/10"
-              )}>
+              <div className="rounded-lg p-3 bg-primary/10">
                 <div className="flex items-center justify-between mb-2">
-                  <p className={cn(
-                    "text-xs font-medium",
-                    user?.subscriptionTier === 'pro' ? "text-purple-700" : "text-primary"
-                  )}>
+                  <p className="text-xs font-medium text-primary">
                     {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
                   </p>
                 </div>

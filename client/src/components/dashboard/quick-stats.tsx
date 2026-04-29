@@ -15,7 +15,7 @@ interface StatsData {
   gigCount: number;
 }
 
-type ColorKey = 'emerald' | 'violet' | 'amber' | 'blue';
+type ColorKey = 'emerald' | 'amber' | 'rose' | 'sky';
 
 export function QuickStats() {
   const { data: stats = {} as StatsData } = useQuery<StatsData>({
@@ -52,43 +52,44 @@ export function QuickStats() {
       title: "Upcoming Gigs",
       value: pendingGigs,
       icon: <LucideCalendar />,
-      color: 'violet' as ColorKey,
+      color: 'amber' as ColorKey,
       delay: 0.2
     },
     {
       title: "Total Expenses",
       value: formatCurrency(totalExpenses),
       icon: <LucideReceipt />,
-      color: 'amber' as ColorKey,
+      color: 'rose' as ColorKey,
       delay: 0.3
     },
     {
       title: "Completed Gigs",
       value: gigCount,
       icon: <LucideTrendingUp />,
-      color: 'blue' as ColorKey,
+      color: 'sky' as ColorKey,
       delay: 0.4
     }
   ];
 
+  // Decorative brand-aligned saturated cards: white text reads in both light and dark mode.
   const colorVariants = {
     emerald: {
       bg: "bg-gradient-to-br from-emerald-500 to-green-600",
       icon: "text-white",
       text: "text-white/90"
     },
-    violet: {
-      bg: "bg-gradient-to-br from-purple-600 to-indigo-600",
-      icon: "text-white",
-      text: "text-white/90"
-    },
     amber: {
-      bg: "bg-gradient-to-br from-red-500 to-pink-600",
+      bg: "bg-gradient-to-br from-amber-500 to-orange-600",
       icon: "text-white",
       text: "text-white/90"
     },
-    blue: {
-      bg: "bg-gradient-to-br from-blue-500 to-cyan-600",
+    rose: {
+      bg: "bg-gradient-to-br from-rose-500 to-pink-600",
+      icon: "text-white",
+      text: "text-white/90"
+    },
+    sky: {
+      bg: "bg-gradient-to-br from-sky-500 to-cyan-600",
       icon: "text-white",
       text: "text-white/90"
     }

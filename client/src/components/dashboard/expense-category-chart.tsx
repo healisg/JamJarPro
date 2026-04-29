@@ -6,7 +6,8 @@ import { formatCurrency } from "@/lib/utils";
 import { Expense } from "@shared/schema";
 import { PieChart as PieChartIcon } from "lucide-react";
 
-const EXPENSE_COLORS = ["#d946ef", "#6366f1", "#a78bfa", "#f59e0b", "#10b981", "#3b82f6"];
+// Brand-aligned palette: amber-led, no purples
+const EXPENSE_COLORS = ["#d29139", "#10b981", "#3b82f6", "#f97316", "#06b6d4", "#a16207"];
 
 export function ExpenseCategoryChart() {
   const { data: expenses, isLoading } = useQuery<Expense[]>({
@@ -62,7 +63,7 @@ export function ExpenseCategoryChart() {
       <CardHeader className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-2 sm:space-y-0 pb-4">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <PieChartIcon className="h-5 w-5 text-fuchsia-600" />
+            <PieChartIcon className="h-5 w-5 text-primary" />
             Expense Categories
           </CardTitle>
           <CardDescription className="mt-1">
@@ -77,8 +78,8 @@ export function ExpenseCategoryChart() {
             <Skeleton className="h-[280px] w-full" />
           </div>
         ) : !hasData ? (
-          <div className="h-[280px] w-full flex flex-col items-center justify-center text-muted-foreground bg-gradient-to-b from-blue-50 to-white rounded-2xl">
-            <PieChartIcon className="h-12 w-12 mb-3 text-gray-300" />
+          <div className="h-[280px] w-full flex flex-col items-center justify-center text-muted-foreground bg-muted/40 rounded-2xl border border-border">
+            <PieChartIcon className="h-12 w-12 mb-3 text-muted-foreground/50" />
             <p className="font-medium">No expense categories yet</p>
             <p className="text-sm mt-1">Add expenses to see your spending breakdown</p>
           </div>
@@ -107,11 +108,13 @@ export function ExpenseCategoryChart() {
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: 'white',
-                      border: '1px solid #e5e7eb',
+                      backgroundColor: 'hsl(var(--card))',
+                      border: '1px solid hsl(var(--border))',
                       borderRadius: '8px',
-                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+                      color: 'hsl(var(--foreground))',
                     }}
+                    itemStyle={{ color: 'hsl(var(--foreground))' }}
                     formatter={(value: any) => formatCurrency(value)}
                   />
                 </PieChart>
@@ -119,7 +122,7 @@ export function ExpenseCategoryChart() {
             </div>
             
             {/* Legend */}
-            <div className="mt-6 pt-4 border-t">
+            <div className="mt-6 pt-4 border-t border-border">
               <div className="grid grid-cols-2 gap-3">
                 {data.map((category, index) => (
                   <div key={index} className="flex items-center gap-2">
@@ -128,8 +131,8 @@ export function ExpenseCategoryChart() {
                       style={{ backgroundColor: EXPENSE_COLORS[index % EXPENSE_COLORS.length] }}
                     ></span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-gray-600 truncate">{category.name}</p>
-                      <p className="text-xs font-semibold text-gray-900">{formatCurrency(category.value)}</p>
+                      <p className="text-sm text-muted-foreground truncate">{category.name}</p>
+                      <p className="text-xs font-semibold text-foreground">{formatCurrency(category.value)}</p>
                     </div>
                   </div>
                 ))}
