@@ -30,17 +30,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { DemoDashboard } from "@/components/demo-dashboard";
-import concertStageImage from "@assets/stock_images/concert_stage_live_m_bf7e4d9c.jpg";
 
 
 export default function LandingPage() {
   const [, setLocation] = useLocation();
   const [showNotification, setShowNotification] = useState(false);
-  const [heroEmail, setHeroEmail] = useState('');
-  const [heroRole, setHeroRole] = useState('artist');
-  const [heroConsent, setHeroConsent] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState('');
   
   // Modal form states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -87,49 +81,6 @@ export default function LandingPage() {
     });
     const data = await response.json();
     return { response, data };
-  };
-
-  const handleHeroWaitlistSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setError('');
-    
-    if (!heroConsent) {
-      setError('Please agree to the privacy policy to continue');
-      setIsSubmitting(false);
-      return;
-    }
-    
-    try {
-      const { response, data } = await submitWaitlist(heroEmail, heroRole, 'hero_section');
-
-      if (!response.ok) {
-        if (response.status === 409) {
-          setError(data.message || "You're already on our waitlist!");
-          if (data.referralCode) {
-            setTimeout(() => setLocation(`/waitlist/confirmed?code=${data.referralCode}`), 1500);
-          }
-        } else {
-          setError(data.error || 'Failed to join waitlist');
-        }
-        return;
-      }
-
-      analytics.trackWaitlistSignup('hero_section', heroRole);
-      setHeroEmail('');
-      setHeroRole('artist');
-      setHeroConsent(false);
-      if (data.referralCode) {
-        setLocation(`/waitlist/confirmed?code=${data.referralCode}`);
-      } else {
-        setShowNotification(true);
-      }
-    } catch (error) {
-      console.error('Hero waitlist signup failed:', error);
-      setError('Network error. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
   };
 
   const handleModalWaitlistSubmit = async (e: React.FormEvent) => {
@@ -226,7 +177,6 @@ export default function LandingPage() {
 
   const handleCloseNotification = () => {
     setShowNotification(false);
-    setError('');
   };
 
   const handleModalClose = () => {
@@ -388,101 +338,307 @@ export default function LandingPage() {
           <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-violet-500/8 blur-3xl"></div>
         </div>
 
-      {/* Hero */}
-      <section className="relative w-full min-h-[90vh] flex flex-col overflow-hidden">
-        {/* Concert full-bleed background */}
+      {/* Hero — Album Cover */}
+      <section
+        className="relative w-full overflow-hidden"
+        style={{
+          background:
+            "radial-gradient(ellipse at 30% 40%, #14101a 0%, #0a0a0f 60%, #050507 100%)",
+        }}
+      >
+        {/* Cardboard grain */}
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url(${concertStageImage})` }}
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none opacity-[0.06] mix-blend-overlay z-0"
+          style={{
+            backgroundImage:
+              'url("data:image/svg+xml,%3Csvg viewBox=%220 0 400 400%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E")',
+          }}
         />
-        {/* Dark overlay — ~35% so photo breathes */}
-        <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.35)' }} />
-        {/* Bottom gradient fade into dark section */}
-        <div className="absolute bottom-0 inset-x-0 h-[15%] bg-gradient-to-b from-transparent to-[#0f0f1f] pointer-events-none" />
+        {/* Soft warm glow behind sleeve */}
+        <div
+          aria-hidden="true"
+          className="absolute -left-32 top-1/3 w-[600px] h-[600px] rounded-full pointer-events-none z-0"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(245,158,11,0.18) 0%, rgba(245,158,11,0) 60%)",
+            filter: "blur(40px)",
+          }}
+        />
 
-        {/* Frosted glass content panel */}
-        <div className="relative z-10 flex flex-col flex-1 w-full px-4 py-8 sm:py-10 md:py-12 max-w-4xl mx-auto">
-          <div className="w-full rounded-2xl backdrop-blur-md bg-black/25 border border-white/15 px-6 sm:px-10 md:px-14 pt-8 pb-14">
-            {/* Nav */}
-            <header className="flex gap-4 w-full mb-16 items-center justify-between">
-              <div className="flex items-center">
-                <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-10 w-auto brightness-0 invert" />
+        {/* Top nav strip */}
+        <header className="relative z-30 flex items-center justify-between px-6 md:px-14 lg:px-20 pt-8 max-w-[1400px] mx-auto">
+          <img
+            src="/jjp-logo-horizontal-white.png"
+            alt="JamJar Pro"
+            className="h-6 w-auto"
+          />
+          <nav className="flex items-center gap-3 md:gap-7">
+            <a
+              href="#painpoints"
+              className="hidden md:inline text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors"
+            >
+              Why JamJar
+            </a>
+            <a
+              href="#preview"
+              className="hidden md:inline text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors"
+            >
+              Preview
+            </a>
+            <a
+              href="#features"
+              className="hidden md:inline text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors"
+            >
+              Features
+            </a>
+            <a
+              href="/auth"
+              className="text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors"
+            >
+              Login
+            </a>
+            <button
+              onClick={handleGetStarted}
+              data-testid="hero-nav-cta"
+              className="text-sm text-[#f5f5dc] border border-white/20 px-4 py-1.5 rounded-full hover:bg-white/5 transition-colors"
+            >
+              Get early access
+            </button>
+          </nav>
+        </header>
+
+        {/* Main composition */}
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-16 px-6 md:px-14 lg:px-20 pt-12 lg:pt-16 pb-16 max-w-[1400px] mx-auto">
+          {/* LEFT: Sleeve + vinyl */}
+          <div className="relative flex items-center justify-center min-h-[480px] sm:min-h-[560px] lg:min-h-[680px] mt-6 sm:mt-10 lg:mt-16">
+            {/* Vinyl record peeking out from behind sleeve */}
+            <div
+              aria-hidden="true"
+              className="absolute top-[10%] left-1/2 z-10 w-[78%] aspect-square rounded-full"
+              style={{
+                transform: "translate(-38%, -42%)",
+                background:
+                  "radial-gradient(circle at center, #f59e0b 0%, #f59e0b 6%, #1a120a 7%, #1a120a 8%, #2a2118 9%, #1c150f 100%)",
+                boxShadow:
+                  "0 0 80px 8px rgba(245, 158, 11, 0.12), 0 30px 60px -20px rgba(0,0,0,0.9), inset 0 0 0 1px rgba(245, 200, 130, 0.22), inset 0 0 40px rgba(0,0,0,0.45)",
+              }}
+            >
+              <div
+                className="absolute inset-0 rounded-full"
+                style={{
+                  background:
+                    "repeating-radial-gradient(circle at center, transparent 0px, transparent 2px, rgba(245, 215, 175, 0.08) 2px, rgba(245, 215, 175, 0.08) 3px)",
+                }}
+              />
+              <div
+                className="absolute inset-0 rounded-full pointer-events-none"
+                style={{
+                  background:
+                    "conic-gradient(from 200deg, transparent 0deg, rgba(255, 220, 170, 0.18) 25deg, rgba(255, 220, 170, 0.06) 55deg, transparent 80deg, transparent 360deg)",
+                  mixBlendMode: "screen",
+                }}
+              />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-[32%] aspect-square rounded-full bg-amber-500 flex items-center justify-center shadow-inner ring-1 ring-amber-300/40">
+                  <span className="font-display text-[10px] text-zinc-950 tracking-[0.3em]">
+                    JJP
+                  </span>
+                </div>
               </div>
-              <nav className="hidden md:flex items-center gap-7 text-sm text-white/70">
-                <a href="#painpoints" className="hover:text-white transition-colors">Why JamJar</a>
-                <a href="#preview" className="hover:text-white transition-colors">Preview</a>
-                <a href="#features" className="hover:text-white transition-colors">Features</a>
-              </nav>
-              <div className="flex items-center gap-3">
-                <button className="md:hidden text-white" aria-label="Menu">
-                  <Menu className="h-5 w-5" />
-                </button>
-                <Button
-                  onClick={handleGetStarted}
-                  className="bg-white text-black hover:bg-white/90 rounded-full px-5 py-2 text-sm font-medium h-auto"
+            </div>
+
+            {/* Album sleeve */}
+            <div
+              className="relative z-20 w-full max-w-[520px] aspect-square"
+              style={{
+                transform: "rotate(-1.5deg)",
+                filter:
+                  "drop-shadow(0 50px 60px rgba(0,0,0,0.7)) drop-shadow(0 20px 25px rgba(0,0,0,0.5))",
+              }}
+            >
+              <div
+                className="absolute inset-0 rounded-[2px]"
+                style={{
+                  background: "#1a1410",
+                  boxShadow:
+                    "inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 0 30px rgba(0,0,0,0.6)",
+                }}
+              >
+                <div
+                  className="absolute inset-[10px] overflow-hidden rounded-[1px]"
+                  style={{ background: "#0a0805" }}
                 >
-                  Join Waitlist
-                </Button>
+                  <img
+                    src="/images/album-hero.png"
+                    alt="A vintage amplifier on a darkened stage"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    loading="eager"
+                    style={{
+                      filter:
+                        "contrast(1.15) saturate(0.95) sepia(0.08) brightness(0.95)",
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0 pointer-events-none opacity-[0.12] mix-blend-overlay"
+                    style={{
+                      backgroundImage:
+                        'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%221.2%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E")',
+                    }}
+                  />
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background:
+                        "radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%)",
+                    }}
+                  />
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-[42%] pointer-events-none"
+                    style={{
+                      background:
+                        "linear-gradient(to top, rgba(5,3,1,0.92) 0%, rgba(5,3,1,0.78) 35%, rgba(5,3,1,0.4) 70%, rgba(5,3,1,0) 100%)",
+                    }}
+                  />
+
+                  {/* Cover top strip */}
+                  <div className="absolute top-0 left-0 right-0 px-6 pt-5 flex items-start justify-between z-10">
+                    <div>
+                      <p className="font-display text-[11px] text-[#f5f5dc] tracking-[0.5em] uppercase">
+                        JamJar Pro
+                      </p>
+                      <p className="text-[8px] text-[#f5f5dc]/50 tracking-[0.4em] uppercase mt-0.5 font-mono">
+                        A working musician's record
+                      </p>
+                    </div>
+                    <p className="text-[8px] text-[#f5f5dc]/60 tracking-[0.3em] font-mono">
+                      JJP-001
+                    </p>
+                  </div>
+
+                  {/* Cover bottom — album title */}
+                  <div className="absolute bottom-0 left-0 right-0 px-6 pb-6 z-10">
+                    <div className="border-t border-[#f5f5dc]/20 pt-3 flex items-end justify-between gap-4">
+                      <div>
+                        <p className="text-[8px] text-amber-400/80 tracking-[0.4em] uppercase font-mono mb-1">
+                          Vol. 01
+                        </p>
+                        <h2 className="font-display italic text-[#f5f5dc] text-2xl md:text-[28px] leading-none">
+                          Leave nothing
+                          <br />
+                          on the table.
+                        </h2>
+                      </div>
+                      <p className="text-[7px] text-[#f5f5dc]/40 tracking-[0.3em] font-mono whitespace-nowrap pb-1">
+                        33⅓ RPM · STEREO
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </header>
+            </div>
+          </div>
 
-            {/* Hero content */}
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-[1.05] tracking-tight transition-transform duration-300 hover:translate-y-[-3px] cursor-pointer">
-                Most freelance musicians are leaving money on the table.<br />
-                <span className="text-amber-300">Don't be one of them.</span>
-              </h1>
-              <p className="mt-6 text-base sm:text-lg text-white/65 max-w-xl mx-auto leading-relaxed">
-                JamJar Pro tracks your gigs, invoices, and expenses — and makes sure every deduction you're entitled to is claimed when tax season comes around.
-              </p>
+          {/* RIGHT: Back-cover content */}
+          <div className="relative flex flex-col justify-center pt-4 lg:pt-0">
+            <p className="text-[10px] text-[#f5f5dc]/40 tracking-[0.4em] uppercase font-mono mb-5">
+              JamJar Pro Records presents
+            </p>
 
-              {/* Incentives */}
-              <div className="flex flex-wrap justify-center gap-3 mt-5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-medium backdrop-blur-sm">
-                  🎁 Free Tax Deduction Checklist on signup
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-medium backdrop-blur-sm">
-                  🎸 Refer 3 musicians → 6 months Pro free
-                </span>
+            <h1 className="font-display text-[#f5f5dc] text-5xl md:text-6xl lg:text-[5.25rem] leading-[0.95] tracking-tight mb-10">
+              Never miss a{" "}
+              <span className="italic text-amber-400 font-light">beat.</span>
+            </h1>
+
+            {/* Tracklisting */}
+            <div className="grid grid-cols-2 gap-x-6 sm:gap-x-8 gap-y-3 mb-10">
+              <div>
+                <div className="flex items-baseline justify-between border-b border-white/10 pb-1.5 mb-3">
+                  <p className="text-[10px] text-amber-400/80 tracking-[0.3em] font-mono uppercase">
+                    Side A
+                  </p>
+                  <p className="text-[8px] text-[#f5f5dc]/30 tracking-[0.2em] font-mono uppercase">
+                    The Year
+                  </p>
+                </div>
+                <ul className="space-y-1.5 text-[13px] text-[#f5f5dc]/85">
+                  <AlbumTrack n="01" title="Gigs Logged" t="3:42" />
+                  <AlbumTrack n="02" title="Invoices Sent" t="2:18" />
+                  <AlbumTrack n="03" title="Mileage Counted" t="4:01" />
+                  <AlbumTrack n="04" title="Expenses Captured" t="3:55" />
+                </ul>
               </div>
-
-              {/* Email form */}
-              <form onSubmit={handleHeroWaitlistSubmit} className="flex flex-col gap-2 max-w-md mx-auto mt-6 w-full px-4 sm:flex-row sm:max-w-2xl">
-                <input
-                  type="email"
-                  placeholder="you@email.com"
-                  value={heroEmail}
-                  onChange={(e) => setHeroEmail(e.target.value)}
-                  className="flex-1 px-5 py-3 rounded-full bg-white/10 border border-white/25 text-white placeholder:text-white/40 text-sm focus:outline-none focus:ring-1 focus:ring-white/40 backdrop-blur-sm"
-                  required
-                  disabled={isSubmitting}
-                />
-                <Button
-                  type="submit"
-                  data-testid="demo-join-waitlist-cta"
-                  disabled={isSubmitting || !heroConsent}
-                  className="bg-zinc-700/80 hover:bg-zinc-600/80 text-white rounded-full px-5 py-3 text-sm font-medium h-auto border border-white/10 backdrop-blur-sm disabled:opacity-40 whitespace-normal sm:whitespace-nowrap"
-                >
-                  {isSubmitting ? 'Joining...' : 'Stop leaving money on the table →'}
-                </Button>
-              </form>
-
-              {/* Privacy consent */}
-              <div className="flex items-start gap-2.5 max-w-xs mx-auto mt-4 text-left">
-                <input
-                  type="checkbox"
-                  id="hero-consent"
-                  checked={heroConsent}
-                  onChange={(e) => setHeroConsent(e.target.checked)}
-                  className="mt-0.5 h-3.5 w-3.5 rounded border-white/30 accent-white"
-                  disabled={isSubmitting}
-                />
-                <label htmlFor="hero-consent" className="text-xs text-white/50 leading-relaxed">
-                  I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-white/70 underline hover:text-white">Privacy Policy</a> and consent to receiving JamJar Pro updates.
-                </label>
+              <div>
+                <div className="flex items-baseline justify-between border-b border-white/10 pb-1.5 mb-3">
+                  <p className="text-[10px] text-amber-400/80 tracking-[0.3em] font-mono uppercase">
+                    Side B
+                  </p>
+                  <p className="text-[8px] text-[#f5f5dc]/30 tracking-[0.2em] font-mono uppercase">
+                    The Payday
+                  </p>
+                </div>
+                <ul className="space-y-1.5 text-[13px] text-[#f5f5dc]/85">
+                  <AlbumTrack n="05" title="Quotes Sent" t="2:14" />
+                  <AlbumTrack n="06" title="Payments Chased" t="3:48" />
+                  <AlbumTrack n="07" title="Receipts Filed" t="4:05" />
+                  <AlbumTrack n="08" title="Year in the Black" t="6:20" highlight />
+                </ul>
               </div>
-              {error && <p className="text-xs text-red-400 mt-2">{error}</p>}
-              <p className="text-xs text-white/35 mt-3">No spam, unsubscribe anytime</p>
+            </div>
+
+            {/* Liner notes */}
+            <p
+              className="text-[13px] text-[#f5f5dc]/55 leading-relaxed font-light mb-8 max-w-[44ch] italic"
+              style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+            >
+              "Recorded for working musicians everywhere. Every gig, every
+              mile, every receipt — pressed into one calm, year-round
+              record. No track left off."
+            </p>
+
+            {/* Stamped CTA */}
+            <div className="flex items-center gap-6 mb-10 flex-wrap">
+              <button
+                onClick={handleGetStarted}
+                data-testid="hero-cta-primary"
+                className="group relative inline-flex items-center gap-3 text-[13px] font-mono uppercase tracking-[0.25em] text-zinc-950 bg-amber-400 hover:bg-amber-300 transition-colors px-5 py-3 rounded-sm"
+                style={{
+                  boxShadow:
+                    "0 0 0 1px rgba(0,0,0,0.4), 0 8px 20px rgba(245,158,11,0.25)",
+                }}
+              >
+                Get early access
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </button>
+              <span className="text-[10px] text-[#f5f5dc]/40 font-mono uppercase tracking-[0.25em] hidden sm:block">
+                No spam · Unsubscribe anytime
+              </span>
+            </div>
+
+            {/* Bottom strip — barcode + catalog + copyright */}
+            <div className="mt-2 pt-5 border-t border-white/10 flex items-end justify-between gap-6 flex-wrap">
+              <div className="flex flex-col">
+                <div className="flex items-end h-10 gap-[2px]" aria-hidden="true">
+                  {ALBUM_BARCODE.map((w, i) => (
+                    <div
+                      key={i}
+                      className="bg-[#f5f5dc]/80"
+                      style={{ width: `${w}px`, height: "100%" }}
+                    />
+                  ))}
+                </div>
+                <p className="text-[8px] text-[#f5f5dc]/50 tracking-[0.3em] font-mono mt-1">
+                  5 060123 456789
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[9px] text-[#f5f5dc]/50 tracking-[0.3em] font-mono uppercase mb-1">
+                  JJP-001 · Vol. 01
+                </p>
+                <p className="text-[9px] text-[#f5f5dc]/30 tracking-[0.3em] font-mono uppercase">
+                  ℗ © 2026 JamJar Pro Records
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -1108,3 +1264,58 @@ export default function LandingPage() {
     </>
   );
 }
+
+function AlbumTrack({
+  n,
+  title,
+  t,
+  highlight,
+}: {
+  n: string;
+  title: string;
+  t: string;
+  highlight?: boolean;
+}) {
+  return (
+    <li className="flex items-baseline gap-3">
+      <span
+        className={`font-mono text-[10px] tracking-widest ${
+          highlight ? "text-amber-400" : "text-[#f5f5dc]/40"
+        }`}
+      >
+        {n}
+      </span>
+      <span
+        className={`flex-1 ${
+          highlight ? "text-amber-400 font-medium" : "text-[#f5f5dc]/85"
+        }`}
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, currentColor 0, currentColor 1px, transparent 1px)",
+          backgroundSize: "3px 1px",
+          backgroundRepeat: "repeat-x",
+          backgroundPosition: "0 100%",
+        }}
+      >
+        <span
+          className="bg-[#0a0a0f] pr-1.5"
+          style={{ position: "relative", zIndex: 1 }}
+        >
+          {title}
+        </span>
+      </span>
+      <span
+        className={`font-mono text-[11px] ${
+          highlight ? "text-amber-400" : "text-[#f5f5dc]/50"
+        }`}
+      >
+        {t}
+      </span>
+    </li>
+  );
+}
+
+const ALBUM_BARCODE = [
+  2, 1, 3, 1, 2, 1, 1, 2, 3, 1, 1, 2, 2, 1, 3, 1, 2, 2, 1, 1, 3, 2, 1, 2, 1,
+  3, 1, 2, 1, 1, 2, 3, 1, 2, 2, 1, 3, 1, 1, 2, 2, 1, 1, 3, 2,
+];
