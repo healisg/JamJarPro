@@ -56,26 +56,35 @@ export function AlbumCover() {
         <div className="relative flex items-center justify-center min-h-[560px] lg:min-h-[680px]">
           {/* Vinyl record peeking out from behind sleeve (top) */}
           <div
-            className="absolute top-[10%] left-1/2 -translate-x-[38%] z-10 w-[78%] aspect-square rounded-full"
+            className="absolute top-[10%] left-1/2 z-10 w-[78%] aspect-square rounded-full"
             style={{
               transform: "translate(-38%, -42%)",
               background:
-                "radial-gradient(circle at center, #f59e0b 0%, #f59e0b 6%, #18181b 7%, #0a0a0f 100%)",
+                "radial-gradient(circle at center, #f59e0b 0%, #f59e0b 6%, #1a120a 7%, #1a120a 8%, #2a2118 9%, #1c150f 100%)",
               boxShadow:
-                "0 30px 60px -20px rgba(0,0,0,0.9), inset 0 0 60px rgba(0,0,0,0.6)",
+                "0 0 80px 8px rgba(245, 158, 11, 0.12), 0 30px 60px -20px rgba(0,0,0,0.9), inset 0 0 0 1px rgba(245, 200, 130, 0.22), inset 0 0 40px rgba(0,0,0,0.45)",
             }}
           >
-            {/* Vinyl grooves */}
+            {/* Vinyl grooves — finer, warmer, more visible */}
             <div
-              className="absolute inset-0 rounded-full opacity-40"
+              className="absolute inset-0 rounded-full"
               style={{
                 background:
-                  "repeating-radial-gradient(circle at center, transparent 0px, transparent 2px, rgba(255,255,255,0.04) 2px, rgba(255,255,255,0.04) 3px)",
+                  "repeating-radial-gradient(circle at center, transparent 0px, transparent 2px, rgba(245, 215, 175, 0.08) 2px, rgba(245, 215, 175, 0.08) 3px)",
+              }}
+            />
+            {/* Specular sheen — light catching the curved surface */}
+            <div
+              className="absolute inset-0 rounded-full pointer-events-none"
+              style={{
+                background:
+                  "conic-gradient(from 200deg, transparent 0deg, rgba(255, 220, 170, 0.18) 25deg, rgba(255, 220, 170, 0.06) 55deg, transparent 80deg, transparent 360deg)",
+                mixBlendMode: "screen",
               }}
             />
             {/* Center label */}
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-[32%] aspect-square rounded-full bg-amber-500 flex items-center justify-center shadow-inner">
+              <div className="w-[32%] aspect-square rounded-full bg-amber-500 flex items-center justify-center shadow-inner ring-1 ring-amber-300/40">
                 <span className="font-['Playfair_Display'] text-[10px] text-zinc-950 tracking-[0.3em]">
                   JJP
                 </span>
