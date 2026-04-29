@@ -356,22 +356,40 @@ export default function ProfilePage() {
     <DashboardLayout title="Profile">
       <div className="max-w-5xl mx-auto">
         {/* Subscription Tier Card */}
-        <Card className="mb-8 border-2 border-purple-200 bg-gradient-to-r from-purple-50 to-indigo-50">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Current Plan</p>
-                <h2 className="text-2xl font-bold text-foreground capitalize">
-                  {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
-                </h2>
-                {user?.subscriptionTier === 'pro' ? (
-                  <p className="text-sm text-muted-foreground mt-1">✓ Unlimited gigs • ✓ Advanced features</p>
-                ) : (
-                  <p className="text-sm text-muted-foreground mt-1">Limited to 5 gigs • Upgrade for unlimited</p>
-                )}
+        <Card className="mb-8 border border-border bg-card shadow-sm">
+          <CardContent className="pt-5 pb-5">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="flex-shrink-0 flex items-center justify-center w-11 h-11 rounded-full bg-primary/10 text-primary ring-1 ring-border shadow-sm">
+                  {user?.subscriptionTier === 'pro'
+                    ? <span className="text-lg">👑</span>
+                    : <span className="text-lg">✦</span>
+                  }
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Current Plan</p>
+                    <span className="rounded-full border border-border bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-medium">
+                      {user?.subscriptionTier === 'pro' ? 'Pro' : 'Free'}
+                    </span>
+                  </div>
+                  <h2 className="text-xl font-bold text-foreground">JamJar Pro</h2>
+                  {user?.subscriptionTier === 'pro' ? (
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">✓ Unlimited gigs</span>
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">✓ Advanced features</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">Limited to 5 gigs</span>
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">Upgrade for unlimited</span>
+                    </div>
+                  )}
+                </div>
               </div>
-              <Button 
-                variant={user?.subscriptionTier === 'pro' ? "outline" : "default"}
+              <Button
+                variant="outline"
+                className="flex-shrink-0 rounded-full border-border bg-background/60 shadow-sm hover:bg-muted"
                 onClick={() => window.location.href = '/subscription'}
               >
                 {user?.subscriptionTier === 'pro' ? 'Manage Plan' : 'Upgrade Now'}
