@@ -285,7 +285,7 @@ export default function SubscriptionPage() {
   const MobileStatusSummary = () => (
     <Card className={`${isTrialActive ? 'bg-gradient-to-br from-amber-50 to-orange-50 border-amber-200' : 
                      isSubscribed ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-200' : 
-                     'bg-gradient-to-br from-gray-50 to-slate-50 border-gray-200'}`}>
+                     'bg-gradient-to-br from-muted to-muted border-border'}`}>
       <CardContent className="p-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center space-x-2">
@@ -298,8 +298,8 @@ export default function SubscriptionPage() {
                 <Crown className="h-4 w-4 text-green-600" />
               </div>
             ) : (
-              <div className="bg-gray-100 p-2 rounded-full">
-                <Music className="h-4 w-4 text-gray-600" />
+              <div className="bg-muted p-2 rounded-full">
+                <Music className="h-4 w-4 text-muted-foreground" />
               </div>
             )}
             <div>

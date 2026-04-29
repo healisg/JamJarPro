@@ -240,15 +240,15 @@ export default function TaxesPage() {
             <div className={`flex items-center justify-center h-20 w-20 rounded-full ${healthScore >= 80 ? 'bg-emerald-100' : healthScore >= 50 ? 'bg-amber-100' : 'bg-red-100'} ring-4 ${healthScore >= 80 ? 'ring-emerald-300' : healthScore >= 50 ? 'ring-amber-300' : 'ring-red-300'}`}>
               <div className="flex flex-col items-center">
                 <span className={`text-2xl font-bold ${healthColor}`}>{healthScore}</span>
-                <span className="text-xs font-semibold text-gray-600">/ 100</span>
+                <span className="text-xs font-semibold text-muted-foreground">/ 100</span>
               </div>
             </div>
             <div className="flex-1">
-              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">Tax Health Score</p>
+              <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Tax Health Score</p>
               <p className={`text-lg font-semibold ${healthColor} mt-1`}>
                 {healthScore >= 80 ? '✓ Excellent' : healthScore >= 50 ? '⚠ Good' : '✗ Needs Attention'}
               </p>
-              <p className="text-xs text-gray-500 mt-2">
+              <p className="text-xs text-muted-foreground mt-2">
                 {healthScore >= 80 ? 'Great record-keeping and expense tracking!' : healthScore >= 50 ? 'Track more expenses to improve your score' : 'Start tracking expenses to optimize your tax position'}
               </p>
             </div>
@@ -420,10 +420,10 @@ export default function TaxesPage() {
                   </div>
                 )}
                 
-                <div className="p-4 bg-gray-100 rounded-xl border border-gray-300">
+                <div className="p-4 bg-muted rounded-xl border border-border">
                   <div className="flex justify-between items-center">
-                    <span className="font-medium text-gray-800">Total Income Tax</span>
-                    <span className="text-xl font-bold text-gray-900">{formatCurrency(taxSummary?.totalIncomeTax || 0)}</span>
+                    <span className="font-medium text-foreground">Total Income Tax</span>
+                    <span className="text-xl font-bold text-foreground">{formatCurrency(taxSummary?.totalIncomeTax || 0)}</span>
                   </div>
                 </div>
               </div>
@@ -464,10 +464,10 @@ export default function TaxesPage() {
                   <p className="text-xs text-cyan-600">On profits above threshold</p>
                 </div>
                 
-                <div className="p-4 bg-gray-100 rounded-xl border border-gray-300">
+                <div className="p-4 bg-muted rounded-xl border border-border">
                   <div className="flex justify-between items-center">
-                    <span className="font-medium text-gray-800">Total National Insurance</span>
-                    <span className="text-xl font-bold text-gray-900">{formatCurrency(taxSummary?.totalNI || 0)}</span>
+                    <span className="font-medium text-foreground">Total National Insurance</span>
+                    <span className="text-xl font-bold text-foreground">{formatCurrency(taxSummary?.totalNI || 0)}</span>
                   </div>
                 </div>
 
@@ -505,11 +505,11 @@ export default function TaxesPage() {
                 {quarterlyEstimate && (
                   <div className="mb-4">
                     <div className="flex justify-between text-sm mb-1">
-                      <span className="text-gray-600">Tax Year Progress</span>
+                      <span className="text-muted-foreground">Tax Year Progress</span>
                       <span className="font-medium">{quarterlyEstimate.yearProgress}%</span>
                     </div>
                     <Progress value={quarterlyEstimate.yearProgress} className="h-2" />
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-muted-foreground mt-1">
                       {quarterlyEstimate.daysElapsed} of {quarterlyEstimate.daysInYear} days
                     </p>
                   </div>
@@ -521,13 +521,13 @@ export default function TaxesPage() {
                 </div>
                 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs text-gray-600">YTD Income</p>
-                    <p className="text-lg font-semibold text-gray-900">{formatCurrency(quarterlyEstimate?.yearToDateIncome || 0)}</p>
+                  <div className="p-3 bg-muted rounded-lg">
+                    <p className="text-xs text-muted-foreground">YTD Income</p>
+                    <p className="text-lg font-semibold text-foreground">{formatCurrency(quarterlyEstimate?.yearToDateIncome || 0)}</p>
                   </div>
-                  <div className="p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs text-gray-600">YTD Expenses</p>
-                    <p className="text-lg font-semibold text-gray-900">{formatCurrency(quarterlyEstimate?.yearToDateExpenses || 0)}</p>
+                  <div className="p-3 bg-muted rounded-lg">
+                    <p className="text-xs text-muted-foreground">YTD Expenses</p>
+                    <p className="text-lg font-semibold text-foreground">{formatCurrency(quarterlyEstimate?.yearToDateExpenses || 0)}</p>
                   </div>
                 </div>
 
@@ -584,10 +584,10 @@ export default function TaxesPage() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex flex-col items-center justify-center h-64 text-gray-500">
-                <FileText className="h-12 w-12 mb-2 text-gray-400" />
+              <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+                <FileText className="h-12 w-12 mb-2 text-muted-foreground" />
                 <p className="text-sm">No expense data available</p>
-                <p className="text-xs text-gray-400 mt-1">Track expenses to see deductions breakdown</p>
+                <p className="text-xs text-muted-foreground mt-1">Track expenses to see deductions breakdown</p>
               </div>
             )}
           </CardContent>
@@ -605,17 +605,17 @@ export default function TaxesPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-white rounded-xl">
+            <div className="p-4 bg-card rounded-xl">
               <h4 className="font-semibold text-indigo-900 mb-2">Personal Allowance</h4>
-              <p className="text-sm text-gray-600">The first £12,570 of your income is tax-free. Track all income accurately.</p>
+              <p className="text-sm text-muted-foreground">The first £12,570 of your income is tax-free. Track all income accurately.</p>
             </div>
-            <div className="p-4 bg-white rounded-xl">
+            <div className="p-4 bg-card rounded-xl">
               <h4 className="font-semibold text-indigo-900 mb-2">Payment on Account</h4>
-              <p className="text-sm text-gray-600">HMRC may require advance payments (31 Jan & 31 Jul) if your tax bill exceeds £1,000.</p>
+              <p className="text-sm text-muted-foreground">HMRC may require advance payments (31 Jan & 31 Jul) if your tax bill exceeds £1,000.</p>
             </div>
-            <div className="p-4 bg-white rounded-xl">
+            <div className="p-4 bg-card rounded-xl">
               <h4 className="font-semibold text-indigo-900 mb-2">Allowable Expenses</h4>
-              <p className="text-sm text-gray-600">Claim travel, equipment, and music-related costs to reduce your tax bill.</p>
+              <p className="text-sm text-muted-foreground">Claim travel, equipment, and music-related costs to reduce your tax bill.</p>
             </div>
           </div>
         </CardContent>

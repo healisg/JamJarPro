@@ -48,7 +48,7 @@ const categoryColors: Record<string, string> = {
   food: "text-orange-600 bg-orange-100",
   marketing: "text-pink-600 bg-pink-100",
   merchandise: "text-indigo-600 bg-indigo-100",
-  other: "text-gray-600 bg-gray-100"
+  other: "text-muted-foreground bg-muted"
 };
 
 // Category icons
@@ -642,12 +642,12 @@ export default function ExpensesPage() {
               <div className="w-14 h-14 mx-auto mb-4 bg-amber-50 rounded-full flex items-center justify-center">
                 <Receipt className="h-7 w-7 text-amber-500" />
               </div>
-              <h3 className="text-lg font-semibold mb-2 text-gray-900">
+              <h3 className="text-lg font-semibold mb-2 text-foreground">
                 {searchQuery || filterCategory !== "all" || filterDate !== "all"
                   ? "No matching expenses"
                   : "No expenses logged yet"}
               </h3>
-              <p className="text-gray-500 mb-5 text-sm max-w-xs mx-auto leading-relaxed">
+              <p className="text-muted-foreground mb-5 text-sm max-w-xs mx-auto leading-relaxed">
                 {searchQuery || filterCategory !== "all" || filterDate !== "all"
                   ? "Try adjusting your filters or search to find what you're looking for."
                   : "Every cost you track now means less stress at tax time. Add your first expense to get started."}

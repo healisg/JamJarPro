@@ -256,13 +256,13 @@ export default function ReportsPage() {
   if (isLoading) {
     return (
       <DashboardLayout title="Reports">
-        <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+        <div className="min-h-screen bg-muted p-4 md:p-8">
           <div className="max-w-7xl mx-auto">
             <div className="animate-pulse space-y-6">
-              <div className="h-8 bg-gray-200 rounded w-48"></div>
+              <div className="h-8 bg-muted rounded w-48"></div>
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                <div className="xl:col-span-2 h-96 bg-gray-200 rounded-2xl"></div>
-                <div className="h-96 bg-gray-200 rounded-2xl"></div>
+                <div className="xl:col-span-2 h-96 bg-muted rounded-2xl"></div>
+                <div className="h-96 bg-muted rounded-2xl"></div>
               </div>
             </div>
           </div>
@@ -274,7 +274,7 @@ export default function ReportsPage() {
   if (hasError) {
     return (
       <DashboardLayout title="Reports">
-        <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+        <div className="min-h-screen bg-muted p-4 md:p-8">
           <div className="max-w-7xl mx-auto">
             <Card className="border-red-200 bg-red-50">
               <CardContent className="p-6">
@@ -291,19 +291,19 @@ export default function ReportsPage() {
 
   return (
     <DashboardLayout title="Financial Reports">
-      <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+      <div className="min-h-screen bg-muted p-4 md:p-8">
         <div className="max-w-7xl mx-auto space-y-6">
           {/* Page Header */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-[28px] font-semibold text-gray-900 tracking-tight">Dashboard</h1>
-              <p className="text-sm text-gray-600">
+              <h1 className="text-[28px] font-semibold text-foreground tracking-tight">Dashboard</h1>
+              <p className="text-sm text-muted-foreground">
                 Insights overview · {TIME_PERIODS.find(p => p.value === timePeriod)?.label}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <Select value={timePeriod} onValueChange={setTimePeriod}>
-                <SelectTrigger className="w-[140px] bg-white border-gray-200">
+                <SelectTrigger className="w-[140px] bg-card border-border">
                   <Calendar className="h-4 w-4 mr-2" />
                   <SelectValue />
                 </SelectTrigger>
@@ -325,19 +325,19 @@ export default function ReportsPage() {
           {/* Main Grid */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             {/* Income Trends - Spans 2 columns on xl screens */}
-            <Card className="xl:col-span-2 bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+            <Card className="xl:col-span-2 bg-card border border-border rounded-2xl shadow-lg">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                    <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">
                       Income & Expenses
                     </CardTitle>
-                    <CardDescription className="text-xs text-gray-500 mt-1">
+                    <CardDescription className="text-xs text-muted-foreground mt-1">
                       {TIME_PERIODS.find(p => p.value === timePeriod)?.label}
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="inline-flex items-center gap-1.5 text-gray-600">
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                       <span className="h-2 w-2 rounded-full bg-sky-400"></span>
                       Income
                     </span>
@@ -392,7 +392,7 @@ export default function ReportsPage() {
                     </ResponsiveContainer>
                   ) : (
                     <div className="flex items-center justify-center h-full">
-                      <p className="text-gray-400 text-sm">No data available for this period</p>
+                      <p className="text-muted-foreground text-sm">No data available for this period</p>
                     </div>
                   )}
                 </div>
@@ -400,11 +400,11 @@ export default function ReportsPage() {
             </Card>
 
             {/* Expense Categories - Pie Chart */}
-            <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+            <Card className="bg-card border border-border rounded-2xl shadow-lg">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                    <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">
                       Expense Categories
                     </CardTitle>
                     <CardDescription className="text-xs text-emerald-500 mt-1 flex items-center gap-1">
@@ -450,7 +450,7 @@ export default function ReportsPage() {
                     </ResponsiveContainer>
                   ) : (
                     <div className="flex items-center justify-center h-full">
-                      <p className="text-gray-400 text-sm">No expense data available</p>
+                      <p className="text-muted-foreground text-sm">No expense data available</p>
                     </div>
                   )}
                 </div>
@@ -461,7 +461,7 @@ export default function ReportsPage() {
                         className="h-2 w-2 rounded-full" 
                         style={{ backgroundColor: EXPENSE_COLORS[index % EXPENSE_COLORS.length] }}
                       ></span>
-                      <span className="text-gray-600">{category.name}</span>
+                      <span className="text-muted-foreground">{category.name}</span>
                     </div>
                   ))}
                 </div>
@@ -472,13 +472,13 @@ export default function ReportsPage() {
           {/* Second Row - Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Total Income Card */}
-            <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+            <Card className="bg-card border border-border rounded-2xl shadow-lg">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">Total Income</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Income</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-gray-900">{formatCurrency(totalIncome)}</div>
-                <p className="text-xs text-gray-500 mt-2">From {totalGigs} gigs</p>
+                <div className="text-3xl font-bold text-foreground">{formatCurrency(totalIncome)}</div>
+                <p className="text-xs text-muted-foreground mt-2">From {totalGigs} gigs</p>
                 <div className="mt-4 flex items-center gap-2 text-xs">
                   {totalIncome > 0 ? (
                     <>
@@ -487,8 +487,8 @@ export default function ReportsPage() {
                     </>
                   ) : (
                     <>
-                      <TrendingDown className="h-3.5 w-3.5 text-gray-400" />
-                      <span className="text-gray-400">No income yet</span>
+                      <TrendingDown className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-muted-foreground">No income yet</span>
                     </>
                   )}
                 </div>
@@ -496,16 +496,16 @@ export default function ReportsPage() {
             </Card>
 
             {/* Cashflow Card */}
-            <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+            <Card className="bg-card border border-border rounded-2xl shadow-lg">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">Cashflow</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Cashflow</CardTitle>
                 <CardDescription className="text-xs">per period</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className={`text-3xl font-bold ${netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                   {formatCurrency(netProfit)}
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Net profit margin</p>
+                <p className="text-xs text-muted-foreground mt-2">Net profit margin</p>
                 <div className="mt-4 flex items-center gap-2 text-xs">
                   {netProfit >= 0 ? (
                     <>
@@ -523,9 +523,9 @@ export default function ReportsPage() {
             </Card>
 
             {/* Profit Margin - Circular Progress */}
-            <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+            <Card className="bg-card border border-border rounded-2xl shadow-lg">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium text-gray-600">Profit Margin</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Profit Margin</CardTitle>
                 <CardDescription className="text-xs">{TIME_PERIODS.find(p => p.value === timePeriod)?.label}</CardDescription>
               </CardHeader>
               <CardContent>
@@ -551,7 +551,7 @@ export default function ReportsPage() {
                         y="50%"
                         textAnchor="middle"
                         dominantBaseline="middle"
-                        className="text-3xl font-bold fill-gray-900"
+                        className="text-3xl font-bold fill-foreground"
                       >
                         {profitMargin.toFixed(0)}%
                       </text>
@@ -564,12 +564,12 @@ export default function ReportsPage() {
 
           {/* Third Row - Top Earning Gigs */}
           {topEarningGigs.length > 0 && (
-            <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+            <Card className="bg-card border border-border rounded-2xl shadow-lg">
               <CardHeader>
-                <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">
                   Top Earning Gigs
                 </CardTitle>
-                <CardDescription className="text-xs text-gray-500">
+                <CardDescription className="text-xs text-muted-foreground">
                   Your highest revenue performances
                 </CardDescription>
               </CardHeader>
@@ -584,18 +584,18 @@ export default function ReportsPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between mb-1">
-                            <p className="font-medium text-sm text-gray-900 truncate">{gig.title}</p>
-                            <p className="font-semibold text-sm text-gray-900 ml-4">
+                            <p className="font-medium text-sm text-foreground truncate">{gig.title}</p>
+                            <p className="font-semibold text-sm text-foreground ml-4">
                               {formatCurrency(parseFloat(gig.amount?.toString() || '0'))}
                             </p>
                           </div>
-                          <div className="w-full bg-gray-100 rounded-full h-2">
+                          <div className="w-full bg-muted rounded-full h-2">
                             <div
                               className="h-2 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500"
                               style={{ width: `${Math.min(percentage, 100)}%` }}
                             ></div>
                           </div>
-                          <p className="text-xs text-gray-500 mt-1">
+                          <p className="text-xs text-muted-foreground mt-1">
                             {new Date(gig.date).toLocaleDateString('en-GB', { 
                               day: 'numeric', 
                               month: 'short', 

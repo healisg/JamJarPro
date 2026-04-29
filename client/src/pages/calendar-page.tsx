@@ -230,13 +230,13 @@ export default function CalendarPage() {
   
   return (
     <DashboardLayout title="Calendar Management">
-      <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+      <div className="min-h-screen bg-muted p-4 md:p-8">
         <div className="max-w-7xl mx-auto space-y-6">
           {/* Page Header */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-[28px] font-semibold text-gray-900 tracking-tight">Calendar</h1>
-              <p className="text-sm text-gray-600">
+              <h1 className="text-[28px] font-semibold text-foreground tracking-tight">Calendar</h1>
+              <p className="text-sm text-muted-foreground">
                 {googleConnected ? '🟢 Google Calendar synced' : 'Manage your gigs and schedules'}
               </p>
             </div>
@@ -254,7 +254,7 @@ export default function CalendarPage() {
                   trigger={
                     <Button 
                       variant="outline"
-                      className="flex items-center gap-2 bg-white border-gray-200"
+                      className="flex items-center gap-2 bg-card border-border"
                       data-testid="button-availability-checker"
                     >
                       <Clock className="h-4 w-4" />
@@ -269,20 +269,20 @@ export default function CalendarPage() {
           {/* Main Grid */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Calendar View - Spans 2 columns */}
-            <Card className="lg:col-span-2 bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+            <Card className="lg:col-span-2 bg-card border border-border rounded-2xl shadow-lg">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                   <div>
-                    <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                    <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">
                       Your Schedule
                     </CardTitle>
-                    <CardDescription className="text-xs text-gray-500 mt-1">
+                    <CardDescription className="text-xs text-muted-foreground mt-1">
                       View and manage all your gigs
                     </CardDescription>
                   </div>
                   {!isMobile && (
                     <Tabs defaultValue="view" className="w-auto">
-                      <TabsList className="bg-gray-100">
+                      <TabsList className="bg-muted">
                         <TabsTrigger value="view" className="text-xs">
                           <CalendarIcon className="h-3.5 w-3.5 mr-1" /> View
                         </TabsTrigger>
@@ -313,15 +313,15 @@ export default function CalendarPage() {
             {/* Sidebar Cards */}
             <div className="space-y-6">
               {/* Integrations Card */}
-              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+              <Card className="bg-card border border-border rounded-2xl shadow-lg">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900 flex items-center gap-2">
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground flex items-center gap-2">
                         <Wifi className="h-5 w-5 text-violet-600" />
                         Integrations
                       </CardTitle>
-                      <CardDescription className="text-xs text-gray-500 mt-1">
+                      <CardDescription className="text-xs text-muted-foreground mt-1">
                         Connect your calendar apps
                       </CardDescription>
                     </div>
@@ -341,14 +341,14 @@ export default function CalendarPage() {
                     )}
                     
                     {/* Google Calendar Connection */}
-                    <div className="p-4 border border-gray-200 rounded-xl bg-gradient-to-br from-gray-50 to-white">
+                    <div className="p-4 border border-border rounded-xl bg-gradient-to-br from-muted/50 to-card">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center shadow-md">
                           <CalendarIcon className="h-5 w-5 text-white" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="font-semibold text-sm text-gray-900">Google Calendar</h3>
-                          <p className="text-xs text-gray-600">Sync your gigs automatically</p>
+                          <h3 className="font-semibold text-sm text-foreground">Google Calendar</h3>
+                          <p className="text-xs text-muted-foreground">Sync your gigs automatically</p>
                         </div>
                       </div>
                       
@@ -366,10 +366,10 @@ export default function CalendarPage() {
                     
                     {/* Sync Settings */}
                     {googleConnected && (
-                      <div className="p-4 border border-gray-200 rounded-xl bg-gradient-to-br from-blue-50 to-white">
+                      <div className="p-4 border border-border rounded-xl bg-gradient-to-br from-blue-50 to-white">
                         <div className="flex items-center gap-2 mb-3">
                           <Settings className="h-4 w-4 text-blue-600" />
-                          <h3 className="font-semibold text-sm text-gray-900">Sync Settings</h3>
+                          <h3 className="font-semibold text-sm text-foreground">Sync Settings</h3>
                         </div>
                         
                         <div className="space-y-3">
@@ -377,13 +377,13 @@ export default function CalendarPage() {
                             <input 
                               type="checkbox" 
                               id="google-sync-enabled" 
-                              className="rounded border-gray-300" 
+                              className="rounded border-border" 
                               checked={googleSyncEnabled}
                               onChange={handleToggleSync}
                               disabled={!googleConnected || toggleSyncMutation.isPending}
                               data-testid="checkbox-auto-sync"
                             />
-                            <label htmlFor="google-sync-enabled" className="text-xs text-gray-700">
+                            <label htmlFor="google-sync-enabled" className="text-xs text-foreground">
                               Auto-sync enabled
                             </label>
                           </div>
@@ -422,9 +422,9 @@ export default function CalendarPage() {
               
               {/* Quick Actions Mobile */}
               {isMobile && (
-                <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+                <Card className="bg-card border border-border rounded-2xl shadow-lg">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900 flex items-center gap-2">
+                    <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground flex items-center gap-2">
                       <Zap className="h-5 w-5 text-fuchsia-600" />
                       Quick Actions
                     </CardTitle>
@@ -449,15 +449,15 @@ export default function CalendarPage() {
               )}
               
               {/* Tips Card */}
-              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+              <Card className="bg-card border border-border rounded-2xl shadow-lg">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900 flex items-center gap-2">
+                  <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground flex items-center gap-2">
                     <MessageCircle className="h-5 w-5 text-blue-600" />
                     Tips
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="pt-4">
-                  <div className="space-y-3 text-xs text-gray-600">
+                  <div className="space-y-3 text-xs text-muted-foreground">
                     <div className="flex items-start gap-2">
                       <div className="w-1.5 h-1.5 rounded-full bg-violet-500 mt-1.5 flex-shrink-0"></div>
                       <p>Tap any day to add a gig quickly</p>

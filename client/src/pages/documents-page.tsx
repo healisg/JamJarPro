@@ -621,14 +621,14 @@ ${user?.fullName || user?.username || ''}
 
   const getQuoteStatusBadge = (status: string) => {
     const map: Record<string, string> = {
-      draft: "bg-gray-100 text-gray-600",
+      draft: "bg-muted text-muted-foreground",
       sent: "bg-blue-100 text-blue-700",
       accepted: "bg-green-100 text-green-700",
       declined: "bg-red-100 text-red-700",
       expired: "bg-orange-100 text-orange-700",
       converted: "bg-violet-100 text-violet-700",
     };
-    return map[status] || "bg-gray-100 text-gray-600";
+    return map[status] || "bg-muted text-muted-foreground";
   };
 
   const copyQuoteLink = async (quote: Quote) => {
@@ -917,7 +917,7 @@ ${user?.fullName || user?.username || ''}
             <div className="grid grid-cols-1 gap-4">
               {contacts.length > 0 && (
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1">Select from contacts</label>
+                  <label className="text-sm font-medium text-foreground block mb-1">Select from contacts</label>
                   <div className="relative">
                     <Input
                       placeholder="Search contacts to auto-fill…"
@@ -925,7 +925,7 @@ ${user?.fullName || user?.username || ''}
                       onChange={e => setContactSearch(e.target.value)}
                     />
                     {contactSearch.trim() && (
-                      <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                      <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-lg shadow-lg max-h-40 overflow-y-auto">
                         {contacts
                           .filter(c =>
                             c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
@@ -935,18 +935,18 @@ ${user?.fullName || user?.username || ''}
                             <button
                               key={c.id}
                               type="button"
-                              className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b border-gray-100 last:border-0"
+                              className="w-full text-left px-3 py-2 text-sm hover:bg-muted border-b border-border last:border-0"
                               onClick={() => handleSelectContact(c)}
                             >
                               <span className="font-medium">{c.name}</span>
-                              {c.email && <span className="text-gray-400 ml-2">{c.email}</span>}
+                              {c.email && <span className="text-muted-foreground ml-2">{c.email}</span>}
                             </button>
                           ))}
                         {contacts.filter(c =>
                           c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
                           (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
                         ).length === 0 && (
-                          <div className="px-3 py-2 text-sm text-gray-400">No contacts found</div>
+                          <div className="px-3 py-2 text-sm text-muted-foreground">No contacts found</div>
                         )}
                       </div>
                     )}
@@ -1089,13 +1089,13 @@ ${user?.fullName || user?.username || ''}
 
   return (
     <DashboardLayout title="Documents & Invoices">
-      <div className="min-h-screen bg-gray-50 p-4 md:p-8">
+      <div className="min-h-screen bg-muted p-4 md:p-8">
         <div className="max-w-7xl mx-auto space-y-6">
           {/* Page Header */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-[28px] font-semibold text-gray-900 tracking-tight">Documents</h1>
-              <p className="text-sm text-gray-600">
+              <h1 className="text-[28px] font-semibold text-foreground tracking-tight">Documents</h1>
+              <p className="text-sm text-muted-foreground">
                 Manage invoices, receipts, and files
               </p>
             </div>
@@ -1121,7 +1121,7 @@ ${user?.fullName || user?.username || ''}
 
           {/* Tabs */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="bg-white border border-gray-200 p-1 rounded-lg">
+            <TabsList className="bg-card border border-border p-1 rounded-lg">
               <TabsTrigger value="created-invoices" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-600 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white">
                 <FileCheck className="h-4 w-4 mr-2" />
                 My Invoices
@@ -1142,20 +1142,20 @@ ${user?.fullName || user?.username || ''}
 
             {/* Created Invoices Tab */}
             <TabsContent value="created-invoices" className="mt-6">
-              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+              <Card className="bg-card border border-border rounded-2xl shadow-lg">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">
                         Created Invoices
                       </CardTitle>
-                      <CardDescription className="text-xs text-gray-500 mt-1">
+                      <CardDescription className="text-xs text-muted-foreground mt-1">
                         Invoices you've created in JamJar Pro
                       </CardDescription>
                     </div>
                     {selectedInvoiceIds.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm text-gray-600">
+                        <span className="text-sm text-muted-foreground">
                           {selectedInvoiceIds.length} selected
                         </span>
                         <Button
@@ -1236,13 +1236,13 @@ ${user?.fullName || user?.username || ''}
                   {invoicesLoading ? (
                     <div className="py-8 text-center">
                       <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
-                      <p className="mt-2 text-sm text-gray-600">Loading invoices...</p>
+                      <p className="mt-2 text-sm text-muted-foreground">Loading invoices...</p>
                     </div>
                   ) : !invoices || invoices.length === 0 ? (
                     <div className="py-8 text-center">
-                      <FileText className="mx-auto h-12 w-12 text-gray-300" />
-                      <h3 className="mt-4 text-lg font-medium text-gray-900">No invoices yet</h3>
-                      <p className="mt-2 text-sm text-gray-600">
+                      <FileText className="mx-auto h-12 w-12 text-muted-foreground/60" />
+                      <h3 className="mt-4 text-lg font-medium text-foreground">No invoices yet</h3>
+                      <p className="mt-2 text-sm text-muted-foreground">
                         Create your first invoice to get started
                       </p>
                       <Button 
@@ -1267,22 +1267,22 @@ ${user?.fullName || user?.username || ''}
                       {invoices.map((invoice: Invoice) => (
                         <Card 
                           key={invoice.id} 
-                          className={`p-4 border-gray-200 cursor-pointer hover:border-violet-300 hover:shadow-md transition-all ${invoice.status === 'merged' ? 'opacity-50' : ''}`}
+                          className={`p-4 border-border cursor-pointer hover:border-violet-300 hover:shadow-md transition-all ${invoice.status === 'merged' ? 'opacity-50' : ''}`}
                           onClick={() => handleOpenInvoiceDetail(invoice)}
                           data-testid={`card-invoice-${invoice.id}`}
                         >
                           <div className="flex justify-between items-start">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                <p className="font-semibold text-gray-900 truncate">{invoice.clientName}</p>
+                                <p className="font-semibold text-foreground truncate">{invoice.clientName}</p>
                                 {invoice.mergedFromInvoiceIds && (
                                   <Badge variant="secondary" className="text-xs shrink-0">Combined</Badge>
                                 )}
                               </div>
-                              <p className="text-xs text-gray-500">#{invoice.invoiceNumber} • {formatDate(invoice.issueDate)}</p>
+                              <p className="text-xs text-muted-foreground">#{invoice.invoiceNumber} • {formatDate(invoice.issueDate)}</p>
                             </div>
                             <div className="text-right ml-3">
-                              <p className="text-sm font-bold text-gray-900">
+                              <p className="text-sm font-bold text-foreground">
                                 £{Number(invoice.totalAmount || invoice.amount + (invoice.taxAmount || 0)).toFixed(2)}
                               </p>
                               <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium mt-1 ${
@@ -1290,8 +1290,8 @@ ${user?.fullName || user?.username || ''}
                                 invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
                                 invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
                                 invoice.status === 'merged' ? 'bg-purple-100 text-purple-800' :
-                                invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
-                                'bg-gray-100 text-gray-800'
+                                invoice.status === 'cancelled' ? 'bg-muted text-foreground' :
+                                'bg-muted text-foreground'
                               }`}>
                                 {invoice.status?.charAt(0).toUpperCase() + (invoice.status?.slice(1) || '')}
                               </span>
@@ -1346,13 +1346,13 @@ ${user?.fullName || user?.username || ''}
                           <TableHead className="w-12">
                             <button
                               onClick={() => handleSelectAllInvoices(invoices)}
-                              className="p-1 hover:bg-gray-100 rounded"
+                              className="p-1 hover:bg-muted rounded"
                               data-testid="checkbox-select-all"
                             >
                               {selectedInvoiceIds.length > 0 && selectedInvoiceIds.length === invoices.filter((inv: Invoice) => inv.status !== 'merged' && inv.status !== 'paid').length ? (
                                 <CheckSquare className="h-4 w-4 text-violet-600" />
                               ) : (
-                                <Square className="h-4 w-4 text-gray-400" />
+                                <Square className="h-4 w-4 text-muted-foreground" />
                               )}
                             </button>
                           </TableHead>
@@ -1371,18 +1371,18 @@ ${user?.fullName || user?.username || ''}
                               {invoice.status !== 'merged' && invoice.status !== 'paid' ? (
                                 <button
                                   onClick={() => handleToggleSelectInvoice(invoice.id)}
-                                  className="p-1 hover:bg-gray-100 rounded"
+                                  className="p-1 hover:bg-muted rounded"
                                   data-testid={`checkbox-invoice-${invoice.id}`}
                                 >
                                   {selectedInvoiceIds.includes(invoice.id) ? (
                                     <CheckSquare className="h-4 w-4 text-violet-600" />
                                   ) : (
-                                    <Square className="h-4 w-4 text-gray-400" />
+                                    <Square className="h-4 w-4 text-muted-foreground" />
                                   )}
                                 </button>
                               ) : (
                                 <span className="p-1 block">
-                                  <Square className="h-4 w-4 text-gray-200" />
+                                  <Square className="h-4 w-4 text-muted-foreground/40" />
                                 </span>
                               )}
                             </TableCell>
@@ -1408,8 +1408,8 @@ ${user?.fullName || user?.username || ''}
                                 invoice.status === 'sent' ? 'bg-blue-100 text-blue-800' :
                                 invoice.status === 'overdue' ? 'bg-red-100 text-red-800' :
                                 invoice.status === 'merged' ? 'bg-purple-100 text-purple-800' :
-                                invoice.status === 'cancelled' ? 'bg-gray-100 text-gray-800' :
-                                'bg-gray-100 text-gray-800'
+                                invoice.status === 'cancelled' ? 'bg-muted text-foreground' :
+                                'bg-muted text-foreground'
                               }`}>
                                 {invoice.status?.charAt(0).toUpperCase() + (invoice.status?.slice(1) || '')}
                               </span>
@@ -1456,14 +1456,14 @@ ${user?.fullName || user?.username || ''}
 
             {/* Gig Files Tab */}
             <TabsContent value="gig-invoices" className="mt-6">
-              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+              <Card className="bg-card border border-border rounded-2xl shadow-lg">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">
                         Gig Invoice Files
                       </CardTitle>
-                      <CardDescription className="text-xs text-gray-500 mt-1">
+                      <CardDescription className="text-xs text-muted-foreground mt-1">
                         Invoice files uploaded and attached to your gigs
                       </CardDescription>
                     </div>
@@ -1473,13 +1473,13 @@ ${user?.fullName || user?.username || ''}
                   {gigsLoading ? (
                     <div className="py-8 text-center">
                       <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
-                      <p className="mt-2 text-sm text-gray-600">Loading files...</p>
+                      <p className="mt-2 text-sm text-muted-foreground">Loading files...</p>
                     </div>
                   ) : gigsWithInvoices.length === 0 ? (
                     <div className="py-8 text-center">
-                      <FileText className="mx-auto h-12 w-12 text-gray-300" />
-                      <h3 className="mt-4 text-lg font-medium text-gray-900">No invoice files found</h3>
-                      <p className="mt-2 text-sm text-gray-600">
+                      <FileText className="mx-auto h-12 w-12 text-muted-foreground/60" />
+                      <h3 className="mt-4 text-lg font-medium text-foreground">No invoice files found</h3>
+                      <p className="mt-2 text-sm text-muted-foreground">
                         You haven't uploaded any invoice files to your gigs yet.
                       </p>
                       <Link href="/gigs">
@@ -1491,13 +1491,13 @@ ${user?.fullName || user?.username || ''}
                   ) : isMobile ? (
                     <div className="space-y-4">
                       {gigsWithInvoices.map((gig) => (
-                        <Card key={gig.id} className="p-4 border-gray-200">
+                        <Card key={gig.id} className="p-4 border-border">
                           <div className="flex justify-between items-start mb-3">
                             <div>
-                              <p className="font-medium text-gray-900">{gig.title}</p>
-                              <p className="text-sm text-gray-600">{formatDate(gig.date)}</p>
+                              <p className="font-medium text-foreground">{gig.title}</p>
+                              <p className="text-sm text-muted-foreground">{formatDate(gig.date)}</p>
                             </div>
-                            <p className="text-sm font-medium text-gray-900">
+                            <p className="text-sm font-medium text-foreground">
                               {gig.amount ? `$${gig.amount}` : '-'}
                             </p>
                           </div>
@@ -1574,14 +1574,14 @@ ${user?.fullName || user?.username || ''}
 
             {/* Receipts Tab */}
             <TabsContent value="receipts" className="mt-6">
-              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+              <Card className="bg-card border border-border rounded-2xl shadow-lg">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">
                         Expense Receipts
                       </CardTitle>
-                      <CardDescription className="text-xs text-gray-500 mt-1">
+                      <CardDescription className="text-xs text-muted-foreground mt-1">
                         All receipts attached to your expenses
                       </CardDescription>
                     </div>
@@ -1591,13 +1591,13 @@ ${user?.fullName || user?.username || ''}
                   {expensesLoading ? (
                     <div className="py-8 text-center">
                       <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
-                      <p className="mt-2 text-sm text-gray-600">Loading receipts...</p>
+                      <p className="mt-2 text-sm text-muted-foreground">Loading receipts...</p>
                     </div>
                   ) : expensesWithReceipts.length === 0 ? (
                     <div className="py-8 text-center">
-                      <FileUp className="mx-auto h-12 w-12 text-gray-300" />
-                      <h3 className="mt-4 text-lg font-medium text-gray-900">No receipts found</h3>
-                      <p className="mt-2 text-sm text-gray-600">
+                      <FileUp className="mx-auto h-12 w-12 text-muted-foreground/60" />
+                      <h3 className="mt-4 text-lg font-medium text-foreground">No receipts found</h3>
+                      <p className="mt-2 text-sm text-muted-foreground">
                         You haven't attached any receipts to your expenses yet.
                       </p>
                       <Link href="/expenses">
@@ -1614,13 +1614,13 @@ ${user?.fullName || user?.username || ''}
                           : Array.isArray(expense.receipt) ? expense.receipt : [];
 
                         return (
-                          <Card key={expense.id} className="p-4 border-gray-200">
+                          <Card key={expense.id} className="p-4 border-border">
                             <div className="flex justify-between items-start mb-3">
                               <div>
-                                <p className="font-medium text-gray-900">{expense.title}</p>
-                                <p className="text-sm text-gray-600">{formatDate(expense.date)}</p>
+                                <p className="font-medium text-foreground">{expense.title}</p>
+                                <p className="text-sm text-muted-foreground">{formatDate(expense.date)}</p>
                               </div>
-                              <p className="text-sm font-medium text-gray-900">
+                              <p className="text-sm font-medium text-foreground">
                                 {expense.amount ? `$${expense.amount}` : '-'}
                               </p>
                             </div>
@@ -1711,12 +1711,12 @@ ${user?.fullName || user?.username || ''}
 
             {/* Quotes Tab */}
             <TabsContent value="quotes" className="mt-6">
-              <Card className="bg-white border border-gray-100 rounded-2xl shadow-lg shadow-gray-200/50">
+              <Card className="bg-card border border-border rounded-2xl shadow-lg">
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <div>
-                      <CardTitle className="text-[18px] tracking-tight font-semibold text-gray-900">Quotes & Proposals</CardTitle>
-                      <CardDescription className="text-xs text-gray-500 mt-1">
+                      <CardTitle className="text-[18px] tracking-tight font-semibold text-foreground">Quotes & Proposals</CardTitle>
+                      <CardDescription className="text-xs text-muted-foreground mt-1">
                         Send price quotes to clients before confirming a booking
                       </CardDescription>
                     </div>
@@ -1734,13 +1734,13 @@ ${user?.fullName || user?.username || ''}
                   {quotesLoading ? (
                     <div className="py-8 text-center">
                       <div className="animate-spin inline-block w-6 h-6 border-2 border-violet-600 border-t-transparent rounded-full"></div>
-                      <p className="mt-2 text-sm text-gray-600">Loading quotes...</p>
+                      <p className="mt-2 text-sm text-muted-foreground">Loading quotes...</p>
                     </div>
                   ) : quotes.length === 0 ? (
                     <div className="py-12 text-center">
-                      <ClipboardList className="mx-auto h-12 w-12 text-gray-300" />
-                      <h3 className="mt-4 text-lg font-medium text-gray-900">No quotes yet</h3>
-                      <p className="mt-2 text-sm text-gray-600 max-w-sm mx-auto">
+                      <ClipboardList className="mx-auto h-12 w-12 text-muted-foreground/60" />
+                      <h3 className="mt-4 text-lg font-medium text-foreground">No quotes yet</h3>
+                      <p className="mt-2 text-sm text-muted-foreground max-w-sm mx-auto">
                         Create a quote to send a professional price proposal to a client before confirming a booking.
                       </p>
                       <Button onClick={openNewQuoteForm} className="mt-4 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white">
@@ -1751,17 +1751,17 @@ ${user?.fullName || user?.username || ''}
                   ) : isMobile ? (
                     <div className="space-y-3">
                       {quotes.map((quote) => (
-                        <Card key={quote.id} className="p-4 border-gray-200">
+                        <Card key={quote.id} className="p-4 border-border">
                           <div className="flex justify-between items-start mb-2">
                             <div>
-                              <p className="font-medium text-gray-900 text-sm">{quote.title}</p>
-                              <p className="text-xs text-gray-500">{quote.quoteNumber} · {quote.clientName}</p>
+                              <p className="font-medium text-foreground text-sm">{quote.title}</p>
+                              <p className="text-xs text-muted-foreground">{quote.quoteNumber} · {quote.clientName}</p>
                             </div>
                             <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${getQuoteStatusBadge(quote.status || 'draft')}`}>
                               {quote.status || 'draft'}
                             </span>
                           </div>
-                          <p className="text-sm font-semibold text-gray-800 mb-3">£{Number(quote.totalAmount).toFixed(2)}</p>
+                          <p className="text-sm font-semibold text-foreground mb-3">£{Number(quote.totalAmount).toFixed(2)}</p>
                           <div className="flex gap-2 flex-wrap">
                             <Button size="sm" variant="outline" onClick={() => openEditQuoteForm(quote)} className="flex-1">
                               <Edit className="h-3 w-3 mr-1" />Edit
@@ -1803,17 +1803,17 @@ ${user?.fullName || user?.username || ''}
                             <TableCell>
                               <div>
                                 <p className="font-medium text-sm">{quote.title}</p>
-                                <p className="text-xs text-gray-400">{quote.quoteNumber}</p>
+                                <p className="text-xs text-muted-foreground">{quote.quoteNumber}</p>
                               </div>
                             </TableCell>
                             <TableCell>
                               <div>
                                 <p className="text-sm">{quote.clientName}</p>
-                                {quote.clientEmail && <p className="text-xs text-gray-400">{quote.clientEmail}</p>}
+                                {quote.clientEmail && <p className="text-xs text-muted-foreground">{quote.clientEmail}</p>}
                               </div>
                             </TableCell>
                             <TableCell className="font-semibold">£{Number(quote.totalAmount).toFixed(2)}</TableCell>
-                            <TableCell className="text-sm text-gray-600">{quote.validUntil || '—'}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{quote.validUntil || '—'}</TableCell>
                             <TableCell>
                               <span className={`text-xs font-medium px-2 py-0.5 rounded-full capitalize ${getQuoteStatusBadge(quote.status || 'draft')}`}>
                                 {quote.status || 'draft'}
@@ -1868,7 +1868,7 @@ ${user?.fullName || user?.username || ''}
                 {/* Contact selector */}
                 {contacts.length > 0 && (
                   <div>
-                    <label className="text-sm font-medium text-gray-700 block mb-1">Select from contacts</label>
+                    <label className="text-sm font-medium text-foreground block mb-1">Select from contacts</label>
                     <div className="relative">
                       <Input
                         placeholder="Search contacts…"
@@ -1876,20 +1876,20 @@ ${user?.fullName || user?.username || ''}
                         onChange={e => setQuoteContactSearch(e.target.value)}
                       />
                       {quoteContactSearch.trim() && (
-                        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                        <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-lg shadow-lg max-h-40 overflow-y-auto">
                           {contacts.filter(c =>
                             c.name.toLowerCase().includes(quoteContactSearch.toLowerCase()) ||
                             (c.email ?? "").toLowerCase().includes(quoteContactSearch.toLowerCase())
                           ).map(c => (
-                            <button key={c.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b border-gray-100 last:border-0" onClick={() => handleQuoteContactSelect(c)}>
+                            <button key={c.id} type="button" className="w-full text-left px-3 py-2 text-sm hover:bg-muted border-b border-border last:border-0" onClick={() => handleQuoteContactSelect(c)}>
                               <span className="font-medium">{c.name}</span>
-                              {c.email && <span className="text-gray-400 ml-2">{c.email}</span>}
+                              {c.email && <span className="text-muted-foreground ml-2">{c.email}</span>}
                             </button>
                           ))}
                           {contacts.filter(c =>
                             c.name.toLowerCase().includes(quoteContactSearch.toLowerCase()) ||
                             (c.email ?? "").toLowerCase().includes(quoteContactSearch.toLowerCase())
-                          ).length === 0 && <div className="px-3 py-2 text-sm text-gray-400">No contacts found</div>}
+                          ).length === 0 && <div className="px-3 py-2 text-sm text-muted-foreground">No contacts found</div>}
                         </div>
                       )}
                     </div>
@@ -1898,19 +1898,19 @@ ${user?.fullName || user?.username || ''}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 block mb-1">Quote Title *</label>
+                    <label className="text-sm font-medium text-foreground block mb-1">Quote Title *</label>
                     <Input placeholder="e.g. Wedding Performance Quote" value={quoteFormData.title} onChange={e => setQuoteFormData(p => ({ ...p, title: e.target.value }))} />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 block mb-1">Client Name *</label>
+                    <label className="text-sm font-medium text-foreground block mb-1">Client Name *</label>
                     <Input placeholder="Client or venue name" value={quoteFormData.clientName} onChange={e => setQuoteFormData(p => ({ ...p, clientName: e.target.value }))} />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 block mb-1">Client Email</label>
+                    <label className="text-sm font-medium text-foreground block mb-1">Client Email</label>
                     <Input type="email" placeholder="client@example.com" value={quoteFormData.clientEmail} onChange={e => setQuoteFormData(p => ({ ...p, clientEmail: e.target.value }))} />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 block mb-1">Valid Until</label>
+                    <label className="text-sm font-medium text-foreground block mb-1">Valid Until</label>
                     <Input type="date" value={quoteFormData.validUntil} onChange={e => setQuoteFormData(p => ({ ...p, validUntil: e.target.value }))} />
                   </div>
                 </div>
@@ -1918,13 +1918,13 @@ ${user?.fullName || user?.username || ''}
                 {/* Line items */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-sm font-medium text-gray-700">Line Items</label>
+                    <label className="text-sm font-medium text-foreground">Line Items</label>
                     <Button type="button" variant="outline" size="sm" onClick={addLineItem}>
                       <Plus className="h-3 w-3 mr-1" />Add item
                     </Button>
                   </div>
                   <div className="space-y-2">
-                    <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 px-1">
+                    <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground px-1">
                       <span className="col-span-5">Description</span>
                       <span className="col-span-2 text-center">Qty</span>
                       <span className="col-span-2 text-center">Price</span>
@@ -1937,7 +1937,7 @@ ${user?.fullName || user?.username || ''}
                         <Input className="col-span-2 h-8 text-sm text-center" type="number" min="1" value={item.quantity} onChange={e => updateLineItem(i, "quantity", parseFloat(e.target.value) || 1)} />
                         <Input className="col-span-2 h-8 text-sm text-center" type="number" min="0" step="0.01" placeholder="0.00" value={item.unitPrice} onChange={e => updateLineItem(i, "unitPrice", parseFloat(e.target.value) || 0)} />
                         <span className="col-span-2 text-right text-sm font-medium">£{(item.total || 0).toFixed(2)}</span>
-                        <Button type="button" variant="ghost" size="icon" className="col-span-1 h-7 w-7 text-gray-400 hover:text-red-500" onClick={() => removeLineItem(i)} disabled={quoteLineItems.length === 1}>
+                        <Button type="button" variant="ghost" size="icon" className="col-span-1 h-7 w-7 text-muted-foreground hover:text-red-500" onClick={() => removeLineItem(i)} disabled={quoteLineItems.length === 1}>
                           <XIcon className="h-3 w-3" />
                         </Button>
                       </div>
@@ -1946,13 +1946,13 @@ ${user?.fullName || user?.username || ''}
                 </div>
 
                 {/* Totals */}
-                <div className="bg-gray-50 rounded-lg p-4 space-y-2">
-                  <div className="flex justify-between text-sm text-gray-600">
+                <div className="bg-muted rounded-lg p-4 space-y-2">
+                  <div className="flex justify-between text-sm text-muted-foreground">
                     <span>Subtotal</span>
                     <span>£{quoteLineItems.reduce((s, li) => s + (li.total || 0), 0).toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <label className="text-sm text-gray-600">VAT / Tax (£)</label>
+                    <label className="text-sm text-muted-foreground">VAT / Tax (£)</label>
                     <Input className="w-28 h-8 text-sm text-right" type="number" min="0" step="0.01" value={quoteFormData.taxAmount} onChange={e => setQuoteFormData(p => ({ ...p, taxAmount: parseFloat(e.target.value) || 0 }))} />
                   </div>
                   <div className="flex justify-between font-semibold text-base border-t pt-2">
@@ -1962,7 +1962,7 @@ ${user?.fullName || user?.username || ''}
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-gray-700 block mb-1">Notes</label>
+                  <label className="text-sm font-medium text-foreground block mb-1">Notes</label>
                   <Textarea placeholder="Additional notes or terms…" value={quoteFormData.notes} onChange={e => setQuoteFormData(p => ({ ...p, notes: e.target.value }))} rows={3} />
                 </div>
 
@@ -2059,7 +2059,7 @@ ${user?.fullName || user?.username || ''}
 
                 {contacts.length > 0 && (
                   <div>
-                    <label className="text-sm font-medium text-gray-700 block mb-1">
+                    <label className="text-sm font-medium text-foreground block mb-1">
                       Select from contacts
                     </label>
                     <div className="relative">
@@ -2069,7 +2069,7 @@ ${user?.fullName || user?.username || ''}
                         onChange={e => setContactSearch(e.target.value)}
                       />
                       {contactSearch.trim() && (
-                        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-40 overflow-y-auto">
+                        <div className="absolute z-50 w-full mt-1 bg-card border border-border rounded-lg shadow-lg max-h-40 overflow-y-auto">
                           {contacts
                             .filter(c =>
                               c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
@@ -2079,18 +2079,18 @@ ${user?.fullName || user?.username || ''}
                               <button
                                 key={c.id}
                                 type="button"
-                                className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b border-gray-100 last:border-0"
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted border-b border-border last:border-0"
                                 onClick={() => handleSelectContact(c)}
                               >
                                 <span className="font-medium">{c.name}</span>
-                                {c.email && <span className="text-gray-400 ml-2">{c.email}</span>}
+                                {c.email && <span className="text-muted-foreground ml-2">{c.email}</span>}
                               </button>
                             ))}
                           {contacts.filter(c =>
                             c.name.toLowerCase().includes(contactSearch.toLowerCase()) ||
                             (c.email ?? "").toLowerCase().includes(contactSearch.toLowerCase())
                           ).length === 0 && (
-                            <div className="px-3 py-2 text-sm text-gray-400">No contacts found</div>
+                            <div className="px-3 py-2 text-sm text-muted-foreground">No contacts found</div>
                           )}
                         </div>
                       )}
@@ -2325,20 +2325,20 @@ ${user?.fullName || user?.username || ''}
           </DialogHeader>
           
           <div className="space-y-4 py-4">
-            <div className="bg-gray-50 p-4 rounded-lg space-y-3">
+            <div className="bg-muted p-4 rounded-lg space-y-3">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Client:</span>
+                <span className="text-muted-foreground">Client:</span>
                 <span className="font-medium">{selectedClientName}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-600">Invoices to combine:</span>
+                <span className="text-muted-foreground">Invoices to combine:</span>
                 <span className="font-medium">{selectedInvoiceIds.length}</span>
               </div>
               <div className="border-t pt-3">
                 <div className="space-y-2">
                   {selectedInvoices.map((inv: Invoice) => (
                     <div key={inv.id} className="flex justify-between text-sm">
-                      <span className="text-gray-600">#{inv.invoiceNumber}</span>
+                      <span className="text-muted-foreground">#{inv.invoiceNumber}</span>
                       <span>£{Number(inv.totalAmount || inv.amount).toFixed(2)}</span>
                     </div>
                   ))}

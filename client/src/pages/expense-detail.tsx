@@ -39,7 +39,7 @@ const categoryColors: Record<string, string> = {
   food: "text-orange-600 bg-orange-100",
   marketing: "text-pink-600 bg-pink-100",
   merchandise: "text-indigo-600 bg-indigo-100",
-  other: "text-gray-600 bg-gray-100"
+  other: "text-muted-foreground bg-muted"
 };
 
 export default function ExpenseDetailPage() {
@@ -91,8 +91,8 @@ export default function ExpenseDetailPage() {
       <DashboardLayout title="Error">
         <div className="container mx-auto px-4 py-8">
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-900 mb-4">Expense Not Found</h1>
-            <p className="text-gray-600 mb-4">
+            <h1 className="text-2xl font-bold text-foreground mb-4">Expense Not Found</h1>
+            <p className="text-muted-foreground mb-4">
               The expense you're looking for doesn't exist or you don't have access to it.
             </p>
             <Button onClick={() => navigate('/expenses')}>
@@ -160,7 +160,7 @@ export default function ExpenseDetailPage() {
           <Button 
             variant="ghost" 
             onClick={() => navigate('/expenses')}
-            className="mb-4 -ml-2 hover:bg-gray-100 rounded-full"
+            className="mb-4 -ml-2 hover:bg-muted rounded-full"
             data-testid="button-back"
           >
             <ArrowLeftIcon className="h-4 w-4 mr-2" />
@@ -169,8 +169,8 @@ export default function ExpenseDetailPage() {
           
           <div className="flex items-start justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-expense-title">{expense.title}</h1>
-              <p className="text-lg text-gray-600" data-testid="text-expense-date">{formatDate(expense.date)}</p>
+              <h1 className="text-3xl font-bold text-foreground mb-2" data-testid="text-expense-title">{expense.title}</h1>
+              <p className="text-lg text-muted-foreground" data-testid="text-expense-date">{formatDate(expense.date)}</p>
             </div>
             <Button 
               onClick={handleOpenEditExpense}
@@ -253,24 +253,24 @@ export default function ExpenseDetailPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-gray-500">Title</span>
+                    <span className="text-sm font-medium text-muted-foreground">Title</span>
                     <span className="text-sm font-medium">{expense.title}</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-gray-500">Amount</span>
+                    <span className="text-sm font-medium text-muted-foreground">Amount</span>
                     <span className="text-lg font-bold text-red-600">{formatCurrency(Number(expense.amount))}</span>
                   </div>
                   <Separator />
                   <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-gray-500">Category</span>
+                    <span className="text-sm font-medium text-muted-foreground">Category</span>
                     <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getCategoryColor(expense.category || 'other')}`}>
                       {(expense.category || 'other').charAt(0).toUpperCase() + (expense.category || 'other').slice(1)}
                     </div>
                   </div>
                   <Separator />
                   <div className="flex justify-between items-center">
-                    <span className="text-sm font-medium text-gray-500">Date</span>
+                    <span className="text-sm font-medium text-muted-foreground">Date</span>
                     <div className="flex items-center text-sm">
                       <CalendarIcon className="h-4 w-4 mr-1" />
                       {formatDate(expense.date)}
@@ -280,8 +280,8 @@ export default function ExpenseDetailPage() {
                     <>
                       <Separator />
                       <div>
-                        <span className="text-sm font-medium text-gray-500 block mb-2">Notes</span>
-                        <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-md">{expense.notes}</p>
+                        <span className="text-sm font-medium text-muted-foreground block mb-2">Notes</span>
+                        <p className="text-sm text-foreground bg-muted p-3 rounded-md">{expense.notes}</p>
                       </div>
                     </>
                   )}
@@ -305,18 +305,18 @@ export default function ExpenseDetailPage() {
                           <ExternalLinkIcon className="h-4 w-4 ml-1 inline" />
                         </h3>
                       </Link>
-                      <p className="text-sm text-gray-600 mt-1">{associatedGig.venueName}</p>
+                      <p className="text-sm text-muted-foreground mt-1">{associatedGig.venueName}</p>
                     </div>
                     <Separator />
                     <div className="flex justify-between items-center">
-                      <span className="text-sm font-medium text-gray-500">Date</span>
+                      <span className="text-sm font-medium text-muted-foreground">Date</span>
                       <span className="text-sm">{formatDate(associatedGig.date)}</span>
                     </div>
                     {associatedGig.amount && (
                       <>
                         <Separator />
                         <div className="flex justify-between items-center">
-                          <span className="text-sm font-medium text-gray-500">Gig Fee</span>
+                          <span className="text-sm font-medium text-muted-foreground">Gig Fee</span>
                           <span className="text-sm font-medium text-green-600">{formatCurrency(Number(associatedGig.amount))}</span>
                         </div>
                       </>
@@ -339,16 +339,16 @@ export default function ExpenseDetailPage() {
               <CardContent>
                 {expense.receipt ? (
                   <div className="space-y-4">
-                    <div className="text-sm text-gray-600 mb-4">
+                    <div className="text-sm text-muted-foreground mb-4">
                       Receipt uploaded for this expense:
                     </div>
-                    <div className="border rounded-lg p-4 bg-gray-50">
+                    <div className="border rounded-lg p-4 bg-muted">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center">
-                          <ReceiptIcon className="h-8 w-8 text-gray-400 mr-3" />
+                          <ReceiptIcon className="h-8 w-8 text-muted-foreground mr-3" />
                           <div>
                             <p className="font-medium">Receipt Image</p>
-                            <p className="text-sm text-gray-500">Uploaded receipt for {expense.title}</p>
+                            <p className="text-sm text-muted-foreground">Uploaded receipt for {expense.title}</p>
                           </div>
                         </div>
                         <div className="flex space-x-2">
@@ -378,8 +378,8 @@ export default function ExpenseDetailPage() {
                     <div className="w-16 h-16 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center">
                       <ReceiptIcon className="h-8 w-8 text-blue-600" />
                     </div>
-                    <h3 className="text-xl font-semibold mb-2 text-gray-900">No Receipt Uploaded</h3>
-                    <p className="text-gray-600 max-w-lg mx-auto mb-6">
+                    <h3 className="text-xl font-semibold mb-2 text-foreground">No Receipt Uploaded</h3>
+                    <p className="text-muted-foreground max-w-lg mx-auto mb-6">
                       Upload a receipt image to keep track of your expense documentation.
                     </p>
                     <Button onClick={handleOpenAddReceipt} className="rounded-full shadow-lg">
@@ -407,26 +407,26 @@ export default function ExpenseDetailPage() {
                     <div className="space-y-4">
                       <div>
                         <h3 className="font-semibold text-lg">{associatedGig.title}</h3>
-                        <p className="text-gray-600">{associatedGig.venueName}</p>
+                        <p className="text-muted-foreground">{associatedGig.venueName}</p>
                       </div>
                       
                       <div className="space-y-2">
                         <div className="flex items-center text-sm">
-                          <CalendarIcon className="h-4 w-4 mr-2 text-gray-400" />
+                          <CalendarIcon className="h-4 w-4 mr-2 text-muted-foreground" />
                           <span>{formatDate(associatedGig.date)}</span>
                           {associatedGig.time && <span className="ml-2">at {associatedGig.time}</span>}
                         </div>
                         
                         {associatedGig.city && (
                           <div className="flex items-center text-sm">
-                            <MapPinIcon className="h-4 w-4 mr-2 text-gray-400" />
+                            <MapPinIcon className="h-4 w-4 mr-2 text-muted-foreground" />
                             <span>{associatedGig.city}, {associatedGig.country}</span>
                           </div>
                         )}
                         
                         {associatedGig.amount && (
                           <div className="flex items-center text-sm">
-                            <DollarSignIcon className="h-4 w-4 mr-2 text-gray-400" />
+                            <DollarSignIcon className="h-4 w-4 mr-2 text-muted-foreground" />
                             <span className="font-medium text-green-600">{formatCurrency(Number(associatedGig.amount))}</span>
                           </div>
                         )}
@@ -435,7 +435,7 @@ export default function ExpenseDetailPage() {
                     
                     <div className="space-y-4">
                       <div>
-                        <p className="text-sm font-medium text-gray-500 mb-2">Status</p>
+                        <p className="text-sm font-medium text-muted-foreground mb-2">Status</p>
                         <Badge variant={associatedGig.status === 'confirmed' ? 'default' : 'outline'}>
                           {associatedGig.status ? associatedGig.status.charAt(0).toUpperCase() + associatedGig.status.slice(1) : 'Unknown'}
                         </Badge>
@@ -443,8 +443,8 @@ export default function ExpenseDetailPage() {
                       
                       {associatedGig.notes && (
                         <div>
-                          <p className="text-sm font-medium text-gray-500 mb-2">Notes</p>
-                          <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-md">{associatedGig.notes}</p>
+                          <p className="text-sm font-medium text-muted-foreground mb-2">Notes</p>
+                          <p className="text-sm text-foreground bg-muted p-3 rounded-md">{associatedGig.notes}</p>
                         </div>
                       )}
                     </div>

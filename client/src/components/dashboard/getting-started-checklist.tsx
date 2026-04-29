@@ -98,8 +98,8 @@ export function GettingStartedChecklist({ onGigFormOpen, onExpenseFormOpen }: Ge
       <CardHeader className="pb-3 pt-5 px-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-semibold text-gray-900">Getting started</h3>
-            <p className="text-sm text-gray-500 mt-0.5">
+            <h3 className="text-lg font-semibold text-foreground">Getting started</h3>
+            <p className="text-sm text-muted-foreground mt-0.5">
               {completedCount} of {steps.length} steps complete — you're on your way!
             </p>
             <div className="mt-3">
@@ -109,7 +109,7 @@ export function GettingStartedChecklist({ onGigFormOpen, onExpenseFormOpen }: Ge
           <Button
             variant="ghost"
             size="icon"
-            className="text-gray-400 hover:text-gray-600 shrink-0 mt-0.5"
+            className="text-muted-foreground hover:text-muted-foreground shrink-0 mt-0.5"
             onClick={() => dismissMutation.mutate()}
             disabled={dismissMutation.isPending}
             title="Dismiss checklist"
@@ -127,7 +127,7 @@ export function GettingStartedChecklist({ onGigFormOpen, onExpenseFormOpen }: Ge
               className={`flex items-start gap-3 rounded-xl px-4 py-3 transition-colors ${
                 step.done
                   ? "bg-white/60 opacity-60"
-                  : "bg-white/80 hover:bg-white cursor-pointer group"
+                  : "bg-white/80 hover:bg-card cursor-pointer group"
               }`}
               onClick={!step.done ? step.onAction : undefined}
             >
@@ -139,11 +139,11 @@ export function GettingStartedChecklist({ onGigFormOpen, onExpenseFormOpen }: Ge
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className={`text-sm font-medium ${step.done ? "line-through text-gray-400" : "text-gray-800"}`}>
+                <p className={`text-sm font-medium ${step.done ? "line-through text-muted-foreground" : "text-foreground"}`}>
                   {step.label}
                 </p>
                 {!step.done && (
-                  <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{step.description}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{step.description}</p>
                 )}
               </div>
               {!step.done && (

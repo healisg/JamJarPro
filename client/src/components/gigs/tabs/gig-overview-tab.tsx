@@ -92,7 +92,7 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice, onCreat
       food: "text-orange-600 bg-orange-100",
       marketing: "text-pink-600 bg-pink-100",
       merchandise: "text-indigo-600 bg-indigo-100",
-      other: "text-gray-600 bg-gray-100"
+      other: "text-muted-foreground bg-muted"
     };
     return colors[category] || colors.other;
   };
@@ -320,7 +320,7 @@ export function GigOverviewTab({ gig, gigId, onEditGig, onCreateInvoice, onCreat
                       gigInvoice.status === 'paid' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
                       gigInvoice.status === 'sent' ? 'bg-blue-100 text-blue-800 border-blue-200' :
                       gigInvoice.status === 'overdue' ? 'bg-red-100 text-red-800 border-red-200' :
-                      'bg-gray-100 text-gray-800 border-gray-200'
+                      'bg-muted text-foreground border-border'
                     }
                   >
                     {gigInvoice.status === 'paid' && <CheckCircle className="h-3 w-3 mr-1" />}
@@ -440,8 +440,8 @@ Thank you for your business!`
             ) : (
               <div className="text-center py-3">
                 <div className="flex items-center justify-center mb-2">
-                  <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center">
-                    <FileTextIcon className="h-5 w-5 text-gray-400" />
+                  <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
+                    <FileTextIcon className="h-5 w-5 text-muted-foreground" />
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground mb-3">No invoice created yet</p>

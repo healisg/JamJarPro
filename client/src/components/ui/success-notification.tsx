@@ -37,11 +37,11 @@ export function SuccessNotification({
             transition={{ type: "spring", duration: 0.4 }}
             className="fixed inset-0 flex items-center justify-center z-50 p-4"
           >
-            <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 max-w-md w-full">
+            <div className="bg-card rounded-2xl shadow-xl border border-border p-6 max-w-md w-full">
               {/* Close button */}
               <button
                 onClick={onClose}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -55,10 +55,10 @@ export function SuccessNotification({
               
               {/* Content */}
               <div className="text-center">
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                <h3 className="text-xl font-semibold text-foreground mb-2">
                   {title}
                 </h3>
-                <p className="text-gray-600 leading-relaxed mb-6">
+                <p className="text-muted-foreground leading-relaxed mb-6">
                   {message}
                 </p>
                 

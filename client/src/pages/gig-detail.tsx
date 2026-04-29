@@ -133,7 +133,7 @@ export default function GigDetailPage() {
       <Layout pageTitle="Error">
         <div className="flex flex-col items-center justify-center min-h-[60vh]">
           <h2 className="text-2xl font-bold mb-2">Gig Not Found</h2>
-          <p className="text-gray-500 mb-4">The gig you're looking for doesn't exist or you don't have permission to view it.</p>
+          <p className="text-muted-foreground mb-4">The gig you're looking for doesn't exist or you don't have permission to view it.</p>
           <Button asChild>
             <Link to="/gigs">Back to Gigs</Link>
           </Button>
@@ -236,7 +236,7 @@ export default function GigDetailPage() {
                   <CalendarIcon className="h-5 w-5 text-primary mr-2 mt-0.5" />
                   <div>
                     <p className="font-medium">{formattedDate}</p>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-muted-foreground">
                       {gig.time || 'Time not specified'}
                     </p>
                   </div>

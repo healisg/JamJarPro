@@ -360,14 +360,14 @@ export default function ProfilePage() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Current Plan</p>
-                <h2 className="text-2xl font-bold text-gray-900 capitalize">
+                <p className="text-sm font-medium text-muted-foreground">Current Plan</p>
+                <h2 className="text-2xl font-bold text-foreground capitalize">
                   {user?.subscriptionTier === 'pro' ? '👑 JamJar Pro' : 'Free Tier'}
                 </h2>
                 {user?.subscriptionTier === 'pro' ? (
-                  <p className="text-sm text-gray-600 mt-1">✓ Unlimited gigs • ✓ Advanced features</p>
+                  <p className="text-sm text-muted-foreground mt-1">✓ Unlimited gigs • ✓ Advanced features</p>
                 ) : (
-                  <p className="text-sm text-gray-600 mt-1">Limited to 5 gigs • Upgrade for unlimited</p>
+                  <p className="text-sm text-muted-foreground mt-1">Limited to 5 gigs • Upgrade for unlimited</p>
                 )}
               </div>
               <Button 
@@ -962,8 +962,8 @@ export default function ProfilePage() {
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="font-medium text-gray-900">Delete Account</h4>
-                <p className="text-sm text-gray-500">
+                <h4 className="font-medium text-foreground">Delete Account</h4>
+                <p className="text-sm text-muted-foreground">
                   Permanently delete your account and all associated data. This action cannot be undone.
                 </p>
               </div>

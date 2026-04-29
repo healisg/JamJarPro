@@ -204,7 +204,7 @@ function MobileIncomeCard({ gig, onMarkPaid, onViewDetails }: {
       case 'fully_paid': return 'bg-green-100 text-green-700 border-green-300 hover:bg-green-200';
       case 'deposit_paid': return 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-200';
       case 'not_paid': return 'bg-red-100 text-red-700 border-red-300 hover:bg-red-200';
-      default: return 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-150';
+      default: return 'bg-muted text-muted-foreground border-border hover:bg-muted/70';
     }
   };
 
@@ -229,7 +229,7 @@ function MobileIncomeCard({ gig, onMarkPaid, onViewDetails }: {
   const amount = typeof gig.amount === 'string' ? parseFloat(gig.amount) : (gig.amount || 0);
 
   return (
-    <Card className="border border-gray-200">
+    <Card className="border border-border">
       <CardContent className="p-4">
         <div className="flex justify-between items-start mb-3">
           <div className="flex-1">
@@ -776,8 +776,8 @@ export default function IncomePage() {
                     <div className="w-12 h-12 mx-auto mb-3 bg-green-50 rounded-full flex items-center justify-center">
                       <FileText className="h-6 w-6 text-green-500" />
                     </div>
-                    <p className="font-semibold text-gray-800 text-sm">No income recorded yet</p>
-                    <p className="text-gray-500 text-xs mt-1 max-w-[200px] mx-auto leading-relaxed">
+                    <p className="font-semibold text-foreground text-sm">No income recorded yet</p>
+                    <p className="text-muted-foreground text-xs mt-1 max-w-[200px] mx-auto leading-relaxed">
                       Add gigs with fees and they'll show up here automatically.
                     </p>
                     <Button
@@ -807,13 +807,13 @@ export default function IncomePage() {
   // Desktop view with modern dashboard UI
   return (
     <DashboardLayout title="Income">
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-muted">
         <div className="p-6 space-y-6">
           {/* Header with filters */}
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-gray-900">Income Dashboard</h1>
-              <p className="text-gray-600">
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">Income Dashboard</h1>
+              <p className="text-muted-foreground">
                 Track and analyze your earning patterns
               </p>
             </div>
@@ -825,7 +825,7 @@ export default function IncomePage() {
               </Button>
               
               <Select value={timeFilter} onValueChange={setTimeFilter}>
-                <SelectTrigger className="w-[160px] bg-white">
+                <SelectTrigger className="w-[160px] bg-card">
                   <Calendar className="mr-2 h-4 w-4" />
                   <SelectValue placeholder="Time Period" />
                 </SelectTrigger>
@@ -839,7 +839,7 @@ export default function IncomePage() {
               </Select>
               
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[160px] bg-white">
+                <SelectTrigger className="w-[160px] bg-card">
                   <Filter className="mr-2 h-4 w-4" />
                   <SelectValue placeholder="Payment Status" />
                 </SelectTrigger>
@@ -919,10 +919,10 @@ export default function IncomePage() {
           {/* Modern Grid Layout */}
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             {/* Income Trend Chart - Spans 2 columns on xl */}
-            <div className="xl:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+            <div className="xl:col-span-2 bg-card rounded-2xl border border-border shadow-lg p-6">
               <div className="mb-6">
-                <h3 className="text-xl font-semibold text-gray-900">Income Trend</h3>
-                <p className="text-sm text-gray-500 mt-1">Your earning pattern over time</p>
+                <h3 className="text-xl font-semibold text-foreground">Income Trend</h3>
+                <p className="text-sm text-muted-foreground mt-1">Your earning pattern over time</p>
               </div>
               <div className="h-80">
                 {incomeStats.monthlyData.length > 0 ? (
@@ -972,8 +972,8 @@ export default function IncomePage() {
                 ) : (
                   <div className="flex items-center justify-center h-full bg-gradient-to-b from-blue-50 to-white rounded-xl">
                     <div className="text-center">
-                      <LineChart className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                      <p className="text-gray-500">No income data available for the selected period</p>
+                      <LineChart className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
+                      <p className="text-muted-foreground">No income data available for the selected period</p>
                     </div>
                   </div>
                 )}
@@ -981,10 +981,10 @@ export default function IncomePage() {
             </div>
             
             {/* Income by Category - Semi-circle Doughnut */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+            <div className="bg-card rounded-2xl border border-border shadow-lg p-6">
               <div className="mb-6">
-                <h3 className="text-xl font-semibold text-gray-900">Income by Category</h3>
-                <p className="text-sm text-gray-500 mt-1">Breakdown of income sources</p>
+                <h3 className="text-xl font-semibold text-foreground">Income by Category</h3>
+                <p className="text-sm text-muted-foreground mt-1">Breakdown of income sources</p>
               </div>
               <div className="h-80">
                 {incomeStats.categoryData.length > 0 ? (
@@ -1027,9 +1027,9 @@ export default function IncomePage() {
                                 className="w-3 h-3 rounded-full" 
                                 style={{ backgroundColor: colors[index % colors.length] }}
                               />
-                              <span className="text-gray-700">{category.name}</span>
+                              <span className="text-foreground">{category.name}</span>
                             </div>
-                            <span className="font-medium text-gray-900">{formatCurrency(category.value)}</span>
+                            <span className="font-medium text-foreground">{formatCurrency(category.value)}</span>
                           </div>
                         );
                       })}
@@ -1038,8 +1038,8 @@ export default function IncomePage() {
                 ) : (
                   <div className="flex items-center justify-center h-full bg-gradient-to-b from-purple-50 to-white rounded-xl">
                     <div className="text-center">
-                      <Target className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                      <p className="text-gray-500">No category data available</p>
+                      <Target className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
+                      <p className="text-muted-foreground">No category data available</p>
                     </div>
                   </div>
                 )}
@@ -1050,10 +1050,10 @@ export default function IncomePage() {
           {/* Top Venues and Recent Transactions Row */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             {/* Top Venues */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+            <div className="bg-card rounded-2xl border border-border shadow-lg p-6">
               <div className="mb-6">
-                <h3 className="text-xl font-semibold text-gray-900">Top Venues</h3>
-                <p className="text-sm text-gray-500 mt-1">Venues generating most revenue</p>
+                <h3 className="text-xl font-semibold text-foreground">Top Venues</h3>
+                <p className="text-sm text-muted-foreground mt-1">Venues generating most revenue</p>
               </div>
               <div className="space-y-4">
                 {incomeStats.incomeByVenue.length > 0 ? (
@@ -1074,11 +1074,11 @@ export default function IncomePage() {
                             <div className={`flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br ${gradients[index]} text-white font-bold text-xs`}>
                               {index + 1}
                             </div>
-                            <span className="font-medium text-gray-900">{venue.name}</span>
+                            <span className="font-medium text-foreground">{venue.name}</span>
                           </div>
-                          <span className="font-semibold text-gray-900">{formatCurrency(venue.value)}</span>
+                          <span className="font-semibold text-foreground">{formatCurrency(venue.value)}</span>
                         </div>
-                        <div className="relative h-2 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="relative h-2 bg-muted rounded-full overflow-hidden">
                           <div 
                             className={`absolute left-0 top-0 h-full bg-gradient-to-r ${gradients[index]} rounded-full transition-all duration-500`}
                             style={{ width: `${percentage}%` }}
@@ -1090,8 +1090,8 @@ export default function IncomePage() {
                 ) : (
                   <div className="flex items-center justify-center h-40 bg-gradient-to-b from-blue-50 to-white rounded-xl">
                     <div className="text-center">
-                      <MapPin className="h-12 w-12 text-gray-400 mx-auto mb-2" />
-                      <p className="text-gray-500">No venue data available</p>
+                      <MapPin className="h-12 w-12 text-muted-foreground mx-auto mb-2" />
+                      <p className="text-muted-foreground">No venue data available</p>
                     </div>
                   </div>
                 )}
@@ -1099,16 +1099,16 @@ export default function IncomePage() {
             </div>
             
             {/* Payment Status Breakdown */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+            <div className="bg-card rounded-2xl border border-border shadow-lg p-6">
               <div className="mb-6">
-                <h3 className="text-xl font-semibold text-gray-900">Payment Status</h3>
-                <p className="text-sm text-gray-500 mt-1">Overview of payment collection</p>
+                <h3 className="text-xl font-semibold text-foreground">Payment Status</h3>
+                <p className="text-sm text-muted-foreground mt-1">Overview of payment collection</p>
               </div>
               <div className="space-y-6">
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-700">Fully Paid</span>
-                    <span className="font-semibold text-gray-900">{
+                    <span className="text-foreground">Fully Paid</span>
+                    <span className="font-semibold text-foreground">{
                       gigs?.filter(g => g.paymentStatus === 'fully_paid').length || 0
                     } gigs ({
                       gigs && gigs.length > 0 
@@ -1116,7 +1116,7 @@ export default function IncomePage() {
                         : 0
                     }%)</span>
                   </div>
-                  <div className="relative h-3 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="relative h-3 bg-muted rounded-full overflow-hidden">
                     <div 
                       className="absolute left-0 top-0 h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full transition-all duration-500"
                       style={{ 
@@ -1128,8 +1128,8 @@ export default function IncomePage() {
                 
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-700">Deposit Paid</span>
-                    <span className="font-semibold text-gray-900">{
+                    <span className="text-foreground">Deposit Paid</span>
+                    <span className="font-semibold text-foreground">{
                       gigs?.filter(g => g.paymentStatus === 'deposit_paid').length || 0
                     } gigs ({
                       gigs && gigs.length > 0 
@@ -1137,7 +1137,7 @@ export default function IncomePage() {
                         : 0
                     }%)</span>
                   </div>
-                  <div className="relative h-3 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="relative h-3 bg-muted rounded-full overflow-hidden">
                     <div 
                       className="absolute left-0 top-0 h-full bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full transition-all duration-500"
                       style={{ 
@@ -1149,8 +1149,8 @@ export default function IncomePage() {
                 
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-700">Not Paid</span>
-                    <span className="font-semibold text-gray-900">{
+                    <span className="text-foreground">Not Paid</span>
+                    <span className="font-semibold text-foreground">{
                       gigs?.filter(g => g.paymentStatus === 'not_paid').length || 0
                     } gigs ({
                       gigs && gigs.length > 0 
@@ -1158,7 +1158,7 @@ export default function IncomePage() {
                         : 0
                     }%)</span>
                   </div>
-                  <div className="relative h-3 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="relative h-3 bg-muted rounded-full overflow-hidden">
                     <div 
                       className="absolute left-0 top-0 h-full bg-gradient-to-r from-red-500 to-pink-500 rounded-full transition-all duration-500"
                       style={{ 
@@ -1168,10 +1168,10 @@ export default function IncomePage() {
                   </div>
                 </div>
                 
-                <div className="pt-4 border-t border-gray-200">
+                <div className="pt-4 border-t border-border">
                   <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-sm font-medium text-gray-700">Collection Rate</span>
+                      <span className="text-sm font-medium text-foreground">Collection Rate</span>
                       <span className="text-2xl font-bold text-indigo-600">
                         {incomeStats.totalIncome > 0 
                           ? (((incomeStats.totalIncome - incomeStats.unpaidAmount) / incomeStats.totalIncome) * 100).toFixed(1) 
@@ -1185,11 +1185,11 @@ export default function IncomePage() {
           </div>
           
           {/* Recent Transactions */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-lg shadow-gray-200/50 p-6">
+          <div className="bg-card rounded-2xl border border-border shadow-lg p-6">
             <div className="flex justify-between items-center mb-6">
               <div>
-                <h3 className="text-xl font-semibold text-gray-900">Recent Income Transactions</h3>
-                <p className="text-sm text-gray-500 mt-1">Latest income from your gigs</p>
+                <h3 className="text-xl font-semibold text-foreground">Recent Income Transactions</h3>
+                <p className="text-sm text-muted-foreground mt-1">Latest income from your gigs</p>
               </div>
               <Button variant="outline" size="sm" className="gap-2">
                 <Download className="h-4 w-4" />
@@ -1202,20 +1202,20 @@ export default function IncomePage() {
                   {incomeStats.recentIncome.map((gig, index) => (
                     <div 
                       key={index} 
-                      className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-gray-50 to-white border border-gray-100 hover:shadow-md transition-shadow"
+                      className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-muted/50 to-card border border-border hover:shadow-md transition-shadow"
                     >
                       <div className="flex items-center gap-4">
                         <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-cyan-500 text-white font-bold text-sm">
                           {new Date(gig.date).getDate()}
                         </div>
                         <div>
-                          <p className="font-medium text-gray-900">{gig.title}</p>
+                          <p className="font-medium text-foreground">{gig.title}</p>
                           <div className="flex items-center gap-3 mt-1">
-                            <p className="text-sm text-gray-500 flex items-center gap-1">
+                            <p className="text-sm text-muted-foreground flex items-center gap-1">
                               <MapPin className="h-3 w-3" />
                               {gig.venueName || 'No venue'}
                             </p>
-                            <p className="text-sm text-gray-500 flex items-center gap-1">
+                            <p className="text-sm text-muted-foreground flex items-center gap-1">
                               <Calendar className="h-3 w-3" />
                               {new Date(gig.date).toLocaleDateString()}
                             </p>
@@ -1224,7 +1224,7 @@ export default function IncomePage() {
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <p className="text-lg font-bold text-gray-900">
+                          <p className="text-lg font-bold text-foreground">
                             {formatCurrency(
                               typeof gig.amount === 'string' 
                                 ? parseFloat(gig.amount) 
@@ -1251,8 +1251,8 @@ export default function IncomePage() {
                   <div className="w-14 h-14 mb-4 bg-blue-100 rounded-full flex items-center justify-center">
                     <FileText className="h-7 w-7 text-blue-500" />
                   </div>
-                  <p className="text-gray-800 font-semibold text-base">No income transactions yet</p>
-                  <p className="text-sm text-gray-500 mt-1 max-w-xs text-center">
+                  <p className="text-foreground font-semibold text-base">No income transactions yet</p>
+                  <p className="text-sm text-muted-foreground mt-1 max-w-xs text-center">
                     Add gigs with fees and they'll appear here automatically — or try widening your filters.
                   </p>
                   <Button

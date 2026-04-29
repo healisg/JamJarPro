@@ -31,7 +31,7 @@ export default function BookingConflictDialog({
             Booking Conflict Detected
           </AlertDialogTitle>
           <AlertDialogDescription className="space-y-3">
-            <p className="font-medium text-gray-800 dark:text-gray-200">
+            <p className="font-medium text-foreground">
               You already have a gig scheduled at this exact date and time.
               Booking multiple gigs at the same time is not allowed.
             </p>
@@ -51,7 +51,7 @@ export default function BookingConflictDialog({
               </ul>
             </div>
             
-            <p className="text-sm text-gray-700 dark:text-gray-300 mt-3">
+            <p className="text-sm text-foreground mt-3">
               Please select a different time to continue.
             </p>
           </AlertDialogDescription>

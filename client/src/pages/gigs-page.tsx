@@ -303,7 +303,7 @@ export default function GigsPage() {
     const getBadgeClass = () => {
       switch (gig.status) {
         case 'enquiry':
-          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+          return 'bg-muted text-foreground border-border hover:bg-muted/70';
         case 'offer_made':
           return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
         case 'offer_accepted':
@@ -321,7 +321,7 @@ export default function GigsPage() {
         case 'quote_sent':
           return 'bg-cyan-100 text-cyan-700 border-cyan-300 hover:bg-cyan-200';
         default:
-          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+          return 'bg-muted text-foreground border-border hover:bg-muted/70';
       }
     };
 
@@ -337,7 +337,7 @@ export default function GigsPage() {
     };
 
     return (
-      <TableRow key={gig.id} className="hover:bg-gray-50">
+      <TableRow key={gig.id} className="hover:bg-muted">
         <TableCell className="font-medium">
           <Badge 
             variant={getBadgeVariant()}
@@ -355,11 +355,11 @@ export default function GigsPage() {
           </Badge>
         </TableCell>
         <TableCell>
-          <div className="text-sm text-gray-900 font-medium">
+          <div className="text-sm text-foreground font-medium">
             {formatDate(gig.date)}
           </div>
           {gig.time && (
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-muted-foreground">
               {gig.time}
               {gig.endTime && ` - ${gig.endTime}`}
             </div>
@@ -371,7 +371,7 @@ export default function GigsPage() {
               {gig.title}
             </div>
           </Link>
-          <div className="text-xs text-gray-500 max-w-[200px] truncate">
+          <div className="text-xs text-muted-foreground max-w-[200px] truncate">
             {gig.venueName}
           </div>
           {unpaidByGig[gig.id] && (
@@ -383,12 +383,12 @@ export default function GigsPage() {
           )}
         </TableCell>
         <TableCell>
-          <div className="text-sm text-gray-900">
+          <div className="text-sm text-foreground">
             {gig.city ? `${gig.city}, ${gig.country}` : '-'}
           </div>
         </TableCell>
         <TableCell>
-          <div className="text-sm font-medium text-gray-900">
+          <div className="text-sm font-medium text-foreground">
             {gig.amount ? formatCurrency(Number(gig.amount)) : '-'}
           </div>
         </TableCell>
@@ -443,7 +443,7 @@ export default function GigsPage() {
     const getBadgeClass = () => {
       switch (gig.status) {
         case 'enquiry':
-          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+          return 'bg-muted text-foreground border-border hover:bg-muted/70';
         case 'offer_made':
           return 'bg-orange-100 text-orange-700 border-orange-300 hover:bg-orange-200';
         case 'offer_accepted':
@@ -461,7 +461,7 @@ export default function GigsPage() {
         case 'quote_sent':
           return 'bg-cyan-100 text-cyan-700 border-cyan-300 hover:bg-cyan-200';
         default:
-          return 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
+          return 'bg-muted text-foreground border-border hover:bg-muted/70';
       }
     };
 
@@ -486,11 +486,11 @@ export default function GigsPage() {
           <div className="flex items-start justify-between mb-4">
             <div className="flex-1 min-w-0">
               <Link href={`/gigs/${gig.id}`}>
-                <h3 className="text-lg font-semibold text-gray-900 truncate hover:text-primary cursor-pointer transition-colors">
+                <h3 className="text-lg font-semibold text-foreground truncate hover:text-primary cursor-pointer transition-colors">
                   {gig.title}
                 </h3>
               </Link>
-              <p className="text-sm text-gray-600 mt-1 truncate">
+              <p className="text-sm text-muted-foreground mt-1 truncate">
                 {gig.venueName}
               </p>
               {unpaidByGig[gig.id] && (
@@ -554,7 +554,7 @@ export default function GigsPage() {
           </div>
 
           {/* Date and time */}
-          <div className="flex items-center text-gray-600 mb-3">
+          <div className="flex items-center text-muted-foreground mb-3">
             <Calendar className="h-4 w-4 mr-2 flex-shrink-0" />
             <span className="text-sm">
               {formatDate(gig.date)}
@@ -563,7 +563,7 @@ export default function GigsPage() {
           </div>
 
           {/* Location */}
-          <div className="flex items-center text-gray-600 mb-4">
+          <div className="flex items-center text-muted-foreground mb-4">
             <MapPin className="h-4 w-4 mr-2 flex-shrink-0" />
             <span className="text-sm truncate">
               {gig.city ? `${gig.city}, ${gig.country}` : gig.venueName}
@@ -572,7 +572,7 @@ export default function GigsPage() {
 
           {/* Amount (if available) */}
           {gig.amount && (
-            <div className="flex items-center text-gray-900 mb-4">
+            <div className="flex items-center text-foreground mb-4">
               <DollarSign className="h-4 w-4 mr-2 flex-shrink-0" />
               <span className="text-lg font-semibold">
                 {formatCurrency(Number(gig.amount))}
@@ -617,7 +617,7 @@ export default function GigsPage() {
       {/* Mobile-first header */}
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold text-gray-900">Your Gigs</h1>
+          <h1 className="text-2xl font-bold text-foreground">Your Gigs</h1>
           <Button 
             size="lg"
             className="h-12 px-6 rounded-full shadow-lg"
@@ -664,7 +664,7 @@ export default function GigsPage() {
       {/* Search and Filters */}
       <div className="space-y-3 mb-6">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input 
             placeholder="Search gigs..." 
             className="pl-10 h-12 rounded-full"
@@ -725,7 +725,7 @@ export default function GigsPage() {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="bg-white rounded-lg border">
+          <div className="bg-card rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -773,8 +773,8 @@ export default function GigsPage() {
               <div className="w-16 h-16 mx-auto mb-5 bg-blue-100 rounded-full flex items-center justify-center">
                 <Music className="h-8 w-8 text-blue-600" />
               </div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900">No upcoming gigs yet</h3>
-              <p className="text-gray-500 mb-6 max-w-xs mx-auto text-sm leading-relaxed">
+              <h3 className="text-xl font-semibold mb-2 text-foreground">No upcoming gigs yet</h3>
+              <p className="text-muted-foreground mb-6 max-w-xs mx-auto text-sm leading-relaxed">
                 Log your first booking to start tracking your schedule, fees, and payments all in one place.
               </p>
               <Button
@@ -788,7 +788,7 @@ export default function GigsPage() {
           )}
 
           {!isLoading && !isError && upcomingGigs.length > 0 && (
-            <div className="bg-white rounded-lg border">
+            <div className="bg-card rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -820,19 +820,19 @@ export default function GigsPage() {
           )}
           
           {!isLoading && !isError && pastGigs.length === 0 && (
-            <div className="text-center py-16 bg-gradient-to-b from-gray-50 to-white rounded-2xl">
-              <div className="w-16 h-16 mx-auto mb-5 bg-gray-100 rounded-full flex items-center justify-center">
-                <Calendar className="h-8 w-8 text-gray-500" />
+            <div className="text-center py-16 bg-gradient-to-b from-muted/50 to-card rounded-2xl">
+              <div className="w-16 h-16 mx-auto mb-5 bg-muted rounded-full flex items-center justify-center">
+                <Calendar className="h-8 w-8 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-semibold mb-2 text-gray-900">No past gigs yet</h3>
-              <p className="text-gray-500 max-w-xs mx-auto text-sm leading-relaxed">
+              <h3 className="text-xl font-semibold mb-2 text-foreground">No past gigs yet</h3>
+              <p className="text-muted-foreground max-w-xs mx-auto text-sm leading-relaxed">
                 Your performance history will show up here once you've wrapped a few gigs. Keep going!
               </p>
             </div>
           )}
 
           {!isLoading && !isError && pastGigs.length > 0 && (
-            <div className="bg-white rounded-lg border">
+            <div className="bg-card rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>

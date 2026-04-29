@@ -107,9 +107,9 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
       case 'client_message':
         return 'bg-green-100 text-green-800';
       case 'system':
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-muted text-foreground';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-muted text-foreground';
     }
   };
 
@@ -158,10 +158,10 @@ export function MessagesTab({ gigId }: MessagesTabProps) {
         <div className="w-16 h-16 mx-auto mb-6 bg-blue-100 rounded-full flex items-center justify-center">
           <MessageSquare className="h-8 w-8 text-blue-600" />
         </div>
-        <h3 className="text-xl font-semibold mb-2 text-gray-900">
+        <h3 className="text-xl font-semibold mb-2 text-foreground">
           Messages feature coming soon
         </h3>
-        <p className="text-gray-600 max-w-lg mx-auto">
+        <p className="text-muted-foreground max-w-lg mx-auto">
           We're working on this feature to help you communicate with clients and band members. Stay tuned for updates!
         </p>
       </div>
