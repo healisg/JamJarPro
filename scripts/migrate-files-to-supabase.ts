@@ -12,7 +12,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createClient } from '@supabase/supabase-js';
-import { Pool } from 'pg';
+// pg is a CommonJS module; in this ESM/tsx context named imports fail at runtime.
+// Use default import + destructure for correct interop.
+import pg from 'pg';
+const { Pool } = pg;
 
 const supabaseUrl = process.env.VITE_SUPABASE_URL || '';
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
