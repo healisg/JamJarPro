@@ -431,11 +431,11 @@ export default function TaxesPage() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl shadow-lg border-0">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <div className="p-2 bg-teal-100 rounded-lg">
-                <Building2 className="h-5 w-5 text-teal-600" />
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Building2 className="h-5 w-5 text-primary" />
               </div>
               National Insurance
             </CardTitle>
@@ -448,20 +448,20 @@ export default function TaxesPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="p-4 bg-teal-50 rounded-xl border border-teal-200">
+                <div className="p-4 bg-muted rounded-xl border border-border">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-teal-700">Class 2 NI</span>
-                    <span className="font-semibold text-teal-800">{formatCurrency(taxSummary?.class2NI || 0)}</span>
+                    <span className="text-sm text-foreground">Class 2 NI</span>
+                    <span className="font-semibold text-foreground">{formatCurrency(taxSummary?.class2NI || 0)}</span>
                   </div>
-                  <p className="text-xs text-teal-600">Fixed weekly contribution</p>
+                  <p className="text-xs text-muted-foreground">Fixed weekly contribution</p>
                 </div>
                 
-                <div className="p-4 bg-cyan-50 rounded-xl border border-cyan-200">
+                <div className="p-4 bg-muted rounded-xl border border-border">
                   <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm text-cyan-700">Class 4 NI ({taxSummary?.taxRates?.niMainRate || 6}%)</span>
-                    <span className="font-semibold text-cyan-800">{formatCurrency(taxSummary?.class4NI || 0)}</span>
+                    <span className="text-sm text-foreground">Class 4 NI ({taxSummary?.taxRates?.niMainRate || 6}%)</span>
+                    <span className="font-semibold text-foreground">{formatCurrency(taxSummary?.class4NI || 0)}</span>
                   </div>
-                  <p className="text-xs text-cyan-600">On profits above threshold</p>
+                  <p className="text-xs text-muted-foreground">On profits above threshold</p>
                 </div>
                 
                 <div className="p-4 bg-muted rounded-xl border border-border">
@@ -471,12 +471,12 @@ export default function TaxesPage() {
                   </div>
                 </div>
 
-                <div className="p-4 bg-violet-100 rounded-xl border border-violet-300 mt-4">
+                <div className="p-4 bg-primary/10 rounded-xl border border-border mt-4">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="font-semibold text-violet-800">Take-Home Pay</span>
-                    <span className="text-2xl font-bold text-violet-900">{formatCurrency(taxSummary?.takeHomePay || 0)}</span>
+                    <span className="font-semibold text-foreground">Take-Home Pay</span>
+                    <span className="text-2xl font-bold text-foreground">{formatCurrency(taxSummary?.takeHomePay || 0)}</span>
                   </div>
-                  <p className="text-xs text-violet-600">After all taxes and NI</p>
+                  <p className="text-xs text-muted-foreground">After all taxes and NI</p>
                 </div>
               </div>
             )}
@@ -485,11 +485,11 @@ export default function TaxesPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <Card className="rounded-2xl shadow-lg border-0">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <div className="p-2 bg-violet-100 rounded-lg">
-                <Calculator className="h-5 w-5 text-violet-600" />
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Calculator className="h-5 w-5 text-primary" />
               </div>
               Quarterly Tax Estimate
             </CardTitle>
@@ -515,9 +515,9 @@ export default function TaxesPage() {
                   </div>
                 )}
                 
-                <div className="p-4 bg-violet-50 rounded-xl">
-                  <p className="text-sm text-violet-700 mb-1">Estimated Quarterly Payment</p>
-                  <p className="text-3xl font-bold text-violet-900">{formatCurrency(quarterlyEstimate?.estimatedQuarterlyTax || 0)}</p>
+                <div className="p-4 bg-card rounded-xl border border-border">
+                  <p className="text-sm text-foreground mb-1">Estimated Quarterly Payment</p>
+                  <p className="text-3xl font-bold text-foreground">{formatCurrency(quarterlyEstimate?.estimatedQuarterlyTax || 0)}</p>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-3">
@@ -540,9 +540,9 @@ export default function TaxesPage() {
                   <p className="text-xs text-amber-600">Based on current trajectory</p>
                 </div>
 
-                <Alert className="border-violet-200 bg-violet-50">
-                  <FileText className="h-4 w-4 text-violet-600" />
-                  <AlertDescription className="text-sm text-violet-800">
+                <Alert className="border-border bg-card">
+                  <FileText className="h-4 w-4 text-primary" />
+                  <AlertDescription className="text-sm text-foreground">
                     Estimates based on current year-to-date income projected to full year. Use HMRC guidelines for official payments.
                   </AlertDescription>
                 </Alert>
@@ -551,11 +551,11 @@ export default function TaxesPage() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl shadow-lg border-0">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <div className="p-2 bg-fuchsia-100 rounded-lg">
-                <PieChartIcon className="h-5 w-5 text-fuchsia-600" />
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <PieChartIcon className="h-5 w-5 text-primary" />
               </div>
               Deductions by Category
             </CardTitle>
@@ -594,27 +594,27 @@ export default function TaxesPage() {
         </Card>
       </div>
 
-      <Card className="rounded-2xl shadow-lg border-0 bg-gradient-to-br from-indigo-50 to-blue-50">
+        <Card className="rounded-2xl border border-border bg-card shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <div className="p-2 bg-indigo-200 rounded-lg">
-              <CheckCircle className="h-5 w-5 text-indigo-700" />
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <CheckCircle className="h-5 w-5 text-primary" />
             </div>
             UK Self-Employment Tax Tips
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-card rounded-xl">
-              <h4 className="font-semibold text-indigo-900 mb-2">Personal Allowance</h4>
+            <div className="p-4 bg-muted rounded-xl border border-border">
+              <h4 className="font-semibold text-foreground mb-2">Personal Allowance</h4>
               <p className="text-sm text-muted-foreground">The first £12,570 of your income is tax-free. Track all income accurately.</p>
             </div>
-            <div className="p-4 bg-card rounded-xl">
-              <h4 className="font-semibold text-indigo-900 mb-2">Payment on Account</h4>
+            <div className="p-4 bg-muted rounded-xl border border-border">
+              <h4 className="font-semibold text-foreground mb-2">Payment on Account</h4>
               <p className="text-sm text-muted-foreground">HMRC may require advance payments (31 Jan & 31 Jul) if your tax bill exceeds £1,000.</p>
             </div>
-            <div className="p-4 bg-card rounded-xl">
-              <h4 className="font-semibold text-indigo-900 mb-2">Allowable Expenses</h4>
+            <div className="p-4 bg-muted rounded-xl border border-border">
+              <h4 className="font-semibold text-foreground mb-2">Allowable Expenses</h4>
               <p className="text-sm text-muted-foreground">Claim travel, equipment, and music-related costs to reduce your tax bill.</p>
             </div>
           </div>
