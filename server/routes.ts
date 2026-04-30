@@ -1013,6 +1013,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!gig) return res.status(404).json({ error: "Gig not found" });
     if (gig.userId !== req.user.id) return res.sendStatus(403);
 
+    // Delete associated invoice file from Supabase Storage
+    if (gig.invoice && isSupabaseKey(gig.invoice)) {
+      deleteFile(BUCKETS.invoices, gig.invoice).catch(err =>
+        console.error('Error deleting gig invoice from Supabase:', err)
+      );
+    }
+
     await storage.deleteGig(id);
 
     // Create activity entry
@@ -4142,6 +4149,33 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
       }
       const updated = await storage.updateContentSubmission(id, parsed.data);
       res.json(updated);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Manager: delete a submission and its associated file from Supabase Storage
+  app.delete("/api/manager/submissions/:id", async (req, res) => {
+    if (!req.user) return res.sendStatus(401);
+    if (req.user.subscriptionTier !== 'manager') {
+      return res.status(403).json({ error: "Manager subscription required" });
+    }
+    try {
+      const id = parseInt(req.params.id, 10);
+      if (Number.isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+      const existing = await storage.getContentSubmissionById(id);
+      if (!existing) return res.status(404).json({ error: "Submission not found" });
+      if (existing.managerId !== req.user.id) return res.sendStatus(403);
+
+      // Delete the associated file from Supabase Storage if present
+      if (existing.fileUrl && isSupabaseKey(existing.fileUrl)) {
+        deleteFile(BUCKETS.submissions, existing.fileUrl).catch(err =>
+          console.error('Error deleting submission file from Supabase:', err)
+        );
+      }
+
+      await storage.deleteContentSubmission(id);
+      res.sendStatus(204);
     } catch (e: any) {
       res.status(500).json({ error: e.message });
     }
