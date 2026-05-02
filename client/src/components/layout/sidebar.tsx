@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useIsRosterArtist } from "@/hooks/use-roster";
 import { Button } from "@/components/ui/button";
+import { EditorialWordmark } from "@/components/ui/editorial-wordmark";
 import {
   Tooltip,
   TooltipContent,
@@ -161,9 +162,8 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
           isCollapsed ? "justify-center px-2" : "justify-between px-5"
         )}>
           {!isCollapsed && (
-            <Link href="/" className="flex items-center">
-              <img src="/jjp-logo-horizontal.png" alt="JamJar Pro" className="h-9 object-contain dark:hidden" />
-              <img src="/jjp-logo-horizontal-white.png" alt="JamJar Pro" className="h-9 object-contain hidden dark:block" />
+            <Link href="/" className="flex items-center hover:opacity-80 transition-opacity">
+              <EditorialWordmark size="md" />
             </Link>
           )}
           <button 

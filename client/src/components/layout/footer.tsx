@@ -1,4 +1,4 @@
-import { JamJarLogo } from "@/components/ui/jamjar-logo";
+import { EditorialWordmark } from "@/components/ui/editorial-wordmark";
 import { Link } from "wouter";
 
 export function Footer() {
@@ -7,10 +7,10 @@ export function Footer() {
   return (
     <footer className="mt-auto border-t border-border bg-card py-4 px-8">
       <div className="flex flex-col lg:flex-row justify-between items-center">
-        <div className="flex items-center mb-4 lg:mb-0">
-          <JamJarLogo size={20} />
-          <span className="ml-2 text-xs text-muted-foreground">
-            © {currentYear} JamJar. All rights reserved.
+        <div className="flex items-center mb-4 lg:mb-0 gap-3">
+          <EditorialWordmark size="sm" />
+          <span className="text-xs text-muted-foreground">
+            © {currentYear} JamJar Pro. All rights reserved.
           </span>
         </div>
         
