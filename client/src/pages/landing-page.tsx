@@ -348,7 +348,7 @@ export default function LandingPage() {
             <span className="font-['Playfair_Display'] text-[#f5f5dc] text-[28px] md:text-[34px] leading-none font-normal tracking-tight">
               JamJar
             </span>
-            <span className="font-['Playfair_Display'] italic text-amber-400 text-[28px] md:text-[34px] leading-none font-light tracking-tight">
+            <span className="font-['Playfair_Display'] italic text-amber-400 text-[28px] md:text-[34px] leading-none font-normal tracking-tight">
               Pro
             </span>
             <span className="font-['Playfair_Display'] text-amber-400 text-[28px] md:text-[34px] leading-none -ml-0.5">
