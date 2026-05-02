@@ -3,6 +3,10 @@ export function EditorialWordmark() {
     <div
       className="min-h-screen w-full flex items-stretch font-['Inter'] text-white"
       style={{
+        minHeight: "100vh",
+        width: "100%",
+        display: "flex",
+        alignItems: "stretch",
         background:
           "radial-gradient(ellipse at 30% 40%, #14101a 0%, #0a0a0f 60%, #050507 100%)",
       }}
