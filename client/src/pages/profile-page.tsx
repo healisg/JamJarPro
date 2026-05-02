@@ -750,10 +750,10 @@ export default function ProfilePage() {
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Your booking link preview */}
-                <div className="bg-muted/50 rounded-lg p-4 border">
+                <div className="bg-muted/50 rounded-lg p-4 border overflow-hidden">
                   <p className="text-sm font-medium text-muted-foreground mb-2">Your booking link</p>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 text-sm bg-background border rounded px-3 py-2 font-mono truncate text-foreground">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <code className="flex-1 min-w-0 text-sm bg-background border rounded px-3 py-2 font-mono truncate text-foreground">
                       {bookingLink}
                     </code>
                     <Button variant="outline" size="sm" onClick={copyBookingLink} className="shrink-0">
