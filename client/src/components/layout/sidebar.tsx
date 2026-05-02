@@ -343,46 +343,28 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <div className="rounded-2xl border border-border bg-card/70 px-3 py-3 shadow-sm backdrop-blur-sm">
-                <div className="mb-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-border">
-                      {user?.subscriptionTier === 'pro' ? <Crown className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
-                    </span>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="rounded-2xl border border-border bg-card/70 px-3 py-2.5 shadow-sm backdrop-blur-sm">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-border">
+                    {user?.subscriptionTier === 'pro' ? <Crown className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground leading-tight">
                       Current Plan
                     </p>
+                    <p className="text-sm font-semibold text-foreground leading-tight truncate">
+                      {user?.subscriptionTier === 'pro' ? 'JamJar Pro' : 'Free Tier'}
+                    </p>
                   </div>
-                  <span className={cn(
-                    "rounded-full px-2 py-0.5 text-[10px] font-medium ring-1",
-                    user?.subscriptionTier === 'pro'
-                      ? "bg-primary/10 text-primary ring-border"
-                      : "bg-muted text-muted-foreground ring-border"
-                  )}>
-                    {user?.subscriptionTier === 'pro' ? 'Pro' : 'Free'}
-                  </span>
+                  <Button
+                    variant="outline"
+                    className="h-7 flex-shrink-0 rounded-full border-border bg-background/60 px-3 text-[11px] font-medium shadow-sm hover:bg-muted"
+                    size="sm"
+                    onClick={() => { onClose(); navigate('/subscription'); }}
+                  >
+                    {user?.subscriptionTier === 'pro' ? 'Manage' : 'Upgrade'}
+                  </Button>
                 </div>
-                <div className="mb-3 flex items-center gap-2">
-                  <p className="text-sm font-semibold text-foreground">
-                    JamJar Pro
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
-                    Unlimited gigs
-                  </span>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
-                    Advanced features
-                  </span>
-                </div>
-                <Button 
-                  variant="outline"
-                  className="mt-3 w-full rounded-full border-border bg-background/60 text-xs font-medium shadow-sm hover:bg-muted" 
-                  size="sm"
-                  onClick={() => { onClose(); navigate('/subscription'); }}
-                >
-                  {user?.subscriptionTier === 'pro' ? 'Manage Plan' : 'Upgrade Now'}
-                </Button>
               </div>
             )}
           </div>
