@@ -197,6 +197,7 @@ export interface IStorage {
   getContentSubmissionsByManagerId(managerId: number): Promise<ContentSubmission[]>;
   getContentSubmissionsForRoster(managerId: number): Promise<ContentSubmission[]>;
   updateContentSubmission(id: number, data: Partial<Pick<ContentSubmission, 'status' | 'managerNotes' | 'isDistributed'>>): Promise<ContentSubmission>;
+  deleteContentSubmission(id: number): Promise<void>;
 
   // Document methods
   getDocumentById(id: number): Promise<Document | undefined>;
@@ -1072,6 +1073,9 @@ export class MemStorage implements IStorage {
   async getContentSubmissionsByManagerId(_managerId: number): Promise<ContentSubmission[]> { return []; }
   async getContentSubmissionsForRoster(_managerId: number): Promise<ContentSubmission[]> { return []; }
   async updateContentSubmission(_id: number, _data: Partial<Pick<ContentSubmission, 'status' | 'managerNotes' | 'isDistributed'>>): Promise<ContentSubmission> {
+    throw new Error("MemStorage: use DatabaseStorage for content submissions");
+  }
+  async deleteContentSubmission(_id: number): Promise<void> {
     throw new Error("MemStorage: use DatabaseStorage for content submissions");
   }
 
@@ -2598,6 +2602,12 @@ export class DatabaseStorage implements IStorage {
         .where(eq(contentSubmissions.id, id))
         .returning();
       return result;
+    });
+  }
+
+  async deleteContentSubmission(id: number): Promise<void> {
+    return withDatabaseRetry(async () => {
+      await db.delete(contentSubmissions).where(eq(contentSubmissions.id, id));
     });
   }
 
