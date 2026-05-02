@@ -8,9 +8,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Loader2, CalendarCheck2, ReceiptText, PieChart } from "lucide-react";
+import { Loader2, ArrowRight } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
-import { Separator } from "@/components/ui/separator";
 import { analytics } from "@/lib/analytics";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -34,6 +33,68 @@ const registerSchema = z.object({
   message: "Passwords do not match",
   path: ["confirmPassword"],
 });
+
+const ALBUM_BARCODE = [
+  2, 1, 3, 1, 2, 1, 1, 2, 3, 1, 1, 2, 2, 1, 3, 1, 2, 2, 1, 1, 3, 2, 1, 2, 1,
+  3, 1, 2, 1, 1, 2, 3, 1, 2, 2, 1, 3, 1, 1, 2, 2, 1, 1, 3, 2,
+];
+
+const PAPER_GRAIN =
+  'url("data:image/svg+xml,%3Csvg viewBox=%220 0 400 400%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E")';
+
+function EditorialWordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  const sz = size === "lg" ? "text-[34px]" : size === "sm" ? "text-base" : "text-[26px]";
+  return (
+    <span className="flex items-baseline gap-1.5" aria-label="JamJar Pro">
+      <span className={`font-['Playfair_Display'] text-[#f5f5dc] ${sz} leading-none font-normal tracking-tight`}>JamJar</span>
+      <span className={`font-['Playfair_Display'] italic text-amber-400 ${sz} leading-none font-normal tracking-tight`}>Pro</span>
+      <span className={`font-['Playfair_Display'] text-amber-400 ${sz} leading-none -ml-0.5`}>.</span>
+    </span>
+  );
+}
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <FormLabel className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/55">
+      {children}
+    </FormLabel>
+  );
+}
+
+const inputClass =
+  "rounded-sm bg-white/[0.03] border border-white/8 text-[#f5f5dc] placeholder-[#f5f5dc]/25 px-4 h-11 text-sm font-mono focus:outline-none focus:border-amber-400/60 focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors";
+
+const primaryBtn =
+  "w-full inline-flex items-center justify-center gap-2 px-7 h-11 bg-amber-500 hover:bg-amber-400 text-[#0a0a0f] text-xs font-mono uppercase tracking-[0.3em] disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+const primaryBtnClip = {
+  clipPath: "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
+};
+
+function GoogleButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center justify-center gap-2.5 rounded-sm border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/20 px-4 h-11 text-sm text-[#f5f5dc]/85 font-mono uppercase tracking-[0.2em] transition-colors"
+    >
+      <FcGoogle className="h-4 w-4" />
+      {label}
+    </button>
+  );
+}
+
+function OrDivider({ label }: { label: string }) {
+  return (
+    <div className="relative my-1">
+      <div className="absolute inset-0 flex items-center">
+        <div className="w-full h-px bg-white/8" />
+      </div>
+      <div className="relative flex justify-center">
+        <span className="bg-[#0a0a0f] px-3 text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/35">{label}</span>
+      </div>
+    </div>
+  );
+}
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -82,8 +143,8 @@ export default function AuthPage() {
 
   if (isLoading || user) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-100">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+      <div className="flex items-center justify-center min-h-screen bg-[#0a0a0f]">
+        <Loader2 className="h-8 w-8 animate-spin text-amber-400/70" />
       </div>
     );
   }
@@ -113,111 +174,156 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <div
+      className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 md:p-10 antialiased font-['Inter']"
+      style={{
+        background:
+          "radial-gradient(ellipse at 30% 40%, #14101a 0%, #0a0a0f 60%, #050507 100%)",
+      }}
+    >
+      {/* Page-wide grain */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none opacity-[0.05] mix-blend-overlay z-0"
+        style={{ backgroundImage: PAPER_GRAIN }}
+      />
+      {/* Soft warm glow */}
+      <div
+        aria-hidden="true"
+        className="fixed -left-32 top-1/3 w-[600px] h-[600px] rounded-full pointer-events-none z-0"
+        style={{
+          background: "radial-gradient(circle, rgba(245,158,11,0.12) 0%, rgba(245,158,11,0) 60%)",
+          filter: "blur(40px)",
+        }}
+      />
+
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
-        className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl shadow-slate-200/80 overflow-hidden flex flex-col md:flex-row min-h-[580px]"
+        className="relative z-10 w-full max-w-5xl bg-[#0a0a0f] border border-white/10 overflow-hidden flex flex-col md:flex-row min-h-[640px]"
+        style={{ boxShadow: "0 40px 80px -20px rgba(0,0,0,0.7), 0 0 0 1px rgba(245,158,11,0.04)" }}
       >
-
-        {/* Left panel */}
-        <div className="relative md:w-[42%] bg-[#0f1c2e] flex flex-col justify-between p-8 md:p-10">
-          {/* Subtle background texture */}
-          <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
-            style={{ backgroundImage: "radial-gradient(circle at 30% 20%, #ffffff 1px, transparent 1px), radial-gradient(circle at 70% 60%, #ffffff 1px, transparent 1px)", backgroundSize: "40px 40px" }}
+        {/* === LEFT PANEL — Album sleeve aesthetic === */}
+        <div
+          className="relative md:w-[44%] flex flex-col justify-between p-8 md:p-10 border-b md:border-b-0 md:border-r border-white/8"
+          style={{
+            background:
+              "linear-gradient(180deg, #14101a 0%, #0f0c14 60%, #0a0810 100%)",
+          }}
+        >
+          {/* Cardboard grain */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none opacity-[0.06] mix-blend-overlay"
+            style={{ backgroundImage: PAPER_GRAIN }}
+          />
+          {/* Faint vinyl ring */}
+          <div
+            aria-hidden="true"
+            className="absolute -right-32 -bottom-32 w-[420px] h-[420px] rounded-full pointer-events-none opacity-40"
+            style={{
+              background:
+                "repeating-radial-gradient(circle at center, transparent 0px, transparent 4px, rgba(245, 215, 175, 0.06) 4px, rgba(245, 215, 175, 0.06) 5px)",
+              maskImage: "radial-gradient(circle at center, black 30%, transparent 70%)",
+              WebkitMaskImage: "radial-gradient(circle at center, black 30%, transparent 70%)",
+            }}
           />
 
+          {/* Top: catalog mark + logo */}
           <div className="relative z-10">
-            {/* Logo */}
-            <motion.img
-              src="/jamjarpro-logo.png"
-              alt="JamJar Pro"
-              className="h-9 w-auto brightness-0 invert opacity-90"
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 0.9, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
-            />
+            <div className="flex items-center justify-between mb-10">
+              <p className="text-[9px] text-amber-400/70 tracking-[0.4em] uppercase font-mono">JJP · 001</p>
+              <p className="text-[9px] text-[#f5f5dc]/35 tracking-[0.3em] uppercase font-mono">Side A</p>
+            </div>
 
-            {/* Headline */}
+            <a href="/" className="inline-block hover:opacity-80 transition-opacity">
+              <EditorialWordmark size="lg" />
+            </a>
+
             <motion.div
               className="mt-12"
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.35, ease: "easeOut" }}
+              transition={{ duration: 0.5, delay: 0.2, ease: "easeOut" }}
             >
-              <h2 className="text-3xl md:text-4xl font-bold text-white leading-tight tracking-tight">
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-4">
+                A working musician's record
+              </p>
+              <h2 className="font-['Playfair_Display'] text-3xl md:text-[40px] text-[#f5f5dc] leading-[1.05] tracking-tight">
                 Stop chasing payments.<br />
-                <span className="text-slate-400">Start playing music.</span>
+                <span className="italic font-light text-amber-400">Start playing music.</span>
               </h2>
-              <p className="mt-4 text-slate-400 text-sm leading-relaxed">
-                JamJar handles the gig admin — invoices, expenses, and tax — so you can focus on the music.
+              <p
+                className="mt-5 text-[#f5f5dc]/60 text-sm leading-relaxed italic max-w-[34ch]"
+                style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+              >
+                "Gigs, invoices, expenses, and tax — pressed into one calm, year-round record. So you can get back to the only side that matters."
               </p>
             </motion.div>
           </div>
 
-          {/* Feature pills */}
+          {/* Bottom: tracklist + barcode */}
           <motion.div
             className="relative z-10 mt-10"
-            initial={{ opacity: 0, x: -20 }}
+            initial={{ opacity: 0, x: -16 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.5, ease: "easeOut" }}
+            transition={{ duration: 0.5, delay: 0.4, ease: "easeOut" }}
           >
-            <div className="flex items-stretch gap-0 divide-x divide-slate-700">
-              <div className="flex-1 pr-4">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <CalendarCheck2 className="h-3.5 w-3.5 text-slate-300" />
-                  <span className="text-xs font-semibold text-white">Gigs</span>
+            <div className="flex items-baseline justify-between border-b border-white/10 pb-1.5 mb-3">
+              <p className="text-[9px] text-amber-400/80 tracking-[0.3em] font-mono uppercase">Tracklist</p>
+              <p className="text-[8px] text-[#f5f5dc]/30 tracking-[0.2em] font-mono uppercase">3 sides</p>
+            </div>
+            <ul className="space-y-1.5 text-[12px] text-[#f5f5dc]/85 mb-7">
+              {[
+                { n: "01", t: "Gig pipeline", d: "Smart scheduling" },
+                { n: "02", t: "Expense tracking", d: "Tax-ready" },
+                { n: "03", t: "Financial insights", d: "Real-time" },
+              ].map((row) => (
+                <li key={row.n} className="flex items-baseline gap-3">
+                  <span className="font-mono text-[10px] tracking-widest text-[#f5f5dc]/40">{row.n}</span>
+                  <span className="flex-1 text-[#f5f5dc]/85">{row.t}</span>
+                  <span className="text-[10px] text-[#f5f5dc]/40 font-mono uppercase tracking-[0.2em]">{row.d}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Barcode */}
+            <div className="pt-5 border-t border-white/10 flex items-end justify-between gap-4">
+              <div className="flex flex-col">
+                <div className="flex items-end h-7 gap-[2px]" aria-hidden="true">
+                  {ALBUM_BARCODE.slice(0, 30).map((w, i) => (
+                    <div key={i} className="bg-[#f5f5dc]/70" style={{ width: `${w}px`, height: "100%" }} />
+                  ))}
                 </div>
-                <span className="text-[11px] text-slate-500">Smart scheduling</span>
+                <p className="text-[8px] text-[#f5f5dc]/40 tracking-[0.3em] font-mono mt-1">5 060123 456789</p>
               </div>
-              <div className="flex-1 px-4">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <ReceiptText className="h-3.5 w-3.5 text-slate-300" />
-                  <span className="text-xs font-semibold text-white">Expenses</span>
-                </div>
-                <span className="text-[11px] text-slate-500">Tax-ready tracking</span>
-              </div>
-              <div className="flex-1 pl-4">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <PieChart className="h-3.5 w-3.5 text-slate-300" />
-                  <span className="text-xs font-semibold text-white">Insights</span>
-                </div>
-                <span className="text-[11px] text-slate-500">Real-time analytics</span>
-              </div>
+              <p className="text-[8px] text-[#f5f5dc]/30 tracking-[0.3em] font-mono uppercase whitespace-nowrap">33⅓ · Stereo</p>
             </div>
           </motion.div>
         </div>
 
-        {/* Right panel */}
-        <div className="flex-1 flex flex-col justify-center px-8 md:px-12 py-10">
+        {/* === RIGHT PANEL — Form === */}
+        <div className="flex-1 flex flex-col justify-center px-7 sm:px-10 md:px-12 py-10 md:py-12 bg-[#0a0a0f]">
           {isLogin && !isForgotPassword ? (
             <>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome back</h1>
-              <p className="mt-1 text-sm text-slate-500">Sign in to your JamJar Pro account.</p>
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-3">
+                Side B · Sign in
+              </p>
+              <h1 className="font-['Playfair_Display'] text-3xl md:text-[36px] text-[#f5f5dc] leading-tight tracking-tight">
+                Welcome <span className="italic font-light text-amber-400">back.</span>
+              </h1>
+              <p className="mt-2 text-sm text-[#f5f5dc]/55">Pick up where you left off.</p>
 
               <div className="mt-8 space-y-4">
-                {/* Google */}
-                <button
-                  type="button"
+                <GoogleButton
+                  label="Continue with Google"
                   onClick={() => {
                     analytics.track("google_login_click", { category: "auth" });
                     window.location.href = "/api/auth/google";
                   }}
-                  className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
-                >
-                  <FcGoogle className="h-5 w-5" />
-                  Continue with Google
-                </button>
-
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                  </div>
-                  <div className="relative flex justify-center text-xs">
-                    <span className="bg-white px-3 text-slate-400">or continue with email</span>
-                  </div>
-                </div>
+                />
+                <OrDivider label="or with email" />
 
                 <Form {...loginForm}>
                   <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
@@ -226,15 +332,11 @@ export default function AuthPage() {
                       name="username"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm text-slate-700">Username or Email</FormLabel>
+                          <FieldLabel>Username or email</FieldLabel>
                           <FormControl>
-                            <Input
-                              placeholder="Enter username or email"
-                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
-                              {...field}
-                            />
+                            <Input placeholder="you@email.com" className={inputClass} {...field} />
                           </FormControl>
-                          <FormMessage />
+                          <FormMessage className="text-amber-300 text-xs" />
                         </FormItem>
                       )}
                     />
@@ -243,21 +345,16 @@ export default function AuthPage() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm text-slate-700">Password</FormLabel>
+                          <FieldLabel>Password</FieldLabel>
                           <FormControl>
-                            <Input
-                              type="password"
-                              placeholder="••••••••"
-                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
-                              {...field}
-                            />
+                            <Input type="password" placeholder="••••••••" className={inputClass} {...field} />
                           </FormControl>
-                          <FormMessage />
+                          <FormMessage className="text-amber-300 text-xs" />
                           <div className="flex justify-end">
                             <button
                               type="button"
                               onClick={showForgotPassword}
-                              className="text-xs text-slate-500 hover:text-slate-800 hover:underline"
+                              className="text-[10px] font-mono uppercase tracking-[0.25em] text-[#f5f5dc]/50 hover:text-amber-300 transition-colors"
                             >
                               Forgot password?
                             </button>
@@ -267,18 +364,25 @@ export default function AuthPage() {
                     />
                     <Button
                       type="submit"
-                      className="w-full h-11 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-medium text-sm transition-colors"
+                      className={primaryBtn}
+                      style={primaryBtnClip}
                       disabled={loginMutation.isPending}
                     >
-                      {loginMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                      Sign in
+                      {loginMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          Sign in
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
                     </Button>
                   </form>
                 </Form>
 
-                <p className="text-center text-sm text-slate-500">
+                <p className="text-center text-sm text-[#f5f5dc]/55 pt-1">
                   Need an account?{" "}
-                  <button onClick={switchToRegister} className="font-semibold text-slate-900 hover:underline">
+                  <button onClick={switchToRegister} className="font-medium text-amber-300 hover:text-amber-200 underline-offset-4 hover:underline">
                     Register
                   </button>
                 </p>
@@ -286,16 +390,21 @@ export default function AuthPage() {
             </>
           ) : isLogin && isForgotPassword ? (
             <>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Reset your password</h1>
-              <p className="mt-1 text-sm text-slate-500">
-                Enter your email and we'll send you a link to reset your password.
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-3">
+                Side B · Reset
+              </p>
+              <h1 className="font-['Playfair_Display'] text-3xl md:text-[36px] text-[#f5f5dc] leading-tight tracking-tight">
+                Reset your <span className="italic font-light text-amber-400">password.</span>
+              </h1>
+              <p className="mt-2 text-sm text-[#f5f5dc]/55">
+                Enter your email and we'll send you a reset link.
               </p>
 
               <div className="mt-8 space-y-4">
                 {forgotPasswordSent ? (
-                  <div className="rounded-xl bg-green-50 border border-green-200 p-5 text-center">
-                    <p className="text-sm font-medium text-green-800">Check your inbox</p>
-                    <p className="mt-1 text-sm text-green-700">
+                  <div className="rounded-sm border border-amber-400/30 bg-amber-400/[0.04] p-5">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-400/80 mb-2">Check your inbox</p>
+                    <p className="text-sm text-[#f5f5dc]/75 leading-relaxed">
                       If an account exists for that email, a reset link has been sent. It expires in 1 hour.
                     </p>
                   </div>
@@ -307,36 +416,38 @@ export default function AuthPage() {
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Email address</FormLabel>
+                            <FieldLabel>Email address</FieldLabel>
                             <FormControl>
-                              <Input
-                                type="email"
-                                placeholder="you@email.com"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-11"
-                                {...field}
-                              />
+                              <Input type="email" placeholder="you@email.com" className={inputClass} {...field} />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-amber-300 text-xs" />
                           </FormItem>
                         )}
                       />
                       {forgotPasswordMutation.isError && (
-                        <p className="text-sm text-red-600">Something went wrong. Please try again.</p>
+                        <p className="text-xs text-amber-300">Something went wrong. Please try again.</p>
                       )}
                       <Button
                         type="submit"
-                        className="w-full h-11 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-medium text-sm transition-colors"
+                        className={primaryBtn}
+                        style={primaryBtnClip}
                         disabled={forgotPasswordMutation.isPending}
                       >
-                        {forgotPasswordMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                        Send reset link
+                        {forgotPasswordMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            Send reset link
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </>
+                        )}
                       </Button>
                     </form>
                   </Form>
                 )}
 
-                <p className="text-center text-sm text-slate-500">
-                  <button onClick={switchToLogin} className="font-semibold text-slate-900 hover:underline">
+                <p className="text-center text-sm text-[#f5f5dc]/55 pt-1">
+                  <button onClick={switchToLogin} className="font-medium text-amber-300 hover:text-amber-200 underline-offset-4 hover:underline">
                     Back to sign in
                   </button>
                 </p>
@@ -344,31 +455,23 @@ export default function AuthPage() {
             </>
           ) : (
             <>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Create an account</h1>
-              <p className="mt-1 text-sm text-slate-500">Get started with JamJar Pro today.</p>
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-3">
+                Side B · Get on the record
+              </p>
+              <h1 className="font-['Playfair_Display'] text-3xl md:text-[36px] text-[#f5f5dc] leading-tight tracking-tight">
+                Create an <span className="italic font-light text-amber-400">account.</span>
+              </h1>
+              <p className="mt-2 text-sm text-[#f5f5dc]/55">Get started with JamJar Pro today.</p>
 
               <div className="mt-8 space-y-4">
-                {/* Google */}
-                <button
-                  type="button"
+                <GoogleButton
+                  label="Sign up with Google"
                   onClick={() => {
                     analytics.track("google_signup_click", { category: "auth" });
                     window.location.href = "/api/auth/google";
                   }}
-                  className="w-full flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
-                >
-                  <FcGoogle className="h-5 w-5" />
-                  Sign up with Google
-                </button>
-
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                  </div>
-                  <div className="relative flex justify-center text-xs">
-                    <span className="bg-white px-3 text-slate-400">or sign up with email</span>
-                  </div>
-                </div>
+                />
+                <OrDivider label="or with email" />
 
                 <Form {...registerForm}>
                   <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-3">
@@ -378,15 +481,11 @@ export default function AuthPage() {
                         name="username"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Username</FormLabel>
+                            <FieldLabel>Username</FieldLabel>
                             <FormControl>
-                              <Input
-                                placeholder="username"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
-                                {...field}
-                              />
+                              <Input placeholder="username" className={inputClass} {...field} />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-amber-300 text-xs" />
                           </FormItem>
                         )}
                       />
@@ -395,15 +494,11 @@ export default function AuthPage() {
                         name="fullName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Full Name</FormLabel>
+                            <FieldLabel>Full name</FieldLabel>
                             <FormControl>
-                              <Input
-                                placeholder="Optional"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
-                                {...field}
-                              />
+                              <Input placeholder="Optional" className={inputClass} {...field} />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-amber-300 text-xs" />
                           </FormItem>
                         )}
                       />
@@ -413,16 +508,11 @@ export default function AuthPage() {
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm text-slate-700">Email</FormLabel>
+                          <FieldLabel>Email</FieldLabel>
                           <FormControl>
-                            <Input
-                              type="email"
-                              placeholder="you@email.com"
-                              className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
-                              {...field}
-                            />
+                            <Input type="email" placeholder="you@email.com" className={inputClass} {...field} />
                           </FormControl>
-                          <FormMessage />
+                          <FormMessage className="text-amber-300 text-xs" />
                         </FormItem>
                       )}
                     />
@@ -432,16 +522,11 @@ export default function AuthPage() {
                         name="password"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Password</FormLabel>
+                            <FieldLabel>Password</FieldLabel>
                             <FormControl>
-                              <Input
-                                type="password"
-                                placeholder="min. 8 chars"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
-                                {...field}
-                              />
+                              <Input type="password" placeholder="min. 8 chars" className={inputClass} {...field} />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-amber-300 text-xs" />
                           </FormItem>
                         )}
                       />
@@ -450,34 +535,36 @@ export default function AuthPage() {
                         name="confirmPassword"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm text-slate-700">Confirm</FormLabel>
+                            <FieldLabel>Confirm</FieldLabel>
                             <FormControl>
-                              <Input
-                                type="password"
-                                placeholder="••••••••"
-                                className="rounded-xl bg-slate-50 border-slate-200 focus:bg-white h-10"
-                                {...field}
-                              />
+                              <Input type="password" placeholder="••••••••" className={inputClass} {...field} />
                             </FormControl>
-                            <FormMessage />
+                            <FormMessage className="text-amber-300 text-xs" />
                           </FormItem>
                         )}
                       />
                     </div>
                     <Button
                       type="submit"
-                      className="w-full h-11 rounded-xl bg-[#0f1c2e] hover:bg-[#1a2f4a] text-white font-medium text-sm transition-colors"
+                      className={primaryBtn + " mt-2"}
+                      style={primaryBtnClip}
                       disabled={registerMutation.isPending}
                     >
-                      {registerMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
-                      Create account
+                      {registerMutation.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          Create account
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
                     </Button>
                   </form>
                 </Form>
 
-                <p className="text-center text-sm text-slate-500">
+                <p className="text-center text-sm text-[#f5f5dc]/55 pt-1">
                   Already have an account?{" "}
-                  <button onClick={switchToLogin} className="font-semibold text-slate-900 hover:underline">
+                  <button onClick={switchToLogin} className="font-medium text-amber-300 hover:text-amber-200 underline-offset-4 hover:underline">
                     Sign in
                   </button>
                 </p>
@@ -485,11 +572,11 @@ export default function AuthPage() {
             </>
           )}
 
-          <p className="mt-8 text-center text-xs text-slate-400">
+          <p className="mt-8 text-center text-[10px] font-mono uppercase tracking-[0.25em] text-[#f5f5dc]/30">
             By continuing, you agree to our{" "}
-            <a href="/terms" className="hover:text-slate-600 underline">Terms</a>
+            <a href="/terms" className="hover:text-amber-300 underline underline-offset-4">Terms</a>
             {" "}and{" "}
-            <a href="/privacy" className="hover:text-slate-600 underline">Privacy Policy</a>
+            <a href="/privacy" className="hover:text-amber-300 underline underline-offset-4">Privacy</a>
           </p>
         </div>
       </motion.div>
