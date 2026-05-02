@@ -1109,7 +1109,11 @@ export default function LandingPage() {
       <footer className="bg-[#050507] text-[#f5f5dc] py-10 border-t border-white/8">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-5">
-            <span className="font-display italic text-base text-[#f5f5dc]">JamJar Pro</span>
+            <span className="flex items-baseline gap-1" aria-label="JamJar Pro">
+              <span className="font-['Playfair_Display'] text-[#f5f5dc] text-base leading-none font-normal tracking-tight">JamJar</span>
+              <span className="font-['Playfair_Display'] italic text-amber-400 text-base leading-none font-normal tracking-tight">Pro</span>
+              <span className="font-['Playfair_Display'] text-amber-400 text-base leading-none -ml-0.5">.</span>
+            </span>
             <span className="hidden sm:inline-block h-3 w-px bg-white/20" />
             <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/50">
               Built for musicians, by musicians
