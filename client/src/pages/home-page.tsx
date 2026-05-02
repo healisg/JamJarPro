@@ -9,7 +9,6 @@ import { QuickStats } from "@/components/dashboard/quick-stats";
 import { PendingPayments } from "@/components/dashboard/pending-payments";
 import AvailabilityChecker from "@/components/availability-checker";
 import { MileageSummaryCard } from "@/components/mileage/mileage-summary-card";
-import { GettingStartedChecklist } from "@/components/dashboard/getting-started-checklist";
 import { useState, useEffect } from "react";
 import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +53,16 @@ export default function HomePage() {
     refetchOnWindowFocus: false,
   });
   
+  // Allow the OnboardingWizard (mounted globally) to open this page's gig form
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setIsAddGigModalOpen(true);
+    };
+    window.addEventListener("jjp:open-add-gig", handler);
+    return () => window.removeEventListener("jjp:open-add-gig", handler);
+  }, []);
+
   // Track page view
   useEffect(() => {
     analytics.pageView('dashboard', 'JamJar Pro - Dashboard');
@@ -216,6 +225,7 @@ export default function HomePage() {
                   className="flex items-center bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-300 shadow-lg h-12 px-6" 
                   onClick={() => setIsAddGigModalOpen(true)}
                   data-testid="button-add-gig-hero"
+                  data-tour="hero-add-gig"
                 >
                   <Plus className="mr-2 h-5 w-5" /> Add New Gig
                 </Button>
@@ -238,13 +248,6 @@ export default function HomePage() {
         </div>
       </motion.div>
       
-      {/* Getting Started checklist (auto-hides once dismissed or completed) */}
-      <div className="mb-8">
-        <GettingStartedChecklist
-          onGigFormOpen={() => setIsAddGigModalOpen(true)}
-        />
-      </div>
-
       {/* QuickStats - Simplified animations */}
       <div className="mb-8">
         <QuickStats />
