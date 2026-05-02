@@ -343,11 +343,18 @@ export default function LandingPage() {
 
         {/* Top nav strip */}
         <header className="relative z-30 flex items-center justify-between px-6 md:px-14 lg:px-20 pt-8 max-w-[1400px] mx-auto">
-          <img
-            src="/jjp-logo-horizontal-white.png"
-            alt="JamJar Pro"
-            className="h-6 w-auto"
-          />
+          {/* Editorial Wordmark logo lockup */}
+          <div className="flex items-baseline gap-1.5" aria-label="JamJar Pro">
+            <span className="font-['Playfair_Display'] text-[#f5f5dc] text-[28px] md:text-[34px] leading-none font-normal tracking-tight">
+              JamJar
+            </span>
+            <span className="font-['Playfair_Display'] italic text-amber-400 text-[28px] md:text-[34px] leading-none font-light tracking-tight">
+              Pro
+            </span>
+            <span className="font-['Playfair_Display'] text-amber-400 text-[28px] md:text-[34px] leading-none -ml-0.5">
+              .
+            </span>
+          </div>
           <nav className="flex items-center gap-3 md:gap-7">
             <a
               href="#painpoints"
