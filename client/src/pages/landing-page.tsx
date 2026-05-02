@@ -2,21 +2,8 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { SuccessNotification } from "@/components/ui/success-notification";
 import { analytics } from "@/lib/analytics";
-import { 
-  TrendingUp,
-  Users,
-  Receipt,
-  Calendar,
-  ArrowRight,
-  Clock,
-  DollarSign,
-  PoundSterling,
-  AlertTriangle,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ArrowRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { DemoDashboard } from "@/components/demo-dashboard";
 
 
@@ -323,7 +310,7 @@ export default function LandingPage() {
         {/* Background effects */}
         <div aria-hidden="true" className="pointer-events-none fixed inset-0" style={{ zIndex: -999 }}>
           <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-amber-400/8 blur-3xl"></div>
-          <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-violet-500/8 blur-3xl"></div>
+          <div className="absolute -bottom-24 -right-24 h-[480px] w-[480px] rounded-full bg-amber-500/5 blur-3xl"></div>
         </div>
 
       {/* Hero — Album Cover */}
@@ -728,223 +715,210 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Pain Points Section */}
-      <section id="painpoints" className="py-20 bg-[#0f0f1f] pt-[60px] pb-[60px]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center">
-            {/* Left: Copy Column */}
+      {/* Pain Points / Field Notes */}
+      <section id="painpoints" className="relative w-full bg-[#0f0f1f] py-24 px-6 overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E\")",
+          }}
+        />
+        <div className="relative max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-20 items-center">
+            {/* Left: Editorial copy */}
             <div className="min-w-0">
-              <span className="inline-block text-xs font-semibold tracking-widest uppercase text-amber-400 mb-4">
-                The Problem
-              </span>
-              <h2 className="text-3xl md:text-4xl font-bold text-white mb-5 leading-tight">
-                Musicians shouldn't need an accountant to get paid.
-              </h2>
-              <p className="text-lg text-zinc-300 mb-8">
-                You're brilliant at your craft — but keeping track of gig money, invoices, and tax is a full-time job you never signed up for.
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-4">
+                Field Notes
               </p>
-              <div className="flex flex-wrap gap-3">
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-300 text-sm font-medium">
-                  <Receipt className="h-4 w-4" />
-                  Receipts everywhere
-                </span>
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-300 text-sm font-medium">
-                  <Clock className="h-4 w-4" />
-                  Late payments
-                </span>
-                <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/15 border border-red-500/25 text-red-300 text-sm font-medium">
-                  <AlertTriangle className="h-4 w-4" />
-                  Tax panic
-                </span>
-              </div>
+              <h2 className="font-display text-4xl md:text-5xl text-[#f5f5dc] leading-[1.1] tracking-tight">
+                Musicians shouldn't need an accountant{" "}
+                <span className="italic font-light">to get paid.</span>
+              </h2>
+              <p className="mt-6 text-[#f5f5dc]/55 text-base md:text-lg leading-relaxed">
+                You're brilliant at your craft — but the back-of-the-van admin that keeps it all running was never the gig you signed up for.
+              </p>
+              <ul className="mt-8 flex flex-col gap-4">
+                <li className="flex items-center gap-4 text-[#f5f5dc]/70 text-sm">
+                  <span className="h-px w-8 bg-amber-400/60 flex-shrink-0" />
+                  Receipts in pockets, jackets, and the bottom of guitar cases
+                </li>
+                <li className="flex items-center gap-4 text-[#f5f5dc]/70 text-sm">
+                  <span className="h-px w-8 bg-amber-400/60 flex-shrink-0" />
+                  Invoices sent, then forgotten — never chased
+                </li>
+                <li className="flex items-center gap-4 text-[#f5f5dc]/70 text-sm">
+                  <span className="h-px w-8 bg-amber-400/60 flex-shrink-0" />
+                  Tax season as midnight panic, not quiet confidence
+                </li>
+              </ul>
             </div>
 
-            {/* Right: Dark Visual Card */}
+            {/* Right: Tour notebook */}
             <div className="min-w-0">
-              <div
-                className="w-full max-w-sm md:max-w-none mx-auto rounded-3xl p-8 flex flex-col gap-4 border border-zinc-800"
-                style={{ background: "linear-gradient(135deg, #1a1028 0%, #1e1230 50%, #1a1820 100%)" }}
-              >
-                {/* Floating card 1 */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center">
-                    <Receipt className="h-5 w-5 text-red-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-white">Receipt from last gig</p>
-                    <p className="text-xs text-zinc-500">Untracked · £45.00</p>
-                  </div>
+              <div className="rounded-2xl border border-white/8 bg-white/[0.03] p-7 flex flex-col gap-3">
+                <div className="flex items-baseline justify-between mb-2 pb-3 border-b border-white/8">
+                  <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-[#f5f5dc]/35">
+                    Tour Notebook
+                  </p>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/30">
+                    Page 47
+                  </p>
                 </div>
 
-                {/* Floating card 2 */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center">
-                    <Clock className="h-5 w-5 text-amber-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-white">Invoice overdue — 23 days</p>
-                    <p className="text-xs text-zinc-500">The Jazz Lounge · £200.00</p>
-                  </div>
-                </div>
-
-                {/* Floating card 3 */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl px-5 py-4 flex items-center gap-4 shadow-sm">
-                  <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-blue-500/15 flex items-center justify-center">
-                    <DollarSign className="h-5 w-5 text-blue-400" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-white">What did I earn in March?</p>
-                    <p className="text-xs text-zinc-500">No idea · Check your notes?</p>
-                  </div>
-                </div>
+                <NotebookLine
+                  title="Receipt from last gig."
+                  meta="Untracked"
+                />
+                <NotebookLine
+                  title="Invoice overdue — 23 days."
+                  meta="The Jazz Lounge"
+                />
+                <NotebookLine
+                  title="What did I earn in March?"
+                  meta="No idea — check your notes?"
+                />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="py-20 bg-[#0a0a0f]">
-        <div className="container mx-auto px-4">
-
-          {/* Stat Cards Row */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-            {/* Stat 1 */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
-              <div className="flex items-start gap-4 mb-3">
-                <div className="bg-violet-500/15 p-2 rounded-lg flex-shrink-0">
-                  <DollarSign className="h-5 w-5 text-violet-400" />
-                </div>
-                <span className="text-5xl font-extrabold text-white">75%</span>
-              </div>
-              <p className="text-zinc-200 font-medium mb-1">of self-employed musicians don't use accounting software</p>
-              <p className="text-zinc-500 text-sm">Pirate.com, 2024</p>
-            </div>
-
-            {/* Stat 2 */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
-              <div className="flex items-start gap-4 mb-3">
-                <div className="bg-violet-500/15 p-2 rounded-lg flex-shrink-0">
-                  <PoundSterling className="h-5 w-5 text-violet-400" />
-                </div>
-                <span className="text-5xl font-extrabold text-white">50%</span>
-              </div>
-              <p className="text-zinc-200 font-medium mb-1">of music artists overpay tax due to unclaimed deductions</p>
-              <p className="text-zinc-500 text-sm">Pirate.com, 2024</p>
-            </div>
-
-            {/* Stat 3 */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
-              <div className="flex items-start gap-4 mb-3">
-                <div className="bg-orange-500/15 p-2 rounded-lg flex-shrink-0">
-                  <Clock className="h-5 w-5 text-orange-400" />
-                </div>
-                <span className="text-5xl font-extrabold text-white">48%</span>
-              </div>
-              <p className="text-zinc-200 font-medium mb-1">of musicians say expenses are their biggest tax return hurdle</p>
-              <p className="text-zinc-500 text-sm">Encore Musicians, 2024</p>
-            </div>
+      {/* Features / The Fix */}
+      <section id="features" className="relative w-full bg-[#0a0a0f] py-24 px-6 overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E\")",
+          }}
+        />
+        <div className="relative max-w-6xl mx-auto">
+          {/* Stat row header */}
+          <div className="mb-12 max-w-2xl">
+            <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-4">
+              The state of play
+            </p>
+            <h2 className="font-display text-3xl md:text-4xl text-[#f5f5dc] leading-tight tracking-tight">
+              We didn't make this up.{" "}
+              <span className="italic font-light">The whole industry is winging it.</span>
+            </h2>
           </div>
 
-          {/* Two-column "The Fix" block */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            {/* Left: Mock financial summary card */}
-            <div className="rounded-3xl p-8 border border-zinc-800" style={{ background: "linear-gradient(135deg, #0d1a16 0%, #0f1a1f 60%, #0a0a0f 100%)" }}>
-              <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-sm max-w-sm mx-auto">
-                <div className="flex items-center justify-between mb-5">
-                  <span className="font-semibold text-white">This month</span>
-                  <span className="text-emerald-400 text-sm font-medium">+12% vs last month</span>
-                </div>
+          {/* Stat cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 mb-20">
+            <StatCard
+              value="75%"
+              copy="of self-employed musicians don't use accounting software"
+              source="Pirate.com · 2024"
+            />
+            <StatCard
+              value="50%"
+              copy="of music artists overpay tax due to unclaimed deductions"
+              source="Pirate.com · 2024"
+            />
+            <StatCard
+              value="48%"
+              copy="say expenses are their biggest tax-return hurdle"
+              source="Encore Musicians · 2024"
+            />
+          </div>
 
-                {/* Gig income row */}
-                <div className="mb-4">
-                  <div className="flex justify-between mb-1">
-                    <span className="text-zinc-400 text-sm">Gig income</span>
-                    <span className="font-semibold text-white text-sm">£2,340</span>
-                  </div>
-                  <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div className="h-full bg-violet-500 rounded-full" style={{ width: "78%" }} />
-                  </div>
-                </div>
-
-                {/* Expenses tracked row */}
-                <div className="mb-4">
-                  <div className="flex justify-between mb-1">
-                    <span className="text-zinc-400 text-sm">Expenses tracked</span>
-                    <span className="font-semibold text-white text-sm">£680</span>
-                  </div>
-                  <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: "45%" }} />
-                  </div>
-                </div>
-
-                {/* Tax set aside row */}
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-zinc-400 text-sm">Tax set aside</span>
-                    <span className="font-semibold text-white text-sm">£468</span>
-                  </div>
-                  <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div className="h-full bg-blue-400 rounded-full" style={{ width: "32%" }} />
-                  </div>
-                </div>
+          {/* Two-column "The Fix" — editorial ledger */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20 items-center">
+            {/* Left: Editorial ledger */}
+            <div className="rounded-2xl border border-white/8 bg-white/[0.03] p-7">
+              <div className="flex items-baseline justify-between mb-6 pb-4 border-b border-white/8">
+                <p className="font-display italic text-[#f5f5dc] text-lg">
+                  This month, at a glance
+                </p>
+                <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-400/80">
+                  +12% MoM
+                </p>
               </div>
-            </div>
 
-            {/* Right: Headline + CTA */}
-            <div>
-              <p className="text-amber-400 text-sm font-semibold uppercase tracking-wider mb-3">THE FIX</p>
-              <h2 className="text-4xl md:text-5xl font-extrabold text-white leading-tight mb-5">
-                One app. Total clarity. Zero stress.
-              </h2>
-              <p className="text-zinc-300 text-lg mb-8">
-                JamJar tracks your gigs, invoices, receipts, and tax — automatically. So you always know what you've earned, what you're owed, and what to set aside.
+              <div className="flex flex-col gap-5">
+                <LedgerRow label="Gig income" value="£2,340" pct={78} />
+                <LedgerRow label="Expenses tracked" value="£680" pct={45} />
+                <LedgerRow label="Tax set aside" value="£468" pct={32} />
+              </div>
+
+              <p className="mt-7 pt-4 border-t border-white/8 text-[10px] font-mono uppercase tracking-[0.25em] text-[#f5f5dc]/30">
+                Sample dashboard · figures illustrative
               </p>
-              <Button
+            </div>
+
+            {/* Right: The Fix copy + CTA */}
+            <div>
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-4">
+                The Fix
+              </p>
+              <h2 className="font-display text-4xl md:text-5xl text-[#f5f5dc] leading-tight tracking-tight mb-6">
+                One app.{" "}
+                <span className="italic font-light">Total clarity.</span>{" "}
+                Zero stress.
+              </h2>
+              <p className="text-[#f5f5dc]/55 text-base md:text-lg leading-relaxed mb-8">
+                JamJar Pro tracks your gigs, invoices, receipts, and tax — automatically. So you always know what you've earned, what you're owed, and what to set aside.
+              </p>
+              <button
                 onClick={() => setIsModalOpen(true)}
-                className="inline-flex items-center gap-2 bg-amber-500 text-black px-7 py-3 rounded-full font-semibold hover:bg-amber-400 transition-colors"
+                data-testid="features-get-early-access-button"
+                className="inline-flex items-center gap-2 px-7 py-3.5 bg-amber-500 text-[#0a0a0f] text-xs font-mono uppercase tracking-[0.3em] hover:bg-amber-400 transition-colors"
+                style={{
+                  clipPath:
+                    "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
+                }}
               >
-                Get early access and stop overpaying <ArrowRight className="h-4 w-4" />
-              </Button>
+                Get early access
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
-
         </div>
       </section>
 
       {/* Preview Panel */}
-      <section id="preview" className="w-full bg-black py-16 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-            {/* Left: Copy column */}
+      <section id="preview" className="relative w-full bg-[#050507] py-24 px-6 overflow-hidden">
+        <div className="relative max-w-6xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+            {/* Left: copy */}
             <div className="flex flex-col gap-6">
-              <span className="text-xs font-semibold tracking-widest uppercase text-violet-400">See it in action</span>
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-medium text-white leading-tight tracking-tight">Finance built for the road.</h2>
-              <p className="text-zinc-400 text-base leading-relaxed">
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80">
+                See it in action
+              </p>
+              <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-[#f5f5dc] leading-[1.05] tracking-tight">
+                Finance built for{" "}
+                <span className="italic font-light">the road.</span>
+              </h2>
+              <p className="text-[#f5f5dc]/55 text-base md:text-lg leading-relaxed max-w-md">
                 Income, expenses, and profit update as you log gigs and receipts. Quick actions, offline-friendly, and built for life on tour.
               </p>
               <div>
                 <button
                   onClick={handleTryDashboard}
                   data-testid="preview-live-demo-button"
-                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-zinc-600 text-zinc-200 text-sm font-normal hover:border-zinc-400 hover:text-white transition-colors"
+                  className="inline-flex items-center gap-2 text-amber-400 text-xs font-mono uppercase tracking-[0.3em] hover:text-amber-300 transition-colors border-b border-amber-400/40 hover:border-amber-300 pb-1"
                 >
-                  Try the live demo <ArrowRight className="w-4 h-4" />
+                  Try the live demo <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
             {/* Right: Dashboard preview card */}
-            <div className="relative overflow-hidden bg-zinc-900 border border-zinc-800 rounded-2xl">
-              <div className="flex items-center justify-between px-4 pt-4 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex h-6 px-2 items-center rounded-md bg-green-900/60 text-[11px] text-green-300 font-normal border border-green-800">DEMO</span>
-                  <span className="text-white text-sm font-medium tracking-tight">Dashboard Preview</span>
+            <div className="group relative overflow-hidden rounded-2xl border border-white/8 bg-white/[0.03] hover:border-amber-400/25 transition-colors">
+              <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/8">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-5 px-2 items-center rounded-sm bg-amber-400/15 text-[10px] text-amber-300 font-mono uppercase tracking-[0.25em] border border-amber-400/30">
+                    Demo
+                  </span>
+                  <span className="text-[#f5f5dc] text-sm font-display italic">
+                    Dashboard preview
+                  </span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400">
-                  <Calendar className="h-3.5 w-3.5" />
-                  Sample Data
-                </div>
+                <span className="text-[10px] text-[#f5f5dc]/40 font-mono uppercase tracking-[0.25em]">
+                  Sample data
+                </span>
               </div>
 
               <div className="relative overflow-hidden">
@@ -954,16 +928,16 @@ export default function LandingPage() {
                   className="w-full h-auto"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-900/40 to-transparent pointer-events-none"></div>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f]/40 to-transparent pointer-events-none" />
               </div>
 
-              <div className="px-4 pb-4 pt-3">
+              <div className="px-5 pb-5 pt-4 border-t border-white/8">
                 <button
                   onClick={handleTryDashboard}
                   data-testid="card-live-demo-button"
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-3 bg-zinc-800 text-zinc-100 hover:bg-zinc-700 transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-md text-xs font-mono uppercase tracking-[0.3em] px-4 py-3 bg-white/[0.03] border border-white/8 text-[#f5f5dc]/85 hover:border-amber-400/40 hover:text-amber-300 transition-colors"
                 >
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                   Live demo
                 </button>
               </div>
@@ -972,120 +946,99 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* How It Works Section */}
-      <section className="w-full bg-[#0f0f1f] py-20 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-12">
-            <span className="text-xs font-semibold tracking-widest uppercase text-amber-400">How It Works</span>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-white leading-tight">Built around how you actually work.</h2>
-            <p className="mt-4 text-zinc-400 text-base max-w-xl mx-auto">Four tools that replace the spreadsheet, the shoebox, and the midnight panic.</p>
+      {/* How It Works — Side B */}
+      <section className="relative w-full bg-[#0f0f1f] py-24 px-6 overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E\")",
+          }}
+        />
+        <div className="relative max-w-6xl mx-auto">
+          <div className="mb-14 max-w-2xl">
+            <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-4">
+              Side B · How it works
+            </p>
+            <h2 className="font-display text-4xl md:text-5xl text-[#f5f5dc] leading-[1.1] tracking-tight">
+              Built around how{" "}
+              <span className="italic font-light">you actually work.</span>
+            </h2>
+            <p className="mt-5 text-[#f5f5dc]/50 text-base md:text-lg leading-relaxed">
+              Four tools that replace the spreadsheet, the shoebox, and the midnight panic.
+            </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {/* Card 1: Gig Pipeline */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-violet-500/15 text-violet-400">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-white">Gig Pipeline</h3>
-                <p className="mt-1 text-zinc-400 text-sm">Never double-book again</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-medium">Calendar sync</span>
-                <span className="px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-medium">Venue history</span>
-                <span className="px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-300 text-xs font-medium">Set lists</span>
-              </div>
-            </div>
-            {/* Card 2: Expense Tracking */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-pink-500/15 text-pink-400">
-                <Receipt className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-white">Expense Tracking</h3>
-                <p className="mt-1 text-zinc-400 text-sm">Snap it, sort it, claim it</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-300 text-xs font-medium">OCR scanning</span>
-                <span className="px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-300 text-xs font-medium">Auto-categorise</span>
-                <span className="px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-300 text-xs font-medium">Tax-ready</span>
-              </div>
-            </div>
-            {/* Card 3: Financial Insights */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-blue-500/15 text-blue-400">
-                <TrendingUp className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-white">Financial Insights</h3>
-                <p className="mt-1 text-zinc-400 text-sm">Know your numbers</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Live dashboard</span>
-                <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Tax estimates</span>
-                <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Trends</span>
-              </div>
-            </div>
-            {/* Card 4: Team & Band */}
-            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col gap-4">
-              <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-amber-500/15 text-amber-400">
-                <Users className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-white">Team &amp; Band</h3>
-                <p className="mt-1 text-zinc-400 text-sm">Everyone on the same page</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">Shared access</span>
-                <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">Payment splits</span>
-                <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">Roles</span>
-              </div>
-            </div>
 
-            {/* UK Bonus — full width */}
-            <div className="sm:col-span-2 bg-blue-500/8 border border-blue-500/20 rounded-2xl p-6 flex flex-col sm:flex-row gap-5 items-start">
-              <div className="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500/15 text-2xl">
-                🇬🇧
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-lg font-semibold text-white">HMRC-ready for UK musicians</h3>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/25 text-blue-300 text-xs font-semibold">UK bonus</span>
-                </div>
-                <p className="text-zinc-400 text-sm mb-3">
-                  Based in the UK? JamJar also handles self-assessment prep, HMRC mileage rates, UK tax year tracking, and more — all built in, no extra setup.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Self-assessment</span>
-                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">45p/mile HMRC rate</span>
-                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">UK tax year</span>
-                  <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium">Income tax estimates</span>
-                </div>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 lg:gap-8">
+            <FeatureCard
+              n="04"
+              title="Gig Pipeline"
+              tagline="Never double-book again"
+              chips={["Calendar sync", "Venue history", "Set lists"]}
+            />
+            <FeatureCard
+              n="05"
+              title="Expense Tracking"
+              tagline="Snap it, sort it, claim it"
+              chips={["OCR scanning", "Auto-categorise", "Receipt-ready"]}
+            />
+            <FeatureCard
+              n="06"
+              title="Financial Insights"
+              tagline="Know your numbers"
+              chips={["Live dashboard", "Trends", "Estimates"]}
+            />
+            <FeatureCard
+              n="07"
+              title="Team & Band"
+              tagline="Everyone on the same page"
+              chips={["Shared access", "Payment splits", "Roles"]}
+            />
+          </div>
+
+          {/* Region note (de-emphasised UK launch market mention) */}
+          <div className="mt-10 rounded-xl border border-white/8 bg-white/[0.02] px-6 py-5">
+            <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-2">
+              Launch market · United Kingdom
+            </p>
+            <p className="text-[#f5f5dc]/55 text-sm leading-relaxed">
+              Tax features are currently calibrated for UK musicians (HMRC mileage rates, self-assessment, UK tax year). Additional regions rolling out — the rest of JamJar Pro works for working musicians anywhere.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-24 bg-[#0a0a0f] text-white">
-        <div className="container mx-auto px-4 text-center max-w-3xl">
-          <p className="text-xs font-semibold tracking-[0.25em] uppercase text-violet-400 mb-4">Early Access</p>
-          <h2 className="text-3xl md:text-5xl font-bold mb-5 leading-tight">
-            Stop leaving money on the table every tax year.
-          </h2>
-          <p className="text-base md:text-lg text-gray-400 mb-10 max-w-xl mx-auto">
-            Get early access and make sure you're claiming every deduction you're owed — mileage, instruments, home studio, and more.
+      {/* CTA — Closing track */}
+      <section className="relative w-full bg-[#0a0a0f] py-24 px-6 overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E\")",
+          }}
+        />
+        <div className="relative max-w-3xl mx-auto text-center">
+          <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-4">
+            Side B · Closing track
           </p>
+          <h2 className="font-display text-4xl md:text-5xl text-[#f5f5dc] leading-tight tracking-tight mb-6">
+            Be first on the bill{" "}
+            <span className="italic font-light">when the doors open.</span>
+          </h2>
+          <p className="text-[#f5f5dc]/55 text-base md:text-lg leading-relaxed mb-10 max-w-xl mx-auto">
+            Get early access to the only finance platform built around how working musicians actually earn — gigs, invoices, expenses, and tax in one place.
+          </p>
+
           {/* Incentive callouts */}
-          <div className="flex flex-wrap justify-center gap-3 mb-8">
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-violet-700/50 bg-violet-900/30 text-violet-300 text-sm font-medium">
-              🎁 Free Musician's Tax Deduction Checklist PDF — yours instantly on signup
+          <div className="flex flex-wrap justify-center gap-3 mb-10">
+            <span className="inline-flex items-center px-4 py-2.5 rounded-sm border border-white/8 bg-white/[0.03] text-[#f5f5dc]/85 text-[11px] font-mono uppercase tracking-[0.2em]">
+              Free deduction checklist on signup
             </span>
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-violet-700/50 bg-violet-900/30 text-violet-300 text-sm font-medium">
-              🎸 Refer 3 musicians → 6 months of Pro free
+            <span className="inline-flex items-center px-4 py-2.5 rounded-sm border border-white/8 bg-white/[0.03] text-[#f5f5dc]/85 text-[11px] font-mono uppercase tracking-[0.2em]">
+              Refer 3 musicians → 6 months free
             </span>
           </div>
+
           <form onSubmit={handleCtaWaitlistSubmit} noValidate>
             <div className="flex flex-col sm:flex-row gap-3 justify-center mb-4">
               <input
@@ -1094,25 +1047,31 @@ export default function LandingPage() {
                 placeholder="you@artistmail.com"
                 value={ctaEmail}
                 onChange={(e) => setCtaEmail(e.target.value)}
-                className="flex-1 min-w-0 max-w-xs rounded-lg bg-[#1a1a2e] border border-gray-700 text-white placeholder-gray-500 px-4 py-3 text-sm focus:outline-none focus:border-violet-500"
+                className="flex-1 min-w-0 max-w-xs rounded-sm bg-white/[0.03] border border-white/8 text-[#f5f5dc] placeholder-[#f5f5dc]/30 px-4 py-3 text-sm font-mono focus:outline-none focus:border-amber-400/60 transition-colors"
               />
               <select
                 value={ctaRole}
                 onChange={(e) => setCtaRole(e.target.value)}
-                className="rounded-lg bg-[#1a1a2e] border border-gray-700 text-white px-4 py-3 text-sm focus:outline-none focus:border-violet-500"
+                className="rounded-sm bg-white/[0.03] border border-white/8 text-[#f5f5dc] px-4 py-3 text-sm font-mono focus:outline-none focus:border-amber-400/60 transition-colors"
               >
-                <option value="artist">Artist</option>
-                <option value="manager">Manager</option>
-                <option value="venue">Venue</option>
-                <option value="agent">Agent</option>
-                <option value="other">Other</option>
+                <option value="artist" className="bg-[#0a0a0f]">Artist</option>
+                <option value="manager" className="bg-[#0a0a0f]">Manager</option>
+                <option value="venue" className="bg-[#0a0a0f]">Venue</option>
+                <option value="agent" className="bg-[#0a0a0f]">Agent</option>
+                <option value="other" className="bg-[#0a0a0f]">Other</option>
               </select>
               <button
                 type="submit"
                 disabled={isCtaSubmitting}
-                className="rounded-lg bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-semibold px-6 py-3 text-sm whitespace-nowrap transition-colors"
+                data-testid="cta-submit-button"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3 bg-amber-500 text-[#0a0a0f] text-xs font-mono uppercase tracking-[0.3em] hover:bg-amber-400 disabled:opacity-60 transition-colors"
+                style={{
+                  clipPath:
+                    "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
+                }}
               >
-                {isCtaSubmitting ? 'Joining...' : 'Get early access →'}
+                {isCtaSubmitting ? 'Joining…' : 'Get early access'}
+                {!isCtaSubmitting && <ArrowRight className="h-3.5 w-3.5" />}
               </button>
             </div>
             <div className="flex items-start justify-center gap-2 mb-3">
@@ -1121,33 +1080,41 @@ export default function LandingPage() {
                 id="cta-consent"
                 checked={ctaConsent}
                 onChange={(e) => setCtaConsent(e.target.checked)}
-                className="mt-0.5 accent-violet-500 cursor-pointer"
+                className="mt-0.5 accent-amber-400 cursor-pointer"
               />
-              <label htmlFor="cta-consent" className="text-xs text-gray-400 text-left cursor-pointer">
+              <label htmlFor="cta-consent" className="text-xs text-[#f5f5dc]/45 text-left cursor-pointer">
                 I agree to the{' '}
-                <a href="/privacy" className="underline hover:text-gray-200">privacy policy</a>
+                <a href="/privacy" className="underline hover:text-amber-300">privacy policy</a>
                 {' '}and consent to receiving product updates.
               </label>
             </div>
             {ctaError && (
-              <p className="text-red-400 text-xs mb-2">{ctaError}</p>
+              <p className="text-amber-300 text-xs mb-2">{ctaError}</p>
             )}
-            <p className="text-xs text-zinc-500">Early access rolling out soon • No spam, unsubscribe anytime</p>
+            <p className="text-[10px] text-[#f5f5dc]/30 font-mono uppercase tracking-[0.25em]">
+              Early access rolling out soon · No spam · Unsubscribe anytime
+            </p>
           </form>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="bg-[#0a0a0f] text-white py-8 border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <span className="text-base font-semibold">JamJar Pro</span>
-            <div className="h-4 w-px bg-white/20"></div>
-            <span className="text-sm text-gray-400">Built for musicians, by musicians.</span>
+      <footer className="bg-[#050507] text-[#f5f5dc] py-10 border-t border-white/8">
+        <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-5">
+            <span className="font-display italic text-base text-[#f5f5dc]">JamJar Pro</span>
+            <span className="hidden sm:inline-block h-3 w-px bg-white/20" />
+            <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/50">
+              Built for musicians, by musicians
+            </span>
           </div>
           <div className="flex items-center gap-8">
-            <a href="/privacy" className="text-sm text-gray-400 hover:text-white transition-colors">Privacy</a>
-            <span className="text-sm text-gray-400">© 2026 JamJar Pro</span>
+            <a href="/privacy" className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/50 hover:text-amber-300 transition-colors">
+              Privacy
+            </a>
+            <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/30">
+              © 2026 JamJar Pro
+            </span>
           </div>
         </div>
       </footer>
@@ -1161,89 +1128,114 @@ export default function LandingPage() {
 
       {/* Join Waitlist Modal */}
       <Dialog open={isModalOpen} onOpenChange={handleModalClose}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Join the Waitlist</DialogTitle>
-          </DialogHeader>
-          
-          {/* Incentives */}
-          <div className="space-y-2 pb-1">
-            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-green-50 border border-green-100">
-              <span className="text-base flex-shrink-0">🎁</span>
-              <div>
-                <p className="text-xs font-semibold text-green-800">Free on signup</p>
-                <p className="text-xs text-green-700">Musician's Tax Deduction Checklist PDF — sent to your inbox instantly</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-violet-50 border border-violet-100">
-              <span className="text-base flex-shrink-0">🎸</span>
-              <div>
-                <p className="text-xs font-semibold text-violet-800">Refer 3 musicians</p>
-                <p className="text-xs text-violet-700">Get 6 months of JamJar Pro free when 3 friends sign up using your link</p>
-              </div>
-            </div>
-          </div>
+        <DialogContent className="max-w-md bg-[#0a0a0f] border border-white/10 text-[#f5f5dc] p-0 overflow-hidden [&>button]:text-[#f5f5dc]/60 [&>button]:hover:text-amber-300">
+          {/* Subtle grain overlay */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.04]"
+            style={{
+              backgroundImage:
+                "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E\")",
+            }}
+          />
+          <div className="relative p-6">
+            <DialogHeader>
+              <p className="text-[10px] font-mono uppercase tracking-[0.4em] text-amber-400/80 mb-3">
+                Side B · Get on the list
+              </p>
+              <DialogTitle className="font-display text-2xl md:text-3xl text-[#f5f5dc] leading-tight tracking-tight">
+                Join the{" "}
+                <span className="italic font-light">waitlist.</span>
+              </DialogTitle>
+            </DialogHeader>
 
-          <form onSubmit={handleModalWaitlistSubmit} className="space-y-4">
-            <div>
-              <Input
+            {/* Incentives */}
+            <div className="mt-5 space-y-2">
+              <div className="rounded-sm border border-white/8 bg-white/[0.03] px-4 py-3">
+                <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-400/80 mb-1">
+                  Free on signup
+                </p>
+                <p className="text-sm text-[#f5f5dc]/70 leading-snug">
+                  Musician's Tax Deduction Checklist PDF — sent to your inbox instantly
+                </p>
+              </div>
+              <div className="rounded-sm border border-white/8 bg-white/[0.03] px-4 py-3">
+                <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-400/80 mb-1">
+                  Refer 3 musicians
+                </p>
+                <p className="text-sm text-[#f5f5dc]/70 leading-snug">
+                  Get 6 months of JamJar Pro free when 3 friends sign up using your link
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleModalWaitlistSubmit} className="mt-5 space-y-4">
+              <input
                 type="email"
                 placeholder="you@email.com"
                 value={modalEmail}
                 onChange={(e) => setModalEmail(e.target.value)}
-                className="w-full"
                 required
                 disabled={isModalSubmitting}
+                className="w-full rounded-sm bg-white/[0.03] border border-white/8 text-[#f5f5dc] placeholder-[#f5f5dc]/30 px-4 py-3 text-sm font-mono focus:outline-none focus:border-amber-400/60 disabled:opacity-50 transition-colors"
               />
-            </div>
-            
-            <div>
-              <Select value={modalRole} onValueChange={setModalRole} disabled={isModalSubmitting}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="artist">Artist</SelectItem>
-                  <SelectItem value="band">Band</SelectItem>
-                  <SelectItem value="manager">Manager</SelectItem>
-                  <SelectItem value="producer">Producer</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                id="modal-consent"
-                checked={modalConsent}
-                onChange={(e) => setModalConsent(e.target.checked)}
-                className="mt-1 h-4 w-4 text-neutral-900 focus:ring-neutral-900 border-neutral-300 rounded"
+
+              <select
+                value={modalRole}
+                onChange={(e) => setModalRole(e.target.value)}
                 disabled={isModalSubmitting}
-              />
-              <label htmlFor="modal-consent" className="text-xs text-neutral-500 leading-relaxed">
-                I agree to the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-neutral-700 underline hover:text-neutral-900">Privacy Policy</a> and consent to my email being stored and used to notify me about JamJar Pro updates and early access.
-              </label>
-            </div>
-            
-            {modalError && (
-              <p className="text-xs text-red-500">{modalError}</p>
-            )}
-            
-            <Button
-              type="submit"
-              disabled={isModalSubmitting || !modalConsent}
-              className="w-full"
-            >
-              {isModalSubmitting ? 'Joining...' : 'Join the waitlist'}
-            </Button>
-            
-            {!modalError && (
-              <p className="text-xs text-neutral-500 text-center">
-                Early access rolling out soon • No spam, unsubscribe anytime
-              </p>
-            )}
-          </form>
+                className="w-full rounded-sm bg-white/[0.03] border border-white/8 text-[#f5f5dc] px-4 py-3 text-sm font-mono focus:outline-none focus:border-amber-400/60 disabled:opacity-50 transition-colors"
+              >
+                <option value="artist" className="bg-[#0a0a0f]">Artist</option>
+                <option value="band" className="bg-[#0a0a0f]">Band</option>
+                <option value="manager" className="bg-[#0a0a0f]">Manager</option>
+                <option value="producer" className="bg-[#0a0a0f]">Producer</option>
+                <option value="other" className="bg-[#0a0a0f]">Other</option>
+              </select>
+
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="modal-consent"
+                  checked={modalConsent}
+                  onChange={(e) => setModalConsent(e.target.checked)}
+                  disabled={isModalSubmitting}
+                  className="mt-1 h-4 w-4 accent-amber-400 cursor-pointer"
+                />
+                <label htmlFor="modal-consent" className="text-xs text-[#f5f5dc]/45 leading-relaxed cursor-pointer">
+                  I agree to the{" "}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-[#f5f5dc]/70 underline hover:text-amber-300 transition-colors">
+                    Privacy Policy
+                  </a>{" "}
+                  and consent to my email being stored and used to notify me about JamJar Pro updates and early access.
+                </label>
+              </div>
+
+              {modalError && (
+                <p className="text-xs text-amber-300">{modalError}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={isModalSubmitting || !modalConsent}
+                data-testid="modal-submit-button"
+                className="w-full inline-flex items-center justify-center gap-2 px-7 py-3 bg-amber-500 text-[#0a0a0f] text-xs font-mono uppercase tracking-[0.3em] hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                style={{
+                  clipPath:
+                    "polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
+                }}
+              >
+                {isModalSubmitting ? 'Joining…' : 'Join the waitlist'}
+                {!isModalSubmitting && <ArrowRight className="h-3.5 w-3.5" />}
+              </button>
+
+              {!modalError && (
+                <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-[#f5f5dc]/30 text-center">
+                  Early access rolling out soon · No spam · Unsubscribe anytime
+                </p>
+              )}
+            </form>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -1261,6 +1253,120 @@ export default function LandingPage() {
       </Dialog>
     </div>
     </>
+  );
+}
+
+function NotebookLine({
+  title,
+  meta,
+}: {
+  title: string;
+  meta: string;
+}) {
+  return (
+    <div className="rounded-xl border border-white/8 bg-[#0a0a0f]/60 px-5 py-4 flex items-start gap-4">
+      <span className="font-display text-amber-400/60 text-2xl leading-none mt-0.5">·</span>
+      <div className="flex-1">
+        <p className="font-display italic text-[#f5f5dc] text-base leading-snug">
+          {title}
+        </p>
+        <p className="mt-1 text-[10px] text-[#f5f5dc]/40 font-mono uppercase tracking-[0.25em]">
+          {meta}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({
+  value,
+  copy,
+  source,
+}: {
+  value: string;
+  copy: string;
+  source: string;
+}) {
+  return (
+    <div className="group flex flex-col gap-4 rounded-2xl border border-white/8 bg-white/[0.03] p-7 transition-colors hover:border-amber-400/25 hover:bg-white/[0.05]">
+      <span className="font-display text-6xl leading-none text-amber-400/65 group-hover:text-amber-400/85 transition-colors">
+        {value}
+      </span>
+      <p className="text-[#f5f5dc]/85 text-base leading-snug flex-1">
+        {copy}
+      </p>
+      <p className="text-[10px] text-[#f5f5dc]/35 font-mono uppercase tracking-[0.25em] pt-3 border-t border-white/8">
+        {source}
+      </p>
+    </div>
+  );
+}
+
+function LedgerRow({
+  label,
+  value,
+  pct,
+}: {
+  label: string;
+  value: string;
+  pct: number;
+}) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between mb-2">
+        <span className="text-[#f5f5dc]/60 text-sm">{label}</span>
+        <span className="font-display italic text-[#f5f5dc] text-base">
+          {value}
+        </span>
+      </div>
+      <div className="h-[2px] bg-white/8 rounded-full overflow-hidden">
+        <div
+          className="h-full bg-amber-400/70 rounded-full"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function FeatureCard({
+  n,
+  title,
+  tagline,
+  chips,
+}: {
+  n: string;
+  title: string;
+  tagline: string;
+  chips: string[];
+}) {
+  return (
+    <div className="group flex flex-col gap-5 rounded-2xl border border-white/8 bg-white/[0.03] p-7 transition-colors hover:border-amber-400/25 hover:bg-white/[0.05]">
+      <div className="flex items-baseline justify-between">
+        <span className="font-display text-5xl leading-none text-amber-400/40 group-hover:text-amber-400/65 transition-colors">
+          {n}
+        </span>
+        <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-[#f5f5dc]/30">
+          Track
+        </span>
+      </div>
+      <div className="flex-1 flex flex-col gap-2">
+        <h3 className="font-display italic text-[#f5f5dc] text-2xl leading-snug">
+          {title}
+        </h3>
+        <p className="text-[#f5f5dc]/55 text-sm leading-relaxed">{tagline}</p>
+      </div>
+      <div className="flex flex-wrap gap-2 pt-4 border-t border-white/8">
+        {chips.map((c) => (
+          <span
+            key={c}
+            className="px-3 py-1 rounded-sm border border-white/8 bg-white/[0.02] text-[#f5f5dc]/60 text-[10px] font-mono uppercase tracking-[0.2em]"
+          >
+            {c}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
