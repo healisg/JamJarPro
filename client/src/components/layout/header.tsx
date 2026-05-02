@@ -135,6 +135,7 @@ export function Header({ title, onMenuClick }: HeaderProps) {
                 variant="ghost" 
                 size="sm" 
                 className="flex items-center space-x-2 px-2 hover:bg-muted"
+                data-tour="header-user-menu"
               >
                 <Avatar className="w-8 h-8 border border-border">
                   <AvatarImage src={user?.profileImage || ""} />

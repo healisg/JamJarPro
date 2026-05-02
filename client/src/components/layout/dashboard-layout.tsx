@@ -2,6 +2,7 @@ import { ReactNode, useState, useEffect } from "react";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { Footer } from "./footer";
+import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,9 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
         
         <Footer />
       </main>
+
+      <OnboardingWizard />
+
       
       <div className="fixed bottom-6 right-6 z-40 lg:hidden">
         <button

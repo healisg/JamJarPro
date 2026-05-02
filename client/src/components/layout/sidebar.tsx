@@ -202,9 +202,11 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                   const isActive = location === item.href;
                   const showBadge = (item.badgeCount ?? 0) > 0;
                   const badgeLabel = (item.badgeCount ?? 0) > 99 ? '99+' : String(item.badgeCount ?? 0);
+                  const tourTag = item.href.replace(/^\//, "").split("/")[0] || "home";
                   const linkContent = (
                     <Link 
                       href={item.href} 
+                      data-tour={`sidebar-nav-${tourTag}`}
                       className={cn(
                         "flex items-center rounded-lg transition-colors font-medium relative",
                         isCollapsed ? "justify-center mx-2 px-0 py-3" : "mx-3 px-3 py-2.5",
@@ -273,6 +275,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
                   <Link
                     href="/profile"
                     onClick={onClose}
+                    data-tour="sidebar-profile"
                     className="flex items-center justify-center w-full"
                   >
                     {user?.profileImage ? (
@@ -296,6 +299,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
               <Link
                 href="/profile"
                 onClick={onClose}
+                data-tour="sidebar-profile"
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted transition-colors group"
               >
                 {user?.profileImage ? (
