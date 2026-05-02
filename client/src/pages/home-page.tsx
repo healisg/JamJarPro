@@ -9,6 +9,7 @@ import { QuickStats } from "@/components/dashboard/quick-stats";
 import { PendingPayments } from "@/components/dashboard/pending-payments";
 import AvailabilityChecker from "@/components/availability-checker";
 import { MileageSummaryCard } from "@/components/mileage/mileage-summary-card";
+import { GettingStartedChecklist } from "@/components/dashboard/getting-started-checklist";
 import { useState, useEffect } from "react";
 import { Plus, Zap, Clock, Sparkles, TrendingUp, TrendingDown, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -237,6 +238,13 @@ export default function HomePage() {
         </div>
       </motion.div>
       
+      {/* Getting Started checklist (auto-hides once dismissed or completed) */}
+      <div className="mb-8">
+        <GettingStartedChecklist
+          onGigFormOpen={() => setIsAddGigModalOpen(true)}
+        />
+      </div>
+
       {/* QuickStats - Simplified animations */}
       <div className="mb-8">
         <QuickStats />
