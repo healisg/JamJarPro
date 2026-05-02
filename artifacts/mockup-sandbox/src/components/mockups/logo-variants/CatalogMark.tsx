@@ -1,0 +1,51 @@
+export function CatalogMark() {
+  return (
+    <div
+      className="min-h-screen w-full flex items-stretch font-['Inter'] text-white"
+      style={{
+        background:
+          "radial-gradient(ellipse at 30% 40%, #14101a 0%, #0a0a0f 60%, #050507 100%)",
+      }}
+    >
+      {/* Paper grain */}
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.06] mix-blend-overlay z-0"
+        style={{
+          backgroundImage:
+            'url("data:image/svg+xml,%3Csvg viewBox=%220 0 400 400%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E")',
+        }}
+      />
+
+      <header className="relative z-10 flex-1 flex items-center justify-between px-14 py-6 max-w-[1400px] mx-auto w-full">
+        {/* === LOGO LOCKUP === */}
+        <div className="flex flex-col leading-none">
+          <span className="font-['Playfair_Display'] text-[#f5f5dc] text-[18px] tracking-[0.5em] uppercase font-normal">
+            JamJar Pro
+          </span>
+          <span className="text-[8px] text-[#f5f5dc]/55 tracking-[0.4em] uppercase mt-1.5 font-mono">
+            JJP-001 · A working musician's record
+          </span>
+        </div>
+
+        {/* === NAV (mirrors real landing page) === */}
+        <nav className="flex items-center gap-3 md:gap-7">
+          <a href="#painpoints" className="hidden md:inline text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors">
+            Why JamJar
+          </a>
+          <a href="#preview" className="hidden md:inline text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors">
+            Preview
+          </a>
+          <a href="#features" className="hidden md:inline text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors">
+            Features
+          </a>
+          <a href="/auth" className="text-sm text-[#f5f5dc]/60 hover:text-amber-400 transition-colors">
+            Login
+          </a>
+          <button className="text-sm text-[#f5f5dc] border border-white/20 px-4 py-1.5 rounded-full hover:bg-white/5 transition-colors">
+            Get early access
+          </button>
+        </nav>
+      </header>
+    </div>
+  );
+}
