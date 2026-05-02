@@ -46,13 +46,13 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
       
       <main
         className={cn(
-          "flex-1 flex flex-col w-full transition-all duration-300",
+          "flex-1 min-w-0 flex flex-col w-full transition-all duration-300",
           sidebarCollapsed ? "lg:ml-[72px]" : "lg:ml-[260px]"
         )}
       >
         <Header title={title} onMenuClick={() => setSidebarOpen(true)} />
         
-        <div className="flex-1 px-8 py-6">
+        <div className="flex-1 min-w-0 px-8 py-6 overflow-x-hidden">
           {children}
         </div>
         
