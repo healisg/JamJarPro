@@ -25,6 +25,8 @@ Chosen after a 14-site competitor visual audit (Direct / Adjacent / Aspirational
 
 **Inspirations confirmed:** Snarky Puppy (midnight + warm gold, type-led), Bandzoogle (editorial serif, dark canvas), Wave Apps (typographic confidence), Apple (whitespace authority, one-line copy).
 
+See `BRAND.md` for the full guidelines.
+
 ---
 
 ## User Preferences

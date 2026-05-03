@@ -18,6 +18,24 @@ uri = "file://client/public/og-image.png"
 type = "image"
 title = "jamjarpro-og-card-clean"
 
+[[generated]]
+id = "cj27_pK6x7RfRl9-wSc_y"
+uri = "file://client/public/og-variant-a.png"
+type = "image"
+title = "og-variant-a-centred-minimal"
+
+[[generated]]
+id = "Wi1hVb5t_UIugm0nANNBF"
+uri = "file://client/public/og-variant-b.png"
+type = "image"
+title = "og-variant-b-split-diptych"
+
+[[generated]]
+id = "rasyEi0i4zlvCiFHUYJMJ"
+uri = "file://client/public/og-variant-c.png"
+type = "image"
+title = "og-variant-c-golden-warmth"
+
 [[outputs]]
 id = "djZEZRr0uSxsocNT1NfC3"
 uri = "file://.local/competitor-visual-audit.md"
