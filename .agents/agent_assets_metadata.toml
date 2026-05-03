@@ -23,3 +23,9 @@ id = "djZEZRr0uSxsocNT1NfC3"
 uri = "file://.local/competitor-visual-audit.md"
 type = "text"
 title = "Competitor Visual Audit — JamJar Pro brand direction"
+
+[[outputs]]
+id = "pLlrryAB0tvgQddQ_gywX"
+uri = "file://client/public/og-image.png"
+type = "image"
+title = "New JamJar Pro OG card (1200×630)"
