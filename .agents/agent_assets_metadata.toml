@@ -12,6 +12,12 @@ uri = "file://artifacts/mockup-sandbox/public/images/album-hero.png"
 type = "image"
 title = "vintage guitar amp stage"
 
+[[generated]]
+id = "y7XmLKiy7CCB17EWNZ_kU"
+uri = "file://client/public/og-image.png"
+type = "image"
+title = "jamjarpro-og-card-clean"
+
 [[outputs]]
 id = "djZEZRr0uSxsocNT1NfC3"
 uri = "file://.local/competitor-visual-audit.md"
