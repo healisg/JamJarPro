@@ -145,3 +145,29 @@ A short pointer list so you can find the brand in the repo without grepping:
 - **Reference logo mockup (Editorial Wordmark in real header context):** `artifacts/mockup-sandbox/src/components/mockups/logo-variants/EditorialWordmark.tsx`
 - **Other logo directions explored before the lockup was chosen** (kept for context only, not for use): sibling files in `artifacts/mockup-sandbox/src/components/mockups/logo-variants/`
 - **Brief summary in the project overview:** `replit.md` → "Brand Direction — A: Midnight Stage" section
+
+---
+
+## 8. Exportable brand assets
+
+Static files for use outside the app — favicons, PWA icons, social cards, email signatures, partner decks.
+
+All assets live in `client/public/brand/`. They are served at `/brand/…` in the app.
+
+| File | Format | Size | Use |
+|------|--------|------|-----|
+| `wordmark.svg` | SVG (transparent bg) | scalable | Emails, PDFs, slide decks, any surface that can render SVG |
+| `wordmark-on-dark.svg` | SVG (midnight bg) | scalable | Quick preview / embed on any light surface |
+| `favicon.svg` | SVG | 32×32 grid | Browser tab icon — modern browsers (Chrome 80+, Firefox 41+, Safari 17+) |
+| `favicon.ico` | ICO (16 / 32 / 48 px) | multi | Browser tab icon — legacy browsers and fallback |
+| `app-icon-512.png` | PNG | 512×512 | PWA icon, social media avatar, apple-touch-icon |
+| `og-image-1200x630.png` | PNG | 1200×630 | Open Graph / Twitter card share image |
+
+**Favicon wiring (already in `client/index.html`):**
+```html
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/brand/favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/brand/app-icon-512.png" />
+```
+
+**Reproduction:** All PNG assets were generated from SVG sources using ImageMagick with the Playfair Display variable-weight TTF (Google Fonts). To regenerate, install the font locally and re-run the conversion commands. The SVG files are the source of truth for the vector mark.
