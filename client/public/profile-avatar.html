@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>JamJar Pro · Profile Avatar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#0a0a0f; --cream:#f5efe2; --amber:#f59e0b; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    width:100vw;height:100vh;overflow:hidden;
+    background:var(--ink);
+    display:grid;place-items:center;
+  }
+  /* Fill the full viewport — both platforms circle-crop from centre */
+  .avatar{
+    width:100vw;
+    height:100vh;
+    background:
+      radial-gradient(65% 65% at 50% 55%, rgba(245,158,11,0.22), transparent 70%),
+      var(--ink);
+    display:grid;
+    place-items:center;
+    position:relative;
+  }
+  /* Faint concentric groove rings behind the letter */
+  .grooves{
+    position:absolute;inset:0;
+    display:grid;place-items:center;
+    opacity:0.12;pointer-events:none;
+  }
+  .grooves svg{ width:90%;height:90%; }
+  /* The monogram */
+  .mono{
+    position:relative;z-index:2;
+    display:flex;align-items:flex-end;
+    gap:0.04em;
+    line-height:1;
+  }
+  .j{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:min(52vw,52vh);
+    color:var(--cream);
+    letter-spacing:-0.02em;
+    line-height:0.92;
+  }
+  .dot{
+    font-family:'Playfair Display',serif;
+    font-weight:700;
+    font-size:min(16vw,16vh);
+    color:var(--amber);
+    margin-bottom:0.06em;
+    line-height:1;
+  }
+</style>
+</head>
+<body>
+  <div class="avatar">
+    <div class="grooves">
+      <svg viewBox="0 0 400 400" fill="none" stroke="rgba(245,158,11,0.7)" stroke-width="0.8">
+        <circle cx="200" cy="200" r="40"/>
+        <circle cx="200" cy="200" r="80"/>
+        <circle cx="200" cy="200" r="120"/>
+        <circle cx="200" cy="200" r="160"/>
+        <circle cx="200" cy="200" r="192"/>
+      </svg>
+    </div>
+    <div class="mono">
+      <span class="j">J</span><span class="dot">.</span>
+    </div>
+  </div>
+</body>
+</html>
