@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>JamJar Pro · OG Card A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,500;1,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0a0a0f; --cream:#f5efe2; --amber:#f59e0b; --amber-soft:#b8770a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100vw;height:100vh;background:var(--ink);overflow:hidden;color:var(--cream);font-family:'Playfair Display',serif}
+  .card{
+    position:absolute;inset:0;
+    padding:64px 80px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    background:
+      radial-gradient(1100px 700px at 20% 110%, rgba(245,158,11,0.22), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, rgba(245,158,11,0.10), transparent 60%),
+      var(--ink);
+  }
+  .top{display:flex;align-items:center;justify-content:space-between}
+  .wordmark{font-size:36px;letter-spacing:-0.01em;color:var(--cream);font-weight:700}
+  .wordmark em{font-style:italic;color:var(--amber);font-weight:700}
+  .meta{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#a39786}
+  .headline{font-size:96px;line-height:1.02;letter-spacing:-0.025em;color:var(--cream);font-weight:700;max-width:1000px}
+  .headline em{font-style:italic;color:var(--amber);font-weight:700}
+  .bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
+  .sub{font-size:24px;line-height:1.35;color:#cdc3b0;max-width:640px;font-weight:400}
+  .cta{
+    display:inline-flex;align-items:center;gap:12px;
+    background:var(--amber);color:var(--ink);
+    padding:18px 28px;border-radius:6px;
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;letter-spacing:0.06em;text-transform:uppercase;
+    box-shadow:0 14px 40px -12px rgba(245,158,11,.55);
+    white-space:nowrap;
+  }
+  .cta .arrow{font-family:'Playfair Display',serif;font-style:italic;font-size:20px;text-transform:none;letter-spacing:0}
+  .rule{height:1px;background:linear-gradient(to right, var(--amber), transparent);width:120px;margin:14px 0 0}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div class="wordmark">JamJar <em>Pro<span style="color:var(--amber)">.</span></em></div>
+      <div class="meta">For gigging musicians · est. 2026</div>
+    </div>
+    <div>
+      <div class="headline">Stop losing gigs<br/>to your <em>inbox.</em></div>
+      <div class="rule"></div>
+    </div>
+    <div class="bottom">
+      <div class="sub">The back office for working musicians — bookings, invoices &amp; taxes, sorted.</div>
+      <a class="cta">Start free <span class="arrow">→</span></a>
+    </div>
+  </div>
+</body>
+</html>

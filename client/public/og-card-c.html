@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>JamJar Pro · OG Card C</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,500;1,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --cognac:#2a1606; --cognac-dark:#1a0d03; --cream:#f5efe2; --amber:#f59e0b; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100vw;height:100vh;overflow:hidden;color:var(--cream);font-family:'Playfair Display',serif;background:var(--cognac-dark)}
+  .card{
+    position:absolute;inset:0;
+    padding:48px 80px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    background:
+      radial-gradient(900px 700px at 50% 50%, rgba(245,158,11,0.22), transparent 65%),
+      radial-gradient(1600px 1100px at 50% 60%, #3a1e08 0%, var(--cognac) 50%, var(--cognac-dark) 100%);
+    background-color:var(--cognac-dark);
+  }
+  /* faint concentric record grooves */
+  .grooves{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0.18}
+  .grooves svg{width:1100px;height:1100px}
+  /* film grain */
+  .grain{position:absolute;inset:0;pointer-events:none;opacity:0.10;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+  .top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
+  .wordmark{font-size:30px;letter-spacing:-0.01em;color:var(--cream);font-weight:700}
+  .wordmark em{font-style:italic;color:var(--amber);font-weight:700}
+  .meta{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;color:#c9a06b}
+  .center{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;gap:20px}
+  .headline{font-size:96px;line-height:1.0;letter-spacing:-0.03em;color:var(--cream);font-weight:700}
+  .headline em{font-style:italic;color:var(--amber);font-weight:700;display:block;margin-top:4px;font-size:88px}
+  .sub{font-size:21px;color:#e5d6b8;font-weight:400;max-width:780px;line-height:1.4}
+  .bottom{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
+  .cta{
+    display:inline-flex;align-items:center;gap:12px;
+    background:var(--amber);color:#1a0d03;
+    padding:18px 28px;border-radius:6px;
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;letter-spacing:0.08em;text-transform:uppercase;
+    box-shadow:0 18px 50px -10px rgba(245,158,11,.45);
+  }
+  .cta .arrow{font-family:'Playfair Display',serif;font-style:italic;font-size:20px;text-transform:none;letter-spacing:0}
+  .url{font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.18em;text-transform:uppercase;color:#c9a06b}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="grooves">
+      <svg viewBox="0 0 600 600" fill="none" stroke="rgba(245,158,11,0.55)" stroke-width="0.6">
+        <circle cx="300" cy="300" r="60"/>
+        <circle cx="300" cy="300" r="110"/>
+        <circle cx="300" cy="300" r="160"/>
+        <circle cx="300" cy="300" r="210"/>
+        <circle cx="300" cy="300" r="260"/>
+        <circle cx="300" cy="300" r="290"/>
+      </svg>
+    </div>
+    <div class="grain"></div>
+
+    <div class="top">
+      <div class="wordmark">JamJar <em>Pro<span style="color:var(--amber)">.</span></em></div>
+      <div class="meta">For working musicians</div>
+    </div>
+
+    <div class="center">
+      <div class="headline">You play the gig.<em>We handle the rest.</em></div>
+      <div class="sub">Bookings, invoices, expenses &amp; taxes — one app, built for the road.</div>
+    </div>
+
+    <div class="bottom">
+      <div class="url">jamjarpro.com</div>
+      <a class="cta">Join the waitlist <span class="arrow">→</span></a>
+    </div>
+  </div>
+</body>
+</html>
