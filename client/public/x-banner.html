@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>JamJar Pro · X Banner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,500;1,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#0a0a0f; --cream:#f5efe2; --amber:#f59e0b; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    width:100vw;height:100vh;overflow:hidden;
+    background:var(--ink);
+    color:var(--cream);font-family:'Playfair Display',serif;
+  }
+  .card{
+    width:100vw;height:100vh;overflow:hidden;
+    display:grid;
+    grid-template-columns: 58fr 42fr;
+    position:relative;
+  }
+
+  /* ── LEFT PANEL ─────────────────────────────────── */
+  .left{
+    background:
+      radial-gradient(900px 600px at -10% 120%, rgba(245,158,11,0.18), transparent 55%),
+      var(--ink);
+    padding: 52px 56px 44px 72px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    border-right:1px solid rgba(245,158,11,0.30);
+    position:relative;z-index:2;
+  }
+
+  /* wordmark */
+  .wordmark{
+    font-size:28px;letter-spacing:-0.01em;
+    color:var(--cream);font-weight:700;
+    display:flex;align-items:baseline;gap:0;
+  }
+  .wordmark em{font-style:italic;color:var(--amber);font-weight:700}
+
+  /* headline */
+  .headline{
+    font-size:78px;line-height:1.0;
+    letter-spacing:-0.03em;
+    color:var(--cream);font-weight:700;
+  }
+  .headline em{
+    font-style:italic;color:var(--amber);font-weight:700;
+  }
+
+  .rule{height:1px;background:var(--amber);width:72px;margin:16px 0 18px}
+
+  /* sub-copy — one punchy benefit line */
+  .sub{
+    font-size:18px;line-height:1.42;
+    color:#cdc3b0;font-weight:400;
+    max-width:620px;
+  }
+
+  /* bottom row */
+  .bottom{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .cta{
+    display:inline-flex;align-items:center;gap:10px;
+    background:var(--amber);color:var(--ink);
+    padding:14px 22px;border-radius:6px;
+    font-family:'JetBrains Mono',monospace;font-weight:700;
+    font-size:14px;letter-spacing:0.08em;text-transform:uppercase;
+    box-shadow:0 12px 36px -10px rgba(245,158,11,.55);
+    white-space:nowrap;
+  }
+  .cta .arrow{font-family:'Playfair Display',serif;font-style:italic;font-size:18px;text-transform:none;letter-spacing:0}
+  .handle{
+    font-family:'JetBrains Mono',monospace;font-size:12px;
+    letter-spacing:0.18em;text-transform:uppercase;color:#7a6e5f;
+  }
+
+  /* ── RIGHT PANEL ─────────────────────────────────── */
+  .right{
+    position:relative;overflow:hidden;
+  }
+  .right-img{
+    position:absolute;inset:0;
+    /* show only the right (vinyl) half of og-variant-b.png */
+    background:url('/og-variant-b.png') right center / 200% 100% no-repeat;
+    background-color:#1a0e02;
+  }
+  /* fade from left edge into photo */
+  .right-fade{
+    position:absolute;inset:0;
+    background:linear-gradient(90deg,
+      var(--ink) 0%,
+      rgba(10,10,15,0.55) 18%,
+      rgba(10,10,15,0.0) 40%
+    );
+  }
+  /* subtle amber vignette on far right */
+  .right-vignette{
+    position:absolute;inset:0;
+    background:linear-gradient(270deg,
+      rgba(10,10,15,0.40) 0%,
+      transparent 40%
+    );
+  }
+  /* amber accent line at bottom-right */
+  .right-rule{
+    position:absolute;bottom:44px;right:44px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:0.22em;text-transform:uppercase;
+    color:rgba(245,158,11,0.55);
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="left">
+      <div class="wordmark">JamJar&nbsp;<em>Pro<span style="color:var(--amber)">.</span></em></div>
+
+      <div>
+        <div class="headline">The back office<br/>every musician<br/><em>actually</em> needs.</div>
+        <div class="rule"></div>
+        <div class="sub">Track gigs, send invoices, get paid, sort your taxes — one app, built for working players.</div>
+      </div>
+
+      <div class="bottom">
+        <div class="handle">@jamjarpro</div>
+        <a class="cta">Get early access <span class="arrow">→</span></a>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="right-img"></div>
+      <div class="right-fade"></div>
+      <div class="right-vignette"></div>
+      <div class="right-rule">jamjarpro.com</div>
+    </div>
+  </div>
+</body>
+</html>
