@@ -36,6 +36,12 @@ uri = "file://client/public/og-variant-c.png"
 type = "image"
 title = "og-variant-c-golden-warmth"
 
+[[generated]]
+id = "JBUHd6KF108iMlwh9Huc_"
+uri = "file://client/public/tiktok-card.png"
+type = "image"
+title = "tiktok-9x16-vinyl-background"
+
 [[outputs]]
 id = "djZEZRr0uSxsocNT1NfC3"
 uri = "file://.local/competitor-visual-audit.md"
