@@ -198,7 +198,7 @@ Managers receive song / score / lyrics submissions through a personal public lin
 ### SEO
 - Meta foundation lives in `client/index.html`: `<title>`, `<meta name="description">`, Open Graph (`og:*`), Twitter Card tags, `robots` directive, `google-site-verification`, and `theme-color`.
 - Canonical URL: `https://www.jamjarpro.com/`.
-- OG image: `https://www.jamjarpro.com/og-image.jpg?v=7` (cache-busted with query param; physical file at `public/og-image.jpg` via `scripts/copy-og-image.js`).
+- OG image: `https://www.jamjarpro.com/brand/og-image-1200x630.png` (served from `client/public/brand/`).
 
 ### Third-Party APIs
 - **Google Calendar API**: OAuth2 integration and two-way calendar sync.
