@@ -15,7 +15,6 @@
     padding: 52px 52px 52px;
     position: relative;
   }
-  .wordmark-img { height: 34px; width: auto; display: block; }
   .amber-rule { width: 48px; height: 2px; background: #C8853A; margin-top: 14px; }
   .center-content {
     flex: 1; display: flex; flex-direction: column; justify-content: center;
@@ -34,7 +33,7 @@
   }
   .headline {
     font-family: 'Playfair Display', Georgia, serif;
-    font-size: 68px; font-weight: 700;
+    font-size: 68px; font-weight: 600;
     line-height: 1.04; color: #f5f5dc;
     letter-spacing: -0.025em; margin-bottom: 32px;
   }
@@ -73,7 +72,10 @@
 <div class="frame">
   <div class="grid-lines"></div>
   <div>
-    <img class="wordmark-img" src="wordmark.svg" alt="JamJar Pro" />
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:34px;width:auto;display:block;">
+      <title>JamJar Pro</title>
+      <text x="0" y="52" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="400" letter-spacing="-0.5" fill="#f5f5dc">JamJar<tspan font-style="italic" fill="#fbbf24"> Pro</tspan><tspan fill="#fbbf24" dx="-2">.</tspan></text>
+    </svg>
     <div class="amber-rule"></div>
   </div>
   <div class="center-content">
