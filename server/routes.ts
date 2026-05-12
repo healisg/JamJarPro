@@ -4459,6 +4459,47 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
     }
   });
 
+  // ─── Dev email preview (development only) ────────────────────────────────
+  // Visit /dev/email-preview to browse all transactional email templates.
+  if (process.env.NODE_ENV !== 'production') {
+    const SAMPLE_REFERRAL_LINK = 'https://www.jamjarpro.com/waitlist?ref=DEMO123';
+    const SAMPLE_CONFIRM_LINK  = 'https://www.jamjarpro.com/waitlist/confirmed?code=DEMO123';
+    const SAMPLE_RESET_URL     = 'https://www.jamjarpro.com/reset-password?token=demo';
+    const SAMPLE_PRO_CODE      = 'JJP-6M-DEMO';
+
+    const templates: Record<string, () => string> = {
+      welcome:              () => EmailService.buildWelcomeHtml('artist'),
+      'referral-confirm':   () => EmailService.buildReferralConfirmHtml(SAMPLE_REFERRAL_LINK, SAMPLE_CONFIRM_LINK),
+      'referral-milestone': () => EmailService.buildReferralMilestoneHtml(SAMPLE_PRO_CODE),
+      'password-reset':     () => EmailService.buildPasswordResetHtml(SAMPLE_RESET_URL),
+      support:              () => EmailService.buildSupportHtml(),
+    };
+
+    // Individual template route
+    app.get('/dev/email-preview/:name', (req, res) => {
+      const fn = templates[req.params.name];
+      if (!fn) return res.status(404).send('Unknown template');
+      res.setHeader('Content-Type', 'text/html');
+      res.send(fn());
+    });
+
+    // Index page listing all templates as iframes
+    app.get('/dev/email-preview', (_req, res) => {
+      const names = Object.keys(templates);
+      const iframes = names.map(n => `
+        <section>
+          <h2 style="font:700 13px/1 Arial;text-transform:uppercase;letter-spacing:.1em;color:#666;margin:0 0 8px;">${n}</h2>
+          <iframe src="/dev/email-preview/${n}" style="width:100%;height:700px;border:1px solid #ddd;border-radius:4px;" loading="lazy"></iframe>
+        </section>`).join('');
+      res.setHeader('Content-Type', 'text/html');
+      res.send(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>JJP Email Previews</title>
+        <style>*{box-sizing:border-box}body{margin:0;padding:24px 32px;background:#f5f5f5;font-family:Arial,sans-serif}
+        h1{font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.15em;color:#111;margin:0 0 24px}
+        section{margin-bottom:40px}</style></head>
+        <body><h1>JamJar Pro — Email Template Previews</h1>${iframes}</body></html>`);
+    });
+  }
+
   // Run client backfill migration at startup (non-blocking)
   migrateClientsFromInvoices();
 

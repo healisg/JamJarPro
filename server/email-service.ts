@@ -292,6 +292,74 @@ export class EmailService {
     return this.sendEmail(template);
   }
 
+  // ─── Public HTML builders (no sending) — used by dev preview route ──────
+  static buildWelcomeHtml(roleLabel = 'artist'): string {
+    return this.getWelcomeHtmlTemplate(roleLabel);
+  }
+
+  static buildReferralConfirmHtml(referralLink: string, confirmLink: string, checklistUrl = 'https://www.jamjarpro.com/downloads/musicians-tax-deduction-checklist.pdf', roleLabel = 'artist'): string {
+    const bodyHtml = `
+      <p style="margin:0 0 6px;font-size:13px;color:#8a7a60;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;font-family:Arial,sans-serif;">Hi there</p>
+      <p style="margin:0 0 20px;">Thanks for joining the JamJar Pro waitlist as a <strong>${roleLabel}</strong>. We're building the go-to finance app for UK musicians — gigs, invoices, expenses, and tax, all in one place.</p>
+
+      ${highlightBox(`
+        <p style="margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#8a7a60;font-family:Arial,sans-serif;">Your free gift</p>
+        <p style="margin:0 0 14px;font-size:14px;color:#2d2a24;">Download the <strong>Musicians' Tax Deduction Checklist</strong> — the most commonly missed UK deductions for self-employed musicians.</p>
+        <a href="${checklistUrl}" style="display:inline-block;background-color:#16a34a;color:#ffffff;padding:11px 22px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;border-radius:3px;">Download Checklist (PDF) &rarr;</a>
+      `)}
+
+      <div style="border:1px solid rgba(245,158,11,0.25);border-radius:3px;padding:20px 24px;background-color:#fdf9f0;margin:24px 0;">
+        <p style="margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#8a7a60;font-family:Arial,sans-serif;">Refer 3 musicians = 6 months Pro free</p>
+        <p style="margin:6px 0 14px;font-size:14px;color:#2d2a24;">Share JamJar Pro with your bandmates. When 3 people sign up using your link, you'll unlock 6 months of Pro for free at launch.</p>
+        <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#8a7a60;font-family:Arial,sans-serif;">Your unique referral link:</p>
+        <p style="margin:0 0 16px;font-family:'Courier New',Courier,monospace;font-size:13px;background-color:#fff8ec;border:1px solid rgba(245,158,11,0.2);border-radius:2px;padding:9px 12px;word-break:break-all;color:#2d2a24;">${referralLink}</p>
+        ${ctaButton(confirmLink, 'Track My Referrals')}
+      </div>
+
+      <p style="margin:0;font-size:14px;color:#8a7a60;">We'll be in touch as soon as early access opens. In the meantime, share the love.</p>
+      <p style="margin:16px 0 0;font-size:14px;color:#2d2a24;">— The JamJar Pro Team</p>
+    `;
+    return emailWrapper("You're on the waitlist", bodyHtml);
+  }
+
+  static buildReferralMilestoneHtml(proCode: string): string {
+    const bodyHtml = `
+      <p style="margin:0 0 20px;">You've referred <strong>3 musicians</strong> to JamJar Pro. That's brilliant — thank you for helping us grow.</p>
+      <p style="margin:0 0 20px;">Here's your exclusive Pro unlock code, redeemable when JamJar Pro launches:</p>
+
+      <div style="border:1px solid rgba(245,158,11,0.3);border-radius:3px;padding:24px;background-color:#fdf9f0;text-align:center;margin:24px 0;">
+        <p style="margin:0 0 8px;font-family:Arial,sans-serif;font-size:11px;color:#8a7a60;font-weight:700;text-transform:uppercase;letter-spacing:0.18em;">Your 6-Month Pro Code</p>
+        <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:26px;font-weight:700;color:#f59e0b;letter-spacing:4px;">${proCode}</p>
+      </div>
+
+      <p style="margin:0 0 16px;font-size:14px;color:#2d2a24;">Keep this email safe. When we launch, head to the subscription page, enter your code, and enjoy 6 months of JamJar Pro on us.</p>
+      <p style="margin:0;font-size:14px;color:#2d2a24;">Thank you for helping us build something better for musicians.</p>
+      <p style="margin:16px 0 0;font-size:14px;color:#2d2a24;">— The JamJar Pro Team</p>
+    `;
+    return emailWrapper("Milestone unlocked", bodyHtml);
+  }
+
+  static buildPasswordResetHtml(resetUrl: string): string {
+    const bodyHtml = `
+      <p style="margin:0 0 20px;color:#2d2a24;">We received a request to reset the password for your JamJar Pro account. Click the button below to choose a new password.</p>
+
+      <div style="text-align:center;margin:32px 0;">
+        ${ctaButton(resetUrl, 'Reset my password')}
+      </div>
+
+      <p style="margin:0 0 20px;font-size:14px;color:#2d2a24;">This link will expire in <strong>1 hour</strong>.</p>
+
+      <div style="border-left:3px solid #d1d5db;padding:12px 16px;background-color:#f9fafb;margin-top:24px;">
+        <p style="margin:0;font-size:13px;color:#6b7280;">If you didn't request a password reset, you can safely ignore this email — your account remains secure.</p>
+      </div>
+    `;
+    return emailWrapper("Password reset", bodyHtml);
+  }
+
+  static buildSupportHtml(): string {
+    return this.getSupportHtmlTemplate();
+  }
+
   private static getRoleLabel(role: string): string {
     switch (role) {
       case 'artist': return 'artist';
