@@ -4467,12 +4467,19 @@ ${quote.validUntil ? `<p style="color:#888;">Valid until: ${quote.validUntil}</p
     const SAMPLE_RESET_URL     = 'https://www.jamjarpro.com/reset-password?token=demo';
     const SAMPLE_PRO_CODE      = 'JJP-6M-DEMO';
 
+    const TEMPLATES_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), 'email-templates');
+    const readStaticTemplate = (filename: string) => () => fs.readFileSync(path.join(TEMPLATES_DIR, filename), 'utf-8');
+
     const templates: Record<string, () => string> = {
       welcome:              () => EmailService.buildWelcomeHtml('artist'),
       'referral-confirm':   () => EmailService.buildReferralConfirmHtml(SAMPLE_REFERRAL_LINK, SAMPLE_CONFIRM_LINK),
       'referral-milestone': () => EmailService.buildReferralMilestoneHtml(SAMPLE_PRO_CODE),
       'password-reset':     () => EmailService.buildPasswordResetHtml(SAMPLE_RESET_URL),
       support:              () => EmailService.buildSupportHtml(),
+      'broadcast-beta-welcome':      readStaticTemplate('beta-welcome.html'),
+      'broadcast-feature-spotlight': readStaticTemplate('feature-spotlight.html'),
+      'broadcast-we-heard-you':      readStaticTemplate('we-heard-you.html'),
+      'broadcast-whats-coming-next': readStaticTemplate('whats-coming-next.html'),
     };
 
     // Individual template route
