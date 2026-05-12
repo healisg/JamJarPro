@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { JamJarLogo } from "@/components/ui/jamjar-logo";
 import { Check, Copy, ExternalLink, Users, Gift, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -9,6 +8,17 @@ interface WaitlistEntry {
   referralCount: number;
   maskedEmail: string;
   role: string;
+}
+
+function EditorialWordmark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  const sz = size === "lg" ? "text-[28px]" : size === "sm" ? "text-base" : "text-[22px]";
+  return (
+    <span className="flex items-baseline gap-1.5" aria-label="JamJar Pro">
+      <span className={`font-['Playfair_Display'] text-[#f5f5dc] ${sz} leading-none font-normal tracking-tight`}>JamJar</span>
+      <span className={`font-['Playfair_Display'] italic text-amber-400 ${sz} leading-none font-normal tracking-tight`}>Pro</span>
+      <span className={`font-['Playfair_Display'] text-amber-400 ${sz} leading-none -ml-0.5`}>.</span>
+    </span>
+  );
 }
 
 export default function WaitlistConfirmed() {
@@ -54,7 +64,6 @@ export default function WaitlistConfirmed() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // fallback
       const el = document.createElement('textarea');
       el.value = referralLink;
       document.body.appendChild(el);
@@ -70,15 +79,18 @@ export default function WaitlistConfirmed() {
   const progressPct = (progress / 3) * 100;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-50 via-white to-indigo-50 flex flex-col">
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ background: "radial-gradient(ellipse at 30% 20%, #14101a 0%, #0a0a0f 60%, #050507 100%)" }}
+    >
       {/* Nav */}
-      <header className="w-full px-6 py-4 flex items-center justify-between border-b border-gray-100 bg-white/70 backdrop-blur-sm">
-        <a href="/" className="flex items-center gap-2">
-          <img src="/jamjarpro-logo.png" alt="JamJar Pro" className="h-8 w-auto" />
+      <header className="w-full px-6 py-4 flex items-center justify-between border-b border-white/8 bg-[#0a0a0f]/80 backdrop-blur-sm">
+        <a href="/" className="inline-block hover:opacity-80 transition-opacity">
+          <EditorialWordmark />
         </a>
         <a
           href="/"
-          className="text-sm text-gray-500 hover:text-gray-800 transition-colors flex items-center gap-1"
+          className="text-xs font-mono uppercase tracking-[0.2em] text-[#f5f5dc]/40 hover:text-amber-400/80 transition-colors flex items-center gap-1.5"
         >
           Back to site <ArrowRight className="h-3.5 w-3.5" />
         </a>
@@ -87,49 +99,51 @@ export default function WaitlistConfirmed() {
       <main className="flex-1 flex items-start justify-center px-4 py-12">
         {loading ? (
           <div className="flex flex-col items-center gap-4 mt-20">
-            <div className="w-10 h-10 border-2 border-violet-200 border-t-violet-600 rounded-full animate-spin" />
-            <p className="text-gray-500 text-sm">Loading your referral details…</p>
+            <div className="w-10 h-10 border-2 border-amber-400/20 border-t-amber-400/60 rounded-full animate-spin" />
+            <p className="text-[#f5f5dc]/40 text-sm font-mono">Loading your referral details…</p>
           </div>
         ) : error ? (
           <div className="max-w-md w-full mt-20 text-center">
-            <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+            <div className="w-14 h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-4">
               <span className="text-2xl">🔗</span>
             </div>
-            <h1 className="text-xl font-bold text-gray-900 mb-2">Link not found</h1>
-            <p className="text-gray-500 text-sm mb-6">{error}</p>
-            <a href="/" className="text-violet-600 hover:text-violet-800 text-sm font-medium">
+            <h1 className="text-xl font-['Playfair_Display'] text-[#f5f5dc] mb-2">Link not found</h1>
+            <p className="text-[#f5f5dc]/50 text-sm mb-6">{error}</p>
+            <a href="/" className="text-xs font-mono uppercase tracking-[0.2em] text-amber-400/70 hover:text-amber-400 transition-colors">
               ← Return to homepage
             </a>
           </div>
         ) : entry ? (
-          <div className="max-w-2xl w-full space-y-6">
+          <div className="max-w-2xl w-full space-y-4">
+
             {/* Success banner */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
-                <Check className="h-8 w-8 text-green-600" />
+            <div className="bg-[#0f0c14] border border-white/10 p-8 text-center"
+              style={{ boxShadow: "0 0 0 1px rgba(245,158,11,0.06)" }}>
+              <div className="w-14 h-14 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center mx-auto mb-4">
+                <Check className="h-7 w-7 text-green-400" />
               </div>
-              <h1 className="text-2xl font-bold text-gray-900 mb-2">You're on the list!</h1>
-              <p className="text-gray-500 text-sm">
-                We'll email <span className="font-medium text-gray-700">{entry.maskedEmail}</span> when early access opens.
+              <h1 className="text-2xl font-['Playfair_Display'] text-[#f5f5dc] mb-2">You're on the list.</h1>
+              <p className="text-[#f5f5dc]/50 text-sm">
+                We'll email <span className="text-[#f5f5dc]/80">{entry.maskedEmail}</span> when early access opens.
               </p>
             </div>
 
             {/* Free checklist */}
-            <div className="bg-green-50 border border-green-200 rounded-2xl p-6 flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center flex-shrink-0">
-                <Gift className="h-5 w-5 text-green-600" />
+            <div className="bg-[#0f0c14] border border-green-500/20 p-6 flex items-start gap-4">
+              <div className="w-10 h-10 rounded-sm bg-green-500/10 border border-green-500/20 flex items-center justify-center flex-shrink-0">
+                <Gift className="h-5 w-5 text-green-400" />
               </div>
               <div className="flex-1 min-w-0">
-                <h2 className="font-semibold text-gray-900 mb-1">Your free gift is ready</h2>
-                <p className="text-sm text-gray-600 mb-3">
-                  Download the <strong>Musicians' Tax Deduction Checklist</strong> — the most commonly missed UK deductions for self-employed musicians.
+                <h2 className="font-semibold text-[#f5f5dc] mb-1 text-sm">Your free gift is ready</h2>
+                <p className="text-sm text-[#f5f5dc]/55 mb-3">
+                  Download the <strong className="text-[#f5f5dc]/80">Musicians' Tax Deduction Checklist</strong> — the most commonly missed UK deductions for self-employed musicians.
                 </p>
                 <a
                   href={checklistUrl}
                   download
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white text-xs font-mono uppercase tracking-[0.15em] px-4 py-2.5 transition-colors"
                 >
                   Download Checklist (PDF)
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -138,35 +152,35 @@ export default function WaitlistConfirmed() {
             </div>
 
             {/* Referral section */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center flex-shrink-0">
-                  <Users className="h-5 w-5 text-violet-600" />
+            <div className="bg-[#0f0c14] border border-white/10 p-6">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-sm bg-amber-400/10 border border-amber-400/20 flex items-center justify-center flex-shrink-0">
+                  <Users className="h-5 w-5 text-amber-400" />
                 </div>
                 <div>
-                  <h2 className="font-semibold text-gray-900">Refer 3 musicians → 6 months Pro free</h2>
-                  <p className="text-sm text-gray-500">Share your link with bandmates and fellow musicians</p>
+                  <h2 className="font-semibold text-[#f5f5dc] text-sm">Refer 3 musicians → 6 months Pro free</h2>
+                  <p className="text-xs text-[#f5f5dc]/40 font-mono mt-0.5">Share your link with bandmates and fellow musicians</p>
                 </div>
               </div>
 
               {/* Progress */}
               <div className="mb-5">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-gray-600 font-medium">Your referrals</span>
-                  <span className="text-sm font-bold text-violet-700">{progress} / 3</span>
+                  <span className="text-xs font-mono uppercase tracking-[0.2em] text-[#f5f5dc]/50">Your referrals</span>
+                  <span className="text-xs font-mono font-bold text-amber-400">{progress} / 3</span>
                 </div>
-                <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-1.5 bg-white/5 border border-white/8 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full transition-all duration-700"
+                    className="h-full bg-amber-500 transition-all duration-700"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
                 {progress >= 3 ? (
-                  <p className="text-xs text-green-600 font-semibold mt-2 flex items-center gap-1">
-                    <Check className="h-3.5 w-3.5" /> Milestone reached! Check your email for your Pro unlock code.
+                  <p className="text-xs text-green-400 font-mono mt-2 flex items-center gap-1">
+                    <Check className="h-3.5 w-3.5" /> Milestone reached — check your email for your Pro unlock code.
                   </p>
                 ) : (
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-[#f5f5dc]/30 font-mono mt-2">
                     {3 - progress} more referral{3 - progress !== 1 ? 's' : ''} needed to unlock 6 months of Pro
                   </p>
                 )}
@@ -174,22 +188,22 @@ export default function WaitlistConfirmed() {
 
               {/* Referral link */}
               <div className="mb-4">
-                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">
+                <label className="text-[10px] font-mono uppercase tracking-[0.25em] text-[#f5f5dc]/40 block mb-2">
                   Your referral link
                 </label>
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 min-w-0 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 font-mono truncate">
+                  <div className="flex-1 min-w-0 bg-white/[0.03] border border-white/10 px-3 py-2.5 text-xs text-[#f5f5dc]/70 font-mono truncate">
                     {referralLink}
                   </div>
                   <Button
                     onClick={handleCopy}
                     variant="outline"
                     size="sm"
-                    className="flex-shrink-0 gap-1.5"
+                    className="flex-shrink-0 gap-1.5 border-white/15 bg-transparent text-[#f5f5dc]/60 hover:text-[#f5f5dc] hover:border-amber-400/40 hover:bg-amber-400/5 rounded-none"
                   >
                     {copied ? (
                       <>
-                        <Check className="h-4 w-4 text-green-600" />
+                        <Check className="h-4 w-4 text-green-400" />
                         Copied!
                       </>
                     ) : (
@@ -204,62 +218,63 @@ export default function WaitlistConfirmed() {
 
               {/* Share options */}
               <div className="flex flex-wrap gap-2">
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(`Join me on JamJar Pro — the finance app built for musicians! Sign up here: ${referralLink}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 hover:border-green-400 hover:bg-green-50 text-gray-600 hover:text-green-700 transition-colors"
-                >
-                  WhatsApp
-                </a>
-                <a
-                  href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Just joined the @JamJarPro waitlist — the finance app built for musicians. Grab your spot: ${referralLink}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 hover:border-blue-400 hover:bg-blue-50 text-gray-600 hover:text-blue-700 transition-colors"
-                >
-                  X / Twitter
-                </a>
-                <a
-                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 hover:border-indigo-400 hover:bg-indigo-50 text-gray-600 hover:text-indigo-700 transition-colors"
-                >
-                  Facebook
-                </a>
-                <a
-                  href={`mailto:?subject=${encodeURIComponent('Join me on JamJar Pro')}&body=${encodeURIComponent(`Hey!\n\nI just signed up for JamJar Pro — a finance app built specifically for musicians. It handles gigs, invoices, expenses, and tax.\n\nYou can join the waitlist here:\n${referralLink}\n\nSee you there!`)}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 hover:border-violet-400 hover:bg-violet-50 text-gray-600 hover:text-violet-700 transition-colors"
-                >
-                  Email a bandmate
-                </a>
+                {[
+                  {
+                    label: "WhatsApp",
+                    href: `https://wa.me/?text=${encodeURIComponent(`Join me on JamJar Pro — the finance app built for musicians! Sign up here: ${referralLink}`)}`,
+                  },
+                  {
+                    label: "X / Twitter",
+                    href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(`Just joined the @JamJarPro waitlist — the finance app built for musicians. Grab your spot: ${referralLink}`)}`,
+                  },
+                  {
+                    label: "Facebook",
+                    href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`,
+                  },
+                  {
+                    label: "Email a bandmate",
+                    href: `mailto:?subject=${encodeURIComponent('Join me on JamJar Pro')}&body=${encodeURIComponent(`Hey!\n\nI just signed up for JamJar Pro — a finance app built specifically for musicians. It handles gigs, invoices, expenses, and tax.\n\nYou can join the waitlist here:\n${referralLink}\n\nSee you there!`)}`,
+                  },
+                ].map(({ label, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target={label !== "Email a bandmate" ? "_blank" : undefined}
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.15em] px-3 py-1.5 border border-white/12 text-[#f5f5dc]/50 hover:border-amber-400/40 hover:text-amber-400/80 hover:bg-amber-400/5 transition-colors"
+                  >
+                    {label}
+                  </a>
+                ))}
               </div>
             </div>
 
             {/* What's coming */}
-            <div className="bg-gray-50 rounded-2xl border border-gray-100 p-6">
-              <h3 className="font-semibold text-gray-900 mb-3 text-sm">What you'll get with JamJar Pro</h3>
-              <ul className="space-y-2">
+            <div className="bg-[#0f0c14] border border-white/8 p-6">
+              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-400/70 mb-4">What you'll get with JamJar Pro</p>
+              <ul className="space-y-2.5">
                 {[
                   'Gig pipeline — track every booking from enquiry to payment',
                   'Invoice builder — professional invoices in seconds',
                   'Expense tracking — snap receipts, auto-categorise',
                   'UK tax tools — estimate Self Assessment, track what to set aside',
                 ].map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-sm text-gray-600">
-                    <Check className="h-4 w-4 text-violet-500 mt-0.5 flex-shrink-0" />
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-[#f5f5dc]/65">
+                    <span className="text-amber-400/70 mt-0.5 font-mono">→</span>
                     {item}
                   </li>
                 ))}
               </ul>
             </div>
+
           </div>
         ) : null}
       </main>
 
-      <footer className="py-6 border-t border-gray-100 text-center text-xs text-gray-400">
-        © 2026 JamJar Pro — Built for musicians, by musicians
+      <footer className="py-5 border-t border-white/8 text-center">
+        <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-[#f5f5dc]/25">
+          © 2026 JamJar Pro — Built for musicians, by musicians
+        </p>
       </footer>
     </div>
   );
