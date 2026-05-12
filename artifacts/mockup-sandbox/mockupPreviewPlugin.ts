@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "fs";
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from "fs";
 import path from "path";
 import glob from "fast-glob";
 import chokidar from "chokidar";
@@ -177,6 +177,19 @@ export function mockupPreviewPlugin(): Plugin {
       viteServer.middlewares.use((req, res, next) => {
         const requestUrl = new URL(req.url ?? "/", "http://127.0.0.1");
         const pathname = requestUrl.pathname;
+
+        // Serve the static ads index page at /ads, /ads/, and base-prefixed variants
+        const strippedPath = pathname.replace(/^\/__mockup/, "") || "/";
+        if (strippedPath === "/ads" || strippedPath === "/ads/") {
+          const adsIndex = path.join(root, "public", "ads", "index.html");
+          if (existsSync(adsIndex)) {
+            const html = readFileSync(adsIndex, "utf-8");
+            res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+            res.end(html);
+            return;
+          }
+        }
+
         const originalEnd = res.end.bind(res);
 
         res.end = ((...args: Parameters<typeof originalEnd>) => {
