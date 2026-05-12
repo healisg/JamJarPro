@@ -53,3 +53,33 @@ id = "pLlrryAB0tvgQddQ_gywX"
 uri = "file://client/public/og-image.png"
 type = "image"
 title = "New JamJar Pro OG card (1200×630)"
+
+[[outputs]]
+id = "-NctgLEi0BdAMSQXEwT2Z"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/frame-1.png"
+type = "image"
+title = "Frame 1 — Statement"
+
+[[outputs]]
+id = "1xTIZfgBYapfaXO-wvp0u"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/frame-2.png"
+type = "image"
+title = "Frame 2 — Pain Point"
+
+[[outputs]]
+id = "QIwa0Rs1Op6IugW9DRZEy"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/frame-3.png"
+type = "image"
+title = "Frame 3 — Feature / Outcome"
+
+[[outputs]]
+id = "kfGVyZ9m-63GdaiQVaCTm"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/frame-4.png"
+type = "image"
+title = "Frame 4 — Identity"
+
+[[outputs]]
+id = "SHE648EZxsEZ2EgM715rU"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/frame-5.png"
+type = "image"
+title = "Frame 5 — Contrarian / Hook"
