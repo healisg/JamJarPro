@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=608, initial-scale=1.0" />
+<title>JamJar Pro — Frame 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 608px;
+    height: 1080px;
+    overflow: hidden;
+    background: #0d0f18;
+  }
+  .frame {
+    width: 608px;
+    height: 1080px;
+    background: #0d0f18;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 52px 52px 48px;
+    position: relative;
+  }
+  .wordmark {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 22px;
+    font-weight: 400;
+    color: #f5f5dc;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+  .wordmark em {
+    font-style: italic;
+    color: #C8853A;
+  }
+  .wordmark-dot {
+    color: #C8853A;
+    font-style: normal;
+  }
+  .amber-rule {
+    width: 48px;
+    height: 2px;
+    background: #C8853A;
+    margin-top: 14px;
+  }
+  .center-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-bottom: 60px;
+  }
+  .eyebrow {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(245,245,220,0.45);
+    margin-bottom: 32px;
+  }
+  .headline {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 72px;
+    font-weight: 400;
+    line-height: 1.05;
+    color: #f5f5dc;
+    letter-spacing: -0.02em;
+    margin-bottom: 0;
+  }
+  .headline-accent {
+    color: #C8853A;
+  }
+  .tagline {
+    font-family: 'Inter', sans-serif;
+    font-size: 18px;
+    font-weight: 300;
+    color: rgba(245,245,220,0.6);
+    line-height: 1.5;
+    margin-top: 36px;
+    letter-spacing: 0.01em;
+  }
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .domain {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #C8853A;
+  }
+  .catalog-num {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245,245,220,0.2);
+  }
+  .amber-corner {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 120px;
+    height: 120px;
+    border-top: 2px solid rgba(200,133,58,0.18);
+    border-left: 2px solid rgba(200,133,58,0.18);
+    border-radius: 0;
+    pointer-events: none;
+  }
+  .amber-corner-tl {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 80px;
+    height: 80px;
+    border-bottom: 1px solid rgba(200,133,58,0.12);
+    border-right: 1px solid rgba(200,133,58,0.12);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="amber-corner-tl"></div>
+  <div class="amber-corner"></div>
+
+  <div class="top">
+    <div class="wordmark">JamJar&nbsp;<em>Pro</em><span class="wordmark-dot">.</span></div>
+    <div class="amber-rule"></div>
+  </div>
+
+  <div class="center-content">
+    <div class="eyebrow">The back office for musicians</div>
+    <h1 class="headline">Musicians<br>deserve<br>clarity<span class="headline-accent">.</span></h1>
+    <p class="tagline">Gigs, money, invoices — all in one place.</p>
+  </div>
+
+  <div class="bottom-bar">
+    <span class="domain">jamjarpro.com</span>
+    <span class="catalog-num">Frame 001 / 005</span>
+  </div>
+</div>
+</body>
+</html>
