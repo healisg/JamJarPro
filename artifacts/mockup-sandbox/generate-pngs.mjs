@@ -34,9 +34,8 @@ const browser = await puppeteer.launch({
 });
 
 for (const frame of FRAMES) {
-  const inputPath = path.join(ADS_DIR, frame.file);
   const outputPath = path.join(EXPORTS_DIR, frame.out);
-  const fileUrl = `file://${inputPath}`;
+  const fileUrl = `http://localhost:23636/__mockup/ads/${frame.file}`;
 
   console.log(`Rendering ${frame.file}…`);
   const page = await browser.newPage();
