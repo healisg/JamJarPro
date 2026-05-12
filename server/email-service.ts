@@ -53,6 +53,74 @@ export interface EmailTemplate {
   html: string;
 }
 
+// ─── Shared HTML email wrapper — Midnight Stage brand ────────────────────────
+// Uses table-based layout for maximum email client compatibility.
+// Playfair Display loaded via Google Fonts (supported in Gmail desktop,
+// Apple Mail, Outlook.com, iOS Mail — falls back to Georgia elsewhere).
+function emailWrapper(subtitleLine: string, bodyHtml: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+  <title>JamJar Pro</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0ece6;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation" style="background-color:#f0ece6;">
+    <tr>
+      <td align="center" style="padding:40px 16px 48px;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;" role="presentation">
+
+          <!-- HEADER: Midnight Stage dark band -->
+          <tr>
+            <td style="background-color:#0a0a0f;padding:36px 40px 28px;border-radius:4px 4px 0 0;">
+              <!-- Wordmark -->
+              <div style="margin-bottom:14px;line-height:1;">
+                <span style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:26px;color:#f5f5dc;font-style:normal;font-weight:400;letter-spacing:-0.02em;">JamJar</span><span style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:26px;color:#f59e0b;font-style:italic;font-weight:400;letter-spacing:-0.02em;"> Pro</span><span style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:26px;color:#f59e0b;font-style:normal;">.</span>
+              </div>
+              <!-- Amber rule -->
+              <div style="height:1px;width:36px;background-color:#f59e0b;opacity:0.45;margin-bottom:14px;"></div>
+              <!-- Subtitle line -->
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:rgba(245,239,226,0.45);letter-spacing:0.18em;text-transform:uppercase;">${subtitleLine}</p>
+            </td>
+          </tr>
+
+          <!-- BODY -->
+          <tr>
+            <td style="background-color:#ffffff;padding:40px 40px 36px;border-left:1px solid #e8e3dc;border-right:1px solid #e8e3dc;color:#2d2a24;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;">
+              ${bodyHtml}
+            </td>
+          </tr>
+
+          <!-- FOOTER: Midnight Stage dark band -->
+          <tr>
+            <td style="background-color:#0a0a0f;padding:24px 40px;border-radius:0 0 4px 4px;text-align:center;">
+              <p style="margin:0 0 6px;font-family:'Playfair Display',Georgia,serif;font-size:15px;line-height:1;"><span style="color:#f5f5dc;font-style:normal;">JamJar</span> <span style="color:#f59e0b;font-style:italic;">Pro.</span></p>
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:rgba(245,239,226,0.35);">hello@jamjarpro.com &nbsp;&middot;&nbsp; <a href="https://www.jamjarpro.com" style="color:rgba(245,158,11,0.55);text-decoration:none;">jamjarpro.com</a></p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+// Reusable amber CTA button (inline-block, email-safe)
+function ctaButton(href: string, label: string): string {
+  return `<a href="${href}" style="display:inline-block;background-color:#f59e0b;color:#0a0a0f;padding:13px 28px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;border-radius:3px;">${label} &rarr;</a>`;
+}
+
+// Reusable amber highlight box
+function highlightBox(content: string): string {
+  return `<div style="border-left:3px solid #f59e0b;padding:16px 20px;background-color:#fdf9f0;margin:24px 0;">${content}</div>`;
+}
+
 export class EmailService {
   static async sendEmail(template: EmailTemplate): Promise<boolean> {
     try {
@@ -87,7 +155,7 @@ export class EmailService {
     
     const template: EmailTemplate = {
       to: email,
-      subject: '🎵 Welcome to JamJar Pro - You\'re on the list!',
+      subject: `Welcome to JamJar Pro — you're on the list`,
       text: this.getWelcomeTextTemplate(roleLabel),
       html: this.getWelcomeHtmlTemplate(roleLabel)
     };
@@ -101,6 +169,28 @@ export class EmailService {
     const confirmationLink = `${appBaseUrl}/waitlist/confirmed?code=${referralCode}`;
     const checklistUrl = `${appBaseUrl}/downloads/musicians-tax-deduction-checklist.pdf`;
 
+    const bodyHtml = `
+      <p style="margin:0 0 6px;font-size:13px;color:#8a7a60;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;font-family:Arial,sans-serif;">Hi there</p>
+      <p style="margin:0 0 20px;">Thanks for joining the JamJar Pro waitlist as a <strong>${roleLabel}</strong>. We're building the go-to finance app for UK musicians — gigs, invoices, expenses, and tax, all in one place.</p>
+
+      ${highlightBox(`
+        <p style="margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#8a7a60;font-family:Arial,sans-serif;">Your free gift</p>
+        <p style="margin:0 0 14px;font-size:14px;color:#2d2a24;">Download the <strong>Musicians' Tax Deduction Checklist</strong> — the most commonly missed UK deductions for self-employed musicians.</p>
+        <a href="${checklistUrl}" style="display:inline-block;background-color:#16a34a;color:#ffffff;padding:11px 22px;text-decoration:none;font-family:Arial,sans-serif;font-weight:700;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;border-radius:3px;">Download Checklist (PDF) &rarr;</a>
+      `)}
+
+      <div style="border:1px solid rgba(245,158,11,0.25);border-radius:3px;padding:20px 24px;background-color:#fdf9f0;margin:24px 0;">
+        <p style="margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#8a7a60;font-family:Arial,sans-serif;">Refer 3 musicians = 6 months Pro free</p>
+        <p style="margin:6px 0 14px;font-size:14px;color:#2d2a24;">Share JamJar Pro with your bandmates. When 3 people sign up using your link, you'll unlock 6 months of Pro for free at launch.</p>
+        <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#8a7a60;font-family:Arial,sans-serif;">Your unique referral link:</p>
+        <p style="margin:0 0 16px;font-family:'Courier New',Courier,monospace;font-size:13px;background-color:#fff8ec;border:1px solid rgba(245,158,11,0.2);border-radius:2px;padding:9px 12px;word-break:break-all;color:#2d2a24;">${referralLink}</p>
+        ${ctaButton(confirmationLink, 'Track My Referrals')}
+      </div>
+
+      <p style="margin:0;font-size:14px;color:#8a7a60;">We'll be in touch as soon as early access opens. In the meantime, share the love.</p>
+      <p style="margin:16px 0 0;font-size:14px;color:#2d2a24;">— The JamJar Pro Team</p>
+    `;
+
     const template: EmailTemplate = {
       to: email,
       subject: "You're on the JamJar Pro waitlist — here's your free checklist",
@@ -109,11 +199,11 @@ export class EmailService {
         ``,
         `Thanks for joining the JamJar Pro waitlist as a ${roleLabel}! We're building the go-to finance app for UK musicians.`,
         ``,
-        `🎁 YOUR FREE GIFT`,
+        `YOUR FREE GIFT`,
         `Download the Musicians' Tax Deduction Checklist (PDF):`,
         checklistUrl,
         ``,
-        `🔗 YOUR REFERRAL LINK`,
+        `YOUR REFERRAL LINK`,
         `Share this link with fellow musicians. For every 3 people you refer, you'll get 6 months of JamJar Pro free:`,
         referralLink,
         ``,
@@ -122,76 +212,30 @@ export class EmailService {
         `See you at launch,`,
         `The JamJar Pro Team`,
       ].join('\n'),
-      html: `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome to JamJar Pro</title>
-  <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
-    .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; }
-    .header { background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 40px 30px; text-align: center; }
-    .logo { font-size: 24px; font-weight: bold; margin-bottom: 6px; }
-    .content { padding: 36px 30px; }
-    .gift-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 20px 24px; margin: 24px 0; }
-    .gift-box h3 { margin: 0 0 8px 0; color: #15803d; font-size: 16px; }
-    .referral-box { background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; padding: 20px 24px; margin: 24px 0; }
-    .referral-box h3 { margin: 0 0 8px 0; color: #7c3aed; font-size: 16px; }
-    .button { display: inline-block; padding: 12px 24px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
-    .btn-green { background: #16a34a; color: white !important; }
-    .btn-purple { background: #7c3aed; color: white !important; }
-    .referral-link { word-break: break-all; font-family: monospace; font-size: 13px; background: #f3f4f6; border-radius: 6px; padding: 8px 12px; display: block; margin-top: 10px; color: #4b5563; }
-    .progress-info { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
-    .footer { background: #f3f4f6; padding: 24px 30px; text-align: center; font-size: 13px; color: #6b7280; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <div class="logo">🎵 JamJar Pro</div>
-      <p style="margin:0;opacity:0.8;font-size:15px;">You're on the waitlist!</p>
-    </div>
-    <div class="content">
-      <p>Hi there,</p>
-      <p>Thanks for joining the JamJar Pro waitlist as a <strong>${roleLabel}</strong>! We're building the go-to finance app for UK musicians — gigs, invoices, expenses, and tax all in one place.</p>
-
-      <div class="gift-box">
-        <h3>🎁 Your Free Gift</h3>
-        <p style="margin:0 0 14px 0;font-size:14px;color:#166534;">Download the <strong>Musicians' Tax Deduction Checklist</strong> — the most commonly missed UK deductions for self-employed musicians.</p>
-        <a href="${checklistUrl}" class="button btn-green">Download Checklist (PDF)</a>
-      </div>
-
-      <div class="referral-box">
-        <h3>🎸 Refer 3 Musicians = 6 Months Pro Free</h3>
-        <p style="margin:0 0 10px 0;font-size:14px;color:#4c1d95;">Share JamJar Pro with your bandmates and fellow musicians. When 3 people sign up using your link, you'll unlock 6 months of Pro for free when we launch.</p>
-        <p style="margin:0 0 6px 0;font-size:13px;font-weight:600;color:#6b21a8;">Your unique referral link:</p>
-        <span class="referral-link">${referralLink}</span>
-        <div style="margin-top:14px;">
-          <a href="${confirmationLink}" class="button btn-purple">Track My Referrals</a>
-        </div>
-      </div>
-
-      <p style="color:#6b7280;font-size:14px;">We'll be in touch as soon as early access opens. In the meantime, share the love!</p>
-      <p>— The JamJar Pro Team</p>
-    </div>
-    <div class="footer">
-      <p><strong>JamJar Pro</strong> — Built for musicians, by musicians</p>
-      <p style="margin:4px 0 0;">hello@jamjarpro.com | <a href="https://www.jamjarpro.com" style="color:#1f2937;">jamjarpro.com</a></p>
-    </div>
-  </div>
-</body>
-</html>`.trim(),
+      html: emailWrapper("You're on the waitlist", bodyHtml),
     };
 
     return this.sendEmail(template);
   }
 
   static async sendReferralMilestoneEmail(email: string, proCode: string): Promise<boolean> {
+    const bodyHtml = `
+      <p style="margin:0 0 20px;">You've referred <strong>3 musicians</strong> to JamJar Pro. That's brilliant — thank you for helping us grow.</p>
+      <p style="margin:0 0 20px;">Here's your exclusive Pro unlock code, redeemable when JamJar Pro launches:</p>
+
+      <div style="border:1px solid rgba(245,158,11,0.3);border-radius:3px;padding:24px;background-color:#fdf9f0;text-align:center;margin:24px 0;">
+        <p style="margin:0 0 8px;font-family:Arial,sans-serif;font-size:11px;color:#8a7a60;font-weight:700;text-transform:uppercase;letter-spacing:0.18em;">Your 6-Month Pro Code</p>
+        <p style="margin:0;font-family:'Courier New',Courier,monospace;font-size:26px;font-weight:700;color:#f59e0b;letter-spacing:4px;">${proCode}</p>
+      </div>
+
+      <p style="margin:0 0 16px;font-size:14px;color:#2d2a24;">Keep this email safe. When we launch, head to the subscription page, enter your code, and enjoy 6 months of JamJar Pro on us — gig management, invoicing, expense tracking, and tax tools all included.</p>
+      <p style="margin:0;font-size:14px;color:#2d2a24;">Thank you for helping us build something better for musicians.</p>
+      <p style="margin:16px 0 0;font-size:14px;color:#2d2a24;">— The JamJar Pro Team</p>
+    `;
+
     const template: EmailTemplate = {
       to: email,
-      subject: "You did it! 6 months of JamJar Pro is yours 🎉",
+      subject: "You did it — 6 months of JamJar Pro is yours",
       text: [
         `Congratulations!`,
         ``,
@@ -206,103 +250,32 @@ export class EmailService {
         ``,
         `— The JamJar Pro Team`,
       ].join('\n'),
-      html: `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>You unlocked 6 months Pro!</title>
-  <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
-    .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 12px; overflow: hidden; }
-    .header { background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); color: white; padding: 40px 30px; text-align: center; }
-    .logo { font-size: 24px; font-weight: bold; margin-bottom: 6px; }
-    .content { padding: 36px 30px; }
-    .code-box { background: #faf5ff; border: 2px dashed #a855f7; border-radius: 10px; padding: 20px 24px; margin: 24px 0; text-align: center; }
-    .code-box .code { font-size: 20px; font-weight: bold; font-family: monospace; color: #7c3aed; letter-spacing: 2px; }
-    .footer { background: #f3f4f6; padding: 24px 30px; text-align: center; font-size: 13px; color: #6b7280; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <div class="logo">🎉 JamJar Pro</div>
-      <p style="margin:0;opacity:0.9;font-size:18px;font-weight:600;">You've unlocked 6 months Pro free!</p>
-    </div>
-    <div class="content">
-      <p>Wow — you've referred <strong>3 musicians</strong> to JamJar Pro. That's incredible, and we want to reward you for it.</p>
-      <p>Here's your exclusive Pro unlock code, redeemable when JamJar Pro launches:</p>
-
-      <div class="code-box">
-        <p style="margin:0 0 6px;font-size:13px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Your 6-Month Pro Code</p>
-        <div class="code">${proCode}</div>
-      </div>
-
-      <p>Keep this email safe. When we launch, head to the subscription page, enter your code, and enjoy 6 months of JamJar Pro on us — gig management, invoicing, expense tracking, and tax tools all included.</p>
-      <p>Thank you for helping us grow the JamJar community. You're a legend.</p>
-      <p>— The JamJar Pro Team</p>
-    </div>
-    <div class="footer">
-      <p><strong>JamJar Pro</strong> — Built for musicians, by musicians</p>
-      <p style="margin:4px 0 0;">hello@jamjarpro.com | <a href="https://www.jamjarpro.com" style="color:#1f2937;">jamjarpro.com</a></p>
-    </div>
-  </div>
-</body>
-</html>`.trim(),
+      html: emailWrapper("Milestone unlocked", bodyHtml),
     };
 
     return this.sendEmail(template);
   }
 
   static async sendPasswordResetEmail(email: string, resetUrl: string): Promise<boolean> {
+    const bodyHtml = `
+      <p style="margin:0 0 20px;color:#2d2a24;">We received a request to reset the password for your JamJar Pro account. Click the button below to choose a new password.</p>
+
+      <div style="text-align:center;margin:32px 0;">
+        ${ctaButton(resetUrl, 'Reset my password')}
+      </div>
+
+      <p style="margin:0 0 20px;font-size:14px;color:#2d2a24;">This link will expire in <strong>1 hour</strong>.</p>
+
+      <div style="border-left:3px solid #d1d5db;padding:12px 16px;background-color:#f9fafb;margin-top:24px;">
+        <p style="margin:0;font-size:13px;color:#6b7280;">If you didn't request a password reset, you can safely ignore this email — your account remains secure.</p>
+      </div>
+    `;
+
     const template: EmailTemplate = {
       to: email,
       subject: 'Reset your JamJar Pro password',
-      text: `You requested a password reset. Click the link below to set a new password (valid for 1 hour):\n\n${resetUrl}\n\nIf you didn't request this, you can safely ignore this email.\n\n---\nJamJar Pro - Built for musicians, by musicians`,
-      html: `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset your JamJar Pro password</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
-        .container { max-width: 600px; margin: 0 auto; background: white; }
-        .header { background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 40px 30px; text-align: center; }
-        .logo { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
-        .content { padding: 40px 30px; }
-        .button { display: inline-block; background: #1f2937; color: white !important; padding: 14px 28px; text-decoration: none; border-radius: 8px; margin: 24px 0; font-weight: 600; font-size: 15px; }
-        .footer { background: #f3f4f6; padding: 30px; text-align: center; font-size: 14px; color: #6b7280; }
-        .note { background: #f9fafb; border-left: 4px solid #d1d5db; padding: 12px 16px; margin-top: 24px; border-radius: 4px; font-size: 13px; color: #6b7280; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div class="logo">🎵 JamJar Pro</div>
-            <h1 style="margin: 0; font-size: 24px;">Password Reset</h1>
-        </div>
-        <div class="content">
-            <p><strong>Hi there!</strong></p>
-            <p>We received a request to reset the password for your JamJar Pro account. Click the button below to choose a new password:</p>
-            <div style="text-align: center; margin: 32px 0;">
-                <a href="${resetUrl}" class="button">Reset my password</a>
-            </div>
-            <p>This link will expire in <strong>1 hour</strong>.</p>
-            <div class="note">
-                If you didn't request a password reset, you can safely ignore this email — your account remains secure.
-            </div>
-        </div>
-        <div class="footer">
-            <p><strong>JamJar Pro</strong> - Built for musicians, by musicians</p>
-            <p>Website: <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
-        </div>
-    </div>
-</body>
-</html>
-      `.trim()
+      text: `You requested a password reset. Click the link below to set a new password (valid for 1 hour):\n\n${resetUrl}\n\nIf you didn't request this, you can safely ignore this email.\n\n---\nJamJar Pro — jamjarpro.com`,
+      html: emailWrapper("Password reset", bodyHtml),
     };
 
     return this.sendEmail(template);
@@ -311,7 +284,7 @@ export class EmailService {
   static async sendSupportAcknowledgment(email: string, subject: string): Promise<boolean> {
     const template: EmailTemplate = {
       to: email,
-      subject: 'Re: ' + subject + ' - We received your message',
+      subject: 'Re: ' + subject + ' — We received your message',
       text: this.getSupportTextTemplate(),
       html: this.getSupportHtmlTemplate()
     };
@@ -330,159 +303,79 @@ export class EmailService {
 
   private static getWelcomeTextTemplate(roleLabel: string): string {
     return `
-Welcome to JamJar Pro!
+Welcome to JamJar Pro
 
-Hi there! 👋
+Hi there,
 
 Thanks for joining our waitlist as a ${roleLabel}. You're now part of an exclusive group getting early access to the future of music business management.
 
 What happens next?
-✓ You'll be the first to know when we launch
-✓ Get early access before the general public
-✓ Receive updates about new features built for musicians like you
+→ You'll be the first to know when we launch
+→ Get early access before the general public
+→ Receive updates about new features built for musicians like you
 
-Why JamJar Pro?
-We're building the digital back office every musician deserves - from gig tracking to expense management, all designed by musicians who understand your workflow.
+We're building the digital back office every musician deserves — from gig tracking to expense management, all in one place.
 
-Questions? Just reply to this email - we read every message.
+Questions? Just reply to this email — we read every message.
 
-Rock on! 🎸
-The JamJar Pro Team
+— The JamJar Pro Team
 
 ---
-JamJar Pro - Built for musicians, by musicians
-Website: https://www.jamjarpro.com
-Support: hello@jamjarpro.com
+JamJar Pro — jamjarpro.com | hello@jamjarpro.com
     `.trim();
   }
 
   private static getWelcomeHtmlTemplate(roleLabel: string): string {
-    return `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to JamJar Pro</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
-        .container { max-width: 600px; margin: 0 auto; background: white; }
-        .header { background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 40px 30px; text-align: center; }
-        .logo { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
-        .content { padding: 40px 30px; }
-        .button { display: inline-block; background: #1f2937; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: 500; }
-        .feature { display: flex; align-items: center; margin: 15px 0; }
-        .checkmark { color: #059669; font-weight: bold; margin-right: 10px; }
-        .footer { background: #f3f4f6; padding: 30px; text-align: center; font-size: 14px; color: #6b7280; }
-        .emoji { font-size: 20px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div class="logo">🎵 JamJar Pro</div>
-            <h1 style="margin: 0; font-size: 28px;">You're on the list!</h1>
-        </div>
-        
-        <div class="content">
-            <p><strong>Hi there! <span class="emoji">👋</span></strong></p>
-            
-            <p>Thanks for joining our waitlist as a <strong>${roleLabel}</strong>. You're now part of an exclusive group getting early access to the future of music business management.</p>
-            
-            <h3 style="color: #1f2937; margin-top: 30px;">What happens next?</h3>
-            <div class="feature"><span class="checkmark">✓</span> You'll be the first to know when we launch</div>
-            <div class="feature"><span class="checkmark">✓</span> Get early access before the general public</div>
-            <div class="feature"><span class="checkmark">✓</span> Receive updates about new features built for musicians like you</div>
-            
-            <h3 style="color: #1f2937; margin-top: 30px;">Why JamJar Pro?</h3>
-            <p>We're building the digital back office every musician deserves - from gig tracking to expense management, all designed by musicians who understand your workflow.</p>
-            
-            <div style="text-align: center; margin: 30px 0;">
-                <a href="https://www.jamjarpro.com" class="button">Visit Our Website</a>
-            </div>
-            
-            <p style="margin-top: 30px;"><strong>Questions?</strong> Just reply to this email - we read every message.</p>
-            
-            <p><strong>Rock on! <span class="emoji">🎸</span></strong><br>
-            The JamJar Pro Team</p>
-        </div>
-        
-        <div class="footer">
-            <p><strong>JamJar Pro</strong> - Built for musicians, by musicians</p>
-            <p>Website: <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
-        </div>
-    </div>
-</body>
-</html>
-    `.trim();
+    const bodyHtml = `
+      <p style="margin:0 0 20px;color:#2d2a24;">Thanks for joining our waitlist as a <strong>${roleLabel}</strong>. You're now part of an exclusive group getting early access to the future of music business management.</p>
+
+      <p style="margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#8a7a60;font-family:Arial,sans-serif;">What happens next</p>
+      <table cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+        <tr><td style="padding:5px 0;font-size:14px;color:#2d2a24;"><span style="color:#f59e0b;font-weight:700;margin-right:10px;">&rarr;</span> You'll be the first to know when we launch</td></tr>
+        <tr><td style="padding:5px 0;font-size:14px;color:#2d2a24;"><span style="color:#f59e0b;font-weight:700;margin-right:10px;">&rarr;</span> Get early access before the general public</td></tr>
+        <tr><td style="padding:5px 0;font-size:14px;color:#2d2a24;"><span style="color:#f59e0b;font-weight:700;margin-right:10px;">&rarr;</span> Receive updates about new features built for musicians</td></tr>
+      </table>
+
+      ${highlightBox(`<p style="margin:0;font-size:14px;color:#2d2a24;font-style:italic;">"The digital back office every musician deserves — gig tracking, invoices, expenses, and tax, all in one place."</p>`)}
+
+      <p style="margin:0 0 20px;font-size:14px;color:#2d2a24;"><strong>Questions?</strong> Just reply to this email — we read every message.</p>
+
+      <div style="text-align:center;margin:28px 0;">
+        ${ctaButton('https://www.jamjarpro.com', 'Visit Our Website')}
+      </div>
+
+      <p style="margin:0;font-size:14px;color:#2d2a24;">— The JamJar Pro Team</p>
+    `;
+    return emailWrapper("You're on the list", bodyHtml);
   }
 
   private static getSupportTextTemplate(): string {
     return `
-Thank you for contacting JamJar Pro Support!
+Thank you for contacting JamJar Pro Support
 
-Hi there!
+Hi there,
 
 We've received your message and one of our team members will get back to you within 24 hours.
 
 In the meantime, you might find answers to common questions on our website at https://www.jamjarpro.com
 
-Thanks for being part of the JamJar Pro community!
+Thanks for being part of the JamJar Pro community.
 
 Best regards,
 The JamJar Pro Support Team
 
 ---
-JamJar Pro - Built for musicians, by musicians
-Website: https://www.jamjarpro.com
-Support: hello@jamjarpro.com
+JamJar Pro — jamjarpro.com | hello@jamjarpro.com
     `.trim();
   }
 
   private static getSupportHtmlTemplate(): string {
-    return `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JamJar Pro Support</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f8f9fa; }
-        .container { max-width: 600px; margin: 0 auto; background: white; }
-        .header { background: linear-gradient(135deg, #1f2937 0%, #374151 100%); color: white; padding: 30px; text-align: center; }
-        .content { padding: 30px; }
-        .footer { background: #f3f4f6; padding: 20px; text-align: center; font-size: 14px; color: #6b7280; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1 style="margin: 0;">🎵 JamJar Pro Support</h1>
-        </div>
-        
-        <div class="content">
-            <h2 style="color: #1f2937;">Thank you for contacting us!</h2>
-            
-            <p><strong>Hi there!</strong></p>
-            
-            <p>We've received your message and one of our team members will get back to you within <strong>24 hours</strong>.</p>
-            
-            <p>In the meantime, you might find answers to common questions on our website at <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a></p>
-            
-            <p>Thanks for being part of the JamJar Pro community!</p>
-            
-            <p><strong>Best regards,</strong><br>
-            The JamJar Pro Support Team</p>
-        </div>
-        
-        <div class="footer">
-            <p><strong>JamJar Pro</strong> - Built for musicians, by musicians</p>
-            <p>Website: <a href="https://www.jamjarpro.com" style="color: #1f2937;">www.jamjarpro.com</a> | Support: hello@jamjarpro.com</p>
-        </div>
-    </div>
-</body>
-</html>
-    `.trim();
+    const bodyHtml = `
+      <p style="margin:0 0 20px;color:#2d2a24;">We've received your message and one of our team members will get back to you within <strong>24 hours</strong>.</p>
+      <p style="margin:0 0 20px;font-size:14px;color:#2d2a24;">In the meantime, you might find answers to common questions on our website at <a href="https://www.jamjarpro.com" style="color:#f59e0b;text-decoration:none;">jamjarpro.com</a>.</p>
+      <p style="margin:0 0 20px;font-size:14px;color:#2d2a24;">Thanks for being part of the JamJar Pro community.</p>
+      <p style="margin:0;font-size:14px;color:#2d2a24;">— The JamJar Pro Support Team</p>
+    `;
+    return emailWrapper("Support acknowledgement", bodyHtml);
   }
 }
