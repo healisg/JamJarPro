@@ -171,3 +171,161 @@ All assets live in `client/public/brand/`. They are served at `/brand/…` in th
 ```
 
 **Reproduction:** All PNG assets were generated from SVG sources using ImageMagick with the Playfair Display variable-weight TTF (Google Fonts). To regenerate, install the font locally and re-run the conversion commands. The SVG files are the source of truth for the vector mark.
+
+---
+
+## 9. Illustration direction — Type Only
+
+**Decision: No character or scene illustration anywhere in the product or marketing.**
+
+The brand is type-led by design. Introducing illustrations risks diluting the editorial authority and pulling the aesthetic toward generic SaaS territory. Every layout problem should be solved with typography first, then colour, then negative space — not by reaching for a spot illustration.
+
+### What this means in practice
+
+**Empty states**
+No empty-box cartoons, no characters holding magnifying glasses. Empty states use:
+- A mono-caps eyebrow label (e.g. `NO GIGS YET`) in Inter, muted, tracked out.
+- One short line of cream body copy explaining what goes here.
+- A single amber CTA button.
+- Optional: a thin amber horizontal rule (1px) above the label for visual punctuation. Nothing else.
+
+**Onboarding / walkthroughs**
+If a step needs a visual aid, use a cropped, minimal product screenshot — not an illustration. Annotate with type labels rather than illustrated callouts.
+
+**Marketing surfaces**
+Decorative visual weight comes from enlarged Playfair Display pull quotes, abstract geometric crops (straight lines, rectangles, catalogue-number grids), or the paper-grain overlay technique already established in the landing page — never from characters, icons used decoratively, or scene art.
+
+**Icons**
+Lucide icons (`lucide-react`) are the only icon system. They are functional signals — they label an action or a data type. Do not use icons as decorative illustration.
+
+### What is allowed
+- Typographic "art" treatments: an oversize italic word, a rotated catalogue number, a split cream/amber headline.
+- Abstract geometric marks: a single amber hairline, a corner clip, a ruled grid used as section structure.
+- Product screenshots (contained, not full-bleed background).
+
+### Do / Don't
+**Do:** Solve visual interest problems with scale, weight, italic, and whitespace.
+**Don't:** Commission or embed spot illustrations, character art, or hand-drawn elements of any kind.
+**Don't:** Use emoji decoratively on marketing surfaces or in the app UI.
+
+---
+
+## 10. Photography direction
+
+Photography may appear on the landing page, marketing emails, and social cards — not inside the app UI itself.
+
+### What it should look like
+
+**Subject matter**
+- Working musicians in their natural environment: on stage, in rehearsal rooms, loading gear, reading a setlist, checking a phone in a green room.
+- Real performance light — stage wash, a single overhead, a monitor glow. Not studio-lit portrait setups.
+- Candid and documentary in feel. The subject does not need to look at the camera; they should look absorbed in the work.
+
+**Mood & treatment**
+- Low-key and contrasty. Blacks should be deep; the subject is pulled out by a single warm light source — amber/gold stage light reads as on-brand.
+- Colour grade: desaturated midtones with warm highlights. A slight amber or golden cast in the highlights is acceptable and on-brand; blue/cold-toned grading is not.
+- Black-and-white is permitted for editorial contexts (pull quotes, artist spotlights) when it adds authority. Avoid sepia tints.
+- Avoid: clean white backgrounds, bright flat studio lighting, "musicians laughing at a laptop", generic stock happiness.
+
+**What to avoid**
+- Stock photo clichés: headphones around the neck, air guitar, exploding confetti concerts.
+- Wide establishing crowd shots used as page-width background images (accessibility and readability issue per layout principles).
+- Any image where the amber CTA or cream headline would be unreadable when overlaid.
+
+### Where photography can appear
+- **Landing page:** As foreground content in a contained element (a card, a half-width panel, a framed editorial block). Never as a full-bleed background behind text.
+- **Blog / marketing articles:** As a header image in a constrained column width, not full-viewport.
+- **Social / OG cards:** The `og-image-1200x630.png` asset may use a photography treatment as a background if the wordmark and tagline remain legible (minimum contrast ratio 4.5:1).
+- **Inside the app:** Not used. App surfaces are type and data only.
+
+### Sourcing
+Prefer licensed editorial or concert photography. If using stock, filter to documentary / photojournalism collections (e.g. Getty Editorial, Unsplash "music live" collections) and apply the colour grade described above. Always verify licensing allows commercial use.
+
+---
+
+## 11. Motion & animation guidelines
+
+Motion is a supporting voice — it should feel like a well-edited liner note: present and purposeful, never flashy. The "whitespace = authority" principle applies to time as much as space: pauses and restraint matter.
+
+### Core easing vocabulary
+
+| Purpose | Easing | Notes |
+|---------|--------|-------|
+| UI elements entering the screen | `ease-out` (decelerate in) | Things arrive with energy and settle |
+| UI elements leaving / dismissing | `ease-in` (accelerate out) | Things exit quickly, no lingering |
+| Hover / micro-interactions | `ease-out` | Snappy feel, never elastic |
+| Ambient / looping animations | `ease-in-out` | Smooth, seamless loops |
+
+**No spring physics, no elastic easing, no bounce.** The brand is quiet authority, not playful.
+
+### Duration ranges
+
+| Context | Duration | CSS / Framer |
+|---------|----------|--------------|
+| Micro-interactions (hover, focus ring, colour change) | 150–200 ms | `duration-150` / `duration-200` |
+| Component enter / exit (card, modal, toast) | 200–300 ms | `duration-200` / `duration-300` |
+| Page-section entrance (scroll-triggered or route-level) | 450–600 ms | `transition={{ duration: 0.5, ease: 'easeOut' }}` |
+| Ambient / looping (shimmer, float) | 2 000–8 000 ms | Defined in `@keyframes` in `index.css` |
+
+**Nothing in the product UI should take longer than 600 ms.** If something needs longer, the animation is doing too much.
+
+### What already exists in the codebase (reconciled)
+
+The animations defined in `client/src/index.css` are already consistent with these rules:
+
+| Class | Duration | Easing | Status |
+|-------|----------|--------|--------|
+| `.animate-slide-up` | 500 ms | `ease-out` | Approved — use for list items, cards entering |
+| `.animate-slide-right` | 500 ms | `ease-out` | Approved — use for sidebar or panel entrances |
+| `.animate-scale` | 300 ms | `ease-out` | Approved — use for modals and dialogs |
+| `.fade-in` | 300 ms | `ease-in-out` | Approved — use for page-level fades |
+| `.animate-shimmer` | 2 000 ms | linear | Approved — skeleton loading states only |
+| `.animate-float` | 3 000 ms | `ease-in-out` | Use sparingly — feature highlights, not generic cards |
+| `.animate-bounce-subtle` | 2 000 ms | `ease-in-out` | **Deprecated** — do not add new uses; migrate existing uses to `.animate-float`. Bouncy motion conflicts with the "no bounce" principle. |
+| `.animate-spin-slow` | 8 000 ms | linear | Loading indicators only |
+| `.animate-gradient` | 8 000 ms | `ease` | Do not use on dark-mode surfaces (violates type-on-midnight rule); the animated gradient shifts attention away from content |
+
+Framer Motion `whileHover={{ y: -4 }}` with `transition={{ duration: 0.2 }}` is the standard card hover lift — do not increase the lift beyond 5 px or the duration beyond 200 ms.
+
+### When to animate vs. not
+
+**Animate:**
+- Route transitions (fade or slide-up on page enter).
+- Cards or list items entering the viewport for the first time.
+- Modal / dialog open and close.
+- Skeleton → loaded content (opacity fade, no layout shift).
+- Hover lifts on interactive cards.
+- CTA button hover state (colour shift via CSS transition, no transform).
+
+**Do not animate:**
+- Static text content — headlines, body copy, labels do not animate in.
+- Tables and data grids — data should appear immediately, no staggered row animation.
+- The wordmark or logo in any context.
+- Decorative dividers, rules, or borders.
+- Anything inside a `prefers-reduced-motion: reduce` media query context (all animations must be suppressed — use `@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }`).
+
+### Reduced-motion rule
+
+All animations must be suppressed for users who have requested reduced motion at the OS level. This is both an accessibility requirement and consistent with the brand principle that stillness has authority. A `prefers-reduced-motion` block is the highest-priority override — no exceptions.
+
+**Implementation checklist** (what needs to exist in the codebase to enforce this):
+
+1. **CSS layer** — add the following block at the end of `client/src/index.css` so all CSS keyframe animations and transitions are instantly disabled for affected users:
+   ```css
+   @media (prefers-reduced-motion: reduce) {
+     *, *::before, *::after {
+       animation-duration: 0.01ms !important;
+       animation-iteration-count: 1 !important;
+       transition-duration: 0.01ms !important;
+     }
+   }
+   ```
+
+2. **Framer Motion layer** — any component using Framer Motion `motion.*` should wrap its transition config with the `useReducedMotion()` hook from `framer-motion`. When the hook returns `true`, pass `{ duration: 0 }` or skip the animation variant entirely:
+   ```tsx
+   const shouldReduceMotion = useReducedMotion();
+   // ...
+   transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
+   ```
+
+3. **No new motion patterns** should be introduced without confirming both layers above are respected.
