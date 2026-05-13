@@ -83,3 +83,21 @@ id = "SHE648EZxsEZ2EgM715rU"
 uri = "file://artifacts/mockup-sandbox/public/ads/exports/frame-5.png"
 type = "image"
 title = "Frame 5 — Contrarian / Hook"
+
+[[outputs]]
+id = "s6W6ovsmh6py5Win-6Cxm"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/x-post-1.png"
+type = "image"
+title = "X Post 1 — Stop losing gigs to your inbox"
+
+[[outputs]]
+id = "BhK65o9cHFD5VET7EDJVf"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/x-post-2.png"
+type = "image"
+title = "X Post 2 — The back office every musician actually needs"
+
+[[outputs]]
+id = "Q4r7TAYp87OvlvgeWQM_o"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/x-post-3.png"
+type = "image"
+title = "X Post 3 — Finally, a back office that sings"
