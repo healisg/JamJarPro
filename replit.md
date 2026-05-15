@@ -52,6 +52,13 @@ JamJar Pro is a comprehensive gig and financial management platform for freelanc
 
 Preferred communication style: Simple, everyday language.
 
+Brand colours are non-negotiable — never deviate from these exact values in any ad creative, card, or visual asset:
+- Background: `#0d0f18` (pure Midnight — no gradients, no lightened variants)
+- Headline / body text: `#f5f5dc` (Cream)
+- Amber accent: `#C8853A` (used sparingly — accent periods, wordmark "Pro.", CTA buttons, eyebrow rules only; never set full headline lines in amber)
+- Muted cream (taglines/sublines): `rgba(245,245,220,0.55)` only
+- Amber at reduced opacity (domain label): `rgba(200,133,58,0.6)` only
+
 After completing any medium-to-large feature build, always follow up with a short "How to test this" section covering: where to find the new feature, the key steps to trigger and verify it works, and what a successful result looks like.
 
 ## Gotchas

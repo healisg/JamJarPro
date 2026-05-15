@@ -22,11 +22,14 @@
   }
   .headline {
     font-family: 'Playfair Display', Georgia, serif;
-    font-size: 72px; font-weight: 400; font-style: italic; line-height: 1.06;
+    font-size: 72px; font-weight: 400; font-style: normal; line-height: 1.06;
     color: #f5f5dc; letter-spacing: -0.02em;
     margin-bottom: 24px;
   }
-  .headline-accent { color: #C8853A; font-style: italic; }
+  .headline em {
+    font-style: italic;
+  }
+  .headline-accent { color: #C8853A; }
   .tagline {
     font-family: 'Inter', sans-serif;
     font-size: 19px; font-weight: 300;
@@ -73,7 +76,7 @@
     <div class="amber-rule"></div>
   </div>
   <div class="center-content">
-    <h1 class="headline">Finally, a back office<br>that sings<span class="headline-accent">.</span></h1>
+    <h1 class="headline">Finally, a back office<br>that <em>sings</em><span class="headline-accent">.</span></h1>
     <p class="tagline">Trusted by musicians who are serious about their craft.</p>
     <div><span class="cta">Join the Waitlist →</span></div>
   </div>
