@@ -18,6 +18,8 @@ Two short ways to say it:
 
 ## 2. Logo lockup — Editorial Wordmark
 
+> **Ad/social override:** for any static creative (X, TikTok, Instagram, OG cards, paid display), the wordmark uses the literal hex values defined in **§12.1** (cream `#f5efe2`, amber `#f59e0b`) — **not** `text-amber-400` / `#f5f5dc`. The Tailwind class values below describe the **in-app** wordmark only.
+
 The official mark is the **Editorial Wordmark**: a pure-type lockup, no glyph, no jam jar.
 
 **Anatomy:**
@@ -51,6 +53,8 @@ The official mark is the **Editorial Wordmark**: a pure-type lockup, no glyph, n
 ---
 
 ## 3. Colour palette
+
+> **Ad/social override:** for any static creative outside the app (X, TikTok, Instagram, OG cards, paid display), use the literal hex values in **§12.1** as the source of truth, not the HSL tokens below. The HSL tokens below govern the **in-app UI** only.
 
 Amber is the **only** brand accent. Green is reserved for semantic income/success/confirmed states. There is no purple anywhere in the brand.
 
@@ -329,3 +333,107 @@ All animations must be suppressed for users who have requested reduced motion at
    ```
 
 3. **No new motion patterns** should be introduced without confirming both layers above are respected.
+
+---
+
+## 12. Ad & Social Creative Standard — Midnight Stage
+
+This section is the **single source of truth** for any social or ad creative (X / Twitter, TikTok, Instagram, LinkedIn, YouTube thumbnails, paid display). If anything earlier in this doc disagrees, this section wins for ad/social work. Anchored to the canonical OG cards (`client/public/og-card-*.html`) and the home page hero.
+
+### 12.1 Canonical colour values (hex, locked)
+
+Use these literal hex values in every static creative. No HSL conversion drift, no Tailwind class shorthand, no invented variants.
+
+| Token | Hex | Use |
+|---|---|---|
+| Ink (background) | `#0a0a0f` | Solid base. Never lighten, never gradient-shift. |
+| Cream | `#f5efe2` | Headlines, body, wordmark "JamJar". |
+| Amber | `#f59e0b` | The single accent. Wordmark "Pro.", CTA fill, eyebrow rules, the ONE italic payoff word per headline. (This is Tailwind `amber-500`.) |
+| Amber-soft | `#b8770a` | Subtle hairlines, secondary marks. Never on type larger than 14px. |
+| Sub / muted | `#cdc3b0` | Subtitles, taglines, meta lines. |
+| Amber @ 0.65 | `rgba(245,158,11,0.65)` | Domain label (e.g. `JAMJARPRO.COM`). |
+| Amber @ 0.28 | `rgba(245,158,11,0.28)` | Corner brackets, decorative hairlines. |
+
+**Forbidden ambers (do not use, ever):** `#C8853A` (dusty brown — historical drift error), `#fbbf24` (`amber-400` — too pale for ad surfaces; reserved for in-app wordmark only). When in doubt, **`#f59e0b` always wins on ad/social**.
+
+### 12.2 Background depth recipe (the "lit stage" look)
+
+Every social/ad surface uses the same 3-layer radial-gradient stack on top of `#0a0a0f`. This produces the warm-stage-light feel without ever drifting toward "gradient SaaS".
+
+```css
+background:
+  radial-gradient(ellipse 720px 520px at 18% 78%, rgba(245,158,11,0.10), transparent 62%),  /* warm bloom under copy/CTA */
+  radial-gradient(ellipse 600px 420px at 92% 14%, rgba(245,158,11,0.045), transparent 70%), /* faint upper-right ambient */
+  radial-gradient(ellipse 1200px 700px at 50% 50%, rgba(15,15,22,0) 60%, rgba(0,0,0,0.45) 100%), /* corner vignette */
+  #0a0a0f;
+```
+
+Tune the first bloom's position to sit *under* the headline/CTA cluster. If the layout has a hero object (vinyl, photo, product card), swap the upper-right ambient for a `circle` glow centred behind the object at ~14% opacity to read as a backstage spotlight.
+
+### 12.3 Typography rules for creatives
+
+- **Family:** Playfair Display for the headline, Inter for everything else. No third family.
+- **Weight:** Headlines are Playfair Display **700** (bold). Not regular. Bold serif on midnight is the brand tell at thumb-scale.
+- **Headline accent — the payoff rule:** exactly **ONE** payoff phrase per headline gets the full amber italic treatment (colour `#f59e0b`, `font-style: italic`). It is *typically* a single word that lands the message (e.g. *inbox.*, *sings.*, *beat.*) but **may extend to a short closing phrase** when the punch needs the full close (e.g. *actually needs.*, *We handle the rest.*). Hard limits: never amber the entire headline; never start the amber phrase mid-clause on a connective ("the", "your", "with", "to", "a"); never amber more than one continuous phrase per headline. If the amber phrase is longer than ~3 words, the headline isn't sharp enough — rewrite first.
+- **Trailing punctuation:** the period after the payoff word is part of the amber italic ("inbox.", not "inbox").
+- **Wordmark on creatives:** `JamJar Pro.` — "JamJar" cream `#f5efe2` regular, "Pro." amber `#f59e0b` italic, sitting on a 40×2px amber rule below.
+- **Eyebrow / domain label:** Inter, uppercase, tracked, ~12px, in `rgba(245,158,11,0.65)`.
+- **Hierarchy target:** ≤6 words per headline. If it doesn't fit, the line isn't sharp enough.
+
+### 12.4 Layout grammar
+
+Reusable scaffold across formats — only the canvas dimensions change.
+
+- **Top-left:** wordmark + 40×2px amber rule.
+- **Centre/left:** headline (2 lines max) → sub line in cream `#f5efe2` at ~50–60% opacity → CTA button (amber fill `#f59e0b`, ink `#0a0a0f` text, all-caps, tracked, with `→`).
+- **Bottom-left:** `JAMJARPRO.COM` in faded amber.
+- **Bottom-right:** subtle corner bracket in `rgba(245,158,11,0.28)`, forming an ⌐. Hard spec: `90×90px` box, `border-top` + `border-left` each `2px solid rgba(245,158,11,0.28)`, positioned absolute bottom-right, `pointer-events: none`. Liner-notes detail.
+- **Right side (when present):** hero object — vinyl disc, instrument crop, type-only artefact. Never a stock photo background. Never a product screenshot in an ad.
+
+### 12.5 Hard specs (paste-ready, no interpretation)
+
+To eliminate drift on pixel-level details, every creative uses these exact values:
+
+| Element | Spec |
+|---|---|
+| Frame outer padding (landscape) | `52px 60px 44px` |
+| Wordmark size | Playfair Display, 32px, regular weight |
+| Amber rule under wordmark | `40px × 2px`, `#f59e0b`, `margin-top: 12px` |
+| Headline | Playfair Display 700, line-height 1.05, letter-spacing -0.01em |
+| Sub line | Inter 18–20px, `#cdc3b0` (or `#f5efe2` @ 60% opacity) |
+| CTA button | Inter 700, 12px, uppercase, tracked 0.14em, `#f59e0b` fill, `#0a0a0f` text, 4px radius, padding `14px 22px`, trailing ` →` |
+| Domain label | Inter 12px, uppercase, tracked 0.14em, `rgba(245,158,11,0.65)` |
+| Corner bracket | `90×90px`, `border-top` + `border-left` each `2px solid rgba(245,158,11,0.28)`, absolute bottom-right |
+| Hero-object glow (when present) | `radial-gradient(circle 420px at <object-x> <object-y>, rgba(245,158,11,0.14), transparent 65%)` |
+
+### 12.6 Format-specific dimensions
+
+| Format | Canvas | Notes |
+|---|---|---|
+| X / Twitter post | 1200 × 675 | Landscape. Source files: `artifacts/mockup-sandbox/public/ads/x-post-{1-4}.html` |
+| TikTok / Reels / Shorts | 1080 × 1920 | Portrait. Keep headline in safe zone (~12% inset top/bottom for UI overlay). |
+| Instagram feed | 1080 × 1350 | Portrait 4:5. |
+| Instagram story | 1080 × 1920 | Same safe-zone rule as TikTok. |
+| LinkedIn post | 1200 × 627 | Same grammar as X. |
+| OG card | 1200 × 630 | Reference: `client/public/og-card-*.html`. |
+
+Avatar (square that crops to circle on every platform): `client/public/profile-avatar.jpg` — the J. monogram. Do not redesign, do not tint.
+
+### 12.7 What "wrong" looks like (drift errors caught and locked out)
+
+- ❌ Dusty brown amber `#C8853A` — wrong, was caught and replaced everywhere.
+- ❌ Lightened/blueish midnight `#0d0f18` — wrong, deepens to `#0a0a0f`.
+- ❌ Yellow-green cream `#f5f5dc` — wrong on ad surfaces, use `#f5efe2`.
+- ❌ Amber on a full headline line, or on more than one word.
+- ❌ Linear gradients of any kind on the background. Radial only.
+- ❌ Stock photography as a hero. Type and brand objects (vinyl, monogram) only.
+- ❌ Drop shadows on type. We light the surface, we don't shadow the words.
+
+### 12.8 Reference files (visual ground truth)
+
+When briefing a new creative, **read these first** before writing any HTML:
+
+- `client/public/og-card-a.html` — canonical "Never miss a *beat.*" OG card. Reference for colour values and the payoff-phrase amber rule.
+- `artifacts/mockup-sandbox/public/ads/x-post-1.html` — reference for the standard landscape layout (left copy, empty right, corner bracket).
+- `artifacts/mockup-sandbox/public/ads/x-post-4.html` — reference for the layout with a hero object (vinyl disc + backstage glow).
+- `artifacts/mockup-sandbox/public/fonts/fonts-embedded.css` — mandatory font import for any new creative HTML in the mockup sandbox.
