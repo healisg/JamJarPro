@@ -52,6 +52,8 @@ JamJar Pro is a comprehensive gig and financial management platform for freelanc
 
 Preferred communication style: Simple, everyday language.
 
+**For any ad/social creative work (X, TikTok, Instagram, LinkedIn, OG cards, paid display): read `BRAND.md` §12 "Ad & Social Creative Standard" first. It is the single source of truth — colour, fonts, layout grammar, depth recipe, format dimensions, drift errors, and reference files.**
+
 Brand colours are non-negotiable — these are the canonical values used by the OG cards (`client/public/og-card-*.html`) and the home page hero. Never deviate. Never invent variants.
 - Background ink: `#0a0a0f` (deep midnight — no gradients, no lightened variants)
 - Cream (headlines / body): `#f5efe2`
