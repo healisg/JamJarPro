@@ -27,9 +27,13 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
 <link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: ${width}px; height: ${height}px; overflow: hidden; background: #0a0a0f; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #0a0a0f; }
+  body { display: flex; align-items: center; justify-content: center; }
   .frame {
     width: ${width}px; height: ${height}px;
+    flex-shrink: 0;
+    transform-origin: center center;
+    transform: scale(min(calc(100vw / ${width}), calc(100vh / ${height})));
     background:
       radial-gradient(circle ${glowSize}px at 50% 50%, rgba(245,158,11,0.14), transparent 65%),
       radial-gradient(ellipse ${Math.round(width * 0.6)}px ${Math.round(height * 0.4)}px at 18% 88%, rgba(245,158,11,0.10), transparent 62%),

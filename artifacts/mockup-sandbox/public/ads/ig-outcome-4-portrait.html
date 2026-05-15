@@ -7,9 +7,13 @@
 <link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1350px; overflow: hidden; background: #0a0a0f; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #0a0a0f; }
+  body { display: flex; align-items: center; justify-content: center; }
   .frame {
     width: 1080px; height: 1350px;
+    flex-shrink: 0;
+    transform-origin: center center;
+    transform: scale(min(calc(100vw / 1080), calc(100vh / 1350)));
     background:
       radial-gradient(circle 480px at 50% 50%, rgba(245,158,11,0.14), transparent 65%),
       radial-gradient(ellipse 648px 540px at 18% 88%, rgba(245,158,11,0.10), transparent 62%),
