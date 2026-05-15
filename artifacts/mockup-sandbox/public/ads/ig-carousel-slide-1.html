@@ -43,11 +43,10 @@
     font-style: italic;
   }
   .em-dash {
-    width: calc(var(--u) * 64);
-    height: calc(var(--u) * 3);
+    width: calc(var(--u) * 12);
+    height: calc(var(--u) * 2);
     background: #f59e0b;
-    margin: calc(var(--u) * 36) auto 0;
-    border-radius: calc(var(--u) * 1);
+    margin: calc(var(--u) * 28) auto 0;
   }
   .catalog {
     position: absolute;
@@ -83,15 +82,16 @@
     font-weight: 500;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #cdc3b0;
+    color: #f5efe2;
   }
   .swipe .chev {
     font-family: 'Inter', sans-serif;
-    font-size: calc(var(--u) * 14);
+    font-size: calc(var(--u) * 13);
     font-weight: 300;
     letter-spacing: 0;
     line-height: 1;
-    transform: translateY(calc(var(--u) * -1));
+    color: #f5efe2;
+    transform: translateY(calc(var(--u) * -0.5));
   }
   .amber-corner {
     position: absolute; bottom: 0; right: 0;
@@ -110,7 +110,7 @@
     <div class="em-dash"></div>
   </div>
   <span class="catalog">Catalog No. 001</span>
-  <span class="swipe">swipe<span class="chev">&rsaquo;</span></span>
+  <span class="swipe"><span class="chev">&rsaquo;</span>swipe</span>
   <span class="handle">@jamjar.pro</span>
 </div>
 </body>
