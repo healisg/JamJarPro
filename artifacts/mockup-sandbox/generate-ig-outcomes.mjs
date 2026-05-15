@@ -17,7 +17,7 @@ const OUTCOMES = [
   { n: 5, figure: "2 taps",   cream: "2 ",  amber: "taps", line: "Quote &rarr; invoice. Done." },
 ];
 
-function renderCard({ format, width, height, heroSize, outcomeSize, padding, glowSize, wordmarkH, ruleW, cornerSize, domainSize, outcomeMarginTop, cream, amber, line, figure, n }) {
+function renderCard({ format, width, height, heroSize, outcomeSize, padding, glowSize, wordmarkH, ruleW, cornerSize, domainSize, outcomeMarginTop, heroTop = "50%", cream, amber, line, figure, n }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,7 +44,7 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
   .hero {
     position: absolute;
     left: 0; right: 0;
-    top: 50%;
+    top: ${heroTop};
     transform: translateY(-50%);
     text-align: center;
     z-index: 2;
@@ -143,10 +143,26 @@ const SQUARE = {
   outcomeMarginTop: 32,
 };
 
+const STORY = {
+  format: "story",
+  width: 1080,
+  height: 1920,
+  heroSize: 380,
+  outcomeSize: 46,
+  padding: "96px 88px 220px 88px",
+  glowSize: 560,
+  wordmarkH: 42,
+  ruleW: 44,
+  cornerSize: 110,
+  domainSize: 15,
+  outcomeMarginTop: 44,
+  heroTop: "48%",
+};
+
 const TARGETS = [];
 
 for (const o of OUTCOMES) {
-  for (const fmt of [PORTRAIT, SQUARE]) {
+  for (const fmt of [PORTRAIT, SQUARE, STORY]) {
     const filename = `ig-outcome-${o.n}-${fmt.format}.html`;
     const html = renderCard({ ...fmt, ...o });
     writeFileSync(path.join(ADS_DIR, filename), html, "utf8");
