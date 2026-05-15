@@ -1,0 +1,48 @@
+import puppeteer from "puppeteer";
+import path from "path";
+import { fileURLToPath } from "url";
+import { mkdirSync } from "fs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const ADS_DIR = path.join(__dirname, "public", "ads");
+const EXPORTS_DIR = path.join(ADS_DIR, "exports");
+
+const WIDTH = 1200;
+const HEIGHT = 675;
+
+mkdirSync(EXPORTS_DIR, { recursive: true });
+
+console.log("Launching browser…");
+const browser = await puppeteer.launch({
+  headless: true,
+  args: [
+    "--no-sandbox",
+    "--disable-setuid-sandbox",
+    "--disable-dev-shm-usage",
+    "--disable-gpu",
+    "--font-render-hinting=none",
+  ],
+});
+
+const fileUrl = "http://localhost:23636/__mockup/ads/x-post-4.html";
+const outputPath = path.join(EXPORTS_DIR, "x-post-4.png");
+
+console.log("Rendering x-post-4.html…");
+const page = await browser.newPage();
+await page.setViewport({ width: WIDTH, height: HEIGHT, deviceScaleFactor: 1 });
+await page.goto(fileUrl, { waitUntil: "networkidle0", timeout: 30000 });
+
+await page.evaluate(() => document.fonts.ready);
+await new Promise((r) => setTimeout(r, 500));
+
+await page.screenshot({
+  path: outputPath,
+  clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT },
+  omitBackground: false,
+});
+
+await page.close();
+await browser.close();
+
+console.log(`\nExported → public/ads/exports/x-post-4.png (${WIDTH}×${HEIGHT}px)`);
