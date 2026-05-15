@@ -55,7 +55,7 @@ Preferred communication style: Simple, everyday language.
 Brand colours are non-negotiable — never deviate from these exact values in any ad creative, card, or visual asset:
 - Background: `#0d0f18` (pure Midnight — no gradients, no lightened variants)
 - Headline / body text: `#f5f5dc` (Cream)
-- Amber accent: `#C8853A` (used sparingly — accent periods, wordmark "Pro.", CTA buttons, eyebrow rules only; never set full headline lines in amber)
+- Amber accent: `#C8853A` — the ONE key payoff word per headline gets full amber italic treatment (e.g. "*inbox.*", "*sings.*", "*actually needs.*"). CTA buttons, wordmark "Pro.", eyebrow rules also amber. Never amber on full headline lines, never amber on supporting/upright words.
 - Muted cream (taglines/sublines): `rgba(245,245,220,0.55)` only
 - Amber at reduced opacity (domain label): `rgba(200,133,58,0.6)` only
 
