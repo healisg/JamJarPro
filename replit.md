@@ -52,12 +52,13 @@ JamJar Pro is a comprehensive gig and financial management platform for freelanc
 
 Preferred communication style: Simple, everyday language.
 
-Brand colours are non-negotiable — never deviate from these exact values in any ad creative, card, or visual asset:
-- Background: `#0d0f18` (pure Midnight — no gradients, no lightened variants)
-- Headline / body text: `#f5f5dc` (Cream)
-- Amber accent: `#C8853A` — the ONE key payoff word per headline gets full amber italic treatment (e.g. "*inbox.*", "*sings.*", "*actually needs.*"). CTA buttons, wordmark "Pro.", eyebrow rules also amber. Never amber on full headline lines, never amber on supporting/upright words.
-- Muted cream (taglines/sublines): `rgba(245,245,220,0.55)` only
-- Amber at reduced opacity (domain label): `rgba(200,133,58,0.6)` only
+Brand colours are non-negotiable — these are the canonical values used by the OG cards (`client/public/og-card-*.html`) and the home page hero. Never deviate. Never invent variants.
+- Background ink: `#0a0a0f` (deep midnight — no gradients, no lightened variants)
+- Cream (headlines / body): `#f5efe2`
+- Amber accent: `#f59e0b` (Tailwind amber-500) — the ONE key payoff word per headline gets full amber italic treatment (e.g. "*inbox.*", "*sings.*", "*actually needs.*"). CTA buttons, wordmark "Pro.", eyebrow rules also use `#f59e0b`. Never amber on full headline lines, never amber on supporting/upright words. Do NOT use the muted brown-amber `#C8853A` — that is wrong and was a drift error.
+- Amber soft (subtle accents): `#b8770a`
+- Sub / muted text (taglines, meta): `#cdc3b0`
+- Amber at reduced opacity (domain label, hairlines): `rgba(245,158,11,0.65)` and `rgba(245,158,11,0.28)` only
 
 After completing any medium-to-large feature build, always follow up with a short "How to test this" section covering: where to find the new feature, the key steps to trigger and verify it works, and what a successful result looks like.
 
