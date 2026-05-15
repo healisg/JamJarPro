@@ -7,24 +7,25 @@
 <link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #0a0a0f; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0f; }
   body { display: flex; align-items: center; justify-content: center; }
   .frame {
-    width: 1080px; height: 1920px;
+    --u: calc(100vw / 1080);
+    width: 100vw;
+    height: calc(var(--u) * 1920);
+    max-height: 100vh;
     flex-shrink: 0;
-    transform-origin: center center;
-    transform: scale(min(calc(100vw / 1080), calc(100vh / 1920)));
     background:
-      radial-gradient(circle 600px at 50% 50%, rgba(245,158,11,0.14), transparent 65%),
-      radial-gradient(ellipse 648px 768px at 18% 88%, rgba(245,158,11,0.10), transparent 62%),
-      radial-gradient(ellipse 594px 614px at 92% 10%, rgba(245,158,11,0.045), transparent 70%),
-      radial-gradient(ellipse 1080px 1920px at 50% 50%, rgba(15,15,22,0) 60%, rgba(0,0,0,0.45) 100%),
+      radial-gradient(circle calc(var(--u) * 600) at 50% 50%, rgba(245,158,11,0.14), transparent 65%),
+      radial-gradient(ellipse calc(var(--u) * 648) calc(var(--u) * 768) at 18% 88%, rgba(245,158,11,0.10), transparent 62%),
+      radial-gradient(ellipse calc(var(--u) * 594) calc(var(--u) * 614) at 92% 10%, rgba(245,158,11,0.045), transparent 70%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, rgba(15,15,22,0) 60%, rgba(0,0,0,0.45) 100%),
       #0a0a0f;
     position: relative;
-    padding: 96px 88px 220px 88px;
+    padding: calc(var(--u) * 96) calc(var(--u) * 88) calc(var(--u) * 220) calc(var(--u) * 88);
   }
-  .top { position: absolute; top: 96px; left: 88px; }
-  .amber-rule { width: 44px; height: 2px; background: #f59e0b; margin-top: 12px; }
+  .top { position: absolute; top: calc(var(--u) * 96); left: calc(var(--u) * 88); }
+  .amber-rule { width: calc(var(--u) * 44); height: calc(var(--u) * 2); background: #f59e0b; margin-top: calc(var(--u) * 12); }
   .hero {
     position: absolute;
     left: 0; right: 0;
@@ -36,7 +37,7 @@
   .hero-number {
     font-family: 'Playfair Display', Georgia, serif;
     font-weight: 700;
-    font-size: 280px;
+    font-size: calc(var(--u) * 280);
     line-height: 0.95;
     letter-spacing: -0.02em;
     color: #f5efe2;
@@ -48,28 +49,28 @@
   .outcome-line {
     font-family: 'Playfair Display', Georgia, serif;
     font-weight: 400;
-    font-size: 48px;
+    font-size: calc(var(--u) * 48);
     line-height: 1.2;
     letter-spacing: -0.005em;
     color: #f5efe2;
-    margin-top: 44px;
+    margin-top: calc(var(--u) * 44);
   }
   .footer {
     position: absolute;
-    bottom: 220px;
-    left: 88px;
+    bottom: calc(var(--u) * 220);
+    left: calc(var(--u) * 88);
   }
   .domain {
     font-family: 'Inter', sans-serif;
-    font-size: 15px; font-weight: 600;
+    font-size: calc(var(--u) * 15); font-weight: 600;
     letter-spacing: 0.14em; text-transform: uppercase;
     color: rgba(245,158,11,0.65);
   }
   .amber-corner {
     position: absolute; bottom: 0; right: 0;
-    width: 110px; height: 110px;
-    border-top: 2px solid rgba(245,158,11,0.28);
-    border-left: 2px solid rgba(245,158,11,0.28);
+    width: calc(var(--u) * 110); height: calc(var(--u) * 110);
+    border-top: calc(var(--u) * 2) solid rgba(245,158,11,0.28);
+    border-left: calc(var(--u) * 2) solid rgba(245,158,11,0.28);
     pointer-events: none;
   }
 </style>
@@ -78,7 +79,7 @@
 <div class="frame">
   <div class="amber-corner"></div>
   <div class="top">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:42px;width:auto;display:block;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:calc(var(--u) * 42);width:auto;display:block;">
       <title>JamJar Pro</title>
       <text x="0" y="52" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="400" letter-spacing="-0.5" fill="#f5efe2">JamJar<tspan font-style="italic" fill="#f59e0b"> Pro</tspan><tspan fill="#f59e0b" dx="-2">.</tspan></text>
     </svg>

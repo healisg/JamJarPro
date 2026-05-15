@@ -18,6 +18,9 @@ const OUTCOMES = [
 ];
 
 function renderCard({ format, width, height, heroSize, outcomeSize, padding, glowSize, wordmarkH, ruleW, cornerSize, domainSize, outcomeMarginTop, heroTop = "50%", cream, amber, line, figure, n }) {
+  const u = (px) => `calc(var(--u) * ${px})`;
+  const padParts = padding.split(' ').map(p => parseInt(p, 10));
+  const [pT, pR, pB, pL] = [padParts[0], padParts[1], padParts[2] ?? padParts[0], padParts[3] ?? padParts[1] ?? padParts[0]];
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,24 +30,25 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
 <link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 100vw; height: 100vh; overflow: hidden; background: #0a0a0f; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0f; }
   body { display: flex; align-items: center; justify-content: center; }
   .frame {
-    width: ${width}px; height: ${height}px;
+    --u: calc(100vw / ${width});
+    width: 100vw;
+    height: ${u(height)};
+    max-height: 100vh;
     flex-shrink: 0;
-    transform-origin: center center;
-    transform: scale(min(calc(100vw / ${width}), calc(100vh / ${height})));
     background:
-      radial-gradient(circle ${glowSize}px at 50% 50%, rgba(245,158,11,0.14), transparent 65%),
-      radial-gradient(ellipse ${Math.round(width * 0.6)}px ${Math.round(height * 0.4)}px at 18% 88%, rgba(245,158,11,0.10), transparent 62%),
-      radial-gradient(ellipse ${Math.round(width * 0.55)}px ${Math.round(height * 0.32)}px at 92% 10%, rgba(245,158,11,0.045), transparent 70%),
-      radial-gradient(ellipse ${width}px ${height}px at 50% 50%, rgba(15,15,22,0) 60%, rgba(0,0,0,0.45) 100%),
+      radial-gradient(circle ${u(glowSize)} at 50% 50%, rgba(245,158,11,0.14), transparent 65%),
+      radial-gradient(ellipse ${u(Math.round(width * 0.6))} ${u(Math.round(height * 0.4))} at 18% 88%, rgba(245,158,11,0.10), transparent 62%),
+      radial-gradient(ellipse ${u(Math.round(width * 0.55))} ${u(Math.round(height * 0.32))} at 92% 10%, rgba(245,158,11,0.045), transparent 70%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, rgba(15,15,22,0) 60%, rgba(0,0,0,0.45) 100%),
       #0a0a0f;
     position: relative;
-    padding: ${padding};
+    padding: ${u(pT)} ${u(pR)} ${u(pB)} ${u(pL)};
   }
-  .top { position: absolute; top: ${padding.split(' ')[0]}; left: ${padding.split(' ')[3] || padding.split(' ')[1] || padding.split(' ')[0]}; }
-  .amber-rule { width: ${ruleW}px; height: 2px; background: #f59e0b; margin-top: 12px; }
+  .top { position: absolute; top: ${u(pT)}; left: ${u(pL)}; }
+  .amber-rule { width: ${u(ruleW)}; height: ${u(2)}; background: #f59e0b; margin-top: ${u(12)}; }
   .hero {
     position: absolute;
     left: 0; right: 0;
@@ -56,7 +60,7 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
   .hero-number {
     font-family: 'Playfair Display', Georgia, serif;
     font-weight: 700;
-    font-size: ${heroSize}px;
+    font-size: ${u(heroSize)};
     line-height: 0.95;
     letter-spacing: -0.02em;
     color: #f5efe2;
@@ -68,28 +72,28 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
   .outcome-line {
     font-family: 'Playfair Display', Georgia, serif;
     font-weight: 400;
-    font-size: ${outcomeSize}px;
+    font-size: ${u(outcomeSize)};
     line-height: 1.2;
     letter-spacing: -0.005em;
     color: #f5efe2;
-    margin-top: ${outcomeMarginTop}px;
+    margin-top: ${u(outcomeMarginTop)};
   }
   .footer {
     position: absolute;
-    bottom: ${padding.split(' ')[2] || padding.split(' ')[0]};
-    left: ${padding.split(' ')[3] || padding.split(' ')[1] || padding.split(' ')[0]};
+    bottom: ${u(pB)};
+    left: ${u(pL)};
   }
   .domain {
     font-family: 'Inter', sans-serif;
-    font-size: ${domainSize}px; font-weight: 600;
+    font-size: ${u(domainSize)}; font-weight: 600;
     letter-spacing: 0.14em; text-transform: uppercase;
     color: rgba(245,158,11,0.65);
   }
   .amber-corner {
     position: absolute; bottom: 0; right: 0;
-    width: ${cornerSize}px; height: ${cornerSize}px;
-    border-top: 2px solid rgba(245,158,11,0.28);
-    border-left: 2px solid rgba(245,158,11,0.28);
+    width: ${u(cornerSize)}; height: ${u(cornerSize)};
+    border-top: ${u(2)} solid rgba(245,158,11,0.28);
+    border-left: ${u(2)} solid rgba(245,158,11,0.28);
     pointer-events: none;
   }
 </style>
@@ -98,7 +102,7 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
 <div class="frame">
   <div class="amber-corner"></div>
   <div class="top">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:${wordmarkH}px;width:auto;display:block;">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:${u(wordmarkH)};width:auto;display:block;">
       <title>JamJar Pro</title>
       <text x="0" y="52" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="400" letter-spacing="-0.5" fill="#f5efe2">JamJar<tspan font-style="italic" fill="#f59e0b"> Pro</tspan><tspan fill="#f59e0b" dx="-2">.</tspan></text>
     </svg>
