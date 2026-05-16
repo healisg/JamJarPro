@@ -6,6 +6,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,500;1,700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/midnight-stage.css" />
+<!--
+  Cognac liner-notes variant: intentionally diverges from the §12.2 Midnight Stage
+  background recipe (see BRAND.md §12.8). The shared partial is linked so the grain
+  overlay can use the canonical .midnight-stage-grain utility; the cognac radial
+  stack stays inline because it is the defining feature of this card.
+-->
 <style>
   :root{ --cognac:#2a1606; --cognac-dark:#1a0d03; --cream:#f5efe2; --amber:#f59e0b; }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -22,10 +29,6 @@
   /* faint concentric record grooves */
   .grooves{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0.18}
   .grooves svg{width:1100px;height:1100px}
-  /* film grain */
-  .grain{position:absolute;inset:0;pointer-events:none;opacity:0.10;mix-blend-mode:overlay;
-    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  }
   .top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}
   .wordmark{font-size:30px;letter-spacing:-0.01em;color:var(--cream);font-weight:700}
   .wordmark em{font-style:italic;color:var(--amber);font-weight:700}
@@ -58,7 +61,7 @@
         <circle cx="300" cy="300" r="290"/>
       </svg>
     </div>
-    <div class="grain"></div>
+    <div class="midnight-stage-grain"></div>
 
     <div class="top">
       <div class="wordmark">JamJar <em>Pro<span style="color:var(--amber)">.</span></em></div>

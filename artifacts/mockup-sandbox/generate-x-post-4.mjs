@@ -14,8 +14,14 @@ const HEIGHT = 675;
 mkdirSync(EXPORTS_DIR, { recursive: true });
 
 console.log("Launching browser…");
+const CHROME_PATH =
+  process.env.PUPPETEER_EXECUTABLE_PATH ||
+  process.env.REPLIT_PLAYWRIGHT_CHROMIUM_EXECUTABLE ||
+  undefined;
+
 const browser = await puppeteer.launch({
   headless: true,
+  ...(CHROME_PATH ? { executablePath: CHROME_PATH } : {}),
   args: [
     "--no-sandbox",
     "--disable-setuid-sandbox",

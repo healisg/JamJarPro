@@ -5,16 +5,12 @@
 <meta name="viewport" content="width=1200, initial-scale=1.0" />
 <title>JamJar Pro — X Post 4</title>
 <link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
+<link rel="stylesheet" href="./midnight-stage.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1200px; height: 675px; overflow: hidden; background: #0a0a0f; }
   .frame {
     width: 1200px; height: 675px;
-    background:
-      radial-gradient(ellipse 700px 500px at 18% 78%, rgba(245,158,11,0.10), transparent 62%),
-      radial-gradient(circle 420px at 78% 50%, rgba(245,158,11,0.14), transparent 65%),
-      radial-gradient(ellipse 1200px 700px at 50% 50%, rgba(15,15,22,0) 55%, rgba(0,0,0,0.5) 100%),
-      #0a0a0f;
     display: flex; flex-direction: row;
     position: relative;
   }
@@ -71,13 +67,6 @@
     letter-spacing: 0.14em; text-transform: uppercase;
     color: rgba(245,158,11,0.65);
   }
-  .amber-corner {
-    position: absolute; bottom: 0; right: 0;
-    width: 90px; height: 90px;
-    border-top: 2px solid rgba(245,158,11,0.28);
-    border-left: 2px solid rgba(245,158,11,0.28);
-    pointer-events: none;
-  }
   .vinyl-svg {
     position: absolute;
     top: 50%;
@@ -89,7 +78,7 @@
 </style>
 </head>
 <body>
-<div class="frame">
+<div class="frame midnight-stage--hero-glow">
   <div class="amber-corner"></div>
 
   <div class="copy-col">
