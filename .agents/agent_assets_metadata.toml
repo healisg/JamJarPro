@@ -107,3 +107,21 @@ id = "LY9Ocf3mE8xfNdiwAJlhk"
 uri = "file://artifacts/mockup-sandbox/public/ads/exports/x-post-4.png"
 type = "image"
 title = "X Post 4 — with depth glow behind vinyl"
+
+[[outputs]]
+id = "MpmcdodFbPpkXLjK7ekpK"
+uri = "file://artifacts/mockup-sandbox/public/videos/audio/jamjar-reel-bed.mp3"
+type = "audio"
+title = "jamjar_reel_lofi_bed"
+
+[[outputs]]
+id = "sg6oAqrRPML-8xo3AFypi"
+uri = "file://artifacts/mockup-sandbox/public/videos/ig-reel.mp4"
+type = "video"
+title = "Instagram Reel — Sound familiar? (35s)"
+
+[[outputs]]
+id = "KWNmP4FZdICD-WyMxCI-w"
+uri = "file://artifacts/mockup-sandbox/public/videos/ig-reel-cover.png"
+type = "image"
+title = "Reel Cover (grid thumbnail)"

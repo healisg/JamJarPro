@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, initial-scale=1.0" />
+<title>JamJar Pro &mdash; IG Reel &mdash; 3 weeks to 3 days</title>
+<link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
+<link rel="stylesheet" href="./midnight-stage.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0f; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .frame {
+    --u: calc(100vw / 1080);
+    width: 100vw;
+    height: calc(var(--u) * 1920);
+    max-height: 100vh;
+    flex-shrink: 0;
+    position: relative;
+  }
+  /* Empty stage: stage floor halo + soft spotlight halo behind a thin mic silhouette */
+  .stage-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse calc(var(--u) * 520) calc(var(--u) * 220) at 50% 78%, rgba(245,158,11,0.12), transparent 70%),
+      radial-gradient(circle calc(var(--u) * 360) at 50% 46%, rgba(245,158,11,0.10), transparent 65%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, rgba(15,15,22,0) 55%, rgba(0,0,0,0.55) 100%),
+      #0a0a0f;
+  }
+  .stage-bg::after {
+    /* very subtle grain — see midnight-stage-grain partial */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.06; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.94  0 0 0 0 0.85  0 0 0 0.6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    background-size: calc(var(--u) * 320) calc(var(--u) * 320);
+  }
+  .stage-bg.fadeout { opacity: 0; transition: opacity 0.8s linear; }
+
+  /* Microphone silhouette — pure CSS, no SVG file dependency */
+  .mic {
+    position: absolute;
+    left: 50%; top: 38%;
+    transform: translate(-50%, -50%);
+    width: calc(var(--u) * 140);
+    height: calc(var(--u) * 560);
+    z-index: 2;
+  }
+  .mic-head {
+    position: absolute; left: 50%; top: 0;
+    transform: translateX(-50%);
+    width: calc(var(--u) * 140);
+    height: calc(var(--u) * 180);
+    border-radius: 50% 50% 46% 46%;
+    background: linear-gradient(180deg, #2a2018 0%, #15110d 80%);
+    box-shadow:
+      inset 0 calc(var(--u) * 2) 0 rgba(245,158,11,0.18),
+      0 0 calc(var(--u) * 60) rgba(245,158,11,0.22);
+  }
+  .mic-grille {
+    position: absolute; left: 50%; top: calc(var(--u) * 28);
+    transform: translateX(-50%);
+    width: calc(var(--u) * 110);
+    height: calc(var(--u) * 130);
+    border-radius: 50% 50% 46% 46%;
+    background:
+      repeating-linear-gradient(0deg,
+        rgba(245,158,11,0.10) 0,
+        rgba(245,158,11,0.10) 2px,
+        transparent 2px,
+        transparent 5px),
+      #1a140e;
+    opacity: 0.85;
+  }
+  .mic-collar {
+    position: absolute; left: 50%; top: calc(var(--u) * 178);
+    transform: translateX(-50%);
+    width: calc(var(--u) * 70);
+    height: calc(var(--u) * 14);
+    background: #1a140e;
+    border-radius: 2px;
+  }
+  .mic-stem {
+    position: absolute; left: 50%; top: calc(var(--u) * 192);
+    transform: translateX(-50%);
+    width: calc(var(--u) * 8);
+    height: calc(var(--u) * 368);
+    background: linear-gradient(180deg, #1a140e 0%, #0a0a0f 100%);
+  }
+
+  /* Universal scene container — every line lives here */
+  .scenes { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .scene {
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    transform: translateY(-50%);
+    padding: 0 calc(var(--u) * 96);
+    text-align: center;
+    opacity: 0;
+  }
+  .scene .line {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    color: #f5efe2;
+    font-size: calc(var(--u) * 96);
+    line-height: 1.12;
+    letter-spacing: -0.012em;
+  }
+  .scene.statement .line { font-weight: 700; }
+  .scene.long .line { font-size: calc(var(--u) * 78); }
+  .scene.long-stmt .line { font-size: calc(var(--u) * 84); font-weight: 700; }
+  .scene.question .line { font-style: italic; }
+  .scene.payoff .line {
+    font-size: calc(var(--u) * 156);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .scene.payoff .num { color: #f59e0b; font-style: italic; }
+  .scene.payoff .arrow { color: #f5efe2; padding: 0 calc(var(--u) * 18); }
+
+  /* Final frame — amber dot + wordmark */
+  .final {
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    z-index: 4;
+  }
+  .final-dot {
+    width: calc(var(--u) * 22);
+    height: calc(var(--u) * 22);
+    border-radius: 50%;
+    background: #f59e0b;
+    box-shadow:
+      0 0 calc(var(--u) * 32) rgba(245,158,11,0.55),
+      0 0 calc(var(--u) * 80) rgba(245,158,11,0.22);
+  }
+  .final-mark {
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 26);
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: #f5efe2;
+    margin-top: calc(var(--u) * 56);
+  }
+  .final-mark .at { color: rgba(245,158,11,0.65); }
+
+  /* Subtle vignette overlay on midnight bg */
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    background: radial-gradient(ellipse 100% 100% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.45) 100%);
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="stage-bg" id="stage"></div>
+
+  <div class="mic" id="mic">
+    <div class="mic-head"></div>
+    <div class="mic-grille"></div>
+    <div class="mic-collar"></div>
+    <div class="mic-stem"></div>
+  </div>
+
+  <div class="scenes" id="scenes">
+    <div class="scene"            data-in="2.0"  data-out="5.0"><div class="line">You played the gig.</div></div>
+    <div class="scene statement"  data-in="5.0"  data-out="8.0"><div class="line">You nailed it.</div></div>
+    <div class="scene long"       data-in="8.0"  data-out="14.0"><div class="line">Then you spent 3 weeks chasing the venue for payment.</div></div>
+    <div class="scene payoff"     data-in="14.0" data-out="19.0"><div class="line"><span class="num">3</span> weeks <span class="arrow">&rarr;</span> <span class="num">3</span> days.</div></div>
+    <div class="scene long-stmt"  data-in="19.0" data-out="22.5"><div class="line">That&rsquo;s not a career.</div></div>
+    <div class="scene long-stmt"  data-in="22.5" data-out="26.0"><div class="line">That&rsquo;s a part-time debt collector.</div></div>
+    <div class="scene question"   data-in="26.0" data-out="30.0"><div class="line">Sound familiar?</div></div>
+  </div>
+
+  <div class="final" id="final">
+    <div class="final-dot"></div>
+    <div class="final-mark"><span class="at">@</span>jamjar.pro</div>
+  </div>
+
+  <div class="vignette"></div>
+</div>
+
+<script>
+  // Deterministic time-driven renderer. The renderer calls window.setTime(t)
+  // for every frame; nothing here uses requestAnimationFrame / wall clock.
+  const FADE = 0.3;        // 300ms fade per spec
+  const STAGE_HOLD = 2.0;  // 2s spotlight-on-mic opener per spec
+  const STAGE_FADE = 0.8;  // mic + stage glow fade to midnight before kinetic text
+  const FINAL_IN = 30.0;
+  const FINAL_FADE = 0.6;
+  const END = 35.0;
+
+  const scenes = Array.from(document.querySelectorAll('.scene')).map(el => ({
+    el,
+    in: parseFloat(el.dataset.in),
+    out: parseFloat(el.dataset.out),
+  }));
+  const stage = document.getElementById('stage');
+  const mic   = document.getElementById('mic');
+  const finalEl = document.getElementById('final');
+
+  function easeOpacity(t, start, end) {
+    // Linear fade per spec: opacity 0 → 1 over FADE seconds at start,
+    // 1 → 0 over FADE seconds at end. Hold = 1 between.
+    if (t < start || t >= end) return 0;
+    const inEnd = start + FADE;
+    const outStart = end - FADE;
+    if (t < inEnd)   return (t - start) / FADE;
+    if (t > outStart) return Math.max(0, (end - t) / FADE);
+    return 1;
+  }
+
+  window.setTime = function(t) {
+    // Stage + mic visible 0..STAGE_HOLD, then fade out over STAGE_FADE
+    let stageOpacity = 1;
+    if (t > STAGE_HOLD) {
+      stageOpacity = Math.max(0, 1 - (t - STAGE_HOLD) / STAGE_FADE);
+    }
+    stage.style.opacity = stageOpacity;
+    mic.style.opacity = stageOpacity;
+
+    // Each kinetic line: linear fade in/out
+    for (const s of scenes) {
+      s.el.style.opacity = easeOpacity(t, s.in, s.out);
+    }
+
+    // Final frame: fade in at 30s, hold to 35s
+    let finalOpacity = 0;
+    if (t >= FINAL_IN) {
+      finalOpacity = Math.min(1, (t - FINAL_IN) / FINAL_FADE);
+    }
+    finalEl.style.opacity = finalOpacity;
+  };
+
+  window.REEL_DURATION = END;
+  window.READY = true;
+
+  // Default state at load: t = 0 (stage visible, no text)
+  window.setTime(0);
+</script>
+</body>
+</html>
