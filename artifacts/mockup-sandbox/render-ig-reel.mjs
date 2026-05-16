@@ -63,8 +63,8 @@ const t0 = Date.now();
 for (let i = 0; i < totalFrames; i++) {
   const t = i / FPS;
   await page.evaluate((tt) => window.setTime(tt), t);
-  const filename = String(i).padStart(5, "0") + ".png";
-  await page.screenshot({ path: path.join(FRAMES_DIR, filename), clip: { x: 0, y: 0, width: W, height: H } });
+  const filename = String(i).padStart(5, "0") + ".jpg";
+  await page.screenshot({ path: path.join(FRAMES_DIR, filename), type: "jpeg", quality: 92, clip: { x: 0, y: 0, width: W, height: H } });
   if (i % 30 === 0) {
     const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
     console.log(`  frame ${i + 1}/${totalFrames}  (${elapsed}s elapsed)`);
@@ -80,7 +80,7 @@ const hasAudio = existsSync(AUDIO_PATH);
 const args = [
   "-y",
   "-framerate", String(FPS),
-  "-i", path.join(FRAMES_DIR, "%05d.png"),
+  "-i", path.join(FRAMES_DIR, "%05d.jpg"),
 ];
 if (hasAudio) {
   args.push("-i", AUDIO_PATH);
