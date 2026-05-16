@@ -28,6 +28,7 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
 <meta name="viewport" content="width=${width}, initial-scale=1.0" />
 <title>JamJar Pro &mdash; IG Outcome ${n} (${format}) &mdash; ${figure}</title>
 <link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
+<link rel="stylesheet" href="./midnight-stage.css" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0f; }
@@ -38,12 +39,6 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
     height: ${u(height)};
     max-height: 100vh;
     flex-shrink: 0;
-    background:
-      radial-gradient(circle ${u(glowSize)} at 50% 50%, rgba(245,158,11,0.14), transparent 65%),
-      radial-gradient(ellipse ${u(Math.round(width * 0.6))} ${u(Math.round(height * 0.4))} at 18% 88%, rgba(245,158,11,0.10), transparent 62%),
-      radial-gradient(ellipse ${u(Math.round(width * 0.55))} ${u(Math.round(height * 0.32))} at 92% 10%, rgba(245,158,11,0.045), transparent 70%),
-      radial-gradient(ellipse 100% 100% at 50% 50%, rgba(15,15,22,0) 60%, rgba(0,0,0,0.45) 100%),
-      #0a0a0f;
     position: relative;
     padding: ${u(pT)} ${u(pR)} ${u(pB)} ${u(pL)};
   }
@@ -89,18 +84,11 @@ function renderCard({ format, width, height, heroSize, outcomeSize, padding, glo
     letter-spacing: 0.14em; text-transform: uppercase;
     color: rgba(245,158,11,0.65);
   }
-  .amber-corner {
-    position: absolute; bottom: 0; right: 0;
-    width: ${u(cornerSize)}; height: ${u(cornerSize)};
-    border-top: ${u(2)} solid rgba(245,158,11,0.28);
-    border-left: ${u(2)} solid rgba(245,158,11,0.28);
-    pointer-events: none;
-  }
 </style>
 </head>
 <body>
-<div class="frame">
-  <div class="amber-corner"></div>
+<div class="frame midnight-stage--center-bloom" style="--ms-u: var(--u);">
+  <div class="amber-corner" style="--ms-u: var(--u);"></div>
   <div class="top">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:${u(wordmarkH)};width:auto;display:block;">
       <title>JamJar Pro</title>
@@ -161,7 +149,7 @@ const STORY = {
   glowSize: 600,
   wordmarkH: 42,
   ruleW: 44,
-  cornerSize: 110,
+  cornerSize: 90,
   domainSize: 15,
   outcomeMarginTop: 44,
   heroTop: "48%",

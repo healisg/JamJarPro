@@ -360,6 +360,31 @@ Use these literal hex values in every static creative. No HSL conversion drift, 
 
 Every social/ad surface uses the same 3-layer radial-gradient stack on top of `#0a0a0f`. This produces the warm-stage-light feel without ever drifting toward "gradient SaaS".
 
+**Do not paste the gradient stack inline anymore.** It lives in one shared partial:
+
+- Canonical: `artifacts/mockup-sandbox/public/ads/midnight-stage.css`
+- Mirror (for files served by the main app, e.g. OG cards under `client/public/`): `client/public/midnight-stage.css` — keep the rule bodies (every selector, every value) in sync with the canonical. Only the file-header comment differs (mirror header explains the duplication and points at the canonical).
+
+Link the partial and apply a utility class on the frame; do not redeclare the `background:` stack:
+
+```html
+<link rel="stylesheet" href="./midnight-stage.css" />
+…
+<div class="frame midnight-stage">…</div>
+```
+
+Available utility classes:
+
+| Class | When to use |
+|---|---|
+| `.midnight-stage` | Default 3-layer stack: warm bloom bottom-left @ `18% 78%`, faint upper-right ambient @ `92% 14%`, centre vignette. |
+| `.midnight-stage--center-bloom` | Headline-centred layouts (IG outcome cards). Adds a 4th centre bloom @ `50% 50%` so the number/payoff sits in the spotlight. |
+| `.midnight-stage--hero-glow` | Layouts with a hero object (vinyl, instrument). Swaps the upper-right ambient for a `circle` backstage spotlight. Override position with `--ms-hero-x` / `--ms-hero-y` (default `78% 50%`). |
+
+For canvases that scale via a `--u` unit (every ad in `mockup-sandbox/public/ads/`), set `--ms-u: var(--u)` on the frame so the gradient ellipse sizes scale with the canvas. Default is `1px` (used by fixed-pixel surfaces like OG cards).
+
+Reference recipe (for documentation only — copy the CSS file, not these lines):
+
 ```css
 background:
   radial-gradient(ellipse 720px 520px at 18% 78%, rgba(245,158,11,0.10), transparent 62%),  /* warm bloom under copy/CTA */
@@ -367,8 +392,6 @@ background:
   radial-gradient(ellipse 1200px 700px at 50% 50%, rgba(15,15,22,0) 60%, rgba(0,0,0,0.45) 100%), /* corner vignette */
   #0a0a0f;
 ```
-
-Tune the first bloom's position to sit *under* the headline/CTA cluster. If the layout has a hero object (vinyl, photo, product card), swap the upper-right ambient for a `circle` glow centred behind the object at ~14% opacity to read as a backstage spotlight.
 
 ### 12.3 Typography rules for creatives
 
@@ -387,7 +410,7 @@ Reusable scaffold across formats — only the canvas dimensions change.
 - **Top-left:** wordmark + 40×2px amber rule.
 - **Centre/left:** headline (2 lines max) → sub line in cream `#f5efe2` at ~50–60% opacity → CTA button (amber fill `#f59e0b`, ink `#0a0a0f` text, all-caps, tracked, with `→`).
 - **Bottom-left:** `JAMJARPRO.COM` in faded amber.
-- **Bottom-right:** subtle corner bracket in `rgba(245,158,11,0.28)`, forming an ⌐. Hard spec: `90×90px` box, `border-top` + `border-left` each `2px solid rgba(245,158,11,0.28)`, positioned absolute bottom-right, `pointer-events: none`. Liner-notes detail.
+- **Bottom-right:** subtle corner bracket in `rgba(245,158,11,0.28)`, forming an ⌐. Hard spec: `90×90px` box, `border-top` + `border-left` each `2px solid rgba(245,158,11,0.28)`, positioned absolute bottom-right, `pointer-events: none`. Liner-notes detail. Use the shared `.amber-corner` utility from `midnight-stage.css` (see §12.2) — `<div class="amber-corner"></div>` inside the frame. Do not redeclare these properties inline.
 - **Right side (when present):** hero object — vinyl disc, instrument crop, type-only artefact. Never a stock photo background. Never a product screenshot in an ad.
 
 ### 12.5 Hard specs (paste-ready, no interpretation)
@@ -434,6 +457,9 @@ Avatar (square that crops to circle on every platform): `client/public/profile-a
 When briefing a new creative, **read these first** before writing any HTML:
 
 - `client/public/og-card-a.html` — canonical "Never miss a *beat.*" OG card. Reference for colour values and the payoff-phrase amber rule.
+- `client/public/og-card-b.html` — image-split variant (left copy panel uses `.midnight-stage`, right side is a vinyl photo crop). Sanctioned non-§12.2 element: the right photo panel. Use when the brief calls for product photography.
+- `client/public/og-card-c.html` — **sanctioned cognac liner-notes variant.** Intentionally diverges from §12.2: uses a cognac radial stack (`#3a1e08` → `#2a1606` → `#1a0d03`) with concentric record grooves to evoke a vintage album sleeve. Still imports `midnight-stage.css` and reuses the canonical `.midnight-stage-grain` overlay. Use sparingly — for warm/celebratory moments only. The §12.2 Midnight Stage remains the default for everything else.
 - `artifacts/mockup-sandbox/public/ads/x-post-1.html` — reference for the standard landscape layout (left copy, empty right, corner bracket).
 - `artifacts/mockup-sandbox/public/ads/x-post-4.html` — reference for the layout with a hero object (vinyl disc + backstage glow).
+- `artifacts/mockup-sandbox/public/ads/midnight-stage.css` — canonical shared CSS partial for §12.2 background variants and the §12.4 amber corner. Mirrored at `client/public/midnight-stage.css` for files served by the main app. Keep the rule bodies of both files identical (only the header comment differs).
 - `artifacts/mockup-sandbox/public/fonts/fonts-embedded.css` — mandatory font import for any new creative HTML in the mockup sandbox.
