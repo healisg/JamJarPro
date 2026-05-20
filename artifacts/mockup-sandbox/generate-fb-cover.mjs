@@ -32,7 +32,7 @@ const browser = await puppeteer.launch({
 });
 
 const fileUrl = "http://localhost:23636/__mockup/ads/fb-cover.html";
-const outputPath = path.join(EXPORTS_DIR, "fb-cover.png");
+const outputPath = path.join(EXPORTS_DIR, "ig-story-teaser-2.png");
 
 console.log("Rendering fb-cover.html…");
 const page = await browser.newPage();
@@ -51,4 +51,4 @@ await page.screenshot({
 await page.close();
 await browser.close();
 
-console.log(`\nExported → public/ads/exports/fb-cover.png (${WIDTH}×${HEIGHT}px)`);
+console.log(`\nExported → public/ads/exports/ig-story-teaser-2.png (${WIDTH}×${HEIGHT}px)`);
