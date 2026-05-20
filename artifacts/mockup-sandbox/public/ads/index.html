@@ -9,7 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
   :root {
     --bg: #0d0f18;
     --surface: #13151f;
@@ -19,212 +18,32 @@
     --muted: rgba(245,245,220,0.45);
     --font: 'Inter', system-ui, sans-serif;
   }
-
-  html, body {
-    background: var(--bg);
-    color: var(--cream);
-    font-family: var(--font);
-    min-height: 100vh;
-  }
-
-  header {
-    border-bottom: 1px solid var(--border);
-    padding: 28px 40px;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-
-  header img {
-    height: 30px;
-    width: auto;
-  }
-
-  .header-divider {
-    width: 1px;
-    height: 24px;
-    background: var(--border);
-  }
-
-  .header-label {
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  main {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 56px 40px 80px;
-  }
-
-  .page-title {
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--amber);
-    margin-bottom: 10px;
-  }
-
-  .page-heading {
-    font-size: 28px;
-    font-weight: 400;
-    color: var(--cream);
-    margin-bottom: 6px;
-  }
-
-  .page-sub {
-    font-size: 14px;
-    font-weight: 300;
-    color: var(--muted);
-    margin-bottom: 48px;
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 28px;
-  }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: border-color 0.2s;
-  }
-
-  .card:hover {
-    border-color: rgba(200,133,58,0.35);
-  }
-
-  .card-preview {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 608 / 1080;
-    overflow: hidden;
-    background: #0a0c14;
-  }
-
-  .card-preview a {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .card-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: opacity 0.2s;
-  }
-
-  .card-preview a:hover img {
-    opacity: 0.88;
-  }
-
-  .preview-badge {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: rgba(13,15,24,0.75);
-    backdrop-filter: blur(6px);
-    border: 1px solid var(--border);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-    padding: 4px 8px;
-  }
-
-  .card-body {
-    padding: 16px 18px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    flex: 1;
-  }
-
-  .card-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .card-number {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--amber);
-  }
-
-  .card-title {
-    font-size: 13px;
-    font-weight: 400;
-    color: var(--cream);
-    line-height: 1.4;
-  }
-
-  .card-spec {
-    font-size: 11px;
-    font-weight: 300;
-    color: var(--muted);
-    letter-spacing: 0.04em;
-  }
-
-  .btn-download {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    background: var(--amber);
-    color: #0d0f18;
-    font-family: var(--font);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    text-decoration: none;
-    padding: 11px 16px;
-    transition: opacity 0.15s;
-    margin-top: auto;
-  }
-
+  html, body { background: var(--bg); color: var(--cream); font-family: var(--font); min-height: 100vh; }
+  header { border-bottom: 1px solid var(--border); padding: 28px 40px; display: flex; align-items: center; gap: 20px; }
+  header img { height: 30px; width: auto; }
+  .header-divider { width: 1px; height: 24px; background: var(--border); }
+  .header-label { font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 56px 40px 80px; }
+  .page-title { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); margin-bottom: 10px; }
+  .page-heading { font-size: 28px; font-weight: 400; color: var(--cream); margin-bottom: 6px; }
+  .page-sub { font-size: 14px; font-weight: 300; color: var(--muted); margin-bottom: 48px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.2s; }
+  .card:hover { border-color: rgba(200,133,58,0.35); }
+  .card-preview { position: relative; width: 100%; aspect-ratio: 608 / 1080; overflow: hidden; background: #0a0c14; }
+  .card-preview a { display: block; width: 100%; height: 100%; }
+  .card-preview img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.2s; }
+  .card-preview a:hover img { opacity: 0.88; }
+  .preview-badge { position: absolute; top: 10px; right: 10px; background: rgba(13,15,24,0.75); backdrop-filter: blur(6px); border: 1px solid var(--border); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 4px 8px; }
+  .card-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .card-meta { display: flex; flex-direction: column; gap: 4px; }
+  .card-number { font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--amber); }
+  .card-title { font-size: 13px; font-weight: 400; color: var(--cream); line-height: 1.4; }
+  .card-spec { font-size: 11px; font-weight: 300; color: var(--muted); letter-spacing: 0.04em; }
+  .btn-download { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--amber); color: #0d0f18; font-family: var(--font); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; padding: 11px 16px; transition: opacity 0.15s; margin-top: auto; }
   .btn-download:hover { opacity: 0.88; }
-
-  .btn-download svg {
-    width: 13px;
-    height: 13px;
-    flex-shrink: 0;
-  }
-
-  .btn-preview {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    background: transparent;
-    color: var(--muted);
-    font-family: var(--font);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    text-decoration: none;
-    padding: 8px 12px 0;
-    transition: color 0.15s;
-  }
-
-  .btn-preview:hover {
-    color: var(--cream);
-  }
+  .btn-preview { display: flex; align-items: center; justify-content: center; gap: 8px; background: transparent; color: var(--muted); font-family: var(--font); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; padding: 8px 12px 0; transition: color 0.15s; }
+  .btn-preview:hover { color: var(--cream); }
 </style>
 </head>
 <body>
@@ -233,16 +52,14 @@
     <div class="header-divider"></div>
     <div class="header-label">Ad Frames Library</div>
   </header>
-
   <main>
     <div class="page-title">Midnight Stage</div>
     <h1 class="page-heading">Instagram Story Teaser</h1>
     <div class="page-sub">Preview and download the teaser creative.</div>
-
     <section class="grid">
       <article class="card">
         <div class="card-preview">
-          <a href="fb-cover.html" target="_blank" title="Preview Instagram Story Teaser">
+          <a href="ig-story-teaser-2.html" target="_blank" title="Preview Instagram Story Teaser">
             <img src="exports/ig-story-teaser-2.png" alt="Instagram Story Teaser preview" />
           </a>
           <div class="preview-badge">Preview</div>
@@ -253,10 +70,8 @@
             <div class="card-title">Instagram Story Teaser</div>
             <div class="card-spec">1080 × 1920</div>
           </div>
-          <a class="btn-download" href="exports/ig-story-teaser-2.png" download="ig-story-teaser-2.png">
-            Download PNG
-          </a>
-          <a class="btn-preview" href="fb-cover.html?safe=1" target="_blank">Open Preview</a>
+          <a class="btn-download" href="exports/ig-story-teaser-2.png" download="ig-story-teaser-2.png">Download PNG</a>
+          <a class="btn-preview" href="ig-story-teaser-2.html?safe=1" target="_blank">Open Preview</a>
         </div>
       </article>
     </section>
