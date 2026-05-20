@@ -22,7 +22,7 @@
     left: 50%; top: 50%;
     width: 820px; height: 360px;
     transform: translate(-50%, -50%);
-    display: flex; flex-direction: column; justify-content: space-between;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
     z-index: 2;
   }
 
@@ -53,40 +53,8 @@
     font-family: 'Playfair Display', Georgia, serif;
     font-size: 72px; font-weight: 700; line-height: 1.04;
     color: #f5efe2; letter-spacing: -0.01em;
-    margin-bottom: 16px;
-  }
-  .headline-key {
-    color: #f59e0b;
-    font-style: italic;
-  }
-  .tagline {
-    font-family: 'Inter', sans-serif;
-    font-size: 20px; font-weight: 300;
-    color: #cdc3b0; line-height: 1.45;
-    letter-spacing: 0.01em;
-    margin-bottom: 22px;
-  }
-  .cta-wrap { display: block; }
-  .cta {
-    display: inline-block;
-    font-family: 'Inter', sans-serif;
-    font-size: 13px; font-weight: 700;
-    letter-spacing: 0.14em; text-transform: uppercase;
-    color: #0a0a0f;
-    background: #f59e0b;
-    padding: 14px 22px;
-    border-radius: 4px;
-  }
-
-  .footer-row {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 24px;
-  }
-  .domain {
-    font-family: 'Inter', sans-serif;
-    font-size: 12px; font-weight: 600;
-    letter-spacing: 0.14em; text-transform: uppercase;
-    color: rgba(245, 158, 11, 0.65);
+    margin-bottom: 0;
+    text-align: center;
   }
 </style>
 </head>
@@ -96,23 +64,7 @@
   <div class="safe-zone"></div>
 
   <div class="safe-band">
-    <div>
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:30px;width:auto;display:block;">
-        <title>JamJar Pro</title>
-        <text x="0" y="52" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="400" letter-spacing="-0.5" fill="#f5efe2">JamJar<tspan font-style="italic" fill="#f59e0b"> Pro</tspan><tspan fill="#f59e0b" dx="-2">.</tspan></text>
-      </svg>
-      <div class="amber-rule"></div>
-    </div>
-
-    <div>
-      <h1 class="headline">Gigs, money, band —<br>one <span class="headline-key">inbox.</span></h1>
-      <p class="tagline">The back office for working musicians.</p>
-      <div class="cta-wrap"><span class="cta">Start Free →</span></div>
-    </div>
-
-    <div class="footer-row">
-      <span class="domain">jamjarpro.com</span>
-    </div>
+    <h1 class="headline">The Reveal Starts</h1>
   </div>
 </div>
 <script>
