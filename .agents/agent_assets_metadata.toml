@@ -125,3 +125,9 @@ id = "KWNmP4FZdICD-WyMxCI-w"
 uri = "file://artifacts/mockup-sandbox/public/videos/ig-reel-cover.png"
 type = "image"
 title = "Reel Cover (grid thumbnail)"
+
+[[outputs]]
+id = "WMN24_ngI-HTJ1r18ZIUT"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/ig-story-teaser-2.png"
+type = "image"
+title = "ig-story-teaser-2.png — The Reveal Starts"
