@@ -31,7 +31,7 @@ await page.goto("http://localhost:23636/__mockup/ads/ig-story-question-hours.htm
 await page.evaluate(() => document.fonts.ready);
 await new Promise((r) => setTimeout(r, 600));
 
-const out = path.join(EXPORTS_DIR, "ig-story-question-hours.png");
+const out = path.join(EXPORTS_DIR, "ig-story-question-hours-2.png");
 await page.screenshot({ path: out, clip: { x: 0, y: 0, width: W, height: H } });
 
 await browser.close();
