@@ -40,6 +40,7 @@ import BandRosterPage from "@/pages/band-roster-page";
 import ManagerSubmissionsPage from "@/pages/manager-submissions-page";
 import SharedHubPage from "@/pages/shared-hub-page";
 import SubmitPage from "@/pages/submit-page";
+import AdminWaitlistPage from "@/pages/admin-waitlist-page";
 
 const queryClient = new QueryClient();
 
@@ -160,6 +161,11 @@ function Router() {
       <Route path="/submit/:token" component={SubmitPage} />
       <Route path="/waitlist" component={LandingPage} />
       <Route path="/waitlist/confirmed" component={WaitlistConfirmed} />
+      <Route path="/admin/waitlist">
+        <ProtectedRoute>
+          <AdminWaitlistPage />
+        </ProtectedRoute>
+      </Route>
       <Route component={NotFoundPage} />
     </Switch>
   );
