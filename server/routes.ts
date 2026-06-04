@@ -3100,11 +3100,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN GUARD =====
+  // Helper: returns true only when the request comes from the configured admin account.
+  // Set ADMIN_EMAIL in environment secrets to the email address of your admin account.
+  function isAdminUser(req: express.Request): boolean {
+    if (!req.isAuthenticated()) return false;
+    const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase().trim();
+    if (!adminEmail) return false;
+    return (req.user as any).email?.toLowerCase().trim() === adminEmail;
+  }
+
+  // Who-am-I check — client uses this to decide whether to render admin UI.
+  app.get("/api/admin/check", (req, res) => {
+    res.json({ isAdmin: isAdminUser(req) });
+  });
+
   // ===== ADMIN: WAITLIST ANALYTICS =====
-  // Protected: requires authenticated session.
+  // Protected: requires authenticated admin session.
   // Future-proof: generic aggregate shape — safe to replicate for any waitlist-driven product.
   app.get("/api/admin/waitlist/analytics", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!isAdminUser(req)) return res.sendStatus(403);
     try {
       const entries = await storage.getWaitlistEntries();
 
@@ -3217,7 +3232,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Admin: export waitlist as CSV
   app.get("/api/admin/waitlist/export", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
+    if (!isAdminUser(req)) return res.sendStatus(403);
     try {
       const entries = await storage.getWaitlistEntries();
       const rows = [
