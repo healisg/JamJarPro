@@ -25,6 +25,7 @@ import {
   UserSquare2,
   Inbox,
   Share2,
+  ListChecks,
 } from "lucide-react";
 import { useIsRosterArtist } from "@/hooks/use-roster";
 import { Button } from "@/components/ui/button";
@@ -133,6 +134,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
       label: "ACCOUNT",
       items: [
         { title: "Pricing", href: "/pricing", icon: <CreditCard className="h-5 w-5" /> },
+        { title: "Waitlist", href: "/admin/waitlist", icon: <ListChecks className="h-5 w-5" /> },
       ],
     },
   ];
