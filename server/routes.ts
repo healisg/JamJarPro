@@ -3100,6 +3100,148 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ===== ADMIN: WAITLIST ANALYTICS =====
+  // Protected: requires authenticated session.
+  // Future-proof: generic aggregate shape — safe to replicate for any waitlist-driven product.
+  app.get("/api/admin/waitlist/analytics", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const entries = await storage.getWaitlistEntries();
+
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startOfWeek = new Date(startOfToday);
+      startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay());
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const startOf7Days = new Date(startOfToday);
+      startOf7Days.setDate(startOf7Days.getDate() - 6);
+      const startOf30Days = new Date(startOfToday);
+      startOf30Days.setDate(startOf30Days.getDate() - 29);
+      const startOf90Days = new Date(startOfToday);
+      startOf90Days.setDate(startOf90Days.getDate() - 89);
+
+      // Core counts
+      const total = entries.length;
+      const todayCount = entries.filter(e => new Date(e.createdAt) >= startOfToday).length;
+      const weekCount = entries.filter(e => new Date(e.createdAt) >= startOfWeek).length;
+      const monthCount = entries.filter(e => new Date(e.createdAt) >= startOfMonth).length;
+
+      // Growth: compare last 30 days vs prior 30 days
+      const last30 = entries.filter(e => new Date(e.createdAt) >= startOf30Days).length;
+      const prior30Start = new Date(startOf30Days);
+      prior30Start.setDate(prior30Start.getDate() - 30);
+      const prior30 = entries.filter(e => {
+        const d = new Date(e.createdAt);
+        return d >= prior30Start && d < startOf30Days;
+      }).length;
+      const growthPct = prior30 === 0 ? (last30 > 0 ? 100 : 0) : Math.round(((last30 - prior30) / prior30) * 100);
+
+      // Signups over time — last 90 days, one bucket per day
+      const dayMap: Record<string, number> = {};
+      for (let i = 89; i >= 0; i--) {
+        const d = new Date(startOfToday);
+        d.setDate(d.getDate() - i);
+        dayMap[d.toISOString().slice(0, 10)] = 0;
+      }
+      entries.forEach(e => {
+        const key = new Date(e.createdAt).toISOString().slice(0, 10);
+        if (key in dayMap) dayMap[key]++;
+      });
+      const signupsOverTime = Object.entries(dayMap).map(([date, count]) => ({ date, count }));
+
+      // Cumulative total overlay
+      let running = entries.filter(e => new Date(e.createdAt) < startOf90Days).length;
+      const signupsWithCumulative = signupsOverTime.map(row => {
+        running += row.count;
+        return { ...row, cumulative: running };
+      });
+
+      // Role breakdown
+      const roleMap: Record<string, number> = {};
+      entries.forEach(e => { roleMap[e.role] = (roleMap[e.role] || 0) + 1; });
+      const byRole = Object.entries(roleMap)
+        .map(([role, count]) => ({ role, count }))
+        .sort((a, b) => b.count - a.count);
+
+      // Source breakdown
+      const sourceMap: Record<string, number> = {};
+      entries.forEach(e => {
+        const s = e.source || "direct";
+        sourceMap[s] = (sourceMap[s] || 0) + 1;
+      });
+      const bySource = Object.entries(sourceMap)
+        .map(([source, count]) => ({ source, count }))
+        .sort((a, b) => b.count - a.count);
+
+      // Top referrers (entries with at least 1 referral)
+      const topReferrers = entries
+        .filter(e => (e.referralCount ?? 0) > 0)
+        .sort((a, b) => (b.referralCount ?? 0) - (a.referralCount ?? 0))
+        .slice(0, 10)
+        .map(e => ({
+          id: e.id,
+          maskedEmail: e.email.replace(/(.{2})(.*)(@.*)/, (_, a, b, c) => a + '*'.repeat(Math.max(1, b.length)) + c),
+          role: e.role,
+          referralCode: e.referralCode,
+          referralCount: e.referralCount,
+          joinedAt: e.createdAt,
+        }));
+
+      // Recent entries for table (masked emails for privacy)
+      const recentEntries = [...entries]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .map(e => ({
+          id: e.id,
+          email: e.email,
+          maskedEmail: e.email.replace(/(.{2})(.*)(@.*)/, (_, a, b, c) => a + '*'.repeat(Math.max(1, b.length)) + c),
+          role: e.role,
+          source: e.source || "direct",
+          referralCode: e.referralCode,
+          referralCount: e.referralCount ?? 0,
+          joinedAt: e.createdAt,
+        }));
+
+      res.json({
+        summary: { total, todayCount, weekCount, monthCount, last30, prior30, growthPct },
+        signupsOverTime: signupsWithCumulative,
+        byRole,
+        bySource,
+        topReferrers,
+        recentEntries,
+      });
+    } catch (error: any) {
+      console.error("[ADMIN] Waitlist analytics error:", error);
+      res.status(500).json({ error: error.message || "Failed to load analytics" });
+    }
+  });
+
+  // Admin: export waitlist as CSV
+  app.get("/api/admin/waitlist/export", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+    try {
+      const entries = await storage.getWaitlistEntries();
+      const rows = [
+        ["id", "email", "role", "source", "referral_code", "referral_count", "joined_at"].join(","),
+        ...entries.map(e => [
+          e.id,
+          `"${e.email}"`,
+          e.role,
+          e.source || "direct",
+          e.referralCode || "",
+          e.referralCount ?? 0,
+          new Date(e.createdAt).toISOString(),
+        ].join(","))
+      ];
+      const csv = rows.join("\n");
+      const filename = `waitlist-export-${new Date().toISOString().slice(0, 10)}.csv`;
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.send(csv);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Locations endpoints
   app.get("/api/locations", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
