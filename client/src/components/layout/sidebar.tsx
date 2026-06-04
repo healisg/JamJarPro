@@ -134,7 +134,6 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
       label: "ACCOUNT",
       items: [
         { title: "Pricing", href: "/pricing", icon: <CreditCard className="h-5 w-5" /> },
-        { title: "Waitlist", href: "/admin/waitlist", icon: <ListChecks className="h-5 w-5" /> },
       ],
     },
   ];
