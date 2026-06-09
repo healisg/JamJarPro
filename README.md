@@ -46,7 +46,9 @@ Jamjar Pro is that tool.
 
 ## Status
 
-Live and publicly available. Actively developed by 
+Live and publicly available: https://jamjarpro.com 
+
+Actively developed by 
 [Gordon Healis](https://github.com/healisg) under 
 [Lenzo Labs](https://lenzolabs.com).
 
@@ -56,5 +58,5 @@ Live and publicly available. Actively developed by
 
 Got feedback, or want to follow the build?
 
-- 🔗 [LinkedIn](https://linkedin.com/in/YOUR-HANDLE)
+- 🔗 https://www.linkedin.com/in/gordonhealis/
 - ✉️ hello@lenzolabs.com
