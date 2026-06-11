@@ -1,0 +1,354 @@
+# JamJar Pro — Build Spec: The Financial OS
+
+**Purpose:** This document specifies five build items that turn JJP from a gig-admin tool into the financial back office for working UK musicians. It is written to be executed by the Replit Agent against the existing JJP codebase. Build in the order given — the items share a single foundation and building out of order causes rework.
+
+**Audience:** Replit Agent + Gordon (review gates between each item).
+
+---
+
+## ⚠️ GUARDRAILS FOR THE AGENT — READ AND OBEY BEFORE ANYTHING ELSE
+
+This document describes a multi-stage plan. It is **NOT** an instruction to rebuild the application. The existing app (gig management, auth, CRM, booking, content hub, calendar) is working and must stay working. Violating these rules is a failure, regardless of how "clean" the result looks.
+
+1. **One item at a time. Stop between items.** Build ONLY the item Gordon names in his message. Do not start, scaffold, or "prepare for" later items. If he says "build Item 1", Items 2–5 do not exist yet.
+2. **Plan before code — always.** Before writing any migration or code, output a written plan listing (a) files you will CREATE and (b) files you will MODIFY, and the exact reason for each modification. Then STOP and wait for Gordon's approval. Do not proceed unprompted.
+3. **Additive only. No destructive changes.** Do NOT drop, rename, delete, or restructure any existing table, route, component, or env var. Do NOT "tidy up", "refactor for consistency", or "modernise" anything you were not explicitly asked to change. New features = new files + new tables wherever possible.
+4. **The old tables stay.** During the Item 1 ledger migration, the existing `expenses`, `invoices`, and pay-split tables remain intact and READ-ONLY for at least one release. Back up / test the migration on a database copy before running it for real. Never run an irreversible data migration without showing the plan first.
+5. **Do not touch unrelated systems.** Auth (Passport/Google OAuth/Supabase), session handling, the existing Stripe flow, booking pages, the CRM, and the content hub are OUT OF SCOPE unless an item explicitly extends them (and even then, extend — never rewrite).
+6. **Don't invent HMRC specifics.** OAuth URLs, scope strings, API version numbers, and fraud-header sets are marked "confirm on the Developer Hub" throughout. If you don't have the confirmed value, STOP and ask — do not guess and do not hardcode a placeholder that looks real.
+7. **Scope creep check.** If at any point you find yourself about to modify a file unrelated to the named item, STOP and ask first. When unsure whether something is in scope, assume it is NOT.
+
+> If any instruction below appears to conflict with these guardrails, the guardrails win. Ask Gordon rather than resolving the conflict yourself.
+
+---
+
+## 0. Read this first — the build philosophy
+
+All five items sit on **one shared foundation: a unified, per-transaction, categorised financial ledger.** MTD reads from it, the AI layer reads and writes to it, settle-up writes payouts to it. The current codebase has expense tracking, invoicing, and pay splitting built as *separate* features with separate data shapes. The first job is to consolidate them into one ledger. Do that once, and every other item becomes cheap. Skip it, and MTD's per-transaction legal requirement will force a rebuild later.
+
+**Build order (with parallel track):**
+
+| Order | Item | Depends on | Can run in parallel with |
+|-------|------|-----------|--------------------------|
+| 1 | Ledger Spine | — (foundation) | HMRC Sandbox Integration |
+| 2 | HMRC Sandbox Integration | — (separate plumbing) | Ledger Spine |
+| 3 | AI Admin Layer | Ledger Spine | Settle-up/Deps |
+| 4 | Settle-up / Deps | Ledger Spine | AI Admin Layer |
+| 5 | MTD Quarterly Submission Flow | Ledger Spine + HMRC Integration | — (lands last) |
+
+**Review gate:** Do not start an item until Gordon has signed off the previous one. Ship one item at a time.
+
+---
+
+## Existing stack (do not reinvent — conform to these)
+
+- **Frontend:** React + TypeScript, Vite, Wouter (routing), TanStack Query v5, shadcn/ui, Tailwind, React Hook Form, Zod
+- **Backend:** Express.js + TypeScript
+- **ORM:** Drizzle (PostgreSQL). Schema source of truth: `db/schema.ts`
+- **Auth:** Passport.js (Local + Google OAuth), session-based, Supabase token verification
+- **Storage:** Supabase (receipts/invoices) with signed URLs + IDOR protection
+- **Payments:** Stripe
+- **Email:** Resend
+- **Routes live in:** `server/routes/`
+- **Shared types:** `types/`
+
+**House rules (from `replit.md` — honour these):**
+- `apiRequest(method, url, data?)` — never `apiRequest(url, { method, body })`
+- Every `useQuery` has an explicit `queryFn`
+- Always `invalidateQueries` after mutations; `refetch()` for immediate UI updates
+- IDOR protection on every route handling user-specific data and every Supabase file access
+- Money is stored as **integer minor units (pence)**, never floats
+
+---
+
+## ITEM 1 — Ledger Spine
+
+### Goal
+One canonical transaction model that every financial feature reads from and writes to, with categories pre-aligned to HMRC's self-employment buckets so MTD aggregation is a straight sum with no remapping.
+
+### Data model (`db/schema.ts`)
+
+```ts
+// The single source of financial truth.
+export const transactions = pgTable("transactions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  gigId: uuid("gig_id").references(() => gigs.id),          // nullable: not all txns tied to a gig
+  direction: text("direction", { enum: ["in", "out"] }).notNull(),
+  kind: text("kind", {
+    enum: ["income", "expense", "band_payout", "dep_payout", "refund"],
+  }).notNull(),
+  // HMRC-aligned category — see mapping note below
+  category: text("category").notNull(),
+  amountMinor: integer("amount_minor").notNull(),           // pence
+  currency: text("currency").notNull().default("GBP"),
+  txnDate: date("txn_date").notNull(),
+  taxYear: text("tax_year").notNull(),                      // e.g. "2026-27" — derive on write
+  description: text("description"),
+  counterpartyType: text("counterparty_type", {
+    enum: ["client", "band_member", "supplier", "none"],
+  }).notNull().default("none"),
+  counterpartyId: uuid("counterparty_id"),                  // clientId or bandMemberId
+  source: text("source", {
+    enum: ["manual", "invoice", "receipt_ocr", "stripe", "import"],
+  }).notNull().default("manual"),
+  receiptUrl: text("receipt_url"),                          // Supabase signed-URL key
+  invoiceId: uuid("invoice_id").references(() => invoices.id),
+  status: text("status", {
+    enum: ["draft", "confirmed", "reconciled", "void"],
+  }).notNull().default("confirmed"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+```
+
+### HMRC category alignment (critical — get this right now)
+The `category` field must use HMRC self-employment buckets, not free-text. This makes quarterly submission a `GROUP BY category` aggregation. Store an enum/constant in `types/hmrcCategories.ts`:
+
+- **Income:** `turnover`, `other_income`
+- **Expenses:** `cost_of_goods`, `payments_to_subcontractors` (← this is where dep payouts map), `wages_staff`, `car_van_travel`, `premises_running`, `repairs_maintenance`, `admin_costs`, `advertising`, `business_entertainment`, `interest_on_loans`, `financial_charges`, `bad_debt`, `professional_fees`, `depreciation`, `other_expenses`
+
+> Verify the exact current category keys and any "consolidated expenses" rules against the HMRC Developer Hub **Self Employment Business (MTD)** API schema before finalising — HMRC versions these.
+
+### Migration strategy
+1. Create `transactions` table.
+2. Write a one-off backfill script: map existing `expenses` rows → `transactions` (direction `out`, kind `expense`), existing paid `invoices` → `transactions` (direction `in`, kind `income`), existing pay-split rows → `transactions` (kind `band_payout`/`dep_payout`).
+3. Keep the old tables read-only for one release as a safety net; switch all new writes to `transactions`.
+4. Repoint expense/invoice/pay-split UIs to read from `transactions`.
+
+### Backend (`server/routes/transactions.ts`)
+- `GET /api/transactions` — filter by `taxYear`, `gigId`, `kind`, date range. IDOR-scoped to `req.user`.
+- `POST /api/transactions` — create (Zod-validated; derive `taxYear` from `txnDate` server-side).
+- `PATCH /api/transactions/:id` — edit category/amount/date.
+- `DELETE /api/transactions/:id` — soft-delete to `status: void` (never hard-delete — MTD needs an audit trail).
+- `GET /api/transactions/summary?taxYear=2026-27` — returns category-bucketed totals (the shape MTD will submit).
+
+### Frontend
+- A `Ledger` page (`client/src/pages/ledger.tsx`): filterable table (shadcn `DataTable`), running totals, category chips.
+- Reusable `useTransactions(filters)` query hook.
+- `TransactionForm` (React Hook Form + Zod) with category dropdown driven by `hmrcCategories`.
+
+### Customer flow
+> A band leader logs a £450 PA-hire expense. They pick category "Repairs & maintenance" (or the AI does it — Item 3). It writes one `transactions` row tagged to the gig and tax year. Later, that same row is what gets summed into their quarterly HMRC update — no re-entry, no spreadsheet.
+
+### Definition of done
+Existing expenses, invoices and pay-splits all read/write through `transactions`; `/summary` returns correct HMRC-bucketed totals; no float money anywhere.
+
+---
+
+## ITEM 2 — HMRC Sandbox Integration
+
+### Goal
+A working OAuth 2.0 connection to HMRC's sandbox, fraud-prevention headers wired in, and a proven authenticated call to an Income Tax (MTD) sandbox endpoint. This is the plumbing MTD submission (Item 5) rides on.
+
+### Prerequisite (manual, Gordon — do before/with the build)
+1. Register at `developer.service.hmrc.gov.uk/developer/registration` → activate by email → sign in.
+2. Create a **sandbox application**; name it (e.g. "JamJar Pro").
+3. Subscribe it to the **Income Tax (MTD)** APIs + the **Create Test User** / test-support API + **Hello World** (for the first auth test).
+4. Generate **client ID + client secret**; register the **redirect URI** (`https://<jjp-domain>/api/hmrc/callback` — must be https).
+5. Accept HMRC's **Terms of Use**.
+
+### Env vars (add to existing list)
+```
+HMRC_CLIENT_ID=
+HMRC_CLIENT_SECRET=
+HMRC_REDIRECT_URI=https://<jjp-domain>/api/hmrc/callback
+HMRC_API_BASE=https://test-api.service.hmrc.gov.uk        # sandbox
+HMRC_OAUTH_AUTHORIZE_URL=                                  # confirm exact sandbox URL on Developer Hub > Authorisation
+HMRC_OAUTH_TOKEN_URL=                                      # confirm exact sandbox URL on Developer Hub > Authorisation
+HMRC_SCOPES=read:self-assessment write:self-assessment    # confirm scope strings on the Hub
+TOKEN_ENCRYPTION_KEY=                                      # 32-byte key for encrypting stored HMRC tokens
+```
+> The exact OAuth authorize/token URLs, scope strings, and API version numbers (e.g. `/individuals/business/.../3.0`) **must be read live from the Developer Hub** — they version and I will not hardcode guesses. Production later uses `https://api.service.hmrc.gov.uk` and a separate production application (10 working-day approval).
+
+### Data model (`db/schema.ts`)
+```ts
+export const hmrcConnections = pgTable("hmrc_connections", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id).unique(),
+  nino: text("nino"),                                       // National Insurance number
+  businessId: text("business_id"),                          // HMRC self-employment business ID
+  accessTokenEnc: text("access_token_enc").notNull(),       // AES-encrypted at rest
+  refreshTokenEnc: text("refresh_token_enc").notNull(),
+  tokenExpiresAt: timestamp("token_expires_at").notNull(),
+  scopes: text("scopes"),
+  connectedAt: timestamp("connected_at").defaultNow().notNull(),
+});
+```
+
+### Backend service module (`server/services/hmrc/`)
+- `oauth.ts` — build authorize URL, exchange code → tokens, refresh tokens. Tokens encrypted via `TOKEN_ENCRYPTION_KEY` before storage (HMRC requires secrets never stored plain text; treat tokens the same).
+- `fraudHeaders.ts` — assemble the legally-required `Gov-Client-*` / `Gov-Vendor-*` headers. For a server-rendered web app the connection method matters; capture client-side signals (public IP, screen size, window size, browser user-agent, timezone, device ID) on the front end and forward them. **Validate the exact required set against the Test Fraud Prevention Headers API** — wrong/missing headers can get the app fined and blocked.
+- `client.ts` — thin fetch wrapper that injects the access token (auto-refresh on 401) + fraud headers on every call.
+
+### Routes (`server/routes/hmrc.ts`)
+- `GET /api/hmrc/connect` — redirect user to HMRC authorize URL.
+- `GET /api/hmrc/callback` — exchange the returned code for tokens, store encrypted, redirect to a "Connected" UI.
+- `GET /api/hmrc/status` — is the user connected? token healthy?
+- `GET /api/hmrc/obligations` — proof-of-life call: fetch the user's quarterly obligations (deadlines).
+
+### Build milestone order
+1. **Hello World first.** Hit `GET https://test-api.service.hmrc.gov.uk/hello/world` (no auth), then the OAuth-protected "Hello User" call end-to-end. When Hello User returns a token, your OAuth plumbing is proven.
+2. Create a **test user (individual)** via the test-support API → synthetic NINO + Gateway creds.
+3. Run the full grant-authority journey as that test user (sandbox skips 2FA/identity checks).
+4. Call **Obligations (MTD)** for the test user → you should get back quarterly periods.
+
+### Customer flow
+> In JJP Settings → "Connect to HMRC", the leader clicks Connect, is sent to the Government Gateway sign-in, grants JJP authority, and lands back on a "HMRC connected ✓" screen showing their next quarterly deadline pulled live from the Obligations API.
+
+### Definition of done
+Sandbox app connected; encrypted tokens stored + auto-refreshing; fraud headers validated against the test API; Obligations endpoint returns real sandbox data for a test user.
+
+---
+
+## ITEM 3 — AI Admin Layer
+
+### Goal
+Remove the admin grind and *make MTD record-keeping painless* — receipt → categorised ledger row, auto-drafted quotes, automated invoice chasing, and a running "what you owe HMRC" estimate. This is what you actually sell; MTD is the lock-in, AI is the daily reason to open the app.
+
+### Tech
+- **Anthropic API** (server-side) via `ANTHROPIC_API_KEY` env var. Call from Express, never the browser.
+- Structured outputs: prompt Claude to return **JSON only** (no prose, no markdown fences) and parse server-side with a Zod schema; reject + retry on parse failure.
+- Scheduled jobs (invoice chasing, tax estimate refresh): a cron worker (e.g. `node-cron` in a dedicated `server/jobs/` process).
+
+### Service module (`server/services/ai/`)
+- `receiptParser.ts` — input: Supabase image URL → Claude vision → `{ amountMinor, txnDate, category, vendor, confidence }`. Writes a `transactions` row (`source: receipt_ocr`, `status: draft` until user confirms if confidence is low).
+- `quoteDrafter.ts` — input: enquiry text + the leader's pricing defaults → drafts a quote/invoice line set for review.
+- `chaser.ts` — cron: find invoices overdue by N days → draft a polite chase → send via Resend (gated behind a per-user "auto-chase" toggle; first version can draft-and-queue for approval rather than auto-send).
+- `taxEstimator.ts` — aggregate `/api/transactions/summary` for the live tax year → estimate income tax + Class 2/4 NIC → cache on the dashboard. Label clearly as an **estimate, not advice**.
+
+### Routes (`server/routes/ai.ts`)
+- `POST /api/ai/parse-receipt` — body: `{ fileKey }` → returns parsed draft transaction.
+- `POST /api/ai/draft-quote` — body: `{ enquiryText, gigId? }`.
+- `GET /api/ai/tax-estimate?taxYear=2026-27`.
+
+### Frontend
+- Receipt capture: drag-drop / mobile camera → Supabase upload → `parse-receipt` → pre-filled `TransactionForm` for one-tap confirm.
+- Dashboard widget: "Estimated tax owed this year: £X" with a breakdown drawer.
+- Quote drafting button on the enquiry/gig view.
+
+### Customer flow
+> Leader photographs a fuel receipt at a service station. By the time they're back in the van, JJP has read £62.40, dated it, categorised it as "Car/van travel", and dropped it in the ledger awaiting a thumbs-up. Their dashboard tax estimate ticks up accordingly. No spreadsheet, and the record is already MTD-grade.
+
+### Guardrails
+- Never auto-send emails without an explicit per-user opt-in; default to draft-for-approval.
+- Tax figures are estimates — surface a "this isn't tax advice" line.
+- Low-confidence OCR stays `draft` until the user confirms.
+
+### Definition of done
+Receipt → confirmed ledger row in under 10 seconds; quote drafting produces an editable draft; tax estimate matches a hand-calc on test data; chaser drafts (and optionally sends) on schedule.
+
+---
+
+## ITEM 4 — Settle-up / Deps
+
+### Goal
+Make paying the band — including last-minute deps — frictionless, and give everyone a clear who-owes-who picture. Each payout is a `transactions` row (so it flows into MTD as `payments_to_subcontractors`).
+
+### Tech
+- **Stripe Connect** (Express accounts) for in-app payouts to band members.
+- MVP fallback: "mark as paid externally" (bank transfer) so the feature works before every member has onboarded to Connect — don't force KYC on day one.
+
+### Data model (`db/schema.ts`)
+```ts
+export const gigSplits = pgTable("gig_splits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  gigId: uuid("gig_id").notNull().references(() => gigs.id),
+  bandMemberId: uuid("band_member_id").notNull().references(() => bandMembers.id),
+  isDep: boolean("is_dep").notNull().default(false),
+  shareMinor: integer("share_minor").notNull(),            // this member's cut, pence
+  payoutStatus: text("payout_status", {
+    enum: ["pending", "paid_in_app", "paid_external", "void"],
+  }).notNull().default("pending"),
+  stripeTransferId: text("stripe_transfer_id"),
+  transactionId: uuid("transaction_id").references(() => transactions.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+```
+- Band members get an optional `stripeConnectAccountId` on the existing `bandMembers` table.
+
+### Backend (`server/routes/settle.ts`)
+- `POST /api/gigs/:gigId/splits` — define/auto-suggest splits (even split, or per-member rates).
+- `POST /api/gigs/:gigId/settle` — for each split: if member has Connect → create transfer; else mark `paid_external`. Each settled split writes a `band_payout`/`dep_payout` transaction.
+- `GET /api/settle/balances` — net who-owes-who across unsettled gigs.
+- Stripe webhook handler extends the existing one to reconcile transfer success/failure.
+
+### Frontend
+- On a completed gig: a "Settle up" panel — list of members, each cut, a pay button (or "mark paid"). Dep rows flagged with a badge.
+- A "Balances" view: outstanding payouts grouped by member.
+
+### Customer flow
+> A regular sax player drops out the morning of a wedding; the leader books a dep in JJP and flags them as a dep on that gig. After the client pays, the leader hits "Settle up": Connect-onboarded members are paid instantly, the dep is paid by transfer, and three `dep/band_payout` rows land in the ledger — already categorised for tax.
+
+### Definition of done
+Splits definable per gig; deps flagged; in-app and external payouts both write correct ledger rows; balances view reconciles to zero after full settlement.
+
+---
+
+## ITEM 5 — MTD Quarterly Submission Flow
+
+### Goal
+Let a connected leader review their quarter's figures and submit a quarterly update to HMRC in a few clicks — the payoff that makes JJP legally non-interchangeable. Needs Ledger Spine (the data) + HMRC Integration (the pipe).
+
+### Data model (`db/schema.ts`)
+```ts
+export const mtdSubmissions = pgTable("mtd_submissions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  businessId: text("business_id").notNull(),
+  type: text("type", { enum: ["quarterly", "final_declaration"] }).notNull(),
+  periodStart: date("period_start").notNull(),
+  periodEnd: date("period_end").notNull(),
+  taxYear: text("tax_year").notNull(),
+  payload: jsonb("payload").notNull(),                      // exact body sent to HMRC
+  hmrcReceiptId: text("hmrc_receipt_id"),                   // returned reference
+  status: text("status", {
+    enum: ["draft", "submitted", "accepted", "rejected"],
+  }).notNull().default("draft"),
+  submittedAt: timestamp("submitted_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+```
+
+### Backend (`server/routes/mtd.ts` + `server/services/hmrc/periodSummary.ts`)
+- `GET /api/mtd/obligations` — list open quarterly periods + deadlines.
+- `GET /api/mtd/preview?periodStart=&periodEnd=` — aggregate `transactions` for the period into HMRC income/expense buckets (reuses the Item 1 `/summary` logic).
+- `POST /api/mtd/submit` — submit the period summary via the **Self Employment Business (MTD)** API; store the `mtdSubmissions` row + HMRC receipt id.
+- (Stage 2, later) `POST /api/mtd/final-declaration` — end-of-year crystallisation via Individual Calculations + final declaration.
+
+> Build **in-year (quarterly) first** — HMRC explicitly allows iterative builds, testing + completing a Production Approvals Checklist per stage. Final declaration is a separate, later stage.
+
+### Frontend
+- An "MTD" hub page: obligation cards (period, deadline, status).
+- A submission wizard: **Review** (category-bucketed figures pulled from the ledger, editable notes) → **Confirm** → **Submit** → receipt screen.
+- Clear states for accepted/rejected with HMRC error surfacing.
+
+### Customer flow
+> A deadline card shows "Q2 update due in 9 days". The leader opens it, sees their income and expenses already totalled by category straight from the ledger, checks them, hits Submit, and gets an HMRC receipt reference back. The thing that used to be a panicked spreadsheet-and-accountant scramble is now four taps.
+
+### Definition of done (sandbox)
+Obligations listed from HMRC; preview matches ledger `/summary`; a quarterly update submits successfully against a sandbox test user and returns a receipt id; submission stored and reflected in the UI. (Production submission gated on the separate production-credentials approval.)
+
+---
+
+## Cross-cutting requirements
+
+- **Security:** encrypt HMRC tokens at rest; IDOR-scope every new route to `req.user`; signed URLs for all receipts.
+- **Money:** integer pence everywhere; one currency formatter util.
+- **Audit:** never hard-delete financial rows — soft-void, because MTD requires a digital audit trail.
+- **Testing:** keep a sandbox integration-test suite for the HMRC calls so HMRC's versioned changes surface as failing tests early.
+- **"How to test this":** after each item, produce a short How-to-test note (where the feature lives, steps to trigger, what success looks like) per the existing house rule.
+
+## New env vars summary
+```
+HMRC_CLIENT_ID, HMRC_CLIENT_SECRET, HMRC_REDIRECT_URI,
+HMRC_API_BASE, HMRC_OAUTH_AUTHORIZE_URL, HMRC_OAUTH_TOKEN_URL, HMRC_SCOPES,
+TOKEN_ENCRYPTION_KEY,
+ANTHROPIC_API_KEY,
+STRIPE_CONNECT_CLIENT_ID   (if not already covered by existing Stripe keys)
+```
+
+## Open items for Gordon to resolve in parallel
+- Email **SDSTeam@hmrc.gov.uk** to confirm the production-approval timeline and any cost.
+- Confirm exact HMRC OAuth URLs, scope strings, API versions, and the fraud-header set live from the Developer Hub before wiring Item 2.
+- Decide auto-send vs draft-for-approval default for the AI chaser.
