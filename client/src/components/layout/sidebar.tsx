@@ -26,6 +26,7 @@ import {
   Inbox,
   Share2,
   ListChecks,
+  BookOpen,
 } from "lucide-react";
 import { useIsRosterArtist } from "@/hooks/use-roster";
 import { Button } from "@/components/ui/button";
@@ -115,6 +116,7 @@ export function Sidebar({ open, onClose, collapsed, onToggleCollapse }: SidebarP
     {
       label: "FINANCES",
       items: [
+        { title: "Ledger", href: "/ledger", icon: <BookOpen className="h-5 w-5" /> },
         { title: "Expenses", href: "/expenses", icon: <DollarSign className="h-5 w-5" /> },
         { title: "Income", href: "/income", icon: <TrendingUp className="h-5 w-5" /> },
         { title: "Budget", href: "/budget", icon: <PiggyBank className="h-5 w-5" /> },

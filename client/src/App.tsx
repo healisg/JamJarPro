@@ -41,6 +41,7 @@ import ManagerSubmissionsPage from "@/pages/manager-submissions-page";
 import SharedHubPage from "@/pages/shared-hub-page";
 import SubmitPage from "@/pages/submit-page";
 import AdminWaitlistPage from "@/pages/admin-waitlist-page";
+import LedgerPage from "@/pages/ledger";
 import { AdminRoute } from "@/lib/admin-route";
 
 const queryClient = new QueryClient();
@@ -166,6 +167,11 @@ function Router() {
         <AdminRoute>
           <AdminWaitlistPage />
         </AdminRoute>
+      </Route>
+      <Route path="/ledger">
+        <ProtectedRoute>
+          <LedgerPage />
+        </ProtectedRoute>
       </Route>
       <Route component={NotFoundPage} />
     </Switch>

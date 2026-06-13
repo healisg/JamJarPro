@@ -55,6 +55,7 @@ import {
   isDateInTaxYear,
   getTaxYearConfig
 } from "./utils/uk-tax";
+import { transactionRoutes } from "./transactionRoutes";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   console.warn('Missing STRIPE_SECRET_KEY - Stripe functionality will be limited');
@@ -298,6 +299,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Add Supabase authentication middleware for all API routes
   app.use('/api', verifySupabaseToken);
+
+  // Ledger Spine — transaction routes
+  app.use('/api', transactionRoutes);
 
   // Initialise Supabase Storage buckets (non-blocking, logs any errors)
   initBuckets().catch(err => console.error('[SupabaseStorage] Bucket init error:', err));

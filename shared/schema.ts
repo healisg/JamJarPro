@@ -21,6 +21,13 @@ export const devLogStatusEnum = pgEnum('dev_log_status', ['draft', 'published', 
 export const filingStatusEnum = pgEnum('filing_status', ['single', 'married_joint', 'married_separate', 'head_of_household']);
 export const paymentMethodTypeEnum = pgEnum('payment_method_type', ['uk_bank', 'iban', 'paypal']);
 
+// Transaction enums — Ledger Spine
+export const transactionDirectionEnum = pgEnum('transaction_direction', ['in', 'out']);
+export const transactionKindEnum = pgEnum('transaction_kind', ['income', 'expense', 'band_payout', 'dep_payout', 'refund']);
+export const transactionSourceEnum = pgEnum('transaction_source', ['manual', 'invoice', 'receipt_ocr', 'stripe', 'import']);
+export const transactionStatusEnum = pgEnum('transaction_status', ['draft', 'confirmed', 'reconciled', 'void']);
+export const counterpartyTypeEnum = pgEnum('counterparty_type', ['client', 'band_member', 'supplier', 'none']);
+
 // Users table
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -1011,3 +1018,48 @@ export const insertGigMemberPaymentSchema = createInsertSchema(gigMemberPayments
   notes: z.string().optional().nullable(),
 });
 export type InsertQuote = z.infer<typeof insertQuoteSchema>;
+
+// ─── Ledger Spine — Transactions table ───────────────────────────────────────
+// All monetary values stored as integer pence (GBP minor units).
+// taxYear derived server-side using 6 April UK boundary — never trust the client.
+// Soft-delete only: status = 'void'. Hard deletes are prohibited.
+export const transactions = pgTable("transactions", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  gigId: integer("gig_id").references(() => gigs.id),
+  direction: transactionDirectionEnum("direction").notNull(), // 'in' | 'out'
+  kind: transactionKindEnum("kind").notNull(),
+  category: text("category").notNull(), // HMRC bucket key from hmrcCategories.ts
+  amountMinor: integer("amount_minor").notNull(), // pence
+  currency: text("currency").notNull().default("GBP"),
+  txnDate: date("txn_date").notNull(),
+  taxYear: text("tax_year").notNull(), // e.g. "2025-26"
+  description: text("description"),
+  counterpartyType: counterpartyTypeEnum("counterparty_type").notNull().default("none"),
+  counterpartyId: integer("counterparty_id"), // clientId or bandMemberId
+  source: transactionSourceEnum("source").notNull().default("manual"),
+  receiptUrl: text("receipt_url"),
+  invoiceId: integer("invoice_id").references(() => invoices.id),
+  needsCategoryReview: boolean("needs_category_review").notNull().default(false),
+  reviewReason: text("review_reason"),
+  status: transactionStatusEnum("status").notNull().default("confirmed"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = typeof transactions.$inferInsert;
+
+export const insertTransactionSchema = createInsertSchema(transactions).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  txnDate: z.string(),
+  taxYear: z.string().optional(),
+  gigId: z.number().nullable().optional(),
+  invoiceId: z.number().nullable().optional(),
+  counterpartyId: z.number().nullable().optional(),
+  amountMinor: z.number().int().positive("Amount must be a positive integer (pence)"),
+});
