@@ -1,0 +1,2 @@
+- [Ledger Spine — Item 1](ledger-spine.md) — transactions table built; money in integer pence; tax year 6 April boundary; backfill script is manual-only.
+- [DashboardLayout usage](dashboard-layout.md) — requires a `title` prop; layout file is `client/src/components/layout/dashboard-layout.tsx`.
