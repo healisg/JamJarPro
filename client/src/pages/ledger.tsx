@@ -142,7 +142,7 @@ export default function LedgerPage() {
     ...(showVoided && { includeVoided: "1" }),
   };
 
-  const { data: transactions = [], isLoading, refetch } = useTransactions(filters as any);
+  const { data: transactions = [], isLoading, refetch } = useTransactions(filters);
   const { data: summary } = useTransactionSummary(selectedTaxYear);
   const createMutation = useCreateTransaction();
   const voidMutation = useVoidTransaction();

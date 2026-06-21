@@ -10,6 +10,7 @@ export interface TransactionFilters {
   direction?: string;
   dateFrom?: string;
   dateTo?: string;
+  includeVoided?: string;
 }
 
 export interface TransactionSummary {
@@ -28,6 +29,7 @@ function buildQueryString(filters: TransactionFilters): string {
   if (filters.direction) params.set("direction", filters.direction);
   if (filters.dateFrom) params.set("dateFrom", filters.dateFrom);
   if (filters.dateTo) params.set("dateTo", filters.dateTo);
+  if (filters.includeVoided) params.set("includeVoided", filters.includeVoided);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }
