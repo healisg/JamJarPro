@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1200, initial-scale=1.0" />
+<title>JamJar Pro — X Post 1</title>
+<link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
+<link rel="stylesheet" href="./midnight-stage.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 675px; overflow: hidden; background: #0a0a0f; }
+  .frame {
+    width: 1200px; height: 675px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 52px 60px 44px;
+    position: relative;
+  }
+  .amber-rule { width: 40px; height: 2px; background: #f59e0b; margin-top: 12px; }
+  .center-content {
+    flex: 1; display: flex; flex-direction: column; justify-content: center;
+    max-width: 700px;
+  }
+  .headline {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 72px; font-weight: 700; line-height: 1.05;
+    color: #f5efe2; letter-spacing: -0.02em;
+    margin-bottom: 24px;
+  }
+  .headline-key {
+    color: #f59e0b;
+    font-style: italic;
+  }
+  .tagline {
+    font-family: 'Inter', sans-serif;
+    font-size: 20px; font-weight: 300;
+    color: #cdc3b0; line-height: 1.5;
+    letter-spacing: 0.01em;
+    margin-bottom: 36px;
+  }
+  .cta {
+    display: inline-block;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 0.13em; text-transform: uppercase;
+    color: #0a0a0f;
+    background: #f59e0b;
+    padding: 13px 26px;
+    border-radius: 3px;
+  }
+  .footer-row {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .domain {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(245,158,11,0.65);
+  }
+</style>
+</head>
+<body>
+<div class="frame midnight-stage">
+  <div class="amber-corner"></div>
+  <div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:30px;width:auto;display:block;">
+      <title>JamJar Pro</title>
+      <text x="0" y="52" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="400" letter-spacing="-0.5" fill="#f5efe2">JamJar<tspan font-style="italic" fill="#f59e0b"> Pro</tspan><tspan fill="#f59e0b" dx="-2">.</tspan></text>
+    </svg>
+    <div class="amber-rule"></div>
+  </div>
+  <div class="center-content">
+    <h1 class="headline">Stop losing gigs<br>to your <span class="headline-key">inbox.</span></h1>
+    <p class="tagline">The back office for working musicians.</p>
+    <div><span class="cta">Learn More →</span></div>
+  </div>
+  <div class="footer-row">
+    <span class="domain">jamjarpro.com</span>
+  </div>
+</div>
+</body>
+</html>

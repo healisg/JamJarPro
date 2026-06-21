@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro">
+  <title>JamJar Pro</title>
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&amp;display=swap');
+    </style>
+  </defs>
+  <text
+    x="0"
+    y="52"
+    font-family="'Playfair Display', Georgia, 'Times New Roman', serif"
+    font-size="52"
+    font-weight="400"
+    letter-spacing="-0.5"
+    fill="#f5f5dc"
+  >JamJar<tspan
+      font-style="italic"
+      fill="#fbbf24"
+    > Pro</tspan><tspan
+      fill="#fbbf24"
+      dx="-2"
+    >.</tspan></text>
+</svg>

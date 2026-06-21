@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, initial-scale=1.0" />
+<title>JamJar Pro — IG Story Teaser 2 of 2 — The Reveal Starts</title>
+<link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
+<link rel="stylesheet" href="./midnight-stage.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0f; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .frame {
+    --u: calc(100vw / 1080);
+    width: 100vw;
+    height: calc(var(--u) * 1920);
+    max-height: 100vh;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .stack {
+    position: absolute;
+    top: 38%;
+    left: calc(var(--u) * 88);
+    right: calc(var(--u) * 88);
+    transform: translateY(-50%);
+    text-align: center;
+    z-index: 2;
+  }
+  .headline {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: calc(var(--u) * 76);
+    line-height: 1.14;
+    letter-spacing: -0.018em;
+    color: #f5efe2;
+  }
+  .subtext {
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 13);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: #cdc3b0;
+    margin-top: calc(var(--u) * 40);
+  }
+  .countdown {
+    position: absolute;
+    left: 50%;
+    top: 70%;
+    transform: translate(-50%, -50%);
+    width: calc(var(--u) * 720);
+    background: rgba(245,158,11,0.96);
+    color: #0a0a0f;
+    border-radius: calc(var(--u) * 32);
+    padding: calc(var(--u) * 36) calc(var(--u) * 40) calc(var(--u) * 32);
+    text-align: center;
+    box-shadow:
+      0 calc(var(--u) * 12) calc(var(--u) * 40) rgba(245,158,11,0.18),
+      0 calc(var(--u) * 2) calc(var(--u) * 4) rgba(0,0,0,0.4);
+    z-index: 3;
+  }
+  .countdown-label {
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 18);
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #0a0a0f;
+    opacity: 0.78;
+  }
+</style>
+</head>
+<body>
+<div class="frame midnight-stage" style="--ms-u: var(--u);">
+  <div class="amber-corner" style="--ms-u: var(--u);"></div>
+
+  <div class="stack">
+    <h1 class="headline">Admin shouldn&rsquo;t be the hardest part of the gig.</h1>
+    <div class="subtext">Tomorrow, we fix it.</div>
+  </div>
+
+  <div class="countdown" role="img" aria-label="The Reveal Starts">
+    <div class="countdown-label">The Reveal Starts</div>
+  </div>
+</div>
+</body>
+</html>

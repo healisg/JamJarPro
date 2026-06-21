@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, initial-scale=1.0" />
+<title>JamJar Pro — W3 D1 Story 2</title>
+<link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
+<link rel="stylesheet" href="./midnight-stage.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0f; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .frame {
+    --u: calc(100vw / 1080);
+    --ms-u: var(--u);
+    width: 100vw;
+    height: calc(var(--u) * 1920);
+    max-height: 100vh;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .wordmark {
+    position: absolute;
+    top: calc(var(--u) * 96);
+    left: calc(var(--u) * 88);
+  }
+  .wordmark-rule {
+    width: calc(var(--u) * 44);
+    height: calc(var(--u) * 2);
+    background: #f59e0b;
+    margin-top: calc(var(--u) * 12);
+  }
+  .center {
+    position: absolute;
+    left: calc(var(--u) * 88);
+    right: calc(var(--u) * 88);
+    top: 50%;
+    transform: translateY(-52%);
+  }
+  .headline {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: calc(var(--u) * 88);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: #f5efe2;
+  }
+  .amber-rule {
+    width: calc(var(--u) * 40);
+    height: calc(var(--u) * 2);
+    background: #f59e0b;
+    margin: calc(var(--u) * 48) 0;
+  }
+  .response {
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 28);
+    font-weight: 400;
+    color: #cdc3b0;
+    line-height: 1.5;
+    max-width: calc(var(--u) * 800);
+  }
+  .link-sticker {
+    margin-top: calc(var(--u) * 64);
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--u) * 12);
+    background: #f59e0b;
+    border-radius: calc(var(--u) * 8);
+    padding: calc(var(--u) * 18) calc(var(--u) * 32);
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 22);
+    font-weight: 700;
+    color: #0a0a0f;
+    letter-spacing: 0.04em;
+  }
+  .domain {
+    position: absolute;
+    bottom: calc(var(--u) * 200);
+    left: calc(var(--u) * 88);
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 15);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245,158,11,0.65);
+  }
+</style>
+</head>
+<body>
+<div class="frame midnight-stage">
+  <div class="midnight-stage-grain"></div>
+  <div class="amber-corner"></div>
+  <div class="wordmark">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 378 68" role="img" aria-label="JamJar Pro" style="height:calc(var(--u) * 38);width:auto;display:block;">
+      <title>JamJar Pro</title>
+      <text x="0" y="52" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="400" letter-spacing="-0.5" fill="#f5efe2">JamJar<tspan font-style="italic" fill="#f59e0b"> Pro</tspan><tspan fill="#f59e0b" dx="-2">.</tspan></text>
+    </svg>
+    <div class="wordmark-rule"></div>
+  </div>
+  <div class="center">
+    <div class="headline">Most of you said yes.</div>
+    <div class="amber-rule"></div>
+    <div class="response">Which means most of you are still managing your music career in apps that have no idea what a rider is, let alone a split sheet.</div>
+    <div class="link-sticker">↗ Join the Waitlist</div>
+  </div>
+  <div class="domain">jamjarpro.com</div>
+</div>
+</body>
+</html>
