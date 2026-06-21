@@ -28,14 +28,13 @@
     text-align: center;
     padding: 0 calc(var(--u) * 88);
   }
-  .logo-img {
-    width: calc(var(--u) * 96);
-    height: calc(var(--u) * 96);
+  .amber-dot {
+    width: calc(var(--u) * 16);
+    height: calc(var(--u) * 16);
     border-radius: 50%;
-    object-fit: cover;
-    display: block;
+    background: #f59e0b;
     margin: 0 auto calc(var(--u) * 56);
-    box-shadow: 0 0 calc(var(--u) * 32) rgba(245,158,11,0.35);
+    box-shadow: 0 0 calc(var(--u) * 40) rgba(245,158,11,0.55), 0 0 calc(var(--u) * 80) rgba(245,158,11,0.22);
   }
   .headline {
     font-family: 'Playfair Display', Georgia, serif;
@@ -73,7 +72,7 @@
   <div class="midnight-stage-grain"></div>
   <div class="amber-corner"></div>
   <div class="center">
-    <img class="logo-img" src="./profile-avatar.jpg" alt="JamJar Pro logo" />
+    <div class="amber-dot"></div>
     <div class="headline">JamJar<span class="dot"> Pro.</span></div>
     <div class="amber-rule"></div>
     <div class="subline">Built for working musicians.</div>
