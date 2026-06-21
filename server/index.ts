@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import http from "http";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
@@ -34,6 +35,25 @@ app.use((req, res, next) => {
   });
 
   next();
+});
+
+app.use("/__mockup", (req, res) => {
+  const proxyPath = "/__mockup" + req.url;
+  const proxyReq = http.request(
+    {
+      hostname: "localhost",
+      port: 23636,
+      path: proxyPath,
+      method: req.method,
+      headers: { ...req.headers, host: "localhost:23636" },
+    },
+    (proxyRes) => {
+      res.writeHead(proxyRes.statusCode!, proxyRes.headers);
+      proxyRes.pipe(res, { end: true });
+    }
+  );
+  req.pipe(proxyReq, { end: true });
+  proxyReq.on("error", () => res.status(502).send("Mockup sandbox not available — is the Component Preview Server running?"));
 });
 
 (async () => {
