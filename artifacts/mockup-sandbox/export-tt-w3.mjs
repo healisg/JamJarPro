@@ -9,10 +9,11 @@ mkdirSync(EXPORTS_DIR, { recursive: true });
 const PORT = process.env.MOCKUP_PORT || "23636";
 
 const TARGETS = [
-  { html: "jjp-tt-w3-d1-stat.html", png: "JJP_TT_W3_D1_stat_v1.png" },
-  { html: "jjp-tt-w3-d2-stat.html", png: "JJP_TT_W3_D2_stat_v1.png" },
-  { html: "jjp-tt-w3-d3-stat.html", png: "JJP_TT_W3_D3_stat_v1.png" },
-  { html: "jjp-tt-w3-d4-stat.html", png: "JJP_TT_W3_D4_stat_v1.png" },
+  { html: "jjp-tt-w3-d1-stat.html", png: "JJP_TT_W3_D1_stat_v2.png" },
+  { html: "jjp-tt-w3-d2-stat.html", png: "JJP_TT_W3_D2_stat_v2.png" },
+  { html: "jjp-tt-w3-d3-stat.html", png: "JJP_TT_W3_D3_stat_v2.png" },
+  { html: "jjp-tt-w3-d4-stat.html", png: "JJP_TT_W3_D4_stat_v2.png" },
+  { html: "jjp-tt-w3-d5-stat.html", png: "JJP_TT_W3_D5_stat_v1.png" },
 ];
 
 const browser = await puppeteer.launch({
