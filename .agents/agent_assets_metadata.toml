@@ -155,3 +155,33 @@ id = "0pb6-8hMcHK6JebGOCycC"
 uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D4_stat_v1.png"
 type = "image"
 title = "D4 — Lost gear. Logged."
+
+[[outputs]]
+id = "WjsmT6Xz-QpbxpxLf3EDY"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D1_stat_v2.png"
+type = "image"
+title = "D1 — The gig tracker. (v2 branded)"
+
+[[outputs]]
+id = "g_yZmiQwjb0VYQxxX441c"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D2_stat_v2.png"
+type = "image"
+title = "D2 — You. This app. (v2 branded)"
+
+[[outputs]]
+id = "olk1AuoUDKLxxb6R2tgE8"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D3_stat_v2.png"
+type = "image"
+title = "D3 — 1 Calendar. (v2 branded)"
+
+[[outputs]]
+id = "M4_gqp8y4rMlcBZAJeYXB"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D4_stat_v2.png"
+type = "image"
+title = "D4 — Lost gear. Logged. (v2 branded)"
+
+[[outputs]]
+id = "2v0gp0hHQYGcAtjq1jM6q"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D5_stat_v1.png"
+type = "image"
+title = "D5 — Pay split. Done. (new)"

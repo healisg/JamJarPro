@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, initial-scale=1.0" />
+<title>JamJar Pro — TT W3 D5 Stat</title>
+<link rel="stylesheet" href="/__mockup/fonts/fonts-embedded.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0a0f; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .frame {
+    --u: calc(100vw / 1080);
+    width: 100vw;
+    height: calc(var(--u) * 1920);
+    max-height: 100vh;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #0a0a0f;
+    padding: calc(var(--u) * 80) calc(var(--u) * 80);
+  }
+  .brand svg { height: calc(var(--u) * 52); width: auto; display: block; }
+  .amber-rule { width: calc(var(--u) * 56); height: 2px; background: #f59e0b; margin-top: calc(var(--u) * 20); }
+  .content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 calc(var(--u) * 40);
+  }
+  .inner { display: flex; flex-direction: column; align-items: center; }
+  .headline {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: calc(var(--u) * 112);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+  .line-cream { color: #f5efe2; display: block; }
+  .line-amber { color: #f59e0b; font-style: italic; display: block; }
+  .subline {
+    margin-top: calc(var(--u) * 56);
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 28);
+    font-weight: 400;
+    line-height: 1.45;
+    color: #f5efe2;
+    opacity: 0.8;
+    letter-spacing: 0.01em;
+  }
+  .domain {
+    font-family: 'Inter', sans-serif;
+    font-size: calc(var(--u) * 22);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(245,158,11,0.65);
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="brand">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 60" role="img" aria-label="JamJar Pro">
+      <text x="0" y="48" font-family="'Playfair Display', Georgia, serif" font-size="52" font-weight="400" letter-spacing="-0.5" fill="#f5efe2">JamJar<tspan font-style="italic" fill="#f59e0b"> Pro</tspan><tspan fill="#f59e0b" dx="-2">.</tspan></text>
+    </svg>
+    <div class="amber-rule"></div>
+  </div>
+  <div class="content">
+    <div class="inner">
+      <div class="headline">
+        <span class="line-cream">Pay split.</span>
+        <span class="line-amber">Done.</span>
+      </div>
+      <div class="subline">Everyone gets their cut.<br>No awkward conversations.</div>
+    </div>
+  </div>
+  <div class="domain">jamjarpro.com</div>
+</div>
+</body>
+</html>
