@@ -56,7 +56,7 @@ JamJar Pro is a comprehensive gig and financial management platform for freelanc
 
 Preferred communication style: Simple, everyday language.
 
-**Social media designs:** When a concept has been approved/decided on, always present the final exported file directly in chat using `present_asset` so it can be downloaded immediately — do not just link to the gallery.
+**Social media designs:** Every exported social media asset (TikTok, Instagram, Facebook, X/Twitter) must be placed on the Canvas as the default — this is where sense-checking happens. Always add assets to the canvas immediately after export, organised in clearly labelled platform/week groups. Also present the final exported file directly in chat using `present_asset` so it can be downloaded immediately.
 
 **For any ad/social creative work (X, TikTok, Instagram, LinkedIn, OG cards, paid display): read `BRAND.md` §12 "Ad & Social Creative Standard" first. It is the single source of truth — colour, fonts, layout grammar, depth recipe, format dimensions, drift errors, and reference files.**
 
