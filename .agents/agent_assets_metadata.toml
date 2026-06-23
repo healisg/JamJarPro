@@ -131,3 +131,27 @@ id = "WMN24_ngI-HTJ1r18ZIUT"
 uri = "file://artifacts/mockup-sandbox/public/ads/exports/ig-story-teaser-2.png"
 type = "image"
 title = "ig-story-teaser-2.png — The Reveal Starts"
+
+[[outputs]]
+id = "jCQvEeOrSYtwlVEmjAMGO"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D1_stat_v1.png"
+type = "image"
+title = "D1 — The gig tracker."
+
+[[outputs]]
+id = "SWl57naD3wp01XQsUcSN0"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D2_stat_v1.png"
+type = "image"
+title = "D2 — You. This app."
+
+[[outputs]]
+id = "-h5xoRs7PduzZdd9ctU5B"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D3_stat_v1.png"
+type = "image"
+title = "D3 — 1 Calendar."
+
+[[outputs]]
+id = "0pb6-8hMcHK6JebGOCycC"
+uri = "file://artifacts/mockup-sandbox/public/ads/exports/JJP_TT_W3_D4_stat_v1.png"
+type = "image"
+title = "D4 — Lost gear. Logged."
