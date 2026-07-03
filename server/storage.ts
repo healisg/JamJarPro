@@ -117,14 +117,14 @@ export interface IStorage {
   // Gig Member methods
   getGigMembers(gigId: number): Promise<GigMember[]>;
   addGigMember(gigId: number, member: InsertGigMember): Promise<GigMember>;
-  updateGigMember(id: number, data: Partial<InsertGigMember>): Promise<GigMember>;
-  deleteGigMember(id: number): Promise<void>;
+  updateGigMember(id: number, gigId: number, data: Partial<InsertGigMember>): Promise<GigMember | undefined>;
+  deleteGigMember(id: number, gigId: number): Promise<boolean>;
 
   // Gig Gear methods
   getGigGear(gigId: number): Promise<GigGear[]>;
   addGigGear(gigId: number, gear: InsertGigGear): Promise<GigGear>;
-  updateGigGear(id: number, data: Partial<InsertGigGear>): Promise<GigGear>;
-  deleteGigGear(id: number): Promise<void>;
+  updateGigGear(id: number, gigId: number, data: Partial<InsertGigGear>): Promise<GigGear | undefined>;
+  deleteGigGear(id: number, gigId: number): Promise<boolean>;
 
   // Gig Playlist methods
   getGigPlaylist(gigId: number): Promise<GigPlaylist[]>;
@@ -1755,19 +1755,23 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async updateGigMember(id: number, data: Partial<InsertGigMember>): Promise<GigMember> {
+  async updateGigMember(id: number, gigId: number, data: Partial<InsertGigMember>): Promise<GigMember | undefined> {
     return withDatabaseRetry(async () => {
+      const { gigId: _ignoredGigId, ...safeData } = data as any;
       const [member] = await db.update(gigMembers)
-        .set(data)
-        .where(eq(gigMembers.id, id))
+        .set(safeData)
+        .where(and(eq(gigMembers.id, id), eq(gigMembers.gigId, gigId)))
         .returning();
       return member;
     });
   }
 
-  async deleteGigMember(id: number): Promise<void> {
+  async deleteGigMember(id: number, gigId: number): Promise<boolean> {
     return withDatabaseRetry(async () => {
-      await db.delete(gigMembers).where(eq(gigMembers.id, id));
+      const result = await db.delete(gigMembers)
+        .where(and(eq(gigMembers.id, id), eq(gigMembers.gigId, gigId)))
+        .returning();
+      return result.length > 0;
     });
   }
 
@@ -1792,19 +1796,23 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async updateGigGear(id: number, data: Partial<InsertGigGear>): Promise<GigGear> {
+  async updateGigGear(id: number, gigId: number, data: Partial<InsertGigGear>): Promise<GigGear | undefined> {
     return withDatabaseRetry(async () => {
+      const { gigId: _ignoredGigId, ...safeData } = data as any;
       const [gear] = await db.update(gigGear)
-        .set(data)
-        .where(eq(gigGear.id, id))
+        .set(safeData)
+        .where(and(eq(gigGear.id, id), eq(gigGear.gigId, gigId)))
         .returning();
       return gear;
     });
   }
 
-  async deleteGigGear(id: number): Promise<void> {
+  async deleteGigGear(id: number, gigId: number): Promise<boolean> {
     return withDatabaseRetry(async () => {
-      await db.delete(gigGear).where(eq(gigGear.id, id));
+      const result = await db.delete(gigGear)
+        .where(and(eq(gigGear.id, id), eq(gigGear.gigId, gigId)))
+        .returning();
+      return result.length > 0;
     });
   }
 
