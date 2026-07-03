@@ -236,6 +236,25 @@ const submissionUpload = multer({
   limits: { fileSize: 20 * 1024 * 1024 }
 });
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Neutralize spreadsheet formula injection by prefixing dangerous leading
+// characters with a single quote before quoting/escaping the CSV field.
+function csvSafeField(value: unknown): string {
+  let str = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // SEO: robots.txt
   app.get('/robots.txt', (_req, res) => {
@@ -3263,13 +3282,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const rows = [
         ["id", "email", "role", "source", "referral_code", "referral_count", "joined_at"].join(","),
         ...entries.map(e => [
-          e.id,
-          `"${e.email}"`,
-          e.role,
-          e.source || "direct",
-          e.referralCode || "",
-          e.referralCount ?? 0,
-          new Date(e.createdAt).toISOString(),
+          csvSafeField(e.id),
+          csvSafeField(e.email),
+          csvSafeField(e.role),
+          csvSafeField(e.source || "direct"),
+          csvSafeField(e.referralCode || ""),
+          csvSafeField(e.referralCount ?? 0),
+          csvSafeField(new Date(e.createdAt).toISOString()),
         ].join(","))
       ];
       const csv = rows.join("\n");
@@ -3444,7 +3463,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           to: validated.clientEmail,
           subject: `Booking enquiry received - ${user.fullName || user.username}`,
           text: `Hi ${validated.clientName},\n\nThank you for your booking enquiry! ${user.fullName || user.username} has received your request and will be in touch soon.\n\nEnquiry details:\n- Event type: ${validated.eventType}\n- Preferred date: ${validated.preferredDate}\n- Venue: ${validated.venue || "TBC"}\n- Budget: ${validated.estimatedBudget || "Not specified"}\n\nWe look forward to working with you!\n\n---\nPowered by JamJar Pro | www.jamjarpro.com`,
-          html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:'Segoe UI',sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background:#f8f9fa}.container{max-width:600px;margin:0 auto;background:#fff}.header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:40px 30px;text-align:center}.content{padding:40px 30px}.detail{background:#f9fafb;border-left:4px solid #6366f1;padding:12px 16px;margin:8px 0;border-radius:4px}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:13px;color:#6b7280}</style></head><body><div class="container"><div class="header"><div style="font-size:24px;font-weight:bold;margin-bottom:8px">🎵 JamJar Pro</div><h1 style="margin:0;font-size:22px">Booking Enquiry Received!</h1></div><div class="content"><p>Hi <strong>${validated.clientName}</strong>,</p><p>Thank you for your booking enquiry! <strong>${user.fullName || user.username}</strong> has received your request and will be in touch soon.</p><h3 style="color:#1f2937">Your enquiry details:</h3><div class="detail"><strong>Event type:</strong> ${validated.eventType}</div><div class="detail"><strong>Preferred date:</strong> ${validated.preferredDate}</div><div class="detail"><strong>Venue:</strong> ${validated.venue || "TBC"}</div><div class="detail"><strong>Budget:</strong> ${validated.estimatedBudget || "Not specified"}</div>${validated.message ? `<div class="detail"><strong>Your message:</strong> ${validated.message}</div>` : ""}</div><div class="footer"><p>Powered by <a href="https://www.jamjarpro.com" style="color:#6366f1">JamJar Pro</a> — the musician's back office</p></div></div></body></html>`
+          html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:'Segoe UI',sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background:#f8f9fa}.container{max-width:600px;margin:0 auto;background:#fff}.header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:40px 30px;text-align:center}.content{padding:40px 30px}.detail{background:#f9fafb;border-left:4px solid #6366f1;padding:12px 16px;margin:8px 0;border-radius:4px}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:13px;color:#6b7280}</style></head><body><div class="container"><div class="header"><div style="font-size:24px;font-weight:bold;margin-bottom:8px">🎵 JamJar Pro</div><h1 style="margin:0;font-size:22px">Booking Enquiry Received!</h1></div><div class="content"><p>Hi <strong>${escapeHtml(validated.clientName)}</strong>,</p><p>Thank you for your booking enquiry! <strong>${escapeHtml(user.fullName || user.username)}</strong> has received your request and will be in touch soon.</p><h3 style="color:#1f2937">Your enquiry details:</h3><div class="detail"><strong>Event type:</strong> ${escapeHtml(validated.eventType)}</div><div class="detail"><strong>Preferred date:</strong> ${escapeHtml(validated.preferredDate)}</div><div class="detail"><strong>Venue:</strong> ${escapeHtml(validated.venue || "TBC")}</div><div class="detail"><strong>Budget:</strong> ${escapeHtml(validated.estimatedBudget || "Not specified")}</div>${validated.message ? `<div class="detail"><strong>Your message:</strong> ${escapeHtml(validated.message)}</div>` : ""}</div><div class="footer"><p>Powered by <a href="https://www.jamjarpro.com" style="color:#6366f1">JamJar Pro</a> — the musician's back office</p></div></div></body></html>`
         });
       } catch (emailErr) {
         console.error("[BOOKING] Failed to send client confirmation email:", emailErr);
@@ -3457,7 +3476,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             to: user.email,
             subject: `New booking enquiry from ${validated.clientName}`,
             text: `Hi ${user.fullName || user.username},\n\nYou have a new booking enquiry!\n\nFrom: ${validated.clientName}\nEmail: ${validated.clientEmail}\nPhone: ${validated.clientPhone || "Not provided"}\nEvent type: ${validated.eventType}\nPreferred date: ${validated.preferredDate}\nVenue: ${validated.venue || "TBC"}\nBudget: ${validated.estimatedBudget || "Not specified"}\n\nMessage:\n${validated.message || "(No message)"}\n\nLog in to JamJar Pro to view and manage this enquiry.\n\n---\nJamJar Pro | www.jamjarpro.com`,
-            html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:'Segoe UI',sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background:#f8f9fa}.container{max-width:600px;margin:0 auto;background:#fff}.header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:40px 30px;text-align:center}.content{padding:40px 30px}.detail{background:#f9fafb;border-left:4px solid #6366f1;padding:12px 16px;margin:8px 0;border-radius:4px}.btn{display:inline-block;background:#6366f1;color:#fff!important;padding:14px 28px;text-decoration:none;border-radius:8px;margin:24px 0;font-weight:600}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:13px;color:#6b7280}</style></head><body><div class="container"><div class="header"><div style="font-size:24px;font-weight:bold;margin-bottom:8px">🎵 JamJar Pro</div><h1 style="margin:0;font-size:22px">New Booking Enquiry!</h1></div><div class="content"><p>Hi <strong>${user.fullName || user.username}</strong>,</p><p>You have a new booking enquiry from <strong>${validated.clientName}</strong>.</p><h3 style="color:#1f2937">Enquiry details:</h3><div class="detail"><strong>From:</strong> ${validated.clientName}</div><div class="detail"><strong>Email:</strong> ${validated.clientEmail}</div><div class="detail"><strong>Phone:</strong> ${validated.clientPhone || "Not provided"}</div><div class="detail"><strong>Event type:</strong> ${validated.eventType}</div><div class="detail"><strong>Preferred date:</strong> ${validated.preferredDate}</div><div class="detail"><strong>Venue:</strong> ${validated.venue || "TBC"}</div><div class="detail"><strong>Budget:</strong> ${validated.estimatedBudget || "Not specified"}</div>${validated.message ? `<div class="detail"><strong>Message:</strong> ${validated.message}</div>` : ""}<div style="text-align:center"><a href="https://www.jamjarpro.com/gigs" class="btn">View in JamJar Pro</a></div><p>Good luck!</p></div><div class="footer"><p>Powered by <a href="https://www.jamjarpro.com" style="color:#6366f1">JamJar Pro</a> — the musician's back office</p></div></div></body></html>`
+            html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{font-family:'Segoe UI',sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background:#f8f9fa}.container{max-width:600px;margin:0 auto;background:#fff}.header{background:linear-gradient(135deg,#1f2937,#374151);color:#fff;padding:40px 30px;text-align:center}.content{padding:40px 30px}.detail{background:#f9fafb;border-left:4px solid #6366f1;padding:12px 16px;margin:8px 0;border-radius:4px}.btn{display:inline-block;background:#6366f1;color:#fff!important;padding:14px 28px;text-decoration:none;border-radius:8px;margin:24px 0;font-weight:600}.footer{background:#f3f4f6;padding:20px;text-align:center;font-size:13px;color:#6b7280}</style></head><body><div class="container"><div class="header"><div style="font-size:24px;font-weight:bold;margin-bottom:8px">🎵 JamJar Pro</div><h1 style="margin:0;font-size:22px">New Booking Enquiry!</h1></div><div class="content"><p>Hi <strong>${escapeHtml(user.fullName || user.username)}</strong>,</p><p>You have a new booking enquiry from <strong>${escapeHtml(validated.clientName)}</strong>.</p><h3 style="color:#1f2937">Enquiry details:</h3><div class="detail"><strong>From:</strong> ${escapeHtml(validated.clientName)}</div><div class="detail"><strong>Email:</strong> ${escapeHtml(validated.clientEmail)}</div><div class="detail"><strong>Phone:</strong> ${escapeHtml(validated.clientPhone || "Not provided")}</div><div class="detail"><strong>Event type:</strong> ${escapeHtml(validated.eventType)}</div><div class="detail"><strong>Preferred date:</strong> ${escapeHtml(validated.preferredDate)}</div><div class="detail"><strong>Venue:</strong> ${escapeHtml(validated.venue || "TBC")}</div><div class="detail"><strong>Budget:</strong> ${escapeHtml(validated.estimatedBudget || "Not specified")}</div>${validated.message ? `<div class="detail"><strong>Message:</strong> ${escapeHtml(validated.message)}</div>` : ""}<div style="text-align:center"><a href="https://www.jamjarpro.com/gigs" class="btn">View in JamJar Pro</a></div><p>Good luck!</p></div><div class="footer"><p>Powered by <a href="https://www.jamjarpro.com" style="color:#6366f1">JamJar Pro</a> — the musician's back office</p></div></div></body></html>`
           });
         }
       } catch (emailErr) {
