@@ -15,6 +15,8 @@ import {
   insertLocationSchema,
   insertBookingEnquirySchema,
   insertMileageLogSchema,
+  insertGigMemberSchema,
+  insertGigGearSchema,
   insertQuoteSchema,
   insertContentSubmissionSchema,
   updateContentSubmissionSchema,
@@ -1097,7 +1099,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
 
-      const member = await storage.updateGigMember(memberId, req.body);
+      const validatedData = insertGigMemberSchema.partial().parse(req.body);
+      const member = await storage.updateGigMember(memberId, gigId, validatedData);
+      if (!member) return res.status(404).json({ error: "Gig member not found" });
       res.json(member);
     } catch (error: any) {
       res.status(400).json({ error: error.message });
@@ -1116,7 +1120,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
 
-      await storage.deleteGigMember(memberId);
+      const deleted = await storage.deleteGigMember(memberId, gigId);
+      if (!deleted) return res.status(404).json({ error: "Gig member not found" });
       res.sendStatus(204);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -1391,7 +1396,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
 
-      const gear = await storage.updateGigGear(gearId, req.body);
+      const validatedData = insertGigGearSchema.partial().parse(req.body);
+      const gear = await storage.updateGigGear(gearId, gigId, validatedData);
+      if (!gear) return res.status(404).json({ error: "Gig gear not found" });
       res.json(gear);
     } catch (error: any) {
       res.status(400).json({ error: error.message });
@@ -1410,7 +1417,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!gig) return res.status(404).json({ error: "Gig not found" });
       if (gig.userId !== req.user.id) return res.sendStatus(403);
 
-      await storage.deleteGigGear(gearId);
+      const deleted = await storage.deleteGigGear(gearId, gigId);
+      if (!deleted) return res.status(404).json({ error: "Gig gear not found" });
       res.sendStatus(204);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -3540,6 +3548,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const gigId = parseInt(req.params.gigId);
       if (isNaN(gigId)) return res.status(400).json({ error: "Invalid gig ID" });
 
+      const gig = await storage.getGigById(gigId);
+      if (!gig) return res.status(404).json({ error: "Gig not found" });
+      if (gig.userId !== req.user.id) return res.sendStatus(403);
+
       const logs = await storage.getMileageLogsByGigId(gigId);
       res.json(logs);
     } catch (error: any) {
@@ -3554,6 +3566,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertMileageLogSchema.parse(req.body);
       const distanceMiles = parseFloat(String(validatedData.distanceMiles));
+
+      if (validatedData.gigId != null) {
+        const gig = await storage.getGigById(validatedData.gigId);
+        if (!gig) return res.status(404).json({ error: "Gig not found" });
+        if (gig.userId !== req.user.id) return res.sendStatus(403);
+      }
 
       // Get cumulative miles for the current tax year to calculate correct rate
       const taxYear = getCurrentTaxYear();
