@@ -1,5 +1,6 @@
-import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, date, pgEnum, timestamp, numeric, varchar, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 // Enums
@@ -78,7 +79,18 @@ export const users = pgTable("users", {
   onboardingDismissed: boolean("onboarding_dismissed").default(false),
   // Public submission link token (for Creative Content Submissions Hub)
   submissionToken: text("submission_token").unique(),
-});
+  // Immutable admin flag. NEVER set automatically from user-supplied data
+  // (registration, profile updates, OAuth) — it must only be flipped by a
+  // controlled, out-of-band action (direct DB update by whoever controls
+  // infra). This guarantees admin status can't be self-granted by matching
+  // ADMIN_EMAIL at signup or by editing your email afterwards.
+  isAdmin: boolean("is_admin").notNull().default(false),
+}, (table) => ({
+  // Case-insensitive uniqueness at the DB level closes the race-condition /
+  // case-variant duplicate-account window that an application-level check
+  // alone cannot fully prevent.
+  emailLowerUnique: uniqueIndex("users_email_lower_unique").on(sql`lower(${table.email})`),
+}));
 
 // Locations table - for reusable venue information
 export const locations = pgTable("locations", {

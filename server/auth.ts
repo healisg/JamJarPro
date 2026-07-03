@@ -3,12 +3,41 @@ import { Strategy as LocalStrategy } from "passport-local";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Express } from "express";
 import session from "express-session";
+import rateLimit from "express-rate-limit";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User as UserType, insertUserSchema } from "@shared/schema";
 import { z } from "zod";
 import { EmailService } from "./email-service";
+
+// Rate limiters for public authentication/account-recovery endpoints.
+// These are per-IP and intentionally strict — they exist to slow down
+// credential stuffing, password spraying, and reset-token/email abuse
+// against publicly reachable auth routes.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many login attempts. Please try again later." },
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many registration attempts. Please try again later." },
+});
+
+const accountRecoveryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many attempts. Please try again later." },
+});
 
 declare global {
   namespace Express {
@@ -213,8 +242,9 @@ export function setupAuth(app: Express) {
   });
 
   // Authentication routes
-  app.post("/api/register", async (req, res, next) => {
-    console.log('Registration request received with body:', JSON.stringify(req.body));
+  app.post("/api/register", registerLimiter, async (req, res, next) => {
+    const { password: _omitPw, confirmPassword: _omitCpw, ...bodyForLogging } = req.body || {};
+    console.log('Registration request received:', JSON.stringify(bodyForLogging));
     
     // Direct validation of required fields, bypassing zod for reliability
     const { username, email, password, fullName } = req.body;
@@ -277,7 +307,7 @@ export function setupAuth(app: Express) {
       
       try {
         const user = await storage.createUser(userData);
-        console.log('User created successfully:', user);
+        console.log('User created successfully:', user.id);
 
         // Log the user in
         req.login(user, (err) => {
@@ -315,10 +345,9 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/login", (req, res, next) => {
-    console.log('Login request received with body:', JSON.stringify(req.body));
-    
+  app.post("/api/login", loginLimiter, (req, res, next) => {
     const { username, password } = req.body;
+    console.log('Login request received for username:', username);
     
     if (!username) {
       return res.status(400).json({ error: "Username is required" });
@@ -368,18 +397,23 @@ export function setupAuth(app: Express) {
   // Google OAuth routes
   app.get("/api/auth/google", (req, res, next) => {
     console.log('[Auth] Starting Google OAuth flow');
+    // `state: true` isn't in the current @types definitions for this strategy
+    // but is supported at runtime by passport-oauth2 to bind the flow to this
+    // session and reject forged/replayed callbacks (login CSRF protection).
     passport.authenticate("google", { 
       scope: ["profile", "email"],
-      prompt: "select_account"  // Always show account chooser
-    })(req, res, next);
+      prompt: "select_account",  // Always show account chooser
+      state: true
+    } as any)(req, res, next);
   });
 
   app.get("/api/auth/google/callback", (req, res, next) => {
     console.log('[Auth] Google OAuth callback received');
     passport.authenticate("google", { 
       failureRedirect: "/auth?error=google_auth_failed",
-      session: true 
-    })(req, res, (err: any) => {
+      session: true,
+      state: true // Reject callbacks whose state wasn't issued to this session
+    } as any)(req, res, (err: any) => {
       if (err) {
         console.error('[Auth] Google OAuth callback error:', err);
         return res.redirect("/auth?error=google_auth_failed");
@@ -481,7 +515,7 @@ export function setupAuth(app: Express) {
   });
 
   // Restore account endpoint (for accounts within 30-day grace period)
-  app.post("/api/user/restore", async (req, res) => {
+  app.post("/api/user/restore", accountRecoveryLimiter, async (req, res) => {
     const { email, password } = req.body;
     
     if (!email || !password) {
@@ -538,7 +572,7 @@ export function setupAuth(app: Express) {
   });
 
   // Forgot password - request a reset email
-  app.post("/api/auth/forgot-password", async (req, res) => {
+  app.post("/api/auth/forgot-password", accountRecoveryLimiter, async (req, res) => {
     const { email } = req.body;
     if (!email) {
       return res.status(400).json({ error: "Email is required" });
@@ -579,7 +613,7 @@ export function setupAuth(app: Express) {
   });
 
   // Reset password - set a new password using a valid token
-  app.post("/api/auth/reset-password", async (req, res) => {
+  app.post("/api/auth/reset-password", accountRecoveryLimiter, async (req, res) => {
     const { token, password } = req.body;
 
     if (!token || !password) {

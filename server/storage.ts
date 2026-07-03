@@ -19,6 +19,13 @@ import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 import createMemoryStore from "memorystore";
 
+// NOTE: `isAdmin` is intentionally never computed or set here. Admin status
+// must never be derived from user-supplied data (registration email, OAuth
+// email, profile updates) — that is exactly the self-service privilege
+// escalation this was hardened against. It must only be granted through a
+// controlled, out-of-band action (a direct DB update performed by whoever
+// controls infra), never by application code reacting to request input.
+
 const MemoryStore = createMemoryStore(session);
 const PostgresSessionStore = connectPg(session);
 
@@ -348,6 +355,7 @@ export class MemStorage implements IStorage {
       zip: null,
       country: null,
       notificationPreferences: null,
+      isAdmin: false,
       createdAt
     };
 
@@ -1147,7 +1155,9 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     return withDatabaseRetry(async () => {
-      const [user] = await db.select().from(users).where(eq(users.email, email));
+      // Case-insensitive lookup — email uniqueness and admin binding both rely
+      // on this being consistent regardless of how the email was cased at signup.
+      const [user] = await db.select().from(users).where(sql`lower(${users.email}) = lower(${email})`);
       return user;
     });
   }
@@ -1155,7 +1165,7 @@ export class DatabaseStorage implements IStorage {
   async getUserByUsernameOrEmail(identifier: string): Promise<User | undefined> {
     return withDatabaseRetry(async () => {
       const [user] = await db.select().from(users)
-        .where(sql`${users.username} = ${identifier} OR ${users.email} = ${identifier}`);
+        .where(sql`${users.username} = ${identifier} OR lower(${users.email}) = lower(${identifier})`);
       return user;
     });
   }
@@ -1182,7 +1192,8 @@ export class DatabaseStorage implements IStorage {
     return withDatabaseRetry(async () => {
       const [user] = await db.insert(users).values({
         ...userData,
-        subscriptionStatus: 'free_trial'
+        subscriptionStatus: 'free_trial',
+        isAdmin: false,
       }).returning();
       return user;
     });
