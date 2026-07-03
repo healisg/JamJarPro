@@ -1,3 +1,4 @@
 - [Ledger Spine — Item 1](ledger-spine.md) — transactions table built; money in integer pence; tax year 6 April boundary; backfill script is manual-only.
 - [DashboardLayout usage](dashboard-layout.md) — requires a `title` prop; layout file is `client/src/components/layout/dashboard-layout.tsx`.
 - [Social/ad PNG export pipeline](social-export-pipeline.md) — render ad HTML via `localhost:23636/__mockup/ads/...` (not port 5904); verify a PNG visually; bump filename to bust canvas cache.
+- [Admin/email security patterns](admin-email-security.md) — admin flag must never be derived from user input, even at creation; email lookups must be case-insensitive.

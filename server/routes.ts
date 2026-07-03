@@ -369,6 +369,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Reject email changes that collide (case-insensitively) with another
+      // account's email — prevents case-variant duplicate accounts and
+      // squatting on another user's address.
+      if (typeof updateData.email === "string") {
+        const existing = await storage.getUserByEmail(updateData.email);
+        if (existing && existing.id !== req.user.id) {
+          return res.status(400).json({ error: "Email already registered" });
+        }
+      }
+
       // Update the user
       const updatedUser = await storage.updateUser(req.user.id, updateData);
 
@@ -3107,11 +3117,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ===== ADMIN GUARD =====
   // Helper: returns true only when the request comes from the configured admin account.
   // Set ADMIN_EMAIL in environment secrets to the email address of your admin account.
+  // Uses the immutable `isAdmin` flag set once at account creation time — never
+  // re-derived from the user's current (mutable, self-editable) email address.
+  // This prevents a regular user from gaining admin access by registering with,
+  // or changing their email to, the configured admin address.
   function isAdminUser(req: express.Request): boolean {
     if (!req.isAuthenticated()) return false;
-    const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase().trim();
-    if (!adminEmail) return false;
-    return (req.user as any).email?.toLowerCase().trim() === adminEmail;
+    if (!process.env.ADMIN_EMAIL) return false;
+    return (req.user as any).isAdmin === true;
   }
 
   // Who-am-I check — client uses this to decide whether to render admin UI.
