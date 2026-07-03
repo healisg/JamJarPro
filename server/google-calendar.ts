@@ -32,13 +32,6 @@ console.log('client_id available:', !!process.env.GOOGLE_CLIENT_ID);
 console.log('client_secret available:', !!process.env.GOOGLE_CLIENT_SECRET);
 console.log('======================================');
 
-// Create OAuth2 client
-const oauth2Client = new OAuth2Client(
-  process.env.GOOGLE_CLIENT_ID,
-  process.env.GOOGLE_CLIENT_SECRET,
-  REDIRECT_URI
-);
-
 // Calendar API scopes and People API for user profile
 const SCOPES = [
   'https://www.googleapis.com/auth/calendar',
@@ -48,9 +41,28 @@ const SCOPES = [
 ];
 
 /**
+ * Create a brand-new OAuth2 client instance.
+ *
+ * IMPORTANT: We intentionally never share a single module-level OAuth2Client
+ * across requests. Each call site must construct its own instance and set
+ * credentials on that local instance only. Node.js interleaves async
+ * requests, so a shared client's credentials could be overwritten by a
+ * different user's request between an `await` and the next use, causing one
+ * user's Google Calendar operations to run against another user's account.
+ */
+function createOAuth2Client(): OAuth2Client {
+  return new OAuth2Client(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    REDIRECT_URI
+  );
+}
+
+/**
  * Get the URL for OAuth authorization
  */
 export function getAuthUrl(): string {
+  const oauth2Client = createOAuth2Client();
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: SCOPES,
@@ -65,6 +77,7 @@ export async function setCredentialsFromCode(code: string): Promise<{
   tokens: any, 
   userInfo?: { email: string, name: string } 
 }> {
+  const oauth2Client = createOAuth2Client();
   const { tokens } = await oauth2Client.getToken(code);
   oauth2Client.setCredentials(tokens);
   
@@ -103,13 +116,6 @@ export async function setCredentialsFromCode(code: string): Promise<{
 }
 
 /**
- * Set credentials from stored tokens
- */
-export function setCredentials(tokens: any): void {
-  oauth2Client.setCredentials(tokens);
-}
-
-/**
  * Export gigs to Google Calendar
  */
 export async function exportGigsToGoogleCalendar(
@@ -117,8 +123,10 @@ export async function exportGigsToGoogleCalendar(
   tokens: any
 ): Promise<{ exported: number, errors: number }> {
   try {
-    // Set credentials
-    setCredentials(tokens);
+    // Use a per-call OAuth2 client so concurrent requests from other users
+    // can never overwrite these credentials mid-flight.
+    const oauth2Client = createOAuth2Client();
+    oauth2Client.setCredentials(tokens);
     
     // Get the Calendar API
     const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
@@ -192,8 +200,10 @@ export async function importEventsFromGoogleCalendar(
   tokens: any
 ): Promise<{ imported: Gig[], errors: number }> {
   try {
-    // Set credentials
-    setCredentials(tokens);
+    // Use a per-call OAuth2 client so concurrent requests from other users
+    // can never overwrite these credentials mid-flight.
+    const oauth2Client = createOAuth2Client();
+    oauth2Client.setCredentials(tokens);
     
     // Get the Calendar API
     const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
@@ -296,9 +306,11 @@ export async function importEventsFromGoogleCalendar(
  * Verify if tokens are still valid, refresh if necessary
  */
 export async function verifyTokens(tokens: any): Promise<{ valid: boolean, tokens?: any }> {
+  // Use a per-call OAuth2 client so concurrent requests from other users
+  // can never overwrite these credentials mid-flight.
+  const oauth2Client = createOAuth2Client();
   try {
-    // Set credentials
-    setCredentials(tokens);
+    oauth2Client.setCredentials(tokens);
     
     // Try a simple API call to verify credentials
     const calendar = google.calendar({ version: 'v3', auth: oauth2Client });

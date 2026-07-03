@@ -2,3 +2,4 @@
 - [DashboardLayout usage](dashboard-layout.md) — requires a `title` prop; layout file is `client/src/components/layout/dashboard-layout.tsx`.
 - [Social/ad PNG export pipeline](social-export-pipeline.md) — render ad HTML via `localhost:23636/__mockup/ads/...` (not port 5904); verify a PNG visually; bump filename to bust canvas cache.
 - [Admin/email security patterns](admin-email-security.md) — admin flag must never be derived from user input, even at creation; email lookups must be case-insensitive.
+- [Shared OAuth2Client race condition](shared-oauth-client-race.md) — never reuse one module-level stateful auth client across users' requests; construct fresh per call.
