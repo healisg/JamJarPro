@@ -3,3 +3,5 @@
 - [Social/ad PNG export pipeline](social-export-pipeline.md) — render ad HTML via `localhost:23636/__mockup/ads/...` (not port 5904); verify a PNG visually; bump filename to bust canvas cache.
 - [Admin/email security patterns](admin-email-security.md) — admin flag must never be derived from user input, even at creation; email lookups must be case-insensitive.
 - [Shared OAuth2Client race condition](shared-oauth-client-race.md) — never reuse one module-level stateful auth client across users' requests; construct fresh per call.
+- [Supabase Node20 WebSocket transport](supabase-node20-websocket.md) — @supabase/supabase-js minor bumps can silently pull realtime-js needing explicit ws transport on Node<22, crashing at boot.
+- [Vite major bump peer conflicts](vite-major-bump-peer-conflicts.md) — jumping vite to latest major via audit-fix can break @tailwindcss/vite/@vitejs/plugin-react peers; pin to latest minor within the supported range instead.

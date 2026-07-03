@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { Request, Response, NextFunction } from 'express';
 import { storage } from './storage';
+import ws from 'ws';
 
 // Initialize Supabase client
 if (!process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_ANON_KEY) {
@@ -22,7 +23,8 @@ console.log('Supabase URL:', formattedUrl);
 
 const supabase = createClient(
   formattedUrl || '',
-  supabaseKey || ''
+  supabaseKey || '',
+  { realtime: { transport: ws as any } }
 );
 
 // Middleware to verify Supabase token and set user
