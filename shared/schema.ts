@@ -879,12 +879,24 @@ export const insertGigMessageSchema = createInsertSchema(gigMessages).pick({
 });
 
 // Waitlist schema
+// Role/source are constrained to a safe character allowlist (letters, numbers,
+// spaces, underscores, hyphens) to prevent spreadsheet formula injection and
+// other malformed data from ever entering exports/reports.
+const safeLabelSchema = z.string()
+  .trim()
+  .min(1)
+  .max(50)
+  .regex(/^[A-Za-z0-9 _-]+$/, "Only letters, numbers, spaces, underscores and hyphens are allowed");
+
 export const insertWaitlistSchema = createInsertSchema(waitlist).pick({
   email: true,
   role: true,
   source: true,
 }).extend({
-  refCode: z.string().optional(),
+  email: z.string().trim().email("Please enter a valid email address").max(255),
+  role: safeLabelSchema,
+  source: safeLabelSchema.optional(),
+  refCode: z.string().trim().max(16).optional(),
 });
 
 // Booking enquiry schema (public form submission)
